@@ -1,4 +1,4 @@
-target/
+﻿target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -41,3 +41,10 @@ build/
 /logs/
 /mcps/
 /rules/
+.idea/
+logs/
+installer/
+/config/
+*~
+*.sync-conflict-*
+*.log
