@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.time.ZoneOffset;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -24,7 +23,6 @@ public class AnswerSaverSync {
 
 
     private long currentSyncStart = System.currentTimeMillis(); // Начало текущего окна
-    private final Set<Integer> ignoredThreads = ConcurrentHashMap.newKeySet(); // Потоки, которые временно игнорируются
 
     @Autowired
     public AnswerSaverSync(MyProperties properties, AnswerStorage answerStorage) {
@@ -42,16 +40,7 @@ public class AnswerSaverSync {
             log.info("Новое окно синхронизации начато. Сброс старых данных.");
             currentSyncStart = now;
             lastAnswers.clear();
-            ignoredThreads.clear();
         }
-
-        /*
-        // Проверка, игнорируется ли поток
-        if (ignoredThreads.contains(threadId)) {
-            log.info("Поток " + threadId + " в списке игнорируемых. Ответ не будет сохранен.");
-            return false;
-        }
-         */
 
         // Добавление ответа в коллекцию
         lastAnswers.put(threadId, answer);
@@ -63,7 +52,6 @@ public class AnswerSaverSync {
                 long timeDiff = Math.abs(latestTime - entry.getValue().getAnswerReceivedTime().toEpochSecond(ZoneOffset.UTC)) * 1000; // мс
                 if (timeDiff > MAX_ALLOWED_DIFFERENCE) {
                     log.info("Ответ отклонен. Разница времени: " + timeDiff + " мс, предел: " + MAX_ALLOWED_DIFFERENCE + " мс.");
-                    ignoredThreads.add(threadId);
                     return false;
                 }
             }
