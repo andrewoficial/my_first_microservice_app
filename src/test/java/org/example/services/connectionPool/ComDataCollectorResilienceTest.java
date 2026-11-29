@@ -6,12 +6,17 @@ import org.example.device.ProtocolsList;
 import org.example.gui.MainLeftPanelState;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
+import org.example.services.DeviceAnswer;
 import org.example.services.GraphDataRepository;
+import org.example.services.loggers.PoolLogger;
+import org.example.services.rule.RuleStorage;
+import org.example.services.rule.com.ComRule;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -38,6 +43,7 @@ public class ComDataCollectorResilienceTest {
     private AnswerStorage storage;
     private SerialPort port;
     private ComDataCollector collector;
+    private volatile ComDataCollector runningCollector; // тот, чей поток реально запущен
     private Thread pollThread;
 
     private volatile boolean plugged = true;   // «кабель воткнут в разъём»
@@ -86,8 +92,10 @@ public class ComDataCollectorResilienceTest {
 
     @AfterEach
     void tearDown() throws InterruptedException {
+        if (runningCollector != null) {
+            runningCollector.shutdown();
+        }
         if (pollThread != null && pollThread.isAlive()) {
-            collector.shutdown();
             pollThread.join(3000);
         }
         state.clearCollection();
@@ -115,6 +123,7 @@ public class ComDataCollectorResilienceTest {
     @Test
     @DisplayName("Сценарий 1: отключение девайса не валит опрос — после возврата порта опрос продолжается")
     void survivesDisconnectAndResumesAfterReplug() throws Exception {
+        runningCollector = collector;
         pollThread = new Thread(collector, "ComDataCollector-resilience-test");
         pollThread.start();
 
@@ -174,6 +183,7 @@ public class ComDataCollectorResilienceTest {
             return writeCount.incrementAndGet();
         });
 
+        runningCollector = collector;
         pollThread = new Thread(collector, "ComDataCollector-resilience-test");
         pollThread.start();
 
@@ -184,5 +194,87 @@ public class ComDataCollectorResilienceTest {
         await().atMost(4, TimeUnit.SECONDS).untilAsserted(() ->
                 assertTrue(writeCount.get() >= 1, "После ошибки записи опрос должен продолжиться"));
         assertTrue(pollThread.isAlive(), "Опросный поток не должен умирать от исключения записи");
+    }
+
+    @Test
+    @DisplayName("Сценарий 3: исключение при логировании (PoolLogger) не теряет ответ и сбрасывает флаг ожидания")
+    void loggingExceptionDoesNotLoseAnswer() {
+        // saveReceivedByEvent вызывается напрямую: MockedStatic потоково-локален,
+        // а в реальном опросе PoolLogger дёргается из потока опроса
+        try (MockedStatic<PoolLogger> pool = mockStatic(PoolLogger.class)) {
+            PoolLogger brokenPoolLogger = mock(PoolLogger.class);
+            pool.when(PoolLogger::getInstance).thenReturn(brokenPoolLogger);
+            doThrow(new RuntimeException("Ошибка записи в общий лог"))
+                    .when(brokenPoolLogger).writeLine(any(DeviceAnswer.class));
+
+            assertDoesNotThrow(() ->
+                    collector.saveReceivedByEvent("30.1".getBytes(), false, System.currentTimeMillis()));
+
+            verify(brokenPoolLogger, times(1)).writeLine(any(DeviceAnswer.class));
+        }
+
+        // Ответ был сохранён ДО вызова логгера — при падении логирования он не потерян
+        assertNotNull(storage.getLastAnswerForTab(CLIENT_ID), "Ответ не должен теряться при ошибке логирования");
+        // Защита дошла до конца saveAndLogSome: флаг ожидания сброшен — опрос продолжится без паузы
+        assertFalse(collector.getComDataCollectorWaitingForAnswer().get(),
+                "После ошибки логирования флаг ожидания должен быть сброшен");
+    }
+
+    @Test
+    @DisplayName("Сценарий 4: исключение при сохранении ответа не убивает опросный цикл")
+    void storageExceptionDoesNotKillPollingLoop() throws Exception {
+        AnswerStorage throwingStorage = mock(AnswerStorage.class);
+        doThrow(new RuntimeException("База данных недоступна"))
+                .when(throwingStorage).addAnswer(any(DeviceAnswer.class));
+
+        int otherClient = CLIENT_ID + 1;
+        state.addPairClientIdTabNumber(otherClient, 1);
+        state.addOrUpdateIdState(otherClient, new MainLeftPanelState());
+        ComDataCollector collector2 = new ComDataCollector(state, ProtocolsList.DEMO_PROTOCOL, "", "getTemp",
+                port, POOL_DELAY_MS, false, otherClient, mock(AnyPoolService.class), throwingStorage);
+        collector2.setTextToSendString("", "getTemp", otherClient);
+
+        runningCollector = collector2;
+        pollThread = new Thread(collector2, "storage-exception-test");
+        pollThread.start();
+        await().atMost(3, TimeUnit.SECONDS).untilAsserted(() ->
+                verify(port, atLeastOnce()).writeBytes(any(byte[].class), anyInt()));
+
+        // Прибор отвечает → saveAndLogSome → addAnswer бросает исключение — цикл должен выжить
+        deliverResponse("31.0".getBytes());
+        collector2.getSerialPortDataListener().serialEvent(event(SerialPort.LISTENING_EVENT_DATA_AVAILABLE));
+        await().atMost(3, TimeUnit.SECONDS).untilAsserted(() ->
+                verify(throwingStorage, atLeastOnce()).addAnswer(any(DeviceAnswer.class)));
+
+        // Известная особенность (документируем): ранний return после ошибки addAnswer не сбрасывает
+        // waitingForAnswer — следующая отправка возможна только после RESPONSE_TIMEOUT_MS (1.5 с)
+        await().atMost(6, TimeUnit.SECONDS).untilAsserted(() ->
+                assertTrue(writeCount.get() >= 2, "Опрос должен продолжиться после ошибки сохранения"));
+        assertTrue(pollThread.isAlive(), "Опросный поток не должен умирать от исключения сохранения");
+    }
+
+    @Test
+    @DisplayName("Сценарий 5: исключение в петле правил (poolRules) не должно убивать опрос")
+    @Disabled("Ожидаемо красный: poolRules не защищён — исключение из rule.generateCommand() " +
+            "распространяется до run() и убивает поток. Включить после зонтичной защиты цикла опроса")
+    void ruleExceptionDoesNotKillPollingLoop() throws Exception {
+        ComRule brokenRule = mock(ComRule.class);
+        when(brokenRule.isTimeForAction()).thenReturn(true);
+        when(brokenRule.getRuleId()).thenReturn("RULE-BROKEN");
+        when(brokenRule.generateCommand()).thenThrow(new RuntimeException("Сломанное правило (имитация)"));
+        RuleStorage.getInstance().registryRule(CLIENT_ID, brokenRule);
+
+        try {
+            runningCollector = collector;
+            pollThread = new Thread(collector, "rule-exception-test");
+            pollThread.start();
+
+            await().atMost(3, TimeUnit.SECONDS).until(pollThread::isAlive);
+            Thread.sleep(300); // несколько оборотов цикла — правило успевает сработать
+
+            assertTrue(pollThread.isAlive(), "Опросный поток не должен умирать от исключения в правиле");
+        } finally {
+            RuleStorage.getInstance().unRegistryRule(CLIENT_ID, brokenRule);
+        }
     }
 }
