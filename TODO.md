@@ -71,7 +71,7 @@
 
 | # | Модуль | Почему первым | Оценка |
 |---|--------|---------------|--------|
-| 1 | `services` — `TabService`, `AnswerStorage` ✅ (32), `AnswerSaverSync` ✅ (8), `GraphDataRepository` ✅ (9) + `GraphHistory` ✅ (4). Остался `TabService` | Сердце опроса, переживёт все фазы. Рефакторинги Фазы 3 заденут их первыми. Покрытие пакета: 13% → **54,2%** | 1–2 сессии |
+| ~~1. `services`: `AnswerStorage` ✅ (32), `AnswerSaverSync` ✅ (8), `GraphDataRepository` ✅ (9), `GraphHistory` ✅ (4), `TabService` ✅ (13)~~ **ЭТАП ЗАВЕРШЁН 2026-11-29** | Сердце опроса покрыто интеграционно (реальные синглтоны + storage). Покрытие пакета: 13% → **59,4%**. Открытые вопросы из тестов: `removeAnswersForTab` не удаляет ответы; `rebuildTabMappings` требует вызова после removeTab (иначе вкладка-призрак перехватывает номер) | — |
 | 2 | `services` — `ConnectionSettingsService`, `PortLifecycleService`, `PollingService` | Уже названы в этапе 7 roadmap; нужны моки портов | 2–3 сессии |
 | 3 | `utilites.properties.MyProperties` | Read/write конфига, круговой тест round-trip. Заодно закроется вопрос разделителя `", "` (см. инвентаризацию №1) | 2 сессии |
 | 4 | `services.transport.*` (serial/hid) | Транспорт переживёт всё; BLE-транспорт (Фаза 2) будет строиться рядом по тем же контрактам | 2 сессии |
