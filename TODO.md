@@ -74,8 +74,8 @@
 | ~~1. `services`: `AnswerStorage` ✅ (32), `AnswerSaverSync` ✅ (8), `GraphDataRepository` ✅ (9), `GraphHistory` ✅ (4), `TabService` ✅ (13)~~ **ЭТАП ЗАВЕРШЁН 2026-11-29** | Сердце опроса покрыто интеграционно (реальные синглтоны + storage). Покрытие пакета: 13% → **59,4%**. Открытые вопросы из тестов: `removeAnswersForTab` не удаляет ответы; `rebuildTabMappings` требует вызова после removeTab (иначе вкладка-призрак перехватывает номер) | — |
 | 2 | `services` — `ConnectionSettingsService`, `PortLifecycleService`, `PollingService` | Уже названы в этапе 7 roadmap; нужны моки портов | 2–3 сессии |
 | 3 | `utilites.properties.MyProperties` | Read/write конфига, круговой тест round-trip. Заодно закроется вопрос разделителя `", "` (см. инвентаризацию №1) | 2 сессии |
-| 4 | `services.transport.*` (serial/hid) | Транспорт переживёт всё; BLE-транспорт (Фаза 2) будет строиться рядом по тем же контрактам | 2 сессии |
-| 5 | `services.connectionPool.ComDataCollector` | Сложный: потоки + COM. Начать с чистых методов, поточные — после Фазы 3 | 2+ сессии |
+| 4 | `services.transport.*` (serial/hid) | Транспорт переживёт всё; BLE-транспорт (Фаза 2) будет строиться рядом по тем же контрактам. Контракт байт в/байт из — автор считает простым | 2 сессии |
+| 5 | `services.connectionPool.ComDataCollector` | Сложный: потоки + COM. Начать с чистых методов, поточные — после Фазы 3. ⚠️ **КОЛБЭКИ onReceived** (`SerialPortDataListener.serialEvent` → `handleDataAvailableEvent`, ComDataCollector:128): перед тестами/рефакторингом **обсудить с автором — у него есть идеи** (договорено 2026-11-29). Аналогичных анонимных слушателей ещё 4: FeeBoardSerialService, McpsCommunicationService, EdwardsSerialService, ModbusSerialService | 2+ сессии |
 | 6 | `device/*` выжившие протоколы без тестов (binder, spbstu/mcps, ethernet/testa, mgu, …) | По одному протоколу за сессию, по образцу существующих `parsers.com.*`. LoRa-протоколы не трогать — под удаление | по мере сил |
 | 7 | `web/*` контроллеры | `@WebMvcTest` в профилях srv-* | 1–2 сессии |
 | 8 | `gui/*` (кроме mgstest) | Прямо не тестируем; выносим логику из окон в тестируемые классы (это уже Фаза 3) | — |
