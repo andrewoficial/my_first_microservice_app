@@ -704,7 +704,6 @@ public class MyProperties {
         Map<String, BiConsumer<Integer, Integer>> intSetters = Map.of(
                 "baudRateCode", leftPanelStateCollection::setBaudRate,
                 "stopBitsCode", leftPanelStateCollection::setStopBits,
-                "protocolCode", leftPanelStateCollection::setProtocol,
                 "dataBitsCode", leftPanelStateCollection::setDataBits,
                 "parityBitCode", leftPanelStateCollection::setParityBits
         );
@@ -725,6 +724,58 @@ public class MyProperties {
         // Обработка параметров
         processParameters(intSetters, intParams);
         processParameters(stringSetters, stringParams);
+        applyStoredProtocols();
+    }
+
+    /**
+     * Протокол вкладки читается по имени ({@code protocol}).
+     * {@code protocolCode} — только старые файлы, где имени нет.
+     * Неизвестное имя не подменяется номером: после удаления протоколов номер указывает на другой прибор.
+     */
+    private void applyStoredProtocols() {
+        if (tabNumber == null || leftPanelStateCollection == null) {
+            return;
+        }
+        String[] names = splitStoredList(properties.getProperty("protocol"));
+        String[] legacyCodes = splitStoredList(properties.getProperty("protocolCode"));
+        int known = ProtocolsList.getValues().size();
+        for (int i = 0; i < tabNumber.length; i++) {
+            int clientId = leftPanelStateCollection.findClientIdByTabNumber(tabNumber[i]);
+            if (clientId == -1) {
+                continue;
+            }
+            String name = i < names.length ? names[i] : "";
+            int byName = ProtocolsList.indexOfStoredName(name);
+            if (byName >= 0) {
+                leftPanelStateCollection.setProtocol(clientId, byName);
+                continue;
+            }
+            if (name != null && !name.isBlank()) {
+                log.warn("Сохранённый протокол '{}' не найден, вкладка tabNumber={}. Номер protocolCode не используется.",
+                        name, tabNumber[i]);
+                continue;
+            }
+            if (i >= legacyCodes.length || legacyCodes[i] == null || legacyCodes[i].isBlank()) {
+                continue;
+            }
+            try {
+                int code = Integer.parseInt(legacyCodes[i].trim());
+                if (code >= 0 && code < known) {
+                    leftPanelStateCollection.setProtocol(clientId, code);
+                } else {
+                    log.warn("protocolCode {} вне списка протоколов, вкладка tabNumber={}", code, tabNumber[i]);
+                }
+            } catch (NumberFormatException e) {
+                log.warn("protocolCode '{}' не число, вкладка tabNumber={}", legacyCodes[i], tabNumber[i]);
+            }
+        }
+    }
+
+    private static String[] splitStoredList(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return new String[0];
+        }
+        return raw.split(", ");
     }
 
     private Map<String, Integer[]> loadIntegerParams(Set<String> keys) {
@@ -791,7 +842,7 @@ public class MyProperties {
         // Создаем Map для хранения всех параметров
         Map<String, StringBuilder> propertyBuilders = new HashMap<>();
         String[] propertyKeys = {
-                "clientId", "tabNumber", "protocol", "protocolCode", "baudRate", "baudRateCode",
+                "clientId", "tabNumber", "protocol", "baudRate", "baudRateCode",
                 "stopBits", "stopBitsCode", "dataBits", "dataBitsCode",
                 "parityBit", "parityBitCode", "command", "prefix", "visibleName", "connectionType"
         };
@@ -804,7 +855,6 @@ public class MyProperties {
             propertyBuilders.get("clientId").append(state.getClientId()).append(", ");
             propertyBuilders.get("tabNumber").append(state.getTabNumber()).append(", ");
             propertyBuilders.get("protocol").append(ProtocolsList.getLikeArray(state.getProtocol())).append(", ");
-            propertyBuilders.get("protocolCode").append(state.getProtocol()).append(", ");
 
             propertyBuilders.get("baudRate").append(BaudRatesList.getNameLikeArray(state.getBaudRate())).append(", ");
             propertyBuilders.get("baudRateCode").append(state.getBaudRate()).append(", ");
@@ -838,6 +888,8 @@ public class MyProperties {
             //properties.setProperty(key, escapedValue);
             properties.setProperty(key, sb.toString());
         });
+        // Номер протокола больше не источник правды: старый ключ убираем при следующей записи.
+        properties.remove("protocolCode");
 
         fileHandler.updateFileFromProperties(properties);
         log.debug("Обновлено значение класса левой вкладки... ");

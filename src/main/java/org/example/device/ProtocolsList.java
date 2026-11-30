@@ -71,15 +71,28 @@ public enum ProtocolsList {
     }
 
     public static int getNumber (ProtocolsList pr){
-        List<String> values = ProtocolsList.getValues();
+        if (pr == null) {
+            return -1;
+        }
+        return indexOfStoredName(pr.value);
+    }
+
+    /**
+     * Индекс протокола по имени из файла настроек.
+     * Пустое и неизвестное имя дают -1: номер в списке после удаления протоколов больше не источник правды.
+     */
+    public static int indexOfStoredName(String name) {
+        if (name == null || name.isBlank()) {
+            return -1;
+        }
+        String trimmed = name.trim();
+        List<String> values = getValues();
         for (int i = 0; i < values.size(); i++) {
-            //System.out.println("Compare " + values.get(i) + " and " + pr.value);
-            if(values.get(i).equalsIgnoreCase(pr.value)){
+            if (values.get(i).equalsIgnoreCase(trimmed)) {
                 return i;
             }
         }
         return -1;
-
     }
 
 

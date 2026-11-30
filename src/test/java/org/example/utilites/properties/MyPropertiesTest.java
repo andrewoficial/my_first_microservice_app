@@ -1,5 +1,6 @@
 package org.example.utilites.properties;
 
+import org.example.device.ProtocolsList;
 import org.example.gui.MainLeftPanelState;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.connection.ConnectionType;
@@ -138,7 +139,8 @@ public class MyPropertiesTest {
         assertEquals(String.valueOf(DataBitsList.getNameLikeArray(1)), properties.getProperty("dataBits"));
         assertEquals("2", properties.getProperty("parityBitCode"));
         assertEquals(String.valueOf(ParityList.getNameLikeArray(2)), properties.getProperty("parityBit"));
-        assertEquals("0", properties.getProperty("protocolCode"));
+        assertEquals(ProtocolsList.getLikeArray(0), properties.getProperty("protocol"));
+        assertNull(properties.getProperty("protocolCode"));
         assertEquals("getTemp", properties.getProperty("command"));
         assertEquals("/", properties.getProperty("prefix"));
         assertEquals("ДМ-1", properties.getProperty("visibleName"));
@@ -247,6 +249,82 @@ public class MyPropertiesTest {
         assertEquals(9, stateCollection.getBaudRate(c1));
         // значение не восстанавливается из файла (только индекс) — см. roundTripRestoresTabSettings
         assertEquals(0, stateCollection.getBaudRateValue(c1));
+    }
+
+    @Test
+    @DisplayName("Протокол хранится именем: устаревший protocolCode не перебивает имя")
+    public void protocolRoundTripUsesNameNotStaleCode() throws Exception {
+        int cubic = ProtocolsList.getNumber(ProtocolsList.Sens_Cubic);
+        int tt = ProtocolsList.getNumber(ProtocolsList.TT5166);
+        addTab(500001, 0, 8, "getConc");
+        addTab(500002, 1, 9, "getTemp");
+        stateCollection.setProtocol(500001, cubic);
+        stateCollection.setProtocol(500002, tt);
+        myProperties.setLastLeftPanel(stateCollection);
+
+        assertEquals("Sens_Cubic, TT5166", properties.getProperty("protocol") == null
+                ? null
+                : sortedPair(properties.getProperty("protocol")));
+        properties.setProperty("protocolCode", "0, 0");
+
+        stateCollection.clearCollection();
+        loadTabNumbersFromFile();
+        invokeUpdateLeftPanel();
+
+        int c0 = stateCollection.getClientIdByTabNumber(0);
+        int c1 = stateCollection.getClientIdByTabNumber(1);
+        assertEquals(cubic, stateCollection.getProtocol(c0));
+        assertEquals(tt, stateCollection.getProtocol(c1));
+    }
+
+    @Test
+    @DisplayName("Старый файл только с protocolCode читается по номеру")
+    public void legacyProtocolCodeStillLoadsWhenNameMissing() throws Exception {
+        addTab(CLIENT_ID, 0, 8, "getTemp");
+        stateCollection.setProtocol(CLIENT_ID, 4);
+        myProperties.setLastLeftPanel(stateCollection);
+        properties.remove("protocol");
+        properties.setProperty("protocolCode", "4");
+
+        stateCollection.clearCollection();
+        loadTabNumbersFromFile();
+        invokeUpdateLeftPanel();
+
+        int clientId = stateCollection.getClientIdByTabNumber(0);
+        assertEquals(4, stateCollection.getProtocol(clientId));
+    }
+
+    @Test
+    @DisplayName("Неизвестное имя протокола не подменяется устаревшим номером")
+    public void unknownProtocolNameDoesNotFallBackToStaleCode() throws Exception {
+        addTab(CLIENT_ID, 0, 8, "getTemp");
+        myProperties.setLastLeftPanel(stateCollection);
+        properties.setProperty("protocol", "REMOVED_PROTO");
+        properties.setProperty("protocolCode", "5");
+
+        stateCollection.clearCollection();
+        loadTabNumbersFromFile();
+        invokeUpdateLeftPanel();
+
+        int clientId = stateCollection.getClientIdByTabNumber(0);
+        assertEquals(0, stateCollection.getProtocol(clientId));
+    }
+
+    /** Имена двух вкладок в порядке tabNumber 0, затем 1. Порядок записи карты не гарантирован. */
+    private String sortedPair(String stored) {
+        String[] parts = stored.split(", ");
+        int t0 = -1;
+        int t1 = -1;
+        String[] tabs = properties.getProperty("tabNumber").split(", ");
+        for (int i = 0; i < tabs.length; i++) {
+            if ("0".equals(tabs[i])) {
+                t0 = i;
+            }
+            if ("1".equals(tabs[i])) {
+                t1 = i;
+            }
+        }
+        return parts[t0] + ", " + parts[t1];
     }
 
     // ------------------------------------------------------------------

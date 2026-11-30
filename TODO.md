@@ -279,29 +279,101 @@
         (Binder 2, EctTc290 1), 3 skipped. Покрытие **11 957/40 482 = 29,54% строк**;
         ветки 32,57%, инструкции 29,26%. Checkstyle зелёный.
 
-### Путь к ≥40% (решение 2026-11-30, уточнено после прогона 22)
+        Прогон 23 ✅ 2026-11-30 (очередь важных узлов, первая пачка): 4 новых
+        characterization-класса / 20 зелёных тестов:
+        `LoggerEdgeCasesCharacterizationTest` (6) — краевые пути `DeviceLogger`
+        и `PoolLogger` без записи вне `@TempDir`; `SerialTransportWrappersCharacterizationTest`
+        (6) — helpers `DataBitsList`/`ParityList`/`StopBitsList` и `ComPort` на моках;
+        `TT5166EmulatorCharacterizationTest` (4) — приложенная автором модель термокамеры;
+        `Bkm4EmulationServiceCharacterizationTest` (4) — приватные `flushBuffer`/`sendResponse`
+        на подменённом `SerialPort`, поток читателя не стартует. Профили классов:
+        `TT5166Emulator` 50% → **100%** (72/72), `PoolLogger` 89,8% → **98,9%** (87/88),
+        `DeviceLogger` 89,8% → **96,3%** (78/81), `ComPort` 50% → **96,2%** (25/26),
+        `DataBitsList` 57,7% → **96,2%** (25/26), `ParityList` 54,8% → **96,8%** (30/31),
+        `StopBitsList` 54,2% → **95,8%** (23/24), `Bkm4EmulationService` 0% → **56,6%**
+        (69/122). Чистый прогон: **1052 теста, 3 падения** — всё в чужих parser-тестах
+        (Binder 2, EctTc290 1), 3 skipped. Покрытие **12 122/40 485 = 29,94% строк**;
+        ветки 33,06%, инструкции 29,56%. Checkstyle зелёный.
 
-Сейчас (прогон 22): 11 957 / 40 482 строк = 29,54%. Для 40% нужно покрыть **+4 236 строки**.
+        Прогон 24 ✅ 2026-11-30 (пачка 24, по директиве автора продолжаем по пунктам):
+        4 новых characterization-класса / 19 зелёных тестов:
+        `FnirsiDps150EmulatorCharacterizationTest` (6) — кадры F1/F0, CRC, все типы GET,
+        SET и SPECIAL, клампы и `advance()`; `TestaEmulatorCharacterizationTest` (5) —
+        термодинамика running/stopped, NaN-влажность, клоны массивов, бит подсветки;
+        `TT5166ModbusUtilCharacterizationTest` (2) — CRC-16, длины кадров, bytesToHex;
+        `CubicCommandRegistryEdgeCasesCharacterizationTest` (6) — приложенный автором
+        реестр: no-arg сборщики, короткие ответы, ветки `extractNumericVersion`,
+        gas property/ACK/NAK. Ни портов, ни сокетов, ни файлов. Профили классов:
+        `FnirsiDps150Emulator` 0% → **100%** (112/112), `TestaEmulator` 0% → **100%**
+        (65/65), `TT5166ModbusUtil` 65,7% → **100%** (35/35), `CubicCommandRegistry`
+        87,3% → **97,1%** (238/245). Чистый прогон: **1071 тест, 3 падения** — всё в
+        чужих parser-тестах (Binder 2, EctTc290 1), 3 skipped. Покрытие
+        **12 335/40 485 = 30,47% строк**; ветки 33,95%, инструкции 30,03%.
+        Checkstyle зелёный.
+
+        Прогон 25 ✅ 2026-11-30 (пачка 25, serial-обвязки на моках): 4 новых
+        characterization-класса / 28 зелёных тестов:
+        `BotoSerialEmulationCharacterizationTest` (9) — `BotoEmulator` и Modbus-ответчик
+        BOTO (все read/write register, exception-коды 0x01/0x03, ручные регистры, mapping);
+        `ModbusSerialServiceCharacterizationTest` (7) — QDL80A `processBuffer`/дубликаты,
+        длины кадров, `readAvailableImmediately`, слушатель, `closePort`;
+        `EdwardsEmulationCharacterizationTest` (5) — ASCII-ответчик и serial-сервис Edwards;
+        `BotoModbusSerialServiceCharacterizationTest` (7) — `processBuffer`, дубликаты,
+        слушатели лога и поток `startReader` (150 мс на моке, без COM).
+        Настоящие COM-порты не открываются, `SerialPort`/`AsyncLogger` мокнуты, файлы
+        не пишутся. Профили классов: `BotoEmulator` 54,5% → **99,2%** (122/123),
+        `BotoModbusResponder` 51,9% → **96,6%** (229/237),
+        `BotoModbusSerialService` 0% → **77,8%** (63/81), `EdwardsResponder` 0% →
+        **100%** (52/52), `EdwardsSerialService` 0% → **74,6%** (44/59),
+        `ModbusSerialService` 0% → **73,4%** (116/158). Чистый прогон: **1099 тестов,
+        3 падения** — всё в чужих parser-тестах (Binder 2, EctTc290 1), 3 skipped.
+        Покрытие **12 799/40 485 = 31,61% строк**; ветки 35,96%, инструкции 31,31%.
+        Checkstyle зелёный.
+
+        Прогон 26 ✅ 2026-11-30 (пачка 26, хвост очереди эмуляторов): 1 новый
+        characterization-класс / 7 зелёных тестов:
+        `TT5166ModbusSerialServiceCharacterizationTest` (7) — `processBuffer`, дубликаты,
+        чужой slave, слушатели лога и поток `startReader` на моке `SerialPort`, без COM.
+        Профиль `TT5166ModbusSerialService` 0% → **77,8%** (63/81). Чистый прогон:
+        **1106 тестов, 3 падения** — всё в чужих parser-тестах (Binder 2, EctTc290 1),
+        3 skipped. Покрытие **12 862/40 485 = 31,77% строк**; ветки 36,22%,
+        инструкции 31,44%. Checkstyle зелёный.
+
+        Прогон 27 ✅ 2026-11-30 (финальный заход по приложенному `Main.java`): 1 новый
+        characterization-класс / 2 зелёных теста:
+        `MainBeanRegistryCharacterizationTest` — приватные helper'ы
+        `removeBeanDefinitionsOfType`/`removeBeanByNames` на `DefaultListableBeanFactory`:
+        удаление definition по типу и по имени, раннего синглтона, игнор null/blank/чужих
+        имён. Настоящий `SpringApplicationBuilder`, GUI и `config/configAccess.properties`
+        не задействуются. Профиль `Main` 0% → **16,5%** (18/109); остальное — `main()`,
+        `restart()` и `readStartupProfile()`, которые без контекста/Swing не проверяем.
+        Чистый прогон: **1108 тестов, 3 падения** — всё в чужих parser-тестах (Binder 2,
+        EctTc290 1), 3 skipped. Покрытие **12 880/40 485 = 31,81% строк**; ветки 36,32%,
+        инструкции 31,48%. Checkstyle зелёный. **На этом тесты завершаем.**
+
+### Путь к ≥40% (решение 2026-11-30, уточнено после прогона 27)
+
+Сейчас (прогон 27): 12 880 / 40 485 строк = 31,81%. Для 40% нужно покрыть **+3 314 строк**.
 Таблица ниже — в основном срез прогона 16 (строки `utilites`, `services` обновлены
-после прогона 19, `device/**` — после прогона 21, `gui/**` — после прогона 22);
+после прогона 19, `device/**` — после прогона 25, `gui/**` — после прогона 26);
 качественные выводы сохраняются.
 Непокрытое — в основном Swing-окна (не цель), но внутри много тестируемой без GUI
 протокольной логики (прецеденты: `TT5166ModbusResponderTest`, `Boto800TcpServerServiceTest`).
 
 | Источник | Непокрытые строки (срез прогона 16) | Оправданный вклад |
 |----------|-------------------------------------|-------------------|
-| `device/**` после прогона 21: 2 359 непокрытых / 6 579 покрытых = 73,6%; без `protGpsTest` (232 — не трогаем по директиве) — 2 127 непокрытых | ~2 100 | +300–500 |
-| `utilites`: ProgramUpdater, остатки SettingsLoader/FileHandler | 505 | +200–300 |
-| `services`: connectionPool/transport (2 resilience-сценария намеренно Disabled) | 597 | +200–300 |
+| `device/**` после прогона 25: 2 325 непокрытых / 6 613 покрытых = 74,0%; без `protGpsTest` (232 — не трогаем по директиве) — 2 093 непокрытых | ~2 100 | +300–500 |
+| `utilites`: ProgramUpdater, остатки SettingsLoader/FileHandler | 504 | +200–300 |
+| `services` после прогона 23: 476 непокрытых / 2 149 покрытых = 81,9% (2 resilience-сценария намеренно Disabled) | ~450 | +100–200 |
 | `web/**`: конфиги/сервисы (контроллеры уже 75/76 = 98,7%) | 122 | +50–100 |
-| `gui/**` без окон: responders, emulation-сервисы, ModbusResponder, Boto800TcpEmulator, BinderServerService, DevicesSearch, CurveDeviceCommander и т.п. | ~5 300 | +1 800–3 200 |
+| `gui/**` без окон после прогона 26: 2 868 покрытых / 23 577 непокрытых = 10,8%; responders, emulation-сервисы, BinderServerService, DevicesSearch, CurveDeviceCommander и т.п. | ~4 600 | +1 350–2 750 |
 | `gui/**` окна/панели/меню/диалоги (эвристика по именам классов) | ~19 100 | 0–500 — не цель, Фаза 3/4 |
 | `gui/curve`: math 100%, file 77% уже закрыты, остался в основном `CurveHandlerWindow` | 1 360 | +200–400 |
 | `main`/прочее | 619 | 0–100 |
 | Итого покрытием | | **+3 000–4 700 → ~36–40% от текущего уровня** |
 | ~~Удаление mgstest~~ | ~~−3 762 из знаменателя~~ | ✅ сделано 2026-11-30 |
 
-**Оценка оправданности (2026-11-30, после прогона 22):**
+**Оценка оправданности (2026-11-30, после прогона 27):**
 - Комфортный потолок без насилия над GUI: **~30–33%** — закрыть остатки `device/**`,
   `utilites`, `services`, `web` и самые дешёвые GUI-эмуляторы. Здесь каждый тест ещё
   даёт реальную страховку перед рефакторингом.
@@ -309,11 +381,11 @@
   responder/эмуляторные сервисы в `gui/devices/**` (по образцу уже зелёных
   `TT5166ModbusResponderTest`, `Boto800TcpServerServiceTest`). Дороже: потоки, сокеты,
   таймауты, моки портов.
-- **40% — арифметически достижимо (+4 236 строки), но как самоцель не оправдано**:
+- **40% — арифметически достижимо (+3 314 строк), но как самоцель не оправдано**:
   потребует почти всей GUI-логики, а Swing-окна (~19 100 непокрытых строк, ~66% всего
   непокрытого) по плану всё равно выносятся/плагинятся в Фазах 3–4. Гнаться за цифрой
   в ущерб качеству тестов не стоит.
-- Метрика (прогон 22): Lines 29,54%; Branches 32,57%; Instructions 29,26%. При 35–39% строк ветки
+- Метрика (прогон 27): Lines 31,81%; Branches 36,32%; Instructions 31,48%. При 35–39% строк ветки
   останутся заметно ниже (~30–35%), так что ориентир — строки, но качество важнее процента.
 
 **Баги, найденные тестами (по директиве не чиним, копим в бэклог):**
@@ -437,6 +509,18 @@
     к уставке: после `setSetpoint(50)` и `advance(0)` `getMeasuredTemperature()`
     остаётся 25.0, а не 50.0 (GuiEmulatorCoreCharacterizationTest).
     Characterization, не чиним
+37. `PoolLogger.validateAnswer` — при отсутствии времени запроса или времени ответа
+    внутри guard'а всё равно вызывается `getAnswerReceivedTime().isBefore(...)`, то есть
+    `NullPointerException` вместо тихого отклонения записи
+    (LoggerEdgeCasesCharacterizationTest). Characterization, не чиним
+38. `TT5166Emulator.get/setChannelTempC` — `switch` по индексу: любой неизвестный индекс
+    попадает в `default` (4-й канал): `setChannelTempC(99, 24.5)` меняет `getChannelTempC(4)`
+    (TT5166EmulatorCharacterizationTest). Characterization, не чиним
+39. `BotoModbusSerialService.processBuffer` и `TT5166ModbusSerialService.processBuffer` —
+    очищают весь `buffer` до выделения кадра: байты после первого полного кадра
+    (например, хвост `9,9` за запросом 0x03) теряются, а не переносятся в следующий вызов.
+    Запись в порт при этом корректная (Boto/TT5166ModbusSerialServiceCharacterizationTest).
+    Characterization, не чиним
 - [x] Гигиена: тесты из default package перенести в пакеты, зеркалящие `main` ✅ 2026-11-30
       (`ComDataCollectorTest` → `org.example.services.connectionPool`, `MyUtilitiesTest`
       и `VersionChecker` → `org.example.utilites`, `PoolLoggerTest`/`DeviceLoggerTest` →
@@ -468,12 +552,14 @@ COM/сокеты/настоящие конфиги в тестах не испо
 **Высокий приоритет — сервисное ядро:**
 - [x] `services.connectionPool` — уже покрыт (AnyPool 91,5%, ComDataCollector 76,5%,
       WebSocketDataCollector 72,2%), **не трогать**
-- [ ] `services.loggers` — покрыть **кроме `GPS_Loger`** (будет переделан).
-      Сейчас `DeviceLogger` 89,8%, `PoolLogger` 89,8%; остались guard'ы/синглтон/ошибки записи
+- [x] `services.loggers` — ✅ прогон 23 (6 тестов), **кроме `GPS_Loger`** (будет переделан):
+      `DeviceLogger` 89,8% → **96,3%**, `PoolLogger` 89,8% → **98,9%**; остались только
+      default-конструктор/синглтон с записью в рабочую папку — намеренно не трогаем
 - [x] `services.rule` — уже покрывался (`ParamMetadata` 100%, `RuleFactory` 94,1%,
       `RuleStorage` 61,9% — оставшиеся методы дисковые, по директиве не трогаем)
-- [ ] `services.transport.serial` — «просто обёртки»: `ComPort` 50%,
-      `DataBitsList` 57,7%, `ParityList` 54,8%, `StopBitsList` 54,2%; добрать helpers
+- [x] `services.transport.serial` — ✅ прогон 23 (6 тестов): `ComPort` 50% → **96,2%**,
+      `DataBitsList` 57,7% → **96,2%**, `ParityList` 54,8% → **96,8%**,
+      `StopBitsList` 54,2% → **95,8%** (все на моках, без открытия COM)
 - [x] `services.PollingService` — **уже 100%** (33/33); автор отметил «часто умирает незаметно»:
       регрессионная страховка есть, отдельные тесты не нужны
 - [x] `services.AnswerStorage` — 85,9% + `CommandBuffer` 88,9%, **не смотреть**
@@ -481,25 +567,47 @@ COM/сокеты/настоящие конфиги в тестах не испо
 **Приоритет ниже — эмуляторы (только не-GUI логика; панели/фреймы не трогать):**
 - [ ] `gui.devices.binder.camera.emulation` — `BinderEmulator` 93,8%, `BinderServerService`
       63,6% (прогон 22); осталось ~92 строки сервера
-- [ ] `gui.devices.bkm4.emulation` — `Bkm4Responder` 95,2%, `Bkm4Emulator` 78,9%,
-      `Bkm4EmulationService` **0%** (122 строки) — первая цель
+- [x] `gui.devices.bkm4.emulation` — ✅ прогон 23 (4 теста): `Bkm4EmulationService`
+      **0% → 56,6%** (69/122) через подменённый порт и приватные `flushBuffer`/
+      `sendResponse`; `Bkm4Responder` 95,2%, `Bkm4Emulator` 78,9%. Осталась ветка
+      `openPort`/`startReader` (-static `SerialPort.getCommPort`) — завтрашнему агенту
 - [ ] `gui.devices.boto120.serial.emulation` — в пакете только GUI/панели (0%), проверять нечего без окон
-- [ ] `gui.devices.boto800.serial.emulation` — `BotoEmulator` 54,5%,
-      `BotoModbusResponder` 51,9%, `BotoModbusSerialService` **0%** (81 строка)
-- [ ] `gui.devices.qidian.qdl80a.emulation` — `ModbusResponder` 96,8% ✅,
-      `ModbusSerialService` **0%** (158 строк) — только через мок `SerialPort`
+- [x] `gui.devices.boto800.serial.emulation` — ✅ прогон 25 (16 тестов): `BotoEmulator`
+      54,5% → **99,2%** (122/123), `BotoModbusResponder` 51,9% → **96,6%** (229/237),
+      `BotoModbusSerialService` 0% → **77,8%** (63/81) через мок `SerialPort` и приватные
+      `processBuffer`/`fireLog`/`startReader`. Осталась ветка `openPort` (static
+      `SerialPort.getCommPort`) без mockito-inline — завтрашнему агенту
+- [x] `gui.devices.qidian.qdl80a.emulation` — ✅ прогон 25 (7 тестов): `ModbusSerialService`
+      0% → **73,4%** (116/158) через мок `SerialPort`/`AsyncLogger` и приватные методы;
+      `ModbusResponder` 96,8%. Осталась ветка `openPort` (static `getCommPort`)
 - [ ] `gui.devices.stu.mcps.emulation` — в пакете только GUI/панели (0%), проверять нечего без окон
 
 **Совсем низкий приоритет:**
 - [ ] `gui.devices.boto800.tcp.emulation` — **исключить пока, совсем не доделан** (директива автора)
-- [ ] `gui.devices.edvards.d39730880.emulation` — `EdwardsResponder` 0% (52),
-      `EdwardsSerialService` 0% (59) — только через мок `SerialPort`
-- [ ] `gui.devices.fnirsi.dps150.emulation` — `FnirsiDps150Emulator` 0% (112)
-- [ ] `gui.devices.testa.emulation` — `TestaEmulator` 0% (65), `TestaServerService` 0% (169),
-      `TestaUdpSniffer` 0% (115) — UDP-сокеты не поднимать, только приватные helpers
+- [x] `gui.devices.edvards.d39730880.emulation` — ✅ прогон 25 (5 тестов):
+      `EdwardsResponder` 0% → **100%** (52/52), `EdwardsSerialService` 0% → **74,6%**
+      (44/59) через мок `SerialPort`; осталась ветка `openPort` — не трогаем
+- [x] `gui.devices.fnirsi.dps150.emulation` — ✅ прогон 24 (6 тестов): `FnirsiDps150Emulator`
+      0% → **100%** (112/112), чистый `handle()` без порта и CRC
+- [ ] `gui.devices.testa.emulation` — ✅ прогон 24 (5 тестов): `TestaEmulator` 0% → **100%**
+      (65/65); осталось `TestaServerService` 0% (169), `TestaUdpSniffer` 0% (115) —
+      UDP-сокеты не поднимать, только приватные helpers
 - [ ] `gui.devices.owon.spe3051.debug` — чистый GUI debug (0%), не цель
-- [ ] `gui.devices.tt5166.emulation` — `TT5166Emulator` 50% (36) — приложен исходник автора,
-      дешёвая цель; `TT5166ModbusUtil` 65,7%, `TT5166ModbusSerialService` 0%
+- [x] `gui.devices.tt5166.emulation` — ✅ прогон 23 (4 теста): `TT5166Emulator`
+      50% → **100%** (72/72, приложен исходник автора); прогон 24 (2 теста):
+      `TT5166ModbusUtil` 65,7% → **100%** (35/35); прогон 26 (7 тестов):
+      `TT5166ModbusSerialService` 0% → **77,8%** (63/81) через мок `SerialPort`.
+      `TT5166ModbusResponder` 77,9% (23 строки) не трогаем. Осталась ветка `openPort`
+
+**Дополнительно по приложенным файлам (прогоны 24 и 27):**
+- [x] `device.protCubic.CubicCommandRegistry` (приложен автором) — +6 тестов в
+      `CubicCommandRegistryEdgeCasesCharacterizationTest`: 87,3% → **97,1%** (238/245).
+      Непокрытые 7 строк — catch-ветки `parseSerialResponse` и недостижимый
+      `rawRange > Integer.MAX_VALUE` (байты DF1/DF2 дают максимум 65535) — не трогаем
+- [x] `Main` (приложен автором, прогон 27) — +2 теста в
+      `MainBeanRegistryCharacterizationTest`: helper'ы рестарта 0% → **16,5%** (18/109).
+      `main()`/`restart()`/`readStartupProfile()` требуют Spring-контекст, Swing и реальный
+      конфиг — по директиве не трогаем
 
 Критерий готовности Фазы 1: **все сервисы и выжившие парсеры имеют тесты**, отчёт JaCoCo
 показывает покрытие сервисного слоя ≥ 70%, ни один класс не «красный» без причины.
@@ -586,6 +694,8 @@ COM/сокеты/настоящие конфиги в тестах не испо
 
 Цель: монолит → выраженные слои. Каждый шаг мал и защищён тестами из Фазы 1.
 
+«Красиво изнутри» здесь — одно правило: каталог и кодек протокола не знают ни про окно, ни про сокет. Полный шаблон чистой архитектуры (entity / use case / adapter на каждый протокол) не делаем: jar Cubic станет тяжелее нынешнего реестра и ничего не выиграет. Пакеты ниже — раскладка ядра, не таксономия слоёв.
+
 Целевая раскладка пакетов (эволюционно, не разом):
 
 ```
@@ -619,21 +729,56 @@ plugin-api/  SPI-интерфейсы для Фазы 4
 
 ## Фаза 4 — плагинная архитектура (после слоёв)
 
-> **Старт обсуждения — 2026-12-01** (вместе с чисткой архитектуры). Дизайн пишем с нуля
-> в `spi-arch.md` — старый не существовал (см. Фаза 0).
+> Черновое ТЗ, 2026-12-01. Обсуждение, не проект. В `spi-arch.md` переносим, когда
+> контракты перестанут меняться. `ProtocolsList` и `SomeDevice` в контракт не берём:
+> это закрытый перечень и прибор, намертво сидящий на `SerialPort`. Текущий код
+> можно переписать целиком.
 
-Полный дизайн: восстановить [spi-arch.md] (см. Фаза 0). Суть из roadmap (этап 11):
-host (слон) + SPI-jar + внешние `plugins/*.jar`, в т.ч. closed-source протоколы.
-Не расширять `ProtocolsList` enum / `SomeDevice` под каждый новый прибор.
+Положить jar в `plugins/` и увидеть его везде значит: плагин публикует **каталог**, экраны его читают. Правая панель, конструктор алгоритмов и график не знают про Cubic. Они знают тип прибора, команду с аргументами и числовой канал с единицей. График подтягивается сам, если опрос отдаёт те же каналы, что и встроенные протоколы. Лог плагин не пишет: он отдаёт колонки или функцию «измерения → строка», файл ведёт ядро.
 
-- [ ] `plugin-api` модуль: интерфейсы протокола (registry, parser, session) и окна
-- [ ] Загрузчик плагинов из `plugins/` (ServiceLoader / собственный classloader)
-- [ ] Первый пилот: один существующий протокол, вынесенный в плагин
-- [ ] Второй пилот: окно/модуль как плагин (проверка, что «новые окна» тоже плагинуются)
-- [ ] Документация для сторонних разработчиков протоколов
+Два веса плагина, одна регистрация:
 
-Зависимость: этапы 8–10 roadmap (WebUI, представления, about) могут идти параллельно
-как потребители стабильных слоёв.
+- **Каталог** (Cubic, Dynament, BeLead, почти весь BLE). Команды, сборка кадра, разбор ответа. Один запрос — один ответ. Транспорт даёт ядро.
+- **Сессия** (TT5166, Binder, HID с несколькими обменами на один опрос, свой TCP). Плагин получает уже открытый канал и сам ведёт такт. Поток и файл ему не принадлежат.
+
+### Требования к jar
+
+- Стабильный id (`sens.cubic`) и человеческое имя. Enum ядра не пополняется.
+- Версия API ядра. Чужую мажорную версию ядро не грузит.
+- Какой канал нужен: serial, WS, BLE, HID, TCP. Можно несколько.
+- Схема настроек канала (скорость, URL, VID/PID). Правая панель рисует поля по схеме, без окна на каждый протокол.
+- Команды: id, подпись, аргументы, таймаут.
+- Каналы: id, имя, единица, число или строка. Это вход графика, правил опроса и лога.
+- Кодек без сокета, Swing и записи в файл.
+- Для сессии: открыть такт на выданном канале, сделать один опрос, закрыть.
+- Формат лога: колонки либо функция строки. По умолчанию ядро пишет каналы само.
+- Изолированный classloader. Сбой одного jar не роняет старт: в списке его нет, причина есть в логе ядра.
+
+Вне первой версии: свои Swing-окна, Spring внутри плагина, зависимость плагина от плагина, горячая подмена jar у живого опроса. Окна — второй контракт позже, для эмуляторов.
+
+### Контракты
+
+| Контракт | Кто | Что делает |
+|---|---|---|
+| `DeviceCatalog` | плагин | имя, команды, каналы, схема настроек, колонки лога |
+| `Codec` | плагин-каталог | байты запроса и разбор ответа в значения каналов |
+| `Session` | плагин-сессия | один такт опроса на уже открытом канале |
+| `Transport` | ядро | записать, прочитать, таймаут. Реализации: serial, WS, BLE, HID, TCP |
+
+Плагин не открывает порт и не импортирует драйвер канала. Ядро не импортирует классы протокола. Правило опроса ссылается на id команды и id каналов.
+
+### Порядок
+
+- [ ] Контракты и загрузчик `plugins/`
+- [ ] Пилот-каталог: Cubic (запрос-ответ, serial)
+- [ ] Пилот-сессия: HID или камера с несколькими кадрами на такт
+- [ ] Встроенные протоколы грузятся тем же путём, что и внешние
+- [ ] После пилотов удалить `ProtocolsList` и switch в `MyUtilities`, не оборачивать их
+- [ ] Документация для стороннего разработчика протокола
+
+Открытые развилки (меняют API): своё окно в первой версии или хватает схемы настроек; лог только колонками или нужна функция форматтера.
+
+Зависимость: этапы 8–10 roadmap (WebUI, представления, about) могут идти параллельно как потребители стабильных слоёв. Все приборы до первого внешнего jar не переписывать.
 
 ---
 
