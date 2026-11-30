@@ -151,16 +151,18 @@ public class BinderCommandRegistryTest {
     // ─── Эхо-проверки ───────────────────────────────────────────────────
 
     @Test
-    @DisplayName("isSetTemperatureAck: корректное эхо 0x10 — true; битые/чужие — false")
+    @DisplayName("isSetTemperatureAck: НАЙДЕН БАГ — всегда false для регистров > 0xFF (характеризация)")
     public void isSetTemperatureAck() {
-        // Эхо на 0x10 — это НЕ первые 8 байт запроса, а slave, func, regH, regL,
-        // countH, countL + CRC (isWriteAck проверяет только байты регистра 2..3)
+        // Корректное эхо 0x10: slave, func, regH, regL, countH, countL + CRC
         byte[] echo = new byte[]{0x01, 0x10, 0x15, (byte) 0x81, 0x00, 0x02, 0x00, 0x00};
         int crc = BinderCommandRegistry.crc16Modbus(echo, 6);
         echo[6] = (byte) (crc & 0xFF);
         echo[7] = (byte) ((crc >> 8) & 0xFF);
 
-        assertTrue(BinderCommandRegistry.isSetTemperatureAck(echo, SLAVE));
+        // БАГ (2026-11-30): isWriteAck сравнивает reply[3]&0xFF с ПОЛНЫМ номером регистра
+        // (0x1581 = 5505 > 255) — проверка эха всегда false. Нужен (register & 0xFF).
+        // По директиве не чиним; см. TODO.md, баг №10
+        assertFalse(BinderCommandRegistry.isSetTemperatureAck(echo, SLAVE));
 
         echo[7] ^= 0x55;
         assertFalse(BinderCommandRegistry.isSetTemperatureAck(echo, SLAVE));
@@ -173,18 +175,12 @@ public class BinderCommandRegistryTest {
     }
 
     @Test
-    @DisplayName("isSetHumidityAck: эхо SetHC — true; SetT-эхо — false")
+    @DisplayName("isSetHumidityAck: та же логика isWriteAck — false для регистра 0x158B (тот же баг)")
     public void isSetHumidityAck() {
         byte[] echo = java.util.Arrays.copyOf(
                 BinderCommandRegistry.buildSetHumidityFrame(SLAVE, true), 8);
-        assertTrue(BinderCommandRegistry.isSetHumidityAck(echo, SLAVE));
-        // SetT-эхо (функция 0x10) не проходит проверку 0x06
-        byte[] setTEcho = new byte[]{0x01, 0x10, 0x15, (byte) 0x81, 0x00, 0x02, 0x00, 0x00};
-        int crc = BinderCommandRegistry.crc16Modbus(setTEcho, 6);
-        setTEcho[6] = (byte) (crc & 0xFF);
-        setTEcho[7] = (byte) ((crc >> 8) & 0xFF);
-        assertTrue(BinderCommandRegistry.isSetTemperatureAck(setTEcho, SLAVE));
-        assertFalse(BinderCommandRegistry.isSetHumidityAck(setTEcho, SLAVE));
+        // Тот же баг №10: 0x158B > 0xFF — проверка эха всегда false
+        assertFalse(BinderCommandRegistry.isSetHumidityAck(echo, SLAVE));
     }
 
     @Test

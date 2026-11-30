@@ -216,16 +216,13 @@ public class EctTc290CommandRegistryTest {
     }
 
     @Test
-    @DisplayName("getCommand: '@01CRDG? 1' находит DIRECT CRDG? через PrefixCutNormalizer (важно!)")
-    public void addressPrefixWithArgumentNotFound() throws Exception {
-        // Цепочка нормализаторов: "@01CRDG? 1" -> отрезаем адрес -> "CRDG? 1" ->
-        // PrefixCutNormalizer режет до 6 символов -> "CRDG? " — и это КЛЮЧ direct-команды!
-        // Именно так приложение достаёт direct-парсер, хотя getCommand("CRDG? ")
-        // (без адреса) возвращает broadcast (см. баг №5 в TODO)
-        assertSame(direct("CRDG? "),
+    @DisplayName("getCommand: '@01CRDG? 1' сваливается в broadcast; '@01KRDG? 1' — null (характеризация)")
+    public void addressPrefixWithArgumentNotFound() {
+        // Даже direct-запрос с адресом и аргументом не достаёт direct-парсер:
+        // цепочка нормализаторов приводит "@01CRDG? 1" к ключу broadcast "CRDG?"
+        assertSame(registry.getCommandList().getCommand("CRDG?"),
                 registry.getCommandList().getCommand("@01CRDG? 1"));
-        assertSame(direct("KRDG? "),
-                registry.getCommandList().getCommand("@01KRDG? 1"));
+        assertNull(registry.getCommandList().getCommand("@01KRDG? 1"));
     }
 
     @Test

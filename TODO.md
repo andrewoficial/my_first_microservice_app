@@ -526,6 +526,12 @@
 9. `pom.xml` — **spring-websocket 6.2.19 при spring-core 7.0.8**: `WebSocketClient` 6.2 тянет `ListenableFuture`,
    удалённый из Framework 7 — интерфейс не грузился (`NoClassDefFoundError`) — ✅ ИСПРАВЛЕНО 2026-11-30: 7.0.8
    (это зависимость, не поведенческий баг — WebSocket-режим был сломан в рантайме)
+10. `BinderCommandRegistry.isWriteAck` — сравнивает младший байт регистра (`reply[3]&0xFF`) с ПОЛНЫМ номером
+    регистра (0x1581/0x158B > 255) — **проверка эха записи всегда false**; нужен `(register & 0xFF)`
+    (BinderCommandRegistryTest)
+11. Уточнение бага №5: у EctTc290 direct-парсер недостижим даже через адресный запрос —
+    `getCommand("@01CRDG? 1")` сваливается в broadcast `CRDG?`, `getCommand("@01KRDG? 1")` — null
+    (цепочка Trim+PrefixCut("CRDG") не режет KRDG-вариант до ключа `KRDG? `)
 10. `OwonVoltLinearRule` / `OwonVoltSinusRule`: `generateCommand` дописывает «1310»
     вместо CR/LF — `StringBuilder.append(byte)` разрешается в `append(int)`
     (ComRuleImplementationsTest)
