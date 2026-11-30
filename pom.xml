@@ -332,11 +332,12 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
-        <!-- Spring WebSocket -->
+        <!-- Spring WebSocket (выровнен с Framework 7 / Boot 4: 6.2.x тянет ListenableFuture,
+             удалённый из spring-core 7 — интерфейс WebSocketClient не грузился в рантайме) -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-websocket</artifactId>
-            <version>6.2.19</version>
+            <version>7.0.8</version>
         </dependency>
 
         <!-- Spring Security OAuth2 JOSE -->

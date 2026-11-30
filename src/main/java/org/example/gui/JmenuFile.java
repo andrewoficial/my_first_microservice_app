@@ -39,7 +39,6 @@ import org.example.gui.devices.tt5166.control.TT5166Main;
 import org.example.gui.devices.tt5166.emulation.TT5166EmulatorFrame;
 import org.example.gui.graph.ChartWindow;
 import org.example.gui.graph.data.AnswerLoader;
-import org.example.gui.mgstest.MultigassensWindow;
 import org.example.gui.settings.appearance.AppearanceSettingsWindow;
 import org.example.gui.settings.server.ServerSettingsWindow;
 import org.example.gui.settings.updates.UpdateSettingsWindow;
@@ -50,7 +49,6 @@ import org.example.services.LauncherUpdateCheckService;
 import org.example.services.UpdateCheckService;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.utilites.properties.MyProperties;
-import ru.kantser.gui.ShowcaseFrame;
 
 
 @Slf4j
@@ -492,12 +490,6 @@ public class JmenuFile {
         JMenuItem customRules = new JMenuItem("Пользовательские правила");
         JMenuItem curveWindow = new JMenuItem("Полиномы TC290");
         JMenuItem acuTenFd = new JMenuItem("Расходомер ACU10FD-MM");
-        JMenuItem mgsTest = new JMenuItem("MGSTest");
-        JMenuItem spbStuMcps = new JMenuItem("SPB_STU_MCPS");
-        JMenuItem spbStuMcpsTest = new JMenuItem("SPB_STU_MCPS Test");
-        JMenuItem feeBoard = new JMenuItem("ARD_FEE_BRD_METER");
-        JMenuItem feeBoardTest = new JMenuItem("ARD_FEE_BRD_METER Test");
-        JMenuItem mipexEmu = new JMenuItem("ARD_MIPEX_EMU");
 
 
         // добавим все в меню
@@ -510,12 +502,6 @@ public class JmenuFile {
         utilitiesMenu.add(customRules);
         utilitiesMenu.add(curveWindow);
         utilitiesMenu.add(acuTenFd);
-        utilitiesMenu.add(mgsTest);
-        utilitiesMenu.add(spbStuMcps);
-        utilitiesMenu.add(spbStuMcpsTest);
-        utilitiesMenu.add(feeBoard);
-        utilitiesMenu.add(feeBoardTest);
-        utilitiesMenu.add(mipexEmu);
 
 
         grabber.addActionListener(new ActionListener()
@@ -664,75 +650,6 @@ public class JmenuFile {
                 render.setRenderDelay(3000L);
                 thPool.submit(render);
             }
-        });
-        mgsTest.addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                System.out.println("arguments [" + arg0.toString() + "] ");
-                System.out.println("MGS simple test Window");
-                MultigassensWindow mgsSimpleTest = new MultigassensWindow();
-                mgsSimpleTest.setName("MGS simple test Window");
-                mgsSimpleTest.pack();
-                mgsSimpleTest.setVisible(true);
-                //commandsWindow.renderData();
-                System.out.println(mgsSimpleTest.isShowing());
-                //chartWindow.isEnabled();
-                //thPool.submit(new RenderThread(commandsWindow));
-            }
-        });
-        spbStuMcps.addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                System.out.println("arguments [" + arg0.toString() + "] ");
-                System.out.println("SPB_STU_MCPS Control Window");
-                spbStuMcpsMain mcpsPanel = new spbStuMcpsMain();
-                JFrame frame = new JFrame("SPB_STU_MCPS — Управление каналами");
-                frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-                frame.setContentPane(mcpsPanel.getMainPanel());
-                frame.pack();
-                frame.setSize(980, 520);
-                frame.setLocationRelativeTo(null);
-                frame.setVisible(true);
-                System.out.println(frame.isShowing());
-            }
-        });
-        spbStuMcpsTest.addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                System.out.println("arguments [" + arg0.toString() + "] ");
-                System.out.println("SPB_STU_MCPS Test Window");
-                McpsTestFrame testFrame = new McpsTestFrame();
-                testFrame.setVisible(true);
-            }
-        });
-        feeBoard.addActionListener(e -> {
-            System.out.println("ARD_FEE_BRD_METER Control Window");
-            FeeBoardMain panel = new FeeBoardMain();
-            JFrame frame = new JFrame("ARD_FEE_BRD_METER — Управление");
-            frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-            frame.setContentPane(panel.getMainPanel());
-            frame.pack();
-            frame.setSize(980, 700);
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
-        });
-        feeBoardTest.addActionListener(e -> {
-            System.out.println("ARD_FEE_BRD_METER Test Window");
-            new FeeBoardTestFrame().setVisible(true);
-        });
-        mipexEmu.addActionListener(e -> {
-            System.out.println("ARD_MIPEX_EMU Control Window");
-            MipexEmuMain panel = new MipexEmuMain();
-            JFrame frame = new JFrame("ARD_MIPEX_EMU — Управление");
-            frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-            frame.setContentPane(panel.getMainPanel());
-            frame.pack();
-            frame.setSize(980, 700);
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
         });
 
         return utilitiesMenu;
@@ -912,10 +829,6 @@ public class JmenuFile {
         spe3051Menu.add(spe3051Info);
         owonMenu.add(spe3051Menu);
         controlPanelsMenu.add(owonMenu);
-
-        // Витрина кастомных виджетов ru.kantser.gui
-        JMenuItem showcaseItem = new JMenuItem("Витрина виджетов ru.kantser.gui");
-        controlPanelsMenu.add(showcaseItem);
 
         // TT5166 → климатическая камера (Modbus RTU, 38400 8E1)
         JMenu tt5166Menu = new JMenu("TT5166");
@@ -1258,11 +1171,6 @@ public class JmenuFile {
                         "панель отладки позволяет отправлять произвольные команды вручную.",
                 "OWON SPE3051 — справка",
                 JOptionPane.INFORMATION_MESSAGE));
-
-        showcaseItem.addActionListener(e -> {
-            System.out.println("ru.kantser.gui — витрина виджетов");
-            new ShowcaseFrame().setVisible(true);
-        });
 
         tt5166Control.addActionListener(e -> {
             System.out.println("TT5166 Control Panel");
