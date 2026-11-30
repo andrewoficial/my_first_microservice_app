@@ -1,3 +1,5 @@
+package org.example.utilites;
+
 import org.example.device.ProtocolsList;
 import org.example.device.SomeDevice;
 import org.example.device.protDemo.DEMO_PROTOCOL;

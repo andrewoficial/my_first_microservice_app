@@ -201,4 +201,47 @@ public class EctTc290CommandRegistryTest {
         assertNull(registry.getCommandList().getCommand("CRDG?")
                 .parse("1.0,2.0,3.0".getBytes()));
     }
+
+    // ------------------------------------------------------------------
+    // Адресные префиксы приборов (ECT шлёт '@01CRDG?' / '001CRDG?')
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("getCommand: '001CRDG?' и '@01CRDG?' находят broadcast CRDG?")
+    public void addressPrefixResolvesToBroadcast() {
+        assertSame(registry.getCommandList().getCommand("CRDG?"),
+                registry.getCommandList().getCommand("001CRDG?"));
+        assertSame(registry.getCommandList().getCommand("CRDG?"),
+                registry.getCommandList().getCommand("@01CRDG?"));
+    }
+
+    @Test
+    @DisplayName("getCommand: '@01CRDG? 1' находит DIRECT CRDG? через PrefixCutNormalizer (важно!)")
+    public void addressPrefixWithArgumentNotFound() throws Exception {
+        // Цепочка нормализаторов: "@01CRDG? 1" -> отрезаем адрес -> "CRDG? 1" ->
+        // PrefixCutNormalizer режет до 6 символов -> "CRDG? " — и это КЛЮЧ direct-команды!
+        // Именно так приложение достаёт direct-парсер, хотя getCommand("CRDG? ")
+        // (без адреса) возвращает broadcast (см. баг №5 в TODO)
+        assertSame(direct("CRDG? "),
+                registry.getCommandList().getCommand("@01CRDG? 1"));
+        assertSame(direct("KRDG? "),
+                registry.getCommandList().getCommand("@01KRDG? 1"));
+    }
+
+    @Test
+    @DisplayName("KRDG?/SRDG? direct: мусор вокруг числа вырезается, не-число — null")
+    public void krdgSrdgDirectJunkAndGarbage() throws Exception {
+        AnswerValues krdg = direct("KRDG? ")
+                .parse(("xyz" + "0".repeat(15) + "356.299" + "abc").getBytes());
+        assertNotNull(krdg);
+        assertEquals(356.299, krdg.getValues()[0]);
+
+        String srdgFrame = "-" + "0".repeat(25) + "123.45" + "0".repeat(5);
+        assertTrue(srdgFrame.length() >= 37);
+        AnswerValues srdg = direct("SRDG? ").parse(srdgFrame.getBytes());
+        assertNotNull(srdg);
+        assertEquals(-123.45, srdg.getValues()[0]);
+
+        assertNull(direct("KRDG? ").parse(new String(new char[30]).replace('\0', 'a').getBytes()));
+    }
 }

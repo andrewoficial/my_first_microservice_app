@@ -92,6 +92,38 @@
       AnyPoolService 21, WebSocketDataCollector 28; FIXED рассинхрон spring-websocket, баг №9):
       **инструкции 18,9%, ветки 18,4%, строки 18,8%**. `protBelead` — **61,7% строк**,
       `services.connectionPool` — **67,3% строк**. Полный прогон зелёный
+      Прогон 7 ✅ 2026-11-30 (дополнительные тесты трёх ключевых сервисов):
+      `AnyPoolServiceTest` — 21 тест, `WebSocketDataCollectorTest` — 33 теста,
+      `ComDataCollectorAdditionalTest` — 27 тестов (raw-команда через `NonAscii`,
+      `generateAnswerAndSend`/`Answerable`, `currentComRule.processResponse` → `updateState`,
+      смена команды на лету, guard'ы `saveAndLogSome`, `closePort`/`reopenPort`,
+      `notifyLogFileStarted`, переполнение буфера приёма). Покрытие классов:
+      `AnyPoolService` — **91,5% строк**, `WebSocketDataCollector` — **72,2%**,
+      `ComDataCollector` — **75,2%** (inner classes 78–100%). Срез по проекту:
+      **8053/41051 = 19,6% строк**. Полный прогон: 690 тестов, 4 падения — все в чужих
+      parser-тестах (Binder 2, EctTc290 1, Testa 1), три сервиса зелёные.
+      Прогон 8 ✅ 2026-11-30 (пакет `org.example.services.rule`): `RuleFactoryTest` (18),
+      `ParamMetadataTest` (7), `RuleTypeTest` (2), `ComRuleImplementationsTest` (8),
+      `RuleStorageTest` (11) — 46 тестов, зелёные. Покрытие: `RuleFactory` 16/17 = 94,1%
+      (единственная непокрытая строка — неявный конструктор класса), `ParamMetadata`,
+      `RuleType` и все три реализации `ComRule` — 100%, `RuleStorage` 70/113 = 61,9%
+      (дисковые `saveRulesToDisk`/`loadRulesFromDisk` намеренно не тестируются:
+      в `rules/` лежат пользовательские `.rule`-файлы). Пакет целиком — **220/264 = 83,3% строк**.
+      Срез по проекту: **8252/41051 = 20,1% строк**. Полный прогон: 736 тестов,
+      3 падения — все в чужих parser-тестах (Binder 2, EctTc290 1).
+      Зафиксировано тестами (не чиним): `StringBuilder.append(byte)` в Owon-правилах
+      дописывает «13» и «10» вместо CR/LF; неаннотированный параметр конструктора
+      молча игнорируется `ParamMetadata.fromClass`, после чего `RuleFactory.createRule`
+      падает с `IllegalArgumentException`; фабрика берёт `getDeclaredConstructors()[0]`.
+      Прогон 9 ✅ 2026-11-30 (гигиена: тесты из default package): `git mv` в пакеты,
+      зеркалящие `main` — `org.example.utilites` (`MyUtilitiesTest`, `VersionChecker` →
+      `ProgramUpdaterTest`), `org.example.services.loggers` (`PoolLoggerTest`,
+      `DeviceLoggerTest`), `org.example.services.connectionPool` (`ComDataCollectorTest`),
+      `org.example.device.protErstevakMtp4d` (`ConvertTest`); добавлены `package`.
+      `VersionChecker` не запускался Surefire (имя не подходило под `*Test`) —
+      после переименования его тест зелёный. Чистый прогон (`mvn clean test jacoco:report`):
+      **737 тестов, 3 падения** — всё в чужих parser-тестах (Binder 2, EctTc290 1).
+      Покрытие **8293/41051 = 20,2% строк** (+41 за счёт ProgramUpdaterTest).
 
 ### Путь к ≥40% (решение 2026-11-30)
 
@@ -132,8 +164,18 @@
 9. `pom.xml` — **spring-websocket 6.2.19 при spring-core 7.0.8**: `WebSocketClient` 6.2 тянет `ListenableFuture`,
    удалённый из Framework 7 — интерфейс не грузился (`NoClassDefFoundError`) — ✅ ИСПРАВЛЕНО 2026-11-30: 7.0.8
    (это зависимость, не поведенческий баг — WebSocket-режим был сломан в рантайме)
-- [ ] Гигиена: тесты из default package перенести в пакеты, зеркалящие `main`
-      (`ComDataCollectorTest`, `MyUtilitiesTest`, `PoolLoggerTest`, …)
+10. `OwonVoltLinearRule` / `OwonVoltSinusRule`: `generateCommand` дописывает «1310»
+    вместо CR/LF — `StringBuilder.append(byte)` разрешается в `append(int)`
+    (ComRuleImplementationsTest)
+11. `ParamMetadata.fromClass` молча пропускает неаннотированные параметры конструктора:
+    `RuleFactory.createRule` передаёт меньше аргументов и падает с IllegalArgumentException
+    (RuleFactoryTest). Там же: фабрика всегда берёт `getDeclaredConstructors()[0]`
+- [x] Гигиена: тесты из default package перенести в пакеты, зеркалящие `main` ✅ 2026-11-30
+      (`ComDataCollectorTest` → `org.example.services.connectionPool`, `MyUtilitiesTest`
+      и `VersionChecker` → `org.example.utilites`, `PoolLoggerTest`/`DeviceLoggerTest` →
+      `org.example.services.loggers`, `ConvertTest` → `org.example.device.protErstevakMtp4d`).
+      `VersionChecker` переименован в `ProgramUpdaterTest`: старое имя не подходило
+      под шаблоны Surefire, тест фактически не выполнялся.
 
 ### 1.2 Порядок покрытия (от дешёвого и ценного к дорогому)
 
@@ -146,8 +188,8 @@
 | ~~2. `services` — `ConnectionSettingsService` ✅ (18), `PollingService` ✅ (14), `PortLifecycleService` ✅ (10)~~ **ЭТАП ЗАВЕРШЁН 2026-11-30** | Моки `AnyPoolService` / `ComDataCollector` / `MyProperties` / `SerialPort` (по образцу ComDataCollectorResilienceTest); состояние — реальный синглтон. Покрытие пакета: 59,4% → **75,0% строк**. **Найдено тестами:** `MainLeftPanelState.setVisibleName` молча обрезает имя прибора до `DEVICE_NAME_LIMIT = 5` символов (Constants.Gui.Windows) — кандидат в бэклог, лимит мал для реальных имён | — |
 | ~~3. `utilites.properties.MyProperties` ✅ (14)~~ **ЭТАП ЗАВЕРШЁН 2026-11-30** | Round-trip запись→чтение вкладок зелёный (инстанс через CALLS_REAL_METHODS-мок + reflection, файлы не трогаются). Покрытие пакета: 0,7% → **28,4% строк**. **Найдено тестами:** (а) `clientId` из файла не восстанавливается — генерируется заново; (б) числовые значения (`baudRateValue` и т.п.) не сохраняются — только индексы, GUI пересчитывает; (в) порядок вкладок в файле от ConcurrentHashMap — при чтении пары «вкладка↔значение» согласованы, но полагаться на порядок нельзя. Разделитель `", "` задокументирован тестом, **инвентаризация №1 остаётся открытой** (экранирование — кандидат, помнить регресс #119) | — |
 | 4 | `services.transport.*` (serial/hid) | Транспорт переживёт всё; BLE-транспорт (Фаза 2) будет строиться рядом по тем же контрактам. Контракт байт в/байт из — автор считает простым. serial 45,1% / hid 10,3% строк | 2 сессии |
-| 5 | `services.connectionPool.ComDataCollector` — **приоритет автора**. Сценарии живучести в `ComDataCollectorResilienceTest` (директива автора 2026-11-30: **цель — покрытие, не рефакторинг; падающий тест отключаем, баг НЕ фиксим**): **(1)** disconnect/replug ✅ зелёный; **(2)** исключение writeBytes — ⛔ Disabled: путь записи не защищён (pollCommands:319/poolRules:286 → run() без try-catch); **(3)** исключение логирования ✅ зелёный (ответ сохраняется, waiting сбрасывается); **(4)** исключение сохранения в storage ✅ зелёный, **документирован stall**: ранний return после ошибки addAnswer не сбрасывает waitingForAnswer → следующая отправка только через RESPONSE_TIMEOUT_MS 1.5с; **(5)** исключение в петле правил poolRules — ⛔ Disabled: правило через RuleStorage.registryRule, generateCommand кидает → поток умирает. **Найдено живьём**: незащищённый `collection.getCommand(clientId)` в sendOnce:423 кидает IndexOutOfBounds, если вкладка исчезла из state, а клиенты коллектора ещё живут (гонка закрытия вкладки) — кандидат в «молчаливые смерти». Замечание автора к poolRules: колбэки/листенеры регистрируются из другого потока (handleDataAvailableEvent finally → addDataListener, строка 198) — учесть при будущей защите. **Отложено (коммент автора)**: смена команды опроса на лету у работающего потока — тест добавить позже. Очередь следующих сценариев: смена команды на лету; `generateAnswerAndSend`/`Answerable`-устройства (петля «вопрос-ответ» с эмулятором); не-ASCII путь `sendOnce` (raw command через `NonAscii`); поток ответа правила `currentComRule.processResponse` → `updateState`; гонка `deviceAnswer` из FIXME (sendOnce vs saveReceivedByEvent, AtomicReference) | Несколько сессий, по плану автора |
-| 6 | `device/*` выжившие протоколы без тестов (binder, spbstu/mcps, ethernet/testa, mgu, …) | По одному протоколу за сессию, по образцу существующих `parsers.com.*`. LoRa-протоколы не трогать — под удаление. Начато: **`Igm10Ascii` ✅ (12, 66,3%), `Dvk4rd` ✅ (9, 61,7%), `FnirsiDps150` ✅ (20, 50,9%), `EctTc290` ✅ (12), `Dynament` ✅ (19), `Cubic` ✅ (16), `BeLead` ✅ (19, 61,7% — сенсора больше нет, тесты характеризационные)**; далее по хит-листу «Путь к ≥40%»: ArdMipexEmu, gui/devices эмуляторы | по мере сил |
+| 5 | `services.connectionPool.ComDataCollector` — **приоритет автора**. Сценарии живучести в `ComDataCollectorResilienceTest` (директива автора 2026-11-30: **цель — покрытие, не рефакторинг; падающий тест отключаем, баг НЕ фиксим**): **(1)** disconnect/replug ✅ зелёный; **(2)** исключение writeBytes — ⛔ Disabled: путь записи не защищён (pollCommands:319/poolRules:286 → run() без try-catch); **(3)** исключение логирования ✅ зелёный (ответ сохраняется, waiting сбрасывается); **(4)** исключение сохранения в storage ✅ зелёный, **документирован stall**: ранний return после ошибки addAnswer не сбрасывает waitingForAnswer → следующая отправка только через RESPONSE_TIMEOUT_MS 1.5с; **(5)** исключение в петле правил poolRules — ⛔ Disabled: правило через RuleStorage.registryRule, generateCommand кидает → поток умирает. **Найдено живьём**: незащищённый `collection.getCommand(clientId)` в sendOnce:423 кидает IndexOutOfBounds, если вкладка исчезла из state, а клиенты коллектора ещё живут (гонка закрытия вкладки) — кандидат в «молчаливые смерти». Замечание автора к poolRules: колбэки/листенеры регистрируются из другого потока (handleDataAvailableEvent finally → addDataListener, строка 198) — учесть при будущей защите. **Отложено (коммент автора)**: смена команды опроса на лету у работающего потока — тест добавить позже. Очередь следующих сценариев: смена команды на лету; `generateAnswerAndSend`/`Answerable`-устройства (петля «вопрос-ответ» с эмулятором); не-ASCII путь `sendOnce` (raw command через `NonAscii`); поток ответа правила `currentComRule.processResponse` → `updateState`; гонка `deviceAnswer` из FIXME (sendOnce vs saveReceivedByEvent, AtomicReference). **Очередь закрыта 2026-11-30**: 27 зелёных тестов в `ComDataCollectorAdditionalTest` покрывают смену команды, raw `NonAscii`, `Answerable`, `processResponse`→`updateState`, guard'ы `saveAndLogSome`, close/reopen порта, `notifyLogFileStarted` и переполнение буфера; гонка `deviceAnswer` остаётся в бэклоге как описательный FIXME (тест на неё не добавлен) | Несколько сессий, по плану автора |
+| 6 | Протоколы без тестов — **приоритет от автора (2026-11-30)**: 1) ~~Dynament/Cubic/BeLead~~ ✅ (19/16/19) и ~~EctTc290~~ ✅ (12→15); 2) **камеры, скоро «из рук уйдут»: Boto, Testa, Binder** — максимум сил, ≥10–15 тестов на класс; 3) Edwards, Erstevak, Owon, Qdl80a, TT5166 — на усмотрение. **ДОКТРИНА: это фиксация текущего состояния** — что код делает сейчас, то и правильное поведение; найденные странности НЕ чинить, документировать тестами. BeLead — сенсора больше нет, тесты характеризационные | по приоритету автора |
 | 7 | `web/*` контроллеры | `@WebMvcTest` в профилях srv-* | 1–2 сессии |
 | 8 | `gui/*` (кроме mgstest) | Прямо не тестируем; выносим логику из окон в тестируемые классы (это уже Фаза 3) | — |
 

@@ -1,0 +1,457 @@
+package org.example.services.connectionPool;
+
+import com.fazecast.jSerialComm.SerialPort;
+import org.example.device.Answerable;
+import org.example.device.NonAscii;
+import org.example.device.ProtocolsList;
+import org.example.device.SomeDevice;
+import org.example.gui.MainLeftPanelState;
+import org.example.gui.MainLeftPanelStateCollection;
+import org.example.services.AnswerStorage;
+import org.example.services.DeviceAnswer;
+import org.example.services.loggers.PoolLogger;
+import org.example.services.rule.com.ComRule;
+import org.example.utilites.properties.MyProperties;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+/**
+ * Дополнительные сценарии для {@link ComDataCollector}, собранные из очереди в TODO.md (п. 1.2/5).
+ * Production-код не меняется: найденные особенности лишь фиксируются тестами.
+ */
+class ComDataCollectorAdditionalTest {
+
+    private static final int CLIENT_ID = 1001;
+
+    private MainLeftPanelStateCollection state;
+    private AnswerStorage storage;
+    private SerialPort port;
+    private AnyPoolService parent;
+    private MockedStatic<MyProperties> propertiesMock;
+    private MockedStatic<PoolLogger> poolLoggerMock;
+    private PoolLogger poolLogger;
+    private ComDataCollector collector;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        state = MainLeftPanelStateCollection.getInstance();
+        state.clearCollection();
+        state.addPairClientIdTabNumber(CLIENT_ID, 0);
+        state.addOrUpdateIdState(CLIENT_ID, new MainLeftPanelState());
+
+        storage = mock(AnswerStorage.class);
+        parent = mock(AnyPoolService.class);
+        port = mock(SerialPort.class);
+        when(port.isOpen()).thenReturn(true);
+        when(port.openPort(anyInt())).thenReturn(true);
+        when(port.openPort()).thenReturn(true);
+        when(port.bytesAvailable()).thenReturn(0);
+        when(port.getSystemPortName()).thenReturn("COM_ADDITIONAL");
+        when(port.getLastErrorCode()).thenReturn(0);
+        when(port.getPortLocation()).thenReturn("test-location");
+        when(port.getVendorID()).thenReturn(0);
+
+        // MyProperties.getInstance() в обычном JUnit-контексте возвращает null.
+        MyProperties properties = mock(MyProperties.class);
+        when(properties.isCsvLogState()).thenReturn(false);
+        when(properties.isDbgLogState()).thenReturn(false);
+        when(properties.getNeedSyncSavingAnswer()).thenReturn(false);
+        propertiesMock = mockStatic(MyProperties.class);
+        propertiesMock.when(MyProperties::getInstance).thenReturn(properties);
+
+        poolLogger = mock(PoolLogger.class);
+        poolLoggerMock = mockStatic(PoolLogger.class);
+        poolLoggerMock.when(PoolLogger::getInstance).thenReturn(poolLogger);
+
+        collector = new ComDataCollector(state, ProtocolsList.DEMO_PROTOCOL, "", "getTemp",
+                port, 200, false, CLIENT_ID, parent, storage);
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (collector != null) {
+            collector.shutdown();
+        }
+        state.clearCollection();
+        poolLoggerMock.close();
+        propertiesMock.close();
+    }
+
+    // ---------- конструктор / sendOnce ----------
+
+    @Test
+    @DisplayName("Конструктор настраивает порт и создаёт одного клиента")
+    void constructorConfiguresPortAndRegistersClient() {
+        verify(port).setComPortParameters(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(port).openPort(anyInt());
+        assertEquals(1, collector.getClientsCount());
+        assertTrue(collector.containClientId(CLIENT_ID));
+        assertEquals(CLIENT_ID, collector.getCurrentDirection().get());
+        assertSame(port, collector.getComPort());
+        assertNotNull(collector.getSerialPortDataListener());
+    }
+
+    @Test
+    @DisplayName("Null-параметр конструктора оставляет коллектор неинициализированным")
+    void constructorWithNullLeavesCollectorUninitialized() throws Exception {
+        ComDataCollector broken = new ComDataCollector(null, ProtocolsList.DEMO_PROTOCOL, "", "getTemp",
+                port, 200, false, CLIENT_ID, parent, storage);
+        assertNull(broken.getComPort());
+        assertEquals(0, broken.getClientsCount());
+        assertDoesNotThrow(broken::shutdown);
+    }
+
+    @Test
+    @DisplayName("ASCII-команда пишется в порт вместе с окончанием строки")
+    void sendOnceWritesAsciiCommandWithEnding() {
+        collector.sendOnce("PR", "MEAS", CLIENT_ID, false);
+        verify(port).writeBytes(any(byte[].class), anyInt());
+        // busy сбрасывается только обработчиком данных/flopBusyFlag, а не самой отправкой.
+        assertTrue(collector.getComDataCollectorBusy().get());
+        assertTrue(collector.getComDataCollectorWaitingForAnswer().get());
+    }
+
+    @Test
+    @DisplayName("Пустая команда не уходит в порт и сбрасывает busy")
+    void sendOnceIgnoresEmptyCommand() {
+        collector.sendOnce("PR", "", CLIENT_ID, false);
+        verify(port, never()).writeBytes(any(byte[].class), anyInt());
+        assertFalse(collector.getComDataCollectorBusy().get());
+    }
+
+    @Test
+    @DisplayName("Внешний вызов sendOnce отклоняет неизвестный clientId")
+    void externalSendOnceRejectsUnknownClient() {
+        collector.sendOnce("", "MEAS", CLIENT_ID + 1, false);
+        verify(port, never()).writeBytes(any(byte[].class), anyInt());
+    }
+
+    @Test
+    @DisplayName("Внутренний вызов sendOnce для неизвестного clientId падает в collection.getCommand")
+    void internalSendOnceWithUnknownClientThrows() {
+// Особенность: sendOnce:423 обращается к collection.getCommand без проверки containClientId.
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> collector.sendOnce("", "MEAS", CLIENT_ID + 1, true));
+    }
+
+    @Test
+    @DisplayName("Для не-ASCII протокола отправляется raw-команда из состояния")
+    void sendOnceUsesRawCommandForNonAsciiDevice() throws Exception {
+        state.setRawCommand(CLIENT_ID, new byte[]{0x01, 0x03, 0x00, 0x02});
+        ComDataCollector hexCollector = new ComDataCollector(state, ProtocolsList.SIMPLE_HEX, "", "RAW",
+                port, 200, false, CLIENT_ID, parent, storage);
+
+        hexCollector.sendOnce("", "RAW", CLIENT_ID, false);
+
+verify(port).writeBytes(any(byte[].class), eq(4));
+        assertTrue(readDevice(hexCollector) instanceof NonAscii);
+        hexCollector.shutdown();
+    }
+
+    // ---------- Answerable ----------
+
+    @Test
+    @DisplayName("generateAnswerAndSend отправляет ответ, сгенерированный Answerable-устройством")
+    void generateAnswerAndSendSendsGeneratedAnswer() throws Exception {
+        SomeDevice answerable = mock(SomeDevice.class, withSettings().extraInterfaces(Answerable.class));
+        when(((Answerable) answerable).generateAnswer(any(byte[].class)))
+                .thenReturn("ANSWER".getBytes(StandardCharsets.US_ASCII));
+        when(answerable.getStrEndian()).thenReturn(new byte[]{'\r'});
+        when(answerable.isASCII()).thenReturn(true);
+        setField(collector, "device", answerable);
+
+        collector.generateAnswerAndSend("REQ".getBytes(StandardCharsets.US_ASCII));
+
+        verify((Answerable) answerable).generateAnswer(any(byte[].class));
+        verify(port).writeBytes(any(byte[].class), anyInt());
+    }
+
+    @Test
+    @DisplayName("generateAnswerAndSend ничего не отправляет, если ответ пустой")
+    void generateAnswerAndSendIgnoresEmptyAnswer() throws Exception {
+        SomeDevice answerable = mock(SomeDevice.class, withSettings().extraInterfaces(Answerable.class));
+        when(((Answerable) answerable).generateAnswer(any(byte[].class))).thenReturn(new byte[0]);
+        setField(collector, "device", answerable);
+
+        collector.generateAnswerAndSend("REQ".getBytes(StandardCharsets.US_ASCII));
+
+        verify(port, never()).writeBytes(any(byte[].class), anyInt());
+    }
+
+    // ---------- правила ----------
+
+    @Test
+    @DisplayName("Ожидающий ответ передаётся в ComRule.processResponse и updateState")
+    void saveReceivedByEventAppliesWaitingRule() throws Exception {
+        ComRule rule = mock(ComRule.class);
+        when(rule.isWaitingForAnswer()).thenReturn(true);
+        setField(collector, "currentComRule", rule);
+        byte[] answer = "25.6".getBytes(StandardCharsets.US_ASCII);
+
+        collector.saveReceivedByEvent(answer, true, System.currentTimeMillis());
+
+        verify(rule).setWaitingForAnswer(false);
+        verify(rule).processResponse(answer);
+        verify(rule).updateState();
+        // Ранний return правилу: ответ не попадает в общее хранилище.
+        verifyNoInteractions(storage);
+    }
+
+    // ---------- saveAndLogSome ----------
+
+    @Test
+    @DisplayName("Пустое сообщение не сохраняется")
+    void saveReceivedByEventIgnoresEmptyMessage() {
+        collector.saveReceivedByEvent(new byte[0], false, System.currentTimeMillis());
+        collector.saveReceivedByEvent(null, false, System.currentTimeMillis());
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    @DisplayName("saveAndLogSome игнорирует null и отрицательный clientId")
+    void saveAndLogSomeGuards() throws Exception {
+        Method saveAndLogSome = ComDataCollector.class.getDeclaredMethod(
+                "saveAndLogSome", DeviceAnswer.class, int.class);
+        saveAndLogSome.setAccessible(true);
+
+        saveAndLogSome.invoke(collector, new Object[]{null, CLIENT_ID});
+        saveAndLogSome.invoke(collector, new DeviceAnswer(java.time.LocalDateTime.now(), "cmd", -1), -1);
+
+        verifyNoInteractions(storage);
+        verifyNoInteractions(poolLogger);
+    }
+
+    @Test
+    @DisplayName("Ошибка сохранения в storage не вызывает PoolLogger")
+    void saveAndLogSomeStopsAfterStorageFailure() throws Exception {
+        doThrow(new RuntimeException("storage down")).when(storage).addAnswer(any(DeviceAnswer.class));
+        Method saveAndLogSome = ComDataCollector.class.getDeclaredMethod(
+                "saveAndLogSome", DeviceAnswer.class, int.class);
+        saveAndLogSome.setAccessible(true);
+
+        assertDoesNotThrow(() -> saveAndLogSome.invoke(collector,
+                new DeviceAnswer(java.time.LocalDateTime.now(), "cmd", CLIENT_ID), CLIENT_ID));
+
+        verify(storage).addAnswer(any(DeviceAnswer.class));
+        verifyNoInteractions(poolLogger);
+    }
+
+    @Test
+    @DisplayName("saveAndLogSome очищает флаг ожидания ответа")
+    void saveAndLogSomeClearsWaitingFlag() throws Exception {
+        collector.getComDataCollectorWaitingForAnswer().set(true);
+        Method saveAndLogSome = ComDataCollector.class.getDeclaredMethod(
+                "saveAndLogSome", DeviceAnswer.class, int.class);
+        saveAndLogSome.setAccessible(true);
+
+        saveAndLogSome.invoke(collector,
+                new DeviceAnswer(java.time.LocalDateTime.now(), "cmd", CLIENT_ID), CLIENT_ID);
+
+        assertFalse(collector.getComDataCollectorWaitingForAnswer().get());
+    }
+
+    // ---------- команды и клиенты ----------
+
+    @Test
+    @DisplayName("setTextToSendString меняет префикс/команду и игнорирует пустую команду")
+    void setTextToSendStringUpdatesCommand() {
+        collector.setTextToSendString(null, "NEW", CLIENT_ID);
+        assertEquals("NEW", collector.getTextToSensByTab(CLIENT_ID));
+
+        collector.setTextToSendString("PR", "", CLIENT_ID);
+        assertEquals("NEW", collector.getTextToSensByTab(CLIENT_ID), "пустая команда должна игнорироваться");
+
+        collector.setTextToSendString("PR", "NEW2", CLIENT_ID + 1);
+        assertEquals("NEW", collector.getTextToSensByTab(CLIENT_ID));
+        assertNull(collector.getTextToSensByTab(CLIENT_ID + 1));
+    }
+
+    @Test
+    @DisplayName("ClientData хранит резервную команду и восстанавливает её")
+    void clientDataBackupAndRestoreCommand() throws Exception {
+        Object client = clientData(CLIENT_ID);
+        Method backup = client.getClass().getDeclaredMethod("backupCurrentCommand");
+        Method restore = client.getClass().getDeclaredMethod("restoreMainCommand");
+        backup.setAccessible(true);
+        restore.setAccessible(true);
+
+        setField(client, "command", "PERMANENT");
+        backup.invoke(client);
+        setField(client, "command", "RULE_COMMAND");
+        restore.invoke(client);
+
+        assertEquals("PERMANENT", readField(client, "command"));
+    }
+
+    // ---------- порт ----------
+
+    @Test
+    @DisplayName("closePort закрывает открытый порт и сообщает об этом")
+    void closePortClosesOpenPort() throws Exception {
+        assertTrue(collector.closePort(CLIENT_ID).contains("закрыт"));
+        verify(port).removeDataListener();
+        verify(port).closePort();
+    }
+
+    @Test
+    @DisplayName("closePort на уже закрытом порту возвращает другое сообщение")
+    void closePortHandlesAlreadyClosedPort() throws Exception {
+        when(port.isOpen()).thenReturn(false);
+        assertTrue(collector.closePort(CLIENT_ID).contains("уже был закрыт"));
+        verify(port, never()).closePort();
+    }
+
+    @Test
+    @DisplayName("closePort без объекта порта бросает ConnectException")
+    void closePortWithoutPortThrows() throws Exception {
+        ComDataCollector noPort = new ComDataCollector(state, null, "", "getTemp",
+                port, 200, false, CLIENT_ID, parent, storage);
+        assertThrows(java.net.ConnectException.class, () -> noPort.closePort(CLIENT_ID));
+    }
+
+    @Test
+    @DisplayName("closePort отказывает, когда порт занят другой вкладкой")
+    void closePortRejectsNonRootClient() throws Exception {
+        collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", false, true, 200);
+        assertFalse(collector.isRootThread(CLIENT_ID));
+        assertThrows(java.net.ConnectException.class, () -> collector.closePort(CLIENT_ID));
+        verify(port, never()).closePort();
+    }
+
+    @Test
+    @DisplayName("reopenPort переоткрывает порт и сообщает об успехе")
+    void reopenPortReopensOpenPort() {
+        String result = collector.reopenPort(CLIENT_ID, state);
+        assertTrue(result.contains("переоткрыт"), result);
+        assertTrue(result.contains("успешно"), result);
+        verify(port).closePort();
+        verify(port).openPort();
+    }
+
+    @Test
+    @DisplayName("reopenPort открывает закрытый порт")
+    void reopenPortOpensClosedPort() {
+        when(port.isOpen()).thenReturn(false, true);
+        String result = collector.reopenPort(CLIENT_ID, state);
+        assertTrue(result.contains("открыт"), result);
+        verify(port).openPort();
+    }
+
+    @Test
+    @DisplayName("reopenPort сообщает об ошибке, когда порт не открылся")
+    void reopenPortReportsFailure() {
+        when(port.isOpen()).thenReturn(false, false);
+        when(port.openPort()).thenReturn(false);
+        String result = collector.reopenPort(CLIENT_ID, state);
+        assertTrue(result.contains("с ошибкой"), result);
+    }
+
+    // ---------- лог файл и буфер ----------
+
+    @Test
+    @DisplayName("notifyLogFileStarted вызывается при создании логгера")
+    void notifyLogFileStartedOnAddDevice() {
+        AtomicInteger notified = new AtomicInteger();
+        collector.setLogFileStartedListener(notified::set);
+
+        collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", true, false, 200);
+
+        assertEquals(CLIENT_ID + 1, notified.get());
+        assertNotNull(collector.getLogger(CLIENT_ID + 1));
+    }
+
+    @Test
+    @DisplayName("Исключение в колбэке notifyLogFileStarted не распространяется")
+    void notifyLogFileStartedSwallowsException() {
+        collector.setLogFileStartedListener(id -> {
+            throw new RuntimeException("GUI unavailable");
+        });
+        assertDoesNotThrow(() ->
+                collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", true, false, 200));
+    }
+
+    @Test
+    @DisplayName("Переполнение буфера приёма сбрасывает его и не сохраняет ответ")
+    void handleDataAvailableEventDropsOversizedMessage() throws Exception {
+        // 3 чтения по 1000 байт > sizeLimit=2048 → буфер сбрасывается.
+        when(port.bytesAvailable()).thenReturn(1000, 1000, 1000, 0);
+        when(port.readBytes(any(byte[].class), anyInt())).thenAnswer(inv -> {
+            byte[] buffer = inv.getArgument(0);
+            int length = inv.getArgument(1);
+            java.util.Arrays.fill(buffer, 0, Math.min(length, buffer.length), (byte) 'A');
+            return Math.min(length, buffer.length);
+        });
+        SomeDevice device = mock(SomeDevice.class);
+        when(device.getMillisReadLimit()).thenReturn(0);
+        setField(collector, "device", device);
+
+        collector.handleDataAvailableEvent();
+
+        assertTrue(((java.util.Queue<?>) readField(collector, "incomingMessages")).isEmpty(),
+                "переполненное сообщение не должно попасть в очередь");
+        assertFalse(collector.getComDataCollectorBusy().get());
+        verify(port).addDataListener(any());
+    }
+
+    @Test
+    @DisplayName("shutdown очищает клиентов и закрывает порт")
+    void shutdownClearsClientsAndClosesPort() {
+        collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", false, false, 200);
+        collector.shutdown();
+
+        assertFalse(collector.isAlive());
+        assertTrue(collector.isEmpty());
+        verify(port).closePort();
+    }
+
+    // ---------- helpers ----------
+
+    private SomeDevice readDevice(ComDataCollector target) throws Exception {
+        return (SomeDevice) readField(target, "device");
+    }
+
+    private Object clientData(int id) throws Exception {
+        @SuppressWarnings("unchecked")
+        Map<Integer, Object> map = (Map<Integer, Object>) readField(collector, "clientsMap");
+        Object client = map.get(id);
+        assertNotNull(client);
+        return client;
+    }
+
+    private static void setField(Object target, String name, Object value) throws Exception {
+        Field field = field(target.getClass(), name);
+        field.set(target, value);
+    }
+
+    private static Object readField(Object target, String name) throws Exception {
+        return field(target.getClass(), name).get(target);
+    }
+
+    private static Field field(Class<?> type, String name) throws Exception {
+        while (type != null) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException ignored) {
+                type = type.getSuperclass();
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+}

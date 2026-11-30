@@ -1,3 +1,5 @@
+package org.example.device.protErstevakMtp4d;
+
 import org.example.device.protErstevakMtp4d.ERSTEVAK_MTP4D;
 import org.junit.jupiter.api.Test;
 
