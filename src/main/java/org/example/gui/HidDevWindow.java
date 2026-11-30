@@ -1,42 +1,48 @@
 package org.example.gui;
 
-import com.intellij.uiDesigner.core.GridConstraints;
-import com.intellij.uiDesigner.core.GridLayoutManager;
+import org.example.services.transport.hid.HidDeviceEntry;
+import org.example.services.transport.hid.HidDeviceScanner;
+import org.hid4java.HidDevice;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import java.awt.*;
-import java.io.IOException;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-import com.intellij.uiDesigner.core.Spacer;
-import org.example.services.transport.hid.HidDeviceScanner;
-import org.hid4java.*;
-
+/**
+ * Утилита просмотра HID-устройств.
+ * <p>
+ * Двойной клик — открыть устройство и ручной HID-монитор (HEX-команда/ответ).
+ * Правый клик — информация об устройстве, копирование пути и VID:PID.
+ */
 public class HidDevWindow extends JFrame implements Rendeble {
-    private JTable deviceTable;
-    private JTextField vendorFilter;
-    private JTextField productFilter;
+
+    private static final Color STRIPE = new Color(0xF4F7FB);
+    private static final Color HEADER_BG = new Color(0x2F4050);
+    private static final Color BORDER = new Color(0xD5DCE5);
+    private static final Color MUTED = new Color(0x5A6472);
+    private static final Color ERROR = new Color(0x8A2F2F);
+    private static final Color OK = new Color(0x2F6F4E);
+
+    private final List<HidDevice> visibleDevices = new ArrayList<>();
+    private final JTextField vendorFilter = new JTextField(7);
+    private final JTextField productFilter = new JTextField(7);
+    private final JLabel summaryLabel = new JLabel("Список ещё не загружен");
     private DefaultTableModel tableModel;
-    private JPanel contentPane;
-    private JButton button1;
-    private JButton button2;
-    private boolean MGS_found = false;
-    private boolean MGS_CreadleFound = false;
-    private boolean MKRS_found = false;
-    private boolean MKRS_CreadleFound = false;
-    private String MGS_status = " not found";
-    private String MKRS_status = " not found";
-
-    JPanel statusMGSpanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-    JPanel statusMKRSpanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-
+    private JTable deviceTable;
 
     public HidDevWindow() {
-        $$$setupUI$$$();
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setContentPane(contentPane);
-        initComponents();
+        setContentPane(buildContent());
+        setMinimumSize(new Dimension(900, 540));
+        setPreferredSize(new Dimension(1040, 640));
     }
 
     @Override
@@ -46,209 +52,375 @@ public class HidDevWindow extends JFrame implements Rendeble {
 
     @Override
     public boolean isEnable() {
-        return true;
+        return isDisplayable() && isShowing();
     }
 
-    private void initComponents() {
-        // Устанавливаем правильный Layout
-        contentPane.setLayout(new BorderLayout());
+    private JPanel buildContent() {
+        JPanel root = new JPanel(new BorderLayout(8, 8));
+        root.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        root.add(buildFilterPanel(), BorderLayout.NORTH);
+        root.add(buildTablePanel(), BorderLayout.CENTER);
+        root.add(buildStatusBar(), BorderLayout.SOUTH);
+        return root;
+    }
 
-        // Панель фильтров
-        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        filterPanel.add(new JLabel("Vendor ID:"));
-        vendorFilter = new JTextField(6);
-        filterPanel.add(vendorFilter);
-        filterPanel.add(new JLabel("Product ID:"));
-        productFilter = new JTextField(6);
-        filterPanel.add(productFilter);
+    private JPanel buildFilterPanel() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        panel.setBorder(BorderFactory.createTitledBorder("Фильтр"));
 
-        JButton filterButton = new JButton("Filter");
-        filterButton.addActionListener(e -> updateDeviceList());
-        filterPanel.add(filterButton);
+        JLabel vendorLabel = new JLabel("Vendor ID:");
+        vendorLabel.setForeground(MUTED);
+        panel.add(vendorLabel);
+        vendorFilter.setToolTipText("Например: 1234 или 0x1234");
+        panel.add(vendorFilter);
 
-        // Таблица устройств
-        String[] columns = {"Vendor ID", "Product ID", "Manufacturer", "Product", "Serial Number"};
-        tableModel = new DefaultTableModel(columns, 0);
-        deviceTable = new JTable(tableModel);
+        JLabel productLabel = new JLabel("Product ID:");
+        productLabel.setForeground(MUTED);
+        panel.add(productLabel);
+        productFilter.setToolTipText("Например: 5754 или 0x5754");
+        panel.add(productFilter);
 
-        // Добавляем компоненты в contentPane
-        contentPane.add(filterPanel, BorderLayout.NORTH);
-        contentPane.add(new JScrollPane(deviceTable), BorderLayout.CENTER);
+        JButton applyButton = new JButton("Применить");
+        applyButton.addActionListener(e -> updateDeviceList());
+        panel.add(applyButton);
 
-        JPanel statusPanel = new JPanel(new GridLayout(2, 1)); // Две строки для двух панелей
-        statusPanel.add(statusMGSpanel);
-        statusPanel.add(statusMKRSpanel);
-        contentPane.add(statusPanel, BorderLayout.SOUTH);
-        //contentPane.add(statusMGSpanel);
-        //contentPane.add(statusMKRSpanel);
+        JButton resetButton = new JButton("Сбросить");
+        resetButton.addActionListener(e -> {
+            vendorFilter.setText("");
+            productFilter.setText("");
+            updateDeviceList();
+        });
+        panel.add(resetButton);
 
+        JButton refreshButton = new JButton("Обновить список");
+        refreshButton.addActionListener(e -> updateDeviceList());
+        panel.add(refreshButton);
+
+        JLabel hint = new JLabel("Двойной клик — открыть, правый клик — информация");
+        hint.setForeground(MUTED);
+        panel.add(hint);
+        return panel;
+    }
+
+    private JComponent buildTablePanel() {
+        String[] columns = {"Тип", "VID", "PID", "Производитель", "Устройство", "Серийный номер"};
+        tableModel = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        deviceTable = new JTable(tableModel) {
+            @Override
+            public String getToolTipText(MouseEvent event) {
+                int viewRow = rowAtPoint(event.getPoint());
+                HidDevice device = deviceForViewRow(viewRow);
+                if (device == null) {
+                    return null;
+                }
+                return "Путь: " + safe(device.getPath())
+                        + " · " + typeLabel(device) + " · состояние: "
+                        + (device.isOpen() ? "открыто" : "закрыто");
+            }
+        };
+        deviceTable.setAutoCreateRowSorter(true);
+        deviceTable.setFillsViewportHeight(true);
+        deviceTable.setRowHeight(28);
+        deviceTable.setShowGrid(false);
+        deviceTable.setIntercellSpacing(new Dimension(0, 0));
+        deviceTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        deviceTable.setSelectionBackground(new Color(0xDCEBFF));
+        deviceTable.setSelectionForeground(Color.BLACK);
+        deviceTable.setForeground(Color.BLACK);
+        deviceTable.setDefaultRenderer(Object.class, new DeviceCellRenderer());
+
+        JTableHeader header = deviceTable.getTableHeader();
+        header.setReorderingAllowed(false);
+        header.setDefaultRenderer(new HeaderRenderer());
+
+        int[] widths = {80, 70, 70, 190, 260, 170};
+        for (int i = 0; i < widths.length; i++) {
+            deviceTable.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+
+        deviceTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(event)) {
+                    int viewRow = deviceTable.rowAtPoint(event.getPoint());
+                    if (viewRow >= 0) {
+                        deviceTable.setRowSelectionInterval(viewRow, viewRow);
+                        openMonitor(deviceForViewRow(viewRow));
+                    }
+                }
+            }
+
+            @Override
+            public void mousePressed(MouseEvent event) {
+                showPopup(event);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent event) {
+                showPopup(event);
+            }
+        });
+
+        JScrollPane scrollPane = new JScrollPane(deviceTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(BORDER));
+        scrollPane.getViewport().setBackground(Color.WHITE);
+        return scrollPane;
+    }
+
+    private JPanel buildStatusBar() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 2));
+        summaryLabel.setForeground(MUTED);
+        panel.add(summaryLabel, BorderLayout.WEST);
+        JLabel hint = new JLabel("Тип MGS/MKRS определяется по Product ID");
+        hint.setForeground(MUTED);
+        panel.add(hint, BorderLayout.EAST);
+        return panel;
+    }
+
+    private void showPopup(MouseEvent event) {
+        if (!event.isPopupTrigger()) {
+            return;
+        }
+        int viewRow = deviceTable.rowAtPoint(event.getPoint());
+        if (viewRow < 0) {
+            return;
+        }
+        deviceTable.setRowSelectionInterval(viewRow, viewRow);
+        HidDevice device = deviceForViewRow(viewRow);
+        if (device == null) {
+            return;
+        }
+
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem monitor = new JMenuItem("Открыть HID-монитор");
+        monitor.addActionListener(e -> openMonitor(device));
+        menu.add(monitor);
+
+        JMenuItem info = new JMenuItem("Информация об устройстве");
+        info.addActionListener(e -> showDeviceInfo(device));
+        menu.add(info);
+
+        menu.addSeparator();
+        JMenuItem copyPath = new JMenuItem("Копировать путь");
+        copyPath.addActionListener(e -> copyToClipboard(safe(device.getPath())));
+        menu.add(copyPath);
+
+        JMenuItem copyIds = new JMenuItem("Копировать VID:PID");
+        copyIds.addActionListener(e -> copyToClipboard(String.format("%04X:%04X",
+                device.getVendorId(), device.getProductId())));
+        menu.add(copyIds);
+
+        menu.show(deviceTable, event.getX(), event.getY());
     }
 
     private void updateDeviceList() {
-        tableModel.setRowCount(0); // Очистка таблицы
-
+        String selectedPath = selectedPath();
+        tableModel.setRowCount(0);
+        visibleDevices.clear();
 
         List<HidDevice> devices = HidDeviceScanner.getInstance().scanAllHidDevices();
-
-        String vendorFilterText = vendorFilter.getText().trim();
-        String productFilterText = productFilter.getText().trim();
-
+        String vendor = normalizeId(vendorFilter.getText());
+        String product = normalizeId(productFilter.getText());
         for (HidDevice device : devices) {
-            if (matchesFilter(device, vendorFilterText, productFilterText)) {
-                Object[] rowData = {
-                        String.format("%04X", device.getVendorId()),
-                        String.format("%04X", device.getProductId()),
-                        device.getManufacturer(),
-                        device.getProduct(),
-                        device.getSerialNumber()
-                };
-                tableModel.addRow(rowData);
+            if (device == null || !matchesFilter(device, vendor, product)) {
+                continue;
             }
+            HidDeviceEntry entry = new HidDeviceEntry(device);
+            tableModel.addRow(new Object[]{
+                    typeShort(entry),
+                    String.format("%04X", entry.getVendorId()),
+                    String.format("%04X", entry.getProductId()),
+                    safe(entry.getDevice().getManufacturer()),
+                    safe(entry.getDevice().getProduct()),
+                    safe(entry.getSerialNumber())
+            });
+            visibleDevices.add(device);
         }
-        MKRS_CreadleFound = false;
-        MGS_CreadleFound = false;
-        for (HidDevice device : devices) {
 
-            if (device != null) {
-                if (Integer.toHexString(device.getProductId()).equalsIgnoreCase("5754")) {
-                    System.out.println("Найдено устройство: " + device.getProduct());
-                    MKRS_CreadleFound = true;
-                    poolMkrs(device);
-                }
-//                if (Integer.toHexString(device.getProductId()).equalsIgnoreCase("d0d0")) {
-//                    System.out.println("Найдено устройство: " + device.getProduct());
-//                    poolMkrs(device);
-//                } else {
-//                    MGS_status = " не найдено";
-//                    updateStatusPanel(statusMGSpanel, "MGS" + MGS_status, MGS_found);
-//                }
-
-            }
-        }
-        if (!MKRS_CreadleFound) {
-            MKRS_status = " не найдено";
-            updateStatusPanel(statusMKRSpanel, "MKRS" + MKRS_status, MKRS_found);
-        }
+        summaryLabel.setForeground(MUTED);
+        summaryLabel.setText("Показано: " + visibleDevices.size() + " из " + devices.size()
+                + " · обновлено " + java.time.LocalTime.now().withNano(0));
+        restoreSelection(selectedPath);
     }
 
-    private void poolMkrs(HidDevice device) {
-
-
-        byte[] buffer = new byte[512]; // Размер буфера зависит от устройства
-        if (device.isOpen()) {
-            device.close(); // Закрываем перед повторным открытием
-        }
-
-        if (!device.open()) {
-            System.out.println(" == Ошибка открытия == ");
+    private void openMonitor(HidDevice device) {
+        if (device == null) {
             return;
         }
-        System.out.println("Успешно открыто");
+        boolean wasOpen = device.isOpen();
+        if (!wasOpen) {
+            boolean opened;
+            try {
+                opened = device.open();
+            } catch (RuntimeException e) {
+                showOpenError(device, e.getMessage());
+                return;
+            }
+            if (!opened) {
+                showOpenError(device, device.getLastErrorMessage());
+                return;
+            }
+        }
+        HidDeviceMonitorWindow monitor = new HidDeviceMonitorWindow(device, !wasOpen);
+        monitor.setLocationRelativeTo(this);
+        monitor.setVisible(true);
+    }
 
-        byte reportId = 1;
-        //byte[] msg = {0x1, 0x0, 0x9, 0x55, 0x0, 0x1, (byte) 0xff, (byte) 0xff, 0x2, 0x28, 0x22, (byte) 0x9f, (byte) 0xf0}; перезагрузка
-        byte[] msg = {0x01, 0x00, 0x09, 0x55, 0x00, (byte) 0x01, (byte) 0xff, (byte) 0xff, 0x2, 0x12, (byte) 0xA2, (byte) 0x8C, (byte) 0x00}; //get info
-        System.out.println("Запись выполнена статус: " + device.write(msg, msg.length, reportId));
+    private void showOpenError(HidDevice device, String detail) {
+        String message = "Не удалось открыть устройство "
+                + String.format("%04X:%04X", device.getVendorId(), device.getProductId())
+                + ".\n" + safe(detail);
+        summaryLabel.setForeground(ERROR);
+        summaryLabel.setText("Ошибка открытия HID-устройства");
+        JOptionPane.showMessageDialog(this, message, "HID", JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void showDeviceInfo(HidDevice device) {
+        HidDeviceEntry entry;
         try {
-            Thread.sleep(300);
-        } catch (InterruptedException e) {
-            //throw new RuntimeException(e);
+            entry = new HidDeviceEntry(device);
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(this, "Не удалось прочитать устройство: " + e.getMessage(),
+                    "HID", JOptionPane.ERROR_MESSAGE);
+            return;
         }
-        int bytesRead = device.read(buffer, 1500); // 1000 мс - таймаут
-
-        MKRS_found = bytesRead > 0;
-        if (MKRS_found) {
-            MKRS_status = " найден прибор";
-            System.out.println("Получен ответ от прибора");
-        } else {
-            MKRS_status = " найден кредл";
-            System.out.println("Нет ответа от прибора");
+        StringBuilder info = new StringBuilder();
+        info.append("Тип:            ").append(typeLabel(device)).append('\n');
+        info.append("VID:            ").append(String.format("0x%04X (%d)",
+                device.getVendorId(), device.getVendorId())).append('\n');
+        info.append("PID:            ").append(String.format("0x%04X (%d)",
+                device.getProductId(), device.getProductId())).append('\n');
+        info.append("Производитель:  ").append(safe(device.getManufacturer())).append('\n');
+        info.append("Устройство:     ").append(safe(device.getProduct())).append('\n');
+        info.append("Серийный номер: ").append(safe(entry.getSerialNumber())).append('\n');
+        info.append("Путь:           ").append(safe(device.getPath())).append('\n');
+        info.append("Usage:          ").append(String.format("0x%04X", device.getUsage())).append('\n');
+        info.append("Usage page:     ").append(String.format("0x%04X", device.getUsagePage())).append('\n');
+        info.append("Интерфейс:      ").append(device.getInterfaceNumber()).append('\n');
+        info.append("Release:        ").append(String.format("0x%04X", device.getReleaseNumber())).append('\n');
+        info.append("Состояние:      ").append(device.isOpen() ? "открыто" : "закрыто").append('\n');
+        String lastError = device.getLastErrorMessage();
+        if (lastError != null && !lastError.isBlank()) {
+            info.append("Последняя ошибка: ").append(lastError).append('\n');
         }
-        device.setNonBlocking(true);
-        device.close(); // Закрываем после использования
 
-        updateStatusPanel(statusMKRSpanel, "MKRS" + MKRS_status, MKRS_found);
+        JTextArea area = new JTextArea(info.toString(), 14, 62);
+        area.setEditable(false);
+        area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        area.setCaretPosition(0);
+        JScrollPane scroll = new JScrollPane(area);
+        JOptionPane.showMessageDialog(this, scroll, "Информация о HID-устройстве",
+                JOptionPane.INFORMATION_MESSAGE);
     }
 
-    private void updateStatusPanel(JPanel panel, String label, boolean status) {
-        panel.removeAll();
-        panel.add(new JLabel(label));
-        panel.revalidate();
-        panel.repaint();
-    }
-
-//    private void poolMGS(HidDevice device) {
-//        MKRS_status = " найден кредл";
-//
-//        byte[] buffer = new byte[64]; // Размер буфера зависит от устройства
-//        if (device.isOpen()) {
-//            System.out.println("Успешно открыто");
-//        } else {
-//            if (device.open()) {
-//                System.out.println("Переоткрыто успешно ");
-//            } else {
-//                System.out.println("Ошибка открытия");
-//                return;
-//            }
-//        }
-//        byte reportId = 1;
-//        //byte[] msg =    {0x01, 0x00, 0x09, 0x55, 0x00, (byte) 0x01, (byte) 0xff, (byte) 0xff, 0x02, 0x28, (byte) 0x22, (byte) 0x9f, (byte) 0xf0}; // reboot
-//        byte[] msg =      {0x01, 0x00, 0x09, 0x55, 0x00, (byte) 0x01, (byte) 0xff, (byte) 0xff, 0x02, 0x12, (byte) 0xA2, (byte) 0x8C, (byte) 0x00}; // get info
-//        System.out.println("Запись выполнена статус: " + device.write(msg, msg.length, reportId));
-//        int bytesRead = device.read(buffer, 1000); // 1000 мс - таймаут
-//
-//        MKRS_found = bytesRead > 0;
-//        updateStatusPanel(statusMKRSpanel, "MKRS" + MKRS_status, MKRS_found);
-//    }
-
-    private static String bytesToHex(byte[] bytes, int length) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < length; i++) {
-            sb.append(String.format("%02X ", bytes[i]));
+    private HidDevice deviceForViewRow(int viewRow) {
+        if (viewRow < 0 || deviceTable == null) {
+            return null;
         }
-        return sb.toString().trim();
+        int modelRow = deviceTable.convertRowIndexToModel(viewRow);
+        return modelRow >= 0 && modelRow < visibleDevices.size() ? visibleDevices.get(modelRow) : null;
     }
 
-    private boolean matchesFilter(HidDevice device, String vendorFilter, String productFilter) {
+    private String selectedPath() {
+        int viewRow = deviceTable == null ? -1 : deviceTable.getSelectedRow();
+        HidDevice device = deviceForViewRow(viewRow);
+        return device == null ? null : device.getPath();
+    }
+
+    private void restoreSelection(String path) {
+        if (path == null) {
+            return;
+        }
+        for (int viewRow = 0; viewRow < deviceTable.getRowCount(); viewRow++) {
+            HidDevice device = deviceForViewRow(viewRow);
+            if (device != null && path.equals(device.getPath())) {
+                deviceTable.setRowSelectionInterval(viewRow, viewRow);
+                return;
+            }
+        }
+    }
+
+    private void copyToClipboard(String text) {
+        Toolkit.getDefaultToolkit().getSystemClipboard()
+                .setContents(new StringSelection(text), null);
+        summaryLabel.setForeground(OK);
+        summaryLabel.setText("Скопировано: " + text);
+    }
+
+    private static boolean matchesFilter(HidDevice device, String vendor, String product) {
         String deviceVendor = String.format("%04X", device.getVendorId());
         String deviceProduct = String.format("%04X", device.getProductId());
-
-        return (vendorFilter.isEmpty() || deviceVendor.equalsIgnoreCase(vendorFilter)) &&
-                (productFilter.isEmpty() || deviceProduct.equalsIgnoreCase(productFilter));
+        return (vendor.isEmpty() || deviceVendor.equals(vendor))
+                && (product.isEmpty() || deviceProduct.equals(product));
     }
 
-    /**
-     * Method generated by IntelliJ IDEA GUI Designer
-     * >>> IMPORTANT!! <<<
-     * DO NOT edit this method OR call it in your code!
-     *
-     * @noinspection ALL
-     */
-    private void $$$setupUI$$$() {
-        contentPane = new JPanel();
-        contentPane.setLayout(new GridLayoutManager(2, 3, new Insets(0, 0, 0, 0), -1, -1));
-        final JPanel panel1 = new JPanel();
-        panel1.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
-        contentPane.add(panel1, new GridConstraints(0, 0, 1, 3, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, new Dimension(800, 800), null, 0, false));
-        final Spacer spacer1 = new Spacer();
-        panel1.add(spacer1, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
-        button2 = new JButton();
-        button2.setText("Button");
-        panel1.add(button2, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        button1 = new JButton();
-        button1.setText("Button");
-        panel1.add(button1, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        final Spacer spacer2 = new Spacer();
-        contentPane.add(spacer2, new GridConstraints(1, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+    private static String normalizeId(String text) {
+        String normalized = text == null ? "" : text.trim().toUpperCase(Locale.ROOT);
+        return normalized.startsWith("0X") ? normalized.substring(2) : normalized;
     }
 
-    /**
-     * @noinspection ALL
-     */
-    public JComponent $$$getRootComponent$$$() {
-        return contentPane;
+    private static String typeShort(HidDeviceEntry entry) {
+        return switch (entry.getDeviceType()) {
+            case MULTIGASSENSE -> "MGS";
+            case MIKROSENSE -> "MKRS";
+            case UNKNOWN -> "HID";
+        };
     }
 
+    private static String typeLabel(HidDevice device) {
+        return switch (HidDeviceEntry.classifyProductId(device.getProductId())) {
+            case MULTIGASSENSE -> "MultigasSense";
+            case MIKROSENSE -> "MikroSense";
+            case UNKNOWN -> "Неизвестный HID";
+        };
+    }
+
+    private static String safe(String value) {
+        return value == null || value.isBlank() ? "—" : value;
+    }
+
+    private static final class DeviceCellRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                       boolean hasFocus, int row, int column) {
+            JLabel label = (JLabel) super.getTableCellRendererComponent(
+                    table, value, isSelected, hasFocus, row, column);
+            label.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+            label.setFont(table.getFont());
+            label.setForeground(Color.BLACK);
+            if (!isSelected) {
+                label.setBackground(row % 2 == 0 ? table.getBackground() : STRIPE);
+            }
+            if (column == 0) {
+                label.setFont(label.getFont().deriveFont(Font.BOLD));
+            }
+            label.setHorizontalAlignment(column == 1 || column == 2
+                    ? SwingConstants.CENTER : SwingConstants.LEFT);
+            return label;
+        }
+    }
+
+    private static final class HeaderRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                       boolean hasFocus, int row, int column) {
+            JLabel label = (JLabel) super.getTableCellRendererComponent(
+                    table, value, isSelected, hasFocus, row, column);
+            label.setOpaque(true);
+            label.setBackground(HEADER_BG);
+            label.setForeground(Color.WHITE);
+            label.setFont(table.getFont().deriveFont(Font.BOLD));
+            label.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+            label.setHorizontalAlignment(column == 1 || column == 2
+                    ? SwingConstants.CENTER : SwingConstants.LEFT);
+            return label;
+        }
+    }
 }
-
-

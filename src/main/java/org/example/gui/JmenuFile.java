@@ -482,7 +482,7 @@ public class JmenuFile {
         JMenu utilitiesMenu = new JMenu("Утилиты");
         // меню-флажки
         JMenuItem grabber  = new JMenuItem("Перехват трафика");
-        JMenuItem hidDevices  = new JMenuItem("HID - устройвства");
+        JMenuItem hidDevices  = new JMenuItem("HID-устройства");
         JMenuItem commandList  = new JMenuItem("Список команд");
         JMenuItem tabMarkersSetting  = new JMenuItem("Переадресация вкладок");
         JMenuItem webSocket  = new JMenuItem("WebSocket (Vega)");
@@ -524,16 +524,13 @@ public class JmenuFile {
         {
             @Override
             public void actionPerformed(ActionEvent arg0) {
-                System.out.println("HidDevWindow");
-                HidDevWindow HidDevWindow = new HidDevWindow();
-                HidDevWindow.setName("HidDevWindow");
-                HidDevWindow.setTitle("HidDevWindow");
-                HidDevWindow.pack();
-                HidDevWindow.setVisible(true);
-                HidDevWindow.renderData();
-                System.out.println(HidDevWindow.isShowing());
-                //chartWindow.isEnabled();
-                thPool.submit(new RenderThread(HidDevWindow));
+                HidDevWindow window = new HidDevWindow();
+                window.setName("HidDevWindow");
+                window.setTitle("HID-устройства");
+                window.pack();
+                window.setLocationRelativeTo(null);
+                window.setVisible(true);
+                window.renderData();
             }
         });
         webSocket.addActionListener(new ActionListener()
