@@ -12,6 +12,11 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public class DeviceAnswer {
+    // Синглтон: getInstance() просто читает статическое поле INSTANCE (или возвращает null
+    // до старта Spring). НОВЫЙ объект при каждом ответе не создаётся — стоимость нулевая
+    // даже при интенсивном опросе. null возможен только если ответы создаются до
+    // инициализации контекста: toStringCSV()/toStringDBG() защищены проверкой.
+    // Поле хранится инстансно, чтобы тесты могли подсунуть мок через 4-аргументный конструктор.
     private MyProperties prop = MyProperties.getInstance();
 
     @Setter @Getter
@@ -78,6 +83,9 @@ public class DeviceAnswer {
         if(answerReceivedString == null){
             return "NULL STRING FOR CSV";
         }
+        if(prop == null){
+            return "MY_PROPERTIES_NOT_INITIALIZED";
+        }
         if(prop.isCsvLogOutputASCII()){
             formattedString.append(requestSendTime.format(MyUtilities.CUSTOM_FORMATTER_CSV));
             formattedString.append(prop.getCsvLogSeparator());
@@ -122,6 +130,9 @@ public class DeviceAnswer {
         StringBuilder formattedString = new StringBuilder();
         if(answerReceivedString == null){
             answerReceivedString = "NULL STRING";
+        }
+        if(prop == null){
+            return "MY_PROPERTIES_NOT_INITIALIZED";
         }
         if(prop.isDbgLogOutputASCII()){
             formattedString.append(requestSendTime.format(MyUtilities.CUSTOM_FORMATTER_CSV));
