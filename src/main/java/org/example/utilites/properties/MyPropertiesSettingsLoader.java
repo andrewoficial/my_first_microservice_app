@@ -2,8 +2,9 @@ package org.example.utilites.properties;
 
 import lombok.extern.slf4j.Slf4j;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
-import java.util.stream.Collectors;
 
 @Slf4j
 public class MyPropertiesSettingsLoader {
@@ -158,6 +159,12 @@ public class MyPropertiesSettingsLoader {
             defaultValue = "";
         }
 
+        fileHandler.registerArrayKey(name);
+        Optional<List<String>> stored = fileHandler.loadArray(name);
+        if (stored.isPresent()) {
+            return stored.get().toArray(new String[0]);
+        }
+
         if (! properties.containsKey(name)){
             log.warn("в configAccess.properties отсутствует свойство: " + name + ". Он будет заполнен " + minSize + " элементами по умолчанию " + defaultValue);
             return createAndSaveDefaultArray(minSize, name, defaultValue);
@@ -169,6 +176,7 @@ public class MyPropertiesSettingsLoader {
     private String [] createAndSaveDefaultArray(int minSize, String name, String defaultValue){
         String[] result = new String[minSize];
         Arrays.fill(result, defaultValue);
+        fileHandler.stageArray(name, Arrays.asList(result));
         properties.put(name, String.join(", ", result));
         fileHandler.updateFileFromProperties(properties);
         return result;
@@ -190,6 +198,12 @@ public class MyPropertiesSettingsLoader {
         if(defaultValue == null){
             log.warn("в loadStringByName не передано значение по умолчанию");
             defaultValue = 0;
+        }
+
+        fileHandler.registerArrayKey(name);
+        Optional<List<String>> stored = fileHandler.loadArray(name);
+        if (stored.isPresent()) {
+            return readIntegerArray(name, stored.get(), defaultValue, minSize);
         }
 
         if (! properties.containsKey(name)){
@@ -239,6 +253,34 @@ public class MyPropertiesSettingsLoader {
 
 
 
+    /**
+     * Числовой массив из v2 уже разложен по элементам; добиваем до minSize
+     * и сохраняем только если что-то дополнили или не разобрали.
+     */
+    private Integer[] readIntegerArray(String name, List<String> stored, Integer defaultValue, int minSize) {
+        int size = Math.max(stored.size(), minSize);
+        Integer[] result = new Integer[size];
+        boolean changed = size != stored.size();
+        for (int i = 0; i < size; i++) {
+            if (i >= stored.size()) {
+                result[i] = defaultValue;
+                continue;
+            }
+            try {
+                result[i] = Integer.parseInt(stored.get(i).trim());
+            } catch (NumberFormatException e) {
+                log.warn("Ошибка преобразования элемента '{}' в число. Используется значение по умолчанию: {}",
+                        stored.get(i), defaultValue);
+                result[i] = defaultValue;
+                changed = true;
+            }
+        }
+        if (changed) {
+            saveIntegerArray(name, result);
+        }
+        return result;
+    }
+
     private Integer [] createDefaultArray(int minSize, String name, Integer defaultValue){
         Integer[] result = new Integer[minSize];
         Arrays.fill(result, defaultValue);
@@ -274,9 +316,11 @@ public class MyPropertiesSettingsLoader {
             }
             parameters = notNullContainArray;
         }
-        String arrayAsString = Arrays.stream(parameters)
+        List<String> staged = Arrays.stream(parameters)
                 .map(String::valueOf)
-                .collect(Collectors.joining(", "));
+                .toList();
+        fileHandler.stageArray(name, staged);
+        String arrayAsString = String.join(", ", staged);
         putOrUpdateProperty(name, arrayAsString);
         fileHandler.updateFileFromProperties(properties);
 
@@ -294,9 +338,11 @@ public class MyPropertiesSettingsLoader {
     }
 
     public void saveIntegerArray(String name, Integer [] array){
-        String arrayAsString = Arrays.stream(array)
+        List<String> staged = Arrays.stream(array)
                 .map(String::valueOf)
-                .collect(Collectors.joining(", "));
+                .toList();
+        fileHandler.stageArray(name, staged);
+        String arrayAsString = String.join(", ", staged);
         putOrUpdateProperty(name, arrayAsString);
         fileHandler.updateFileFromProperties(properties);
     }

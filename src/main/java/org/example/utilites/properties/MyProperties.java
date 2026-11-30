@@ -839,54 +839,47 @@ public class MyProperties {
 
         this.leftPanelStateCollection = leftPanStateInp;
 
-        // Создаем Map для хранения всех параметров
-        Map<String, StringBuilder> propertyBuilders = new HashMap<>();
+        // Собираем значения по вкладкам. В v2 они уйдут отдельными элементами,
+        // поэтому запятая внутри command/prefix больше не разрежет список.
         String[] propertyKeys = {
                 "clientId", "tabNumber", "protocol", "baudRate", "baudRateCode",
                 "stopBits", "stopBitsCode", "dataBits", "dataBitsCode",
                 "parityBit", "parityBitCode", "command", "prefix", "visibleName", "connectionType"
         };
+        Map<String, List<String>> propertyValues = new LinkedHashMap<>();
         for (String key : propertyKeys) {
-            propertyBuilders.put(key, new StringBuilder());
+            propertyValues.put(key, new ArrayList<>());
         }
 
-        // Заполняем StringBuilder'ы
         for (MainLeftPanelState state : leftPanStateInp.getIdTabStateAsList()) {
-            propertyBuilders.get("clientId").append(state.getClientId()).append(", ");
-            propertyBuilders.get("tabNumber").append(state.getTabNumber()).append(", ");
-            propertyBuilders.get("protocol").append(ProtocolsList.getLikeArray(state.getProtocol())).append(", ");
+            propertyValues.get("clientId").add(String.valueOf(state.getClientId()));
+            propertyValues.get("tabNumber").add(String.valueOf(state.getTabNumber()));
+            propertyValues.get("protocol").add(String.valueOf(ProtocolsList.getLikeArray(state.getProtocol())));
 
-            propertyBuilders.get("baudRate").append(BaudRatesList.getNameLikeArray(state.getBaudRate())).append(", ");
-            propertyBuilders.get("baudRateCode").append(state.getBaudRate()).append(", ");
+            propertyValues.get("baudRate").add(String.valueOf(BaudRatesList.getNameLikeArray(state.getBaudRate())));
+            propertyValues.get("baudRateCode").add(String.valueOf(state.getBaudRate()));
 
-            propertyBuilders.get("stopBits").append(StopBitsList.getNameLikeArray(state.getStopBits())).append(", ");
-            propertyBuilders.get("stopBitsCode").append(state.getStopBits()).append(", ");
+            propertyValues.get("stopBits").add(String.valueOf(StopBitsList.getNameLikeArray(state.getStopBits())));
+            propertyValues.get("stopBitsCode").add(String.valueOf(state.getStopBits()));
 
-            propertyBuilders.get("dataBits").append(DataBitsList.getNameLikeArray(state.getDataBits())).append(", ");
-            propertyBuilders.get("dataBitsCode").append(state.getDataBits()).append(", ");
+            propertyValues.get("dataBits").add(String.valueOf(DataBitsList.getNameLikeArray(state.getDataBits())));
+            propertyValues.get("dataBitsCode").add(String.valueOf(state.getDataBits()));
 
-            propertyBuilders.get("parityBit").append(ParityList.getNameLikeArray(state.getParityBit())).append(", ");
-            propertyBuilders.get("parityBitCode").append(state.getParityBit()).append(", ");
+            propertyValues.get("parityBit").add(String.valueOf(ParityList.getNameLikeArray(state.getParityBit())));
+            propertyValues.get("parityBitCode").add(String.valueOf(state.getParityBit()));
 
-            propertyBuilders.get("command").append(state.getCommand()).append(", ");
-            propertyBuilders.get("prefix").append(state.getPrefix()).append(", ");
-            propertyBuilders.get("visibleName").append(state.getVisibleName()).append(", ");
+            propertyValues.get("command").add(String.valueOf(state.getCommand()));
+            propertyValues.get("prefix").add(String.valueOf(state.getPrefix()));
+            propertyValues.get("visibleName").add(String.valueOf(state.getVisibleName()));
             ConnectionType ct = state.getConnectionType() != null ? state.getConnectionType() : ConnectionType.COM;
-            propertyBuilders.get("connectionType").append(ct.name()).append(", ");
+            propertyValues.get("connectionType").add(ct.name());
         }
 
-        // TODO: разделитель вкладок — ", ". Если он встретится внутри prefix или command,
-        // getStringArray разрежет значение не по вкладкам. Для команд Edwards такого нет.
-        // Удаляем лишние запятые и пробелы, экранируем специальные символы
-        propertyBuilders.forEach((key, sb) -> {
-            if (sb.length() > 2) {
-                sb.setLength(sb.length() - 2); // Убираем последнюю запятую и пробел
-            }
-            //Fixing #119
-            //String escapedValue = escapePropertyValue(sb.toString());
-            //log.warn(key + " : " + escapedValue);
-            //properties.setProperty(key, escapedValue);
-            properties.setProperty(key, sb.toString());
+        // Плоская строка остаётся для legacy-совместимости и старых тестов;
+        // точный список уходит в v2 через stageArray.
+        propertyValues.forEach((key, values) -> {
+            properties.setProperty(key, String.join(", ", values));
+            fileHandler.stageArray(key, values);
         });
         // Номер протокола больше не источник правды: старый ключ убираем при следующей записи.
         properties.remove("protocolCode");
