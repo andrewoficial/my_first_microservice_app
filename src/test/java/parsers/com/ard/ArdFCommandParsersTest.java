@@ -1,9 +1,7 @@
 package parsers.com.ard;
 
-import org.example.device.protArdBadVlt.ArdBadVltCommandRegistry;
 import org.example.device.protArdCurrLoopMeter.ArdCurrLoopMeterCommandRegistry;
 import org.example.device.protArdFeeBrdMeter.ArdFeeBrdMeterCommandRegistry;
-import org.example.device.protArdTerm.ArdTermCommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,10 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Very large test suite for the "F" command parsing logic
  * in the Arduino-style protocols:
- *   - protArdBadVlt
  *   - protArdCurrLoopMeter
  *   - protArdFeeBrdMeter
- *   - protArdTerm
  *
  * These tests exercise the private parseFResponse methods via reflection
  * because the goal is to lock down current (complex, duplicated) behavior
@@ -35,17 +31,13 @@ import static org.junit.jupiter.api.Assertions.*;
 public class ArdFCommandParsersTest {
 
     // We will use reflection to invoke private parseFResponse(byte[])
-    private ArdBadVltCommandRegistry badVltRegistry;
     private ArdCurrLoopMeterCommandRegistry currLoopRegistry;
     private ArdFeeBrdMeterCommandRegistry feeBrdRegistry;
-    private ArdTermCommandRegistry termRegistry;
 
     @BeforeEach
     void setUp() {
-        badVltRegistry = new ArdBadVltCommandRegistry();
         currLoopRegistry = new ArdCurrLoopMeterCommandRegistry();
         feeBrdRegistry = new ArdFeeBrdMeterCommandRegistry();
-        termRegistry = new ArdTermCommandRegistry();
     }
 
     // ====================== Helper to call private parseFResponse ======================
@@ -68,21 +60,6 @@ public class ArdFCommandParsersTest {
 
     // ====================== Sample responses ========V==============
     // These are constructed based on the parsing logic (fixed positions, digit ranges, CRC at [70])
-
-    private static byte[] validBadVltResponse() {
-        // Simplified realistic 73-byte response for BadVlt style
-        // Positions roughly: temp, press, temp2, ... serial around 60-66
-        byte[] r = new byte[73];
-        // Fill with plausible ASCII digits in expected ranges
-        // This is illustrative - real device would produce specific layout
-        String base = "\t00123\t00456\t00789\t" + " ".repeat(40) + "1234567\t" + (char)0x0D;
-        byte[] baseBytes = base.getBytes();
-        System.arraycopy(baseBytes, 0, r, 0, Math.min(baseBytes.length, r.length));
-        r[70] = org.example.utilites.MyUtilities.calculateCRCforF(r);
-        r[71] = (byte) '\r';
-        r[72] = (byte) '\n';
-        return r;
-    }
 
     // For brevity in this large suite we use a few canonical patterns.
     // In real usage you would capture real dumps from devices.
@@ -111,20 +88,6 @@ public class ArdFCommandParsersTest {
     }
 
     // ====================== Tests for structure / happy path ======================
-
-    @Test
-    @DisplayName("BadVlt F - basic structure check (smoke)")
-    void badVlt_basicStructure() throws Exception {
-        byte[] resp = makeArdFResponseWithNumbers("00123", "00456", "00789", "1234567", 73);
-        AnswerValues av = invokeParseF(badVltRegistry, resp);
-        // Depending on exact position logic in the real parser, this may return values or null.
-        // The test primarily ensures no crash and documents current behavior.
-        // We assert that if it parses, it produces some AnswerValues.
-        // (Large suite will have many variants below)
-        if (av != null) {
-            assertTrue(av.getValues().length >= 1);
-        }
-    }
 
     @ParameterizedTest(name = "FeeBrd F - field {0} with value {1}")
     @MethodSource("feeBrdFieldSamples")
@@ -225,11 +188,9 @@ public class ArdFCommandParsersTest {
         byte[] badCrc = good.clone();
         badCrc[70] = (byte) (badCrc[70] + 1); // corrupt CRC
 
-        // All four registries should be sensitive to CRC at byte 70 (current behavior)
-        assertNullOrError(invokeParseF(badVltRegistry, badCrc));
+        // Both remaining registries should be sensitive to CRC at byte 70 (current behavior)
         assertNullOrError(invokeParseF(currLoopRegistry, badCrc));
         assertNullOrError(invokeParseF(feeBrdRegistry, badCrc));
-        assertNullOrError(invokeParseF(termRegistry, badCrc));
     }
 
     private void assertNullOrError(AnswerValues av) {

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
@@ -210,6 +211,47 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         verify(rule).updateState();
         // Ранний return правилу: ответ не попадает в общее хранилище.
         verifyNoInteractions(storage);
+    }
+
+    // ---------- гонка deviceAnswer (FIXME в ComDataCollector:66-71) ----------
+
+    @Test
+    @DisplayName("Гонка deviceAnswer: sendOnce посреди saveReceivedByEvent делит ответ между двумя объектами")
+    void deviceAnswerRaceSplitsAnswerBetweenObjects() throws Exception {
+        // Characterization текущего (НЕ исправленного) поведения. FIXME в ComDataCollector:66-71:
+        // volatile даёт видимость, но не атомарность. saveReceivedByEvent обращается к полю
+        // deviceAnswer каждый раз заново, поэтому подмена поля sendOnce посередине метода
+        // оставляет часть полей в старом объекте, а в storage уходит новый (неполный).
+        DeviceAnswer startedAnswer = new DeviceAnswer(java.time.LocalDateTime.now(), "getTemp", CLIENT_ID);
+        setField(collector, "deviceAnswer", startedAnswer);
+
+        SomeDevice device = mock(SomeDevice.class);
+        when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+        when(device.isASCII()).thenReturn(true);
+        // Точка перезаписи: parseData() вызывается на стр. 494, до записи строки/значений
+        // и до saveAndLogSome(deviceAnswer, ...) на стр. 510-522.
+        doAnswer(invocation -> {
+            collector.sendOnce("PR", "MEAS", CLIENT_ID, false);
+            return null;
+        }).when(device).parseData();
+        setField(collector, "device", device);
+
+        byte[] message = "25.6\r".getBytes(StandardCharsets.US_ASCII);
+        collector.saveReceivedByEvent(message, true, System.currentTimeMillis());
+
+        DeviceAnswer afterRace = (DeviceAnswer) readField(collector, "deviceAnswer");
+        assertNotSame(startedAnswer, afterRace, "sendOnce должен подменить поле deviceAnswer");
+
+        ArgumentCaptor<DeviceAnswer> saved = ArgumentCaptor.forClass(DeviceAnswer.class);
+        verify(storage).addAnswer(saved.capture());
+        assertSame(afterRace, saved.getValue(), "в storage уходит уже новый объект");
+
+        assertArrayEquals(message, startedAnswer.getAnswerReceivedBytes(),
+                "ранние поля остались в старом объекте");
+        assertNull(afterRace.getAnswerReceivedBytes(),
+                "новый объект не получил байты ответа — гонка не исправлена");
+        assertEquals("25.6\r", afterRace.getAnswerReceivedString());
+        assertEquals(CLIENT_ID, afterRace.getClientId());
     }
 
     // ---------- saveAndLogSome ----------

@@ -4,6 +4,8 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 
+import org.example.utilites.properties.MyProperties;
+
 import javax.swing.*;
 import javax.swing.plaf.FontUIResource;
 import javax.swing.text.StyleContext;
@@ -27,6 +29,10 @@ public class About extends JDialog {
         setContentPane(rootPanel);
         setTitle("О программе");
         setResizable(false);
+        String version = MyProperties.getInstance().getVersion();
+        if (version != null && !version.isBlank()) {
+            versionLabel.setText("Version " + version);
+        }
         pack();
         setLocationRelativeTo(null);
 

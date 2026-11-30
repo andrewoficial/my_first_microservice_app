@@ -124,28 +124,197 @@
       после переименования его тест зелёный. Чистый прогон (`mvn clean test jacoco:report`):
       **737 тестов, 3 падения** — всё в чужих parser-тестах (Binder 2, EctTc290 1).
       Покрытие **8293/41051 = 20,2% строк** (+41 за счёт ProgramUpdaterTest).
+      Прогон 10 ✅ 2026-11-30 (п.4, транспорт — минимально): `HidTransportMinimalTest` (6)
+       и `SerialTransportMinimalTest` (3) — 9 зелёных тестов, без нативного HID I/O
+       и без открытия COM-портов. serial 68,9% строк (113/164), hid 42,9% (100/233).
+       Чистый прогон: **746 тестов, 3 падения** — всё в чужих parser-тестах
+       (Binder 2, EctTc290 1). Покрытие **8399/41051 = 20,5% строк**.
+       Прогон 11 ✅ 2026-11-30 (п.5, characterization гонки `deviceAnswer`):
+       в `ComDataCollectorAdditionalTest` добавлен 28-й зелёный тест — детерминированная
+       интерливинг-подмена поля из `device.parseData()` (вызов `sendOnce` посреди
+       `saveReceivedByEvent`) фиксирует, что ранние поля остаются в старом объекте,
+       а в `AnswerStorage` уходит новый, неполный. Баг **не исправлен**, падающие
+       пути не включались. Класс `ComDataCollector` — 315/412 = **76,5% строк**,
+       пакет `connectionPool` — 718/911 = 78,8%. Чистый прогон: **747 тестов,
+       3 падения** — всё в чужих parser-тестах (Binder 2, EctTc290 1).
+       Покрытие **8404/41051 = 20,5% строк**.
+       Прогон 12 ✅ 2026-11-30 (п.6, Qdl80a + Edwards): два новых characterization-класса
+       (не трогали тесты второго агента): `Qdl80aCommandRegistryCharacterizationTest` (14)
+       и `EdwardsD397RegistryAdditionalTest` (12) — 26 зелёных. Зафиксированы кадры/CRC
+       Modbus RTU, парсеры исключений и валидаторы аргументов QDL80A; для Edwards —
+       парсеры статуса/инфо/940/настроек и их странности (без правки production-кода).
+       Покрытие `protQdl80a` 26,1% → **50,9%** (224/440), `protEdwardsD397`
+       26,3% → **37,5%** (197/525). Чистый прогон: **773 теста, 3 падения** — всё
+       в чужих parser-тестах (Binder 2, EctTc290 1). Покрытие **8572/41051 = 20,9% строк**.
 
-### Путь к ≥40% (решение 2026-11-30)
+        Прогон 13 ✅ 2026-11-30 (п.6 закрыт): три новых characterization-класса —
+        `OwonSpe3051RegistryCharacterizationTest` (11), `ErstevakMtp4dRegistryCharacterizationTest` (10),
+        `TT5166RegistryAdditionalTest` (10) — 31 зелёный. Зафиксированы SCPI-команды OWON
+        (в т.ч. несоответствие валидатора и билдера), коды MTP4D, кадры и уставки TT5166.
+        Покрытие `protOwonSpe3051` 37,3% → **69,4%** (145/209), `protErstevakMtp4d`
+        57,2% → **81,7%** (147/180), `protTt5166` 70,1% → **74,6%** (384/515).
+        Чистый прогон: **804 теста, 3 падения** — всё в чужих parser-тестах (Binder 2, EctTc290 1).
+        Покрытие **8707/41051 = 21,2% строк**.
 
-Сейчас: 6 523 / 41 114 строк = 15,9%. Для 40% нужно покрыть **+9 900 строк**.
+        Прогон 14 ✅ 2026-11-30 (п.7): `WebControllersCharacterizationTest` (13 зелёных)
+        на Mockito без подъёма Spring-контекста: Health/Map/Terminal/StateMeasure,
+        view и атрибуты моделей, permission-проверка `ROLE_ADMIN`, ответы `/state/pool`
+        и `/state/graph`. Покрытие `org/example/web/controller` 0/76 → **75/76 = 98,7%**.
+        Чистый прогон: **817 тестов, 3 падения** — всё в чужих parser-тестах
+        (Binder 2, EctTc290 1). Покрытие **8786/41051 = 21,4% строк**.
+
+        Прогон 15 ✅ 2026-11-30 («Путь к ≥40%»: без сети, без записи пользовательских файлов):
+        42 новых зелёных теста: `UpdateModelCharacterizationTest` (9 — модели релизов,
+        `ReleaseParser`, `SourceChangelog`, helpers `GitFlicReleaseClient` без сети),
+        `MyPropertiesSettingsLoaderAdditionalTest` (11 — все геттеры/сеттеры, arrays,
+        `minSize < 0`, null-аргументы; `MyPropertiesFileHandler` — мок, реальные
+        `configAccess.properties` не трогаются), `ProgramUpdaterAdditionalTest` (8 — версии,
+        источники без Spring, `toListUrl`/`addSource`/Content-Disposition через reflection),
+        `CalculatorCharacterizationTest` (4 — валидация и расчёт сдвига кривой),
+        `SerializationCharacterizationTest` (10 — заголовки .curve/.340 и чтение данных
+        из изолированного `@TempDir`). Покрытие: `utilites/update` 22,9% → **40,2%** (146/363),
+        `utilites/properties` 28,4% → **46,7%** (321/687), `utilites` 50,7% → **59,3%** (362/610),
+        `gui/curve/math` 0% → **100%** (51/51), `gui/curve/file` 0% → **77,0%** (124/161).
+        Зафиксирована странность: `getIntegerArray` пишет созданный default-массив дважды
+        (`createDefaultArray` → `saveIntegerArray`, затем сразу `saveIntegerArray`).
+        Чистый прогон: **859 тестов, 3 падения** — всё в чужих parser-тестах
+        (Binder 2, EctTc290 1). Покрытие **9261/41051 = 22,6% строк**.
+
+        Прогон 16 ✅ 2026-11-30 (чистка п.2.2, согласованная автором): удалены
+        `device/lora/**` (5 файлов), `device/protArdBadVlt/**` (2), `device/protArdTerm/**` (2)
+        и их GUI/конфигурационные зацепки; **не трогали** `device/LORADIF.java` и
+        `device/protGpsTest/**` — автор планирует восстановить эти протоколы после
+        рефакторинга. `ArdFCommandParsersTest` минимально подрезан только для компиляции
+        (убраны 2 registry, их поля/инициализация, smoke-тест badVlt и 2 строки в `crcErrors`);
+        это не «фикс чужого падения». **Риск:** удаление трёх констант `ProtocolsList`
+        (`ARD_BAD_VOLTMETER`, `ARD_TERM`, `IGM10LORA_MESH`) сдвигает ordinal остальных —
+        если где-то сохраняются ordinal-индексы в настройках, нужна миграция (не делали).
+        Чистый прогон: **858 тестов, 3 падения** — всё в чужих parser-тестах
+        (Binder 2, EctTc290 1). Покрытие **9122/40482 = 22,53% строк**;
+        знаменатель уменьшился на 569 строк за счёт удалённого кода.
+        Checkstyle (`-DskipTests checkstyle:check`) зелёный.
+
+        Прогон 17 ✅ 2026-11-30 (остатки `device/**` вне реестров): 20 новых зелёных
+        тестов: `Igm12GasCharacterizationTest` (6 — 89 кодов, `byCode`/`getNameByCode`,
+        `getByType`, границы и странные формулы), `EdwardsEnumsCharacterizationTest` (6 —
+        коды/имена/группы `EdwardsAlert` и `EdwardsState`, дубли имён алертов и
+        неоднозначность кода состояния), `WegaWanCharacterizationTest` (8 — три
+        SCPI-команды, границы длины ответа, парсеры чисел/ON/OFF, stub-хелперы и
+        поведение `VEGA_WAN` без порта). Профили пакетов: `device.gas` 0% → **97,7%**
+        (128/131), `device.protEdwardsD397` 37,5% → **64,6%** (339/525),
+        `device.protVega` 17,3% → **83,3%** (130/156). Чистый прогон: **878 тестов,
+        3 падения** — всё в чужих parser-тестах (Binder 2, EctTc290 1), 3 skipped.
+        Покрытие **9495/40482 = 23,45% строк**; ветки 24,67%, инструкции 23,68%.
+        Checkstyle зелёный.
+
+        Прогон 18 ✅ 2026-11-30 (communication-сервисы протоколов без железа): 17 новых
+        зелёных тестов — `Qdl80aCommunicationServiceCharacterizationTest` (6),
+        `SimpleHexCommunicationServiceCharacterizationTest` (5),
+        `EdwardsCommunicationServiceCharacterizationTest` (6). Порт подставляется моком
+        в приватное поле, приватные `processBuffer`/`deliverBuffer` и helpers вызываются
+        отражением; `openPort()`/`startReader()` намеренно не тестируются (статический
+        `SerialPort.getCommPort` и поток чтения). Зафиксированы границы длины Modbus-кадра
+        QDL80A, дозапись CR в Edwards, доставка/очистка буфера и работа слушателей.
+        Профили классов: `Qdl80aCommunicationService` 0% → **60,5%** (72/119),
+        `SimpleHexCommunicationService` 0% → **47,5%** (38/80),
+        `EdwardsCommunicationService` 0% → **44,2%** (34/77). Чистый прогон:
+        **895 тестов, 3 падения** — всё в чужих parser-тестах (Binder 2, EctTc290 1),
+        3 skipped. Покрытие **9639/40482 = 23,81% строк**; ветки 25,12%,
+        инструкции 23,98%. Checkstyle зелёный.
+
+        Прогон 19 ✅ 2026-11-30 (остатки `utilites`/`services` и дешёвый device без GUI):
+        6 новых characterization-классов / 52 зелёных теста:
+        `LittleEndianUtilsCharacterizationTest` (4), `LauncherUpdaterCharacterizationTest` (6),
+        `UpdateCheckServiceCharacterizationTest` (10), `LauncherUpdateCheckServiceCharacterizationTest` (8),
+        `MyPropertiesAdditionalTest` (10), `MguUsbAdc10CharacterizationTest` (14). Сеть не
+        используется: `ProgramUpdater`/`LauncherUpdater` подменяются моками, файловый
+        `MyPropertiesFileHandler` — мок, COM-порт — мок; приватные методы вызываются
+        отражением. Профили классов: `LittleEndianUtils` 0% → **98,1%** (53/54),
+        `LauncherUpdater` 0% → **31,2%** (35/112; inner-модели 100%),
+        `UpdateCheckService` 0% → **83,1%** (49/59),
+        `LauncherUpdateCheckService` 0% → **80,0%** (40/50),
+        `MyProperties` 32,2% → **82,4%** (371/450),
+        `MskMguUsbAdc10` 25,2% → **87,8%** (115/131),
+        `MguUsbAdc10CommandRegistry` **92,2%** (94/102).
+        Чистый прогон: **947 тестов, 3 падения** — всё в чужих parser-тестах
+        (Binder 2, EctTc290 1), 3 skipped. Покрытие **10 236/40 482 = 25,29% строк**;
+        ветки 26,59%, инструкции 25,22%. Checkstyle зелёный.
+
+        Прогон 20 ✅ 2026-11-30 (transport/hid и «дешёвые» бинарные реестры/устройства):
+        5 новых characterization-классов / 50 зелёных тестов:
+        `HidCommunicatorImplCharacterizationTest` (8), `HidDeviceScannerTest` (+2),
+        `ArdMipexEmuCommandRegistryCharacterizationTest` (11),
+        `SPbSTuMcpsCommandRegistryCharacterizationTest` (8),
+        `IgmModbusFamilyCharacterizationTest` (21 — общая сетка на IGM10/11/12; порт мок,
+        COM и сеть не используются). Профили классов: `HidCommunicatorImpl` 0 → **100%**
+        (50/50), `HidDeviceScanner` → **47,2%** (34/72),
+        `ArdMipexEmuCommandRegistry` → **98,1%** (206/210),
+        `SPbSTuMcpsCommandRegistry` → **85,8%** (109/127),
+        `Igm10/11/12Modbus` → **93,5–93,6%** (129–131 строка), их реестры → **88,0–88,9%**.
+        Чистый прогон: **997 тестов, 3 падения** — всё в чужих parser-тестах
+        (Binder 2, EctTc290 1), 3 skipped. Покрытие **11 017/40 482 = 27,21% строк**;
+        ветки 29,49%, инструкции 27,09%. Checkstyle зелёный.
+
+        Прогон 21 ✅ 2026-11-30 (оболочки бинарных устройств): 1 новый
+        `BinaryDeviceShellCharacterizationTest` / 21 зелёный тест — общая сетка на
+        `FNIRSI_DPS150`, `TT5166`, `BeLead`, `Dynament`, `Cubic`: конструкторы и параметры
+        порта, диспетчеризация команд (реестр знает больше, чем оболочка реально шлёт),
+        разбор валидного ответа и fallback-ветки. COM-порт мок, `searchBaudrate()` и
+        сеть не вызываются. Профили классов: `FNIRSI_DPS150` 17,9% → **85,1%** (166/195),
+        `TT5166` 22,2% → **84,2%** (133/158), `BeLead` 23,2% → **83,4%** (126/151),
+        `Dynament` 24,0% → **80,0%** (120/150), `Cubic` 25,0% → **94,1%** (128/136).
+        Чистый прогон: **1018 тестов, 3 падения** — всё в чужих parser-тестах
+        (Binder 2, EctTc290 1), 3 skipped. Покрытие **11 518/40 482 = 28,45% строк**;
+        ветки 31,26%, инструкции 28,18%. Checkstyle зелёный.
+
+        Прогон 22 ✅ 2026-11-30 (ядро GUI-эмуляторов без сокетов и COM): 1 новый
+        `GuiEmulatorCoreCharacterizationTest` / 14 зелёных тестов — QDL80A
+        `ModbusResponder` (регистры, CRC, grant/запрет записи, float, сброс) и Binder
+        (`BinderEmulator` термодинамика, `BinderServerService` разбор RTU/MBAP-кадров
+        через приватные методы отражением, политика неизвестных функций, слушатели,
+        `drainPending`). Трассировка отключена, файлы и настоящие потоки не используются.
+        Профили классов: `ModbusResponder` 0% → **96,8%** (214/221),
+        `BinderEmulator` 0% → **93,8%** (61/65), `BinderServerService` 0% → **63,6%**
+        (161/253). Чистый прогон: **1032 теста, 3 падения** — всё в чужих parser-тестах
+        (Binder 2, EctTc290 1), 3 skipped. Покрытие **11 957/40 482 = 29,54% строк**;
+        ветки 32,57%, инструкции 29,26%. Checkstyle зелёный.
+
+### Путь к ≥40% (решение 2026-11-30, уточнено после прогона 22)
+
+Сейчас (прогон 22): 11 957 / 40 482 строк = 29,54%. Для 40% нужно покрыть **+4 236 строки**.
+Таблица ниже — в основном срез прогона 16 (строки `utilites`, `services` обновлены
+после прогона 19, `device/**` — после прогона 21, `gui/**` — после прогона 22);
+качественные выводы сохраняются.
 Непокрытое — в основном Swing-окна (не цель), но внутри много тестируемой без GUI
 протокольной логики (прецеденты: `TT5166ModbusResponderTest`, `Boto800TcpServerServiceTest`).
 
-| Источник | Непокрытые строки (срез 2026-11-30) | Оценка вклада |
-|----------|-------------------------------------|---------------|
-| `device/**` реестры без тестов: Dvk4rd 231, FnirsiDps150 223, EctTc290 192, Dynament 183, ArdMipexEmu 141, Cubic 122, BeLead 119, +мелкие | ~1 900 | +1 500–1 800 |
-| `gui/devices/**` респондеры/эмуляторы/сервисы: Binder 253+156, qdl80a ModbusResponder 221, Boto800Tcp 219+117, Testa 200+169, Mcps 192, Bkm4 162, MipexEmu 148+956, KantserBle 136, FeeBoard 133, FnirsiDps150 116, OwonSpe3051 116, DevicesSearch 217+160 | ~3 400 | +2 000–2 700 |
-| `gui/curve` математика кривых (math/file, не окна) | ~1 400 | +700–1 000 |
-| `utilites`: ProgramUpdater 249, остатки MyProperties 307, MyPropertiesSettingsLoader 129 | ~700 | +400–500 |
-| `services.transport.*`: hid 10%, serial остатки | ~600 | +300–400 |
-| `web/**` контроллеры через `@WebMvcTest` | 201 | +150 |
-| Итого покрытием | | **+5 000–6 800 → ~27–33%** |
+| Источник | Непокрытые строки (срез прогона 16) | Оправданный вклад |
+|----------|-------------------------------------|-------------------|
+| `device/**` после прогона 21: 2 359 непокрытых / 6 579 покрытых = 73,6%; без `protGpsTest` (232 — не трогаем по директиве) — 2 127 непокрытых | ~2 100 | +300–500 |
+| `utilites`: ProgramUpdater, остатки SettingsLoader/FileHandler | 505 | +200–300 |
+| `services`: connectionPool/transport (2 resilience-сценария намеренно Disabled) | 597 | +200–300 |
+| `web/**`: конфиги/сервисы (контроллеры уже 75/76 = 98,7%) | 122 | +50–100 |
+| `gui/**` без окон: responders, emulation-сервисы, ModbusResponder, Boto800TcpEmulator, BinderServerService, DevicesSearch, CurveDeviceCommander и т.п. | ~5 300 | +1 800–3 200 |
+| `gui/**` окна/панели/меню/диалоги (эвристика по именам классов) | ~19 100 | 0–500 — не цель, Фаза 3/4 |
+| `gui/curve`: math 100%, file 77% уже закрыты, остался в основном `CurveHandlerWindow` | 1 360 | +200–400 |
+| `main`/прочее | 619 | 0–100 |
+| Итого покрытием | | **+3 000–4 700 → ~36–40% от текущего уровня** |
 | ~~Удаление mgstest~~ | ~~−3 762 из знаменателя~~ | ✅ сделано 2026-11-30 |
 
-Вывод: покрытием тестируемой логики получается ~30–33%; последние ~7% добираются
-эмуляторами `gui/devices` сверх плана и/или дальнейшей чисткой мёртвого кода
-(LoRa 8 файлов, BLE-дубли, `gui.devices` монолиты после выноса в плагины — Фаза 3/4).
-Цивилизованный вариант: к 40% идём поэтапно, не гонясь за цифрой в ущерб качеству тестов.
+**Оценка оправданности (2026-11-30, после прогона 22):**
+- Комфортный потолок без насилия над GUI: **~30–33%** — закрыть остатки `device/**`,
+  `utilites`, `services`, `web` и самые дешёвые GUI-эмуляторы. Здесь каждый тест ещё
+  даёт реальную страховку перед рефакторингом.
+- Амбициозный, но оправданный потолок: **~35–39%** — дополнительно покрыть сетевые
+  responder/эмуляторные сервисы в `gui/devices/**` (по образцу уже зелёных
+  `TT5166ModbusResponderTest`, `Boto800TcpServerServiceTest`). Дороже: потоки, сокеты,
+  таймауты, моки портов.
+- **40% — арифметически достижимо (+4 236 строки), но как самоцель не оправдано**:
+  потребует почти всей GUI-логики, а Swing-окна (~19 100 непокрытых строк, ~66% всего
+  непокрытого) по плану всё равно выносятся/плагинятся в Фазах 3–4. Гнаться за цифрой
+  в ущерб качеству тестов не стоит.
+- Метрика (прогон 22): Lines 29,54%; Branches 32,57%; Instructions 29,26%. При 35–39% строк ветки
+  останутся заметно ниже (~30–35%), так что ориентир — строки, но качество важнее процента.
 
 **Баги, найденные тестами (по директиве не чиним, копим в бэклог):**
 1. `MainLeftPanelState.setVisibleName` — имя прибора молча режется до `DEVICE_NAME_LIMIT = 5` символов (см. п.2)
@@ -170,6 +339,104 @@
 11. `ParamMetadata.fromClass` молча пропускает неаннотированные параметры конструктора:
     `RuleFactory.createRule` передаёт меньше аргументов и падает с IllegalArgumentException
     (RuleFactoryTest). Там же: фабрика всегда берёт `getDeclaredConstructors()[0]`
+12. `ComDataCollector.deviceAnswer` (FIXME:66-71) — `volatile`-поле читается заново
+    на каждой строке `saveReceivedByEvent`; если `sendOnce` подменит его посреди
+    метода, часть полей остаётся в старом объекте, а в `AnswerStorage` сохраняется
+    новый, неполный (ComDataCollectorAdditionalTest, characterization). Не чиним
+13. `EdwardsD397CommandRegistry.parseSimpleControlResponse` — чистый ACK `*C904 1` /
+    `=C904 1` ВСЕГДА даёт `-1` и юнит `error`: `cleanResponse` снимает префикс `*C`/`=C`,
+    а парсер проверяет `startsWith("*C") || startsWith("=C")` уже по очищенной строке
+    (EdwardsD397RegistryAdditionalTest, characterization). Не чиним
+14. `OwonSpe3051CommandRegistry` — билдеры `OUTPut`/`VOLT`/`CURR` умеют Boolean/Number
+    и строки с запятой, но `ArgumentDescriptor` пускает только `String ON/OFF/1/0`
+    или `Number` соответственно: реальные сценарии (`true`, `7`, `"12,5"`)
+    падают с IllegalArgumentException до вызова билдера (OwonSpe3051RegistryCharacterizationTest).
+    Characterization, не чиним
+15. `TT5166CommandRegistry` — сеттеры (`setConstTemp`, `setConstHum`, градиенты)
+    объявляют `val -> true` и приводят аргумент к `Float`: `Integer`/`Double`/строка
+    дают `ClassCastException`; значения >3276.8 тихо переполняют `short`
+    (TT5166RegistryAdditionalTest). Characterization, не чиним
+16. `ReleaseParser.parseSingle` читает `assets[0].name`, но создаёт `Release` только
+    из трёх аргументов: имя файла релиза теряется, `resolveFileName()` вынужден
+    выводить его из URL или версии (`Elephant-Monitor-<version>.jar`)
+    (UpdateModelCharacterizationTest). Characterization, не чиним
+17. `ProgramUpdater.extractFileNameFromContentDisposition` не декодирует percent-encoding
+    в `filename*=UTF-8''...`: `My%20File.jar` остаётся таким и на диске
+    (ProgramUpdaterAdditionalTest). Characterization, не чиним
+18. `Igm12Gas` — странные формулы в справочнике: код 065 (нонан) — `C9H2` вместо
+    ожидаемого `C9H20`, код 088 (1,2-дихлорэтан) — `C2H4C12` (буква `C` вместо `Cl`),
+    код 005 (бутан) записан кириллицей `С4Н10`. Код/имя/тип/диапазоны не тронуты
+    (Igm12GasCharacterizationTest). Characterization, не чиним
+19. `EdwardsAlert` — имена алертов дублируются (`Over Range` ×3, `Not Struck` ×2,
+    `Filament Fail` ×2): `getIndex`/`getByIndex` и `fromName` всегда приходят к первому
+    совпадению, поэтому round-trip по имени для дублей невозможен
+    (EdwardsEnumsCharacterizationTest). Characterization, не чиним
+20. `WegaWanCommandRegistry` — приватные хелперы `parseSubResponse(byte[])` и
+    `validateCrc(byte[])` остаются заглушками (`0.0` и `false`) и не участвуют в
+    разборе ответов; `SingleCommand.parse(null)` для всех трёх команд падает
+    с NPE (WegaWanCharacterizationTest). Characterization, не чиним
+21. `MyProperties.setSyncSavingAnswerWindowMS(int)` пишет значение в поле
+    `syncSavingAnswerTimerLimitMS`, оставляя `syncSavingAnswerWindowMS` неизменным;
+    в properties ключ тоже `syncSavingAnswerWindowMS`. Строковая перегрузка с
+    нечисловым/пустым значением молча ничего не делает (MyPropertiesAdditionalTest).
+    Characterization, не чиним
+22. `MskMguUsbAdc10.parseData()` на свежем устройстве падает с NPE: начальный
+    `lastAnswerBytes = new byte[1]` после вырезания завершающего байта превращается
+    в пустой массив, а `cmdToSend == null` (MguUsbAdc10CharacterizationTest).
+    Characterization, не чиним
+23. `MskMguUsbAdc10.setReceived(String)` обновляет байты и счётчик, но не трогает
+    строковый буфер ответа: `hasAnswer()` становится `true`, а `getAnswer()` возвращает
+    пустую строку (MguUsbAdc10CharacterizationTest). Characterization, не чиним
+24. `MguUsbAdc10CommandRegistry.parseGinfResponse` создаёт `AnswerValues(12)`, но
+    добавляет 13 значений — последнее (серийный номер) теряется в `AnswerValues.addValue`
+    с ошибкой в логе (MguUsbAdc10CharacterizationTest). Characterization, не чиним
+25. `MguUsbAdc10CommandRegistry` вешает один и тот же парсер на `gcon` и `gdta`:
+    кадр с CID `gdta` принимается командой `gcon`, а единицы выбираются по CID внутри
+    кадра («mV» против «raw»), а не по команде (MguUsbAdc10CharacterizationTest).
+    Characterization, не чиним
+26. `SPbSTuMcpsCommandRegistry` — билдеры `getInput`/`getOutput` формируют `@RI07`/`@RO03`,
+    а парсеры проверяют `startsWith("@RA")`: ответы в формате собственных же команд
+    не разбираются (SPbSTuMcpsCommandRegistryCharacterizationTest). Characterization, не чиним
+27. `SPbSTuMcpsCommandRegistry` — аргументы объявлены `Float.class`, но defaultValue
+    передаётся `Integer` (`1`, `0`): `build(Map.of())` для `getInput`/`getOutput`/`setOutput`
+    падает с `ClassCastException` в валидаторе, а не подставляет значение по умолчанию
+    (SPbSTuMcpsCommandRegistryCharacterizationTest). Characterization, не чиним
+28. `Igm10ModbusCommandRegistry` / `Igm12ModbusCommandRegistry` — ключи команд числовые
+    (`001`…`888`), а устройства формируют кадры по `guiName`: `setCmdToSend("getConc")`
+    даёт `getExpectedBytes() == 500000` и `isKnownCommand() == false`, хотя кадр строится;
+    `setCmdToSend("001")` даёт ожидаемые 7 байт и `isKnownCommand() == true`, но
+    `getBytesToSend()` пуст. У IGM11 ключи — имена команд, расхождения нет
+    (IgmModbusFamilyCharacterizationTest). Characterization, не чиним
+29. `Igm10/11/12ModbusCommandRegistry` — `validateCRC` вызывается во всех parsers, но при
+    несовпадении только пишет warn: ответ всё равно разбирается в `AnswerValues`
+    (IgmModbusFamilyCharacterizationTest). Characterization, не чиним
+30. `FNIRSI_DPS150.getBytesToSend()` — два подряд `else if ("getLimitCurrent".equals(cmdName))`:
+    первый шлёт `TYPE_VOUT_LIMIT` (0xE2), второй (`TYPE_IOUT_LIMIT`, 0xE3) недостижим;
+    команда `getLimitVout` есть в реестре, но оболочкой не диспетчеризуется
+    (BinaryDeviceShellCharacterizationTest). Characterization, не чиним
+31. `TT5166.getBytesToSend()` — из 11 команд реестра оболочка реально шлёт только 6
+    (`getData`, `getFault`, `start`, `stop`, `setConstTemp`, `setConstHum`); `getState`,
+    `getProgramTime`, `getAdditionalChannels`, `setTempGradient`, `setHumGradient` дают
+    `isKnownCommand() == true`, но кадр не формируется (BinaryDeviceShellCharacterizationTest).
+    Characterization, не чиним
+32. `BeLead.getBytesToSend()` / `parseData()` — `getAllData` шлёт префикс `A5 13 13`,
+    тогда как реестр и сопоставление ответа ждут `A5 13 01`: ответ на `getAllData`
+    не распознаётся (BinaryDeviceShellCharacterizationTest). Characterization, не чиним
+33. `Dynament.getBytesToSend()` / `parseData()` — `getVersion` шлёт префикс `10 13 00`,
+    тогда как реестр ждёт `10 13 06`: ответ на `getVersion` не распознаётся
+    (BinaryDeviceShellCharacterizationTest). Characterization, не чиним
+34. QDL80A `ModbusResponder` — геттер `getZeroOffset()` возвращает беззнаковое `int`
+    из записанного кадра (например, 65526 для `0xFFF6`), а регистр `0x000C` хранит
+    `short` (-10); «отрицательный» offset при чтении регистра выглядит как 65526
+    (GuiEmulatorCoreCharacterizationTest). Characterization, не чиним
+35. `BinderServerService.parseSetTempFloat(byte[])` читает float из байт 5..8 PDU:
+    байт `byteCount` команды 0x10 попадает в старшие разряды mantissы, поэтому
+    корректный по Modbus кадр SetT даёт не ту уставку
+    (GuiEmulatorCoreCharacterizationTest). Characterization, не чиним
+36. `BinderEmulator.advance(0)` возвращается до «прилипания» измеренного значения
+    к уставке: после `setSetpoint(50)` и `advance(0)` `getMeasuredTemperature()`
+    остаётся 25.0, а не 50.0 (GuiEmulatorCoreCharacterizationTest).
+    Characterization, не чиним
 - [x] Гигиена: тесты из default package перенести в пакеты, зеркалящие `main` ✅ 2026-11-30
       (`ComDataCollectorTest` → `org.example.services.connectionPool`, `MyUtilitiesTest`
       и `VersionChecker` → `org.example.utilites`, `PoolLoggerTest`/`DeviceLoggerTest` →
@@ -187,11 +454,52 @@
 | ~~1. `services`: `AnswerStorage` ✅ (32), `AnswerSaverSync` ✅ (8), `GraphDataRepository` ✅ (9), `GraphHistory` ✅ (4), `TabService` ✅ (13)~~ **ЭТАП ЗАВЕРШЁН 2026-11-29** | Сердце опроса покрыто интеграционно (реальные синглтоны + storage). Покрытие пакета: 13% → **59,4%**. Открытые вопросы из тестов: `removeAnswersForTab` не удаляет ответы; `rebuildTabMappings` требует вызова после removeTab (иначе вкладка-призрак перехватывает номер) | — |
 | ~~2. `services` — `ConnectionSettingsService` ✅ (18), `PollingService` ✅ (14), `PortLifecycleService` ✅ (10)~~ **ЭТАП ЗАВЕРШЁН 2026-11-30** | Моки `AnyPoolService` / `ComDataCollector` / `MyProperties` / `SerialPort` (по образцу ComDataCollectorResilienceTest); состояние — реальный синглтон. Покрытие пакета: 59,4% → **75,0% строк**. **Найдено тестами:** `MainLeftPanelState.setVisibleName` молча обрезает имя прибора до `DEVICE_NAME_LIMIT = 5` символов (Constants.Gui.Windows) — кандидат в бэклог, лимит мал для реальных имён | — |
 | ~~3. `utilites.properties.MyProperties` ✅ (14)~~ **ЭТАП ЗАВЕРШЁН 2026-11-30** | Round-trip запись→чтение вкладок зелёный (инстанс через CALLS_REAL_METHODS-мок + reflection, файлы не трогаются). Покрытие пакета: 0,7% → **28,4% строк**. **Найдено тестами:** (а) `clientId` из файла не восстанавливается — генерируется заново; (б) числовые значения (`baudRateValue` и т.п.) не сохраняются — только индексы, GUI пересчитывает; (в) порядок вкладок в файле от ConcurrentHashMap — при чтении пары «вкладка↔значение» согласованы, но полагаться на порядок нельзя. Разделитель `", "` задокументирован тестом, **инвентаризация №1 остаётся открытой** (экранирование — кандидат, помнить регресс #119) | — |
-| 4 | `services.transport.*` (serial/hid) | Транспорт переживёт всё; BLE-транспорт (Фаза 2) будет строиться рядом по тем же контрактам. Контракт байт в/байт из — автор считает простым. serial 45,1% / hid 10,3% строк | 2 сессии |
-| 5 | `services.connectionPool.ComDataCollector` — **приоритет автора**. Сценарии живучести в `ComDataCollectorResilienceTest` (директива автора 2026-11-30: **цель — покрытие, не рефакторинг; падающий тест отключаем, баг НЕ фиксим**): **(1)** disconnect/replug ✅ зелёный; **(2)** исключение writeBytes — ⛔ Disabled: путь записи не защищён (pollCommands:319/poolRules:286 → run() без try-catch); **(3)** исключение логирования ✅ зелёный (ответ сохраняется, waiting сбрасывается); **(4)** исключение сохранения в storage ✅ зелёный, **документирован stall**: ранний return после ошибки addAnswer не сбрасывает waitingForAnswer → следующая отправка только через RESPONSE_TIMEOUT_MS 1.5с; **(5)** исключение в петле правил poolRules — ⛔ Disabled: правило через RuleStorage.registryRule, generateCommand кидает → поток умирает. **Найдено живьём**: незащищённый `collection.getCommand(clientId)` в sendOnce:423 кидает IndexOutOfBounds, если вкладка исчезла из state, а клиенты коллектора ещё живут (гонка закрытия вкладки) — кандидат в «молчаливые смерти». Замечание автора к poolRules: колбэки/листенеры регистрируются из другого потока (handleDataAvailableEvent finally → addDataListener, строка 198) — учесть при будущей защите. **Отложено (коммент автора)**: смена команды опроса на лету у работающего потока — тест добавить позже. Очередь следующих сценариев: смена команды на лету; `generateAnswerAndSend`/`Answerable`-устройства (петля «вопрос-ответ» с эмулятором); не-ASCII путь `sendOnce` (raw command через `NonAscii`); поток ответа правила `currentComRule.processResponse` → `updateState`; гонка `deviceAnswer` из FIXME (sendOnce vs saveReceivedByEvent, AtomicReference). **Очередь закрыта 2026-11-30**: 27 зелёных тестов в `ComDataCollectorAdditionalTest` покрывают смену команды, raw `NonAscii`, `Answerable`, `processResponse`→`updateState`, guard'ы `saveAndLogSome`, close/reopen порта, `notifyLogFileStarted` и переполнение буфера; гонка `deviceAnswer` остаётся в бэклоге как описательный FIXME (тест на неё не добавлен) | Несколько сессий, по плану автора |
-| 6 | Протоколы без тестов — **приоритет от автора (2026-11-30)**: 1) ~~Dynament/Cubic/BeLead~~ ✅ (19/16/19) и ~~EctTc290~~ ✅ (12→15); 2) **камеры, скоро «из рук уйдут»: Boto, Testa, Binder** — максимум сил, ≥10–15 тестов на класс; 3) Edwards, Erstevak, Owon, Qdl80a, TT5166 — на усмотрение. **ДОКТРИНА: это фиксация текущего состояния** — что код делает сейчас, то и правильное поведение; найденные странности НЕ чинить, документировать тестами. BeLead — сенсора больше нет, тесты характеризационные | по приоритету автора |
-| 7 | `web/*` контроллеры | `@WebMvcTest` в профилях srv-* | 1–2 сессии |
+| ~~4. `services.transport.*` (serial/hid)~~ **минимально закрыто 2026-11-30** | 9 characterization-тестов (`HidTransportMinimalTest` 6, `SerialTransportMinimalTest` 3): helpers перечислений, `ComPort`-копия и guard'ы, `HidPort`-фильтры/выбор, `HidDeviceEntry`. Покрытие serial 51,8% → **68,9%**, hid 10,3% → **42,9%**. Глубже не идём: автор считает, что HID может исчезнуть | — |
+| 5 | `services.connectionPool.ComDataCollector` — **приоритет автора**. Сценарии живучести в `ComDataCollectorResilienceTest` (директива автора 2026-11-30: **цель — покрытие, не рефакторинг; падающий тест отключаем, баг НЕ фиксим**): **(1)** disconnect/replug ✅ зелёный; **(2)** исключение writeBytes — ⛔ Disabled: путь записи не защищён (pollCommands:319/poolRules:286 → run() без try-catch); **(3)** исключение логирования ✅ зелёный (ответ сохраняется, waiting сбрасывается); **(4)** исключение сохранения в storage ✅ зелёный, **документирован stall**: ранний return после ошибки addAnswer не сбрасывает waitingForAnswer → следующая отправка только через RESPONSE_TIMEOUT_MS 1.5с; **(5)** исключение в петле правил poolRules — ⛔ Disabled: правило через RuleStorage.registryRule, generateCommand кидает → поток умирает. **Найдено живьём**: незащищённый `collection.getCommand(clientId)` в sendOnce:423 кидает IndexOutOfBounds, если вкладка исчезла из state, а клиенты коллектора ещё живут (гонка закрытия вкладки) — кандидат в «молчаливые смерти». Замечание автора к poolRules: колбэки/листенеры регистрируются из другого потока (handleDataAvailableEvent finally → addDataListener, строка 198) — учесть при будущей защите. **Отложено (коммент автора)**: смена команды опроса на лету у работающего потока — тест добавить позже. Очередь следующих сценариев: смена команды на лету; `generateAnswerAndSend`/`Answerable`-устройства (петля «вопрос-ответ» с эмулятором); не-ASCII путь `sendOnce` (raw command через `NonAscii`); поток ответа правила `currentComRule.processResponse` → `updateState`; гонка `deviceAnswer` из FIXME (sendOnce vs saveReceivedByEvent, AtomicReference). **Очередь закрыта 2026-11-30**: 27 зелёных тестов в `ComDataCollectorAdditionalTest` покрывают смену команды, raw `NonAscii`, `Answerable`, `processResponse`→`updateState`, guard'ы `saveAndLogSome`, close/reopen порта, `notifyLogFileStarted` и переполнение буфера; гонка `deviceAnswer` закрыта 28-м characterization-тестом (подмена поля из `parseData()` через `sendOnce`: ранние поля остаются в старом объекте, в `AnswerStorage` уходит новый неполный); баг не исправлен, падающие пути не включались | — |
+| 6 | Протоколы без тестов — **приоритет от автора (2026-11-30)**: 1) ~~Dynament/Cubic/BeLead~~ ✅ (19/16/19) и ~~EctTc290~~ ✅ (12→15); 2) ~~камеры Boto/Testa/Binder~~ сделаны вторым агентом (3 его падения в Binder/EctTc290 не трогаем); 3) ~~Qdl80a (14) + Edwards (12) + Owon (11) + Erstevak (10) + TT5166 (10)~~ ✅ п.6 закрыт 2026-11-30. **ДОКТРИНА: это фиксация текущего состояния** — что код делает сейчас, то и правильное поведение; найденные странности НЕ чинить, документировать тестами. BeLead — сенсора больше нет, тесты характеризационные | по приоритету автора |
+| 7 | ~~`web/*` контроллеры~~ ✅ 2026-11-30: 13 тестов на Mockito, 75/76 строк (98,7%) | ~~`@WebMvcTest` в профилях srv-*~~ — обошлись юнит-тестами без контекста | закрыто |
 | 8 | `gui/*` (кроме mgstest) | Прямо не тестируем; выносим логику из окон в тестируемые классы (это уже Фаза 3) | — |
+
+### 1.3 Очередь важных узлов (директива автора 2026-11-30, подхват другим агентом)
+
+Приоритет сверху вниз. Characterization только; падающий тест отключаем, баг не чиним;
+COM/сокеты/настоящие конфиги в тестах не используем (порт — мок, файлы — `@TempDir`).
+
+**Высокий приоритет — сервисное ядро:**
+- [x] `services.connectionPool` — уже покрыт (AnyPool 91,5%, ComDataCollector 76,5%,
+      WebSocketDataCollector 72,2%), **не трогать**
+- [ ] `services.loggers` — покрыть **кроме `GPS_Loger`** (будет переделан).
+      Сейчас `DeviceLogger` 89,8%, `PoolLogger` 89,8%; остались guard'ы/синглтон/ошибки записи
+- [x] `services.rule` — уже покрывался (`ParamMetadata` 100%, `RuleFactory` 94,1%,
+      `RuleStorage` 61,9% — оставшиеся методы дисковые, по директиве не трогаем)
+- [ ] `services.transport.serial` — «просто обёртки»: `ComPort` 50%,
+      `DataBitsList` 57,7%, `ParityList` 54,8%, `StopBitsList` 54,2%; добрать helpers
+- [x] `services.PollingService` — **уже 100%** (33/33); автор отметил «часто умирает незаметно»:
+      регрессионная страховка есть, отдельные тесты не нужны
+- [x] `services.AnswerStorage` — 85,9% + `CommandBuffer` 88,9%, **не смотреть**
+
+**Приоритет ниже — эмуляторы (только не-GUI логика; панели/фреймы не трогать):**
+- [ ] `gui.devices.binder.camera.emulation` — `BinderEmulator` 93,8%, `BinderServerService`
+      63,6% (прогон 22); осталось ~92 строки сервера
+- [ ] `gui.devices.bkm4.emulation` — `Bkm4Responder` 95,2%, `Bkm4Emulator` 78,9%,
+      `Bkm4EmulationService` **0%** (122 строки) — первая цель
+- [ ] `gui.devices.boto120.serial.emulation` — в пакете только GUI/панели (0%), проверять нечего без окон
+- [ ] `gui.devices.boto800.serial.emulation` — `BotoEmulator` 54,5%,
+      `BotoModbusResponder` 51,9%, `BotoModbusSerialService` **0%** (81 строка)
+- [ ] `gui.devices.qidian.qdl80a.emulation` — `ModbusResponder` 96,8% ✅,
+      `ModbusSerialService` **0%** (158 строк) — только через мок `SerialPort`
+- [ ] `gui.devices.stu.mcps.emulation` — в пакете только GUI/панели (0%), проверять нечего без окон
+
+**Совсем низкий приоритет:**
+- [ ] `gui.devices.boto800.tcp.emulation` — **исключить пока, совсем не доделан** (директива автора)
+- [ ] `gui.devices.edvards.d39730880.emulation` — `EdwardsResponder` 0% (52),
+      `EdwardsSerialService` 0% (59) — только через мок `SerialPort`
+- [ ] `gui.devices.fnirsi.dps150.emulation` — `FnirsiDps150Emulator` 0% (112)
+- [ ] `gui.devices.testa.emulation` — `TestaEmulator` 0% (65), `TestaServerService` 0% (169),
+      `TestaUdpSniffer` 0% (115) — UDP-сокеты не поднимать, только приватные helpers
+- [ ] `gui.devices.owon.spe3051.debug` — чистый GUI debug (0%), не цель
+- [ ] `gui.devices.tt5166.emulation` — `TT5166Emulator` 50% (36) — приложен исходник автора,
+      дешёвая цель; `TT5166ModbusUtil` 65,7%, `TT5166ModbusSerialService` 0%
 
 Критерий готовности Фазы 1: **все сервисы и выжившие парсеры имеют тесты**, отчёт JaCoCo
 показывает покрытие сервисного слоя ≥ 70%, ни один класс не «красный» без причины.
@@ -221,11 +529,27 @@
       `GetAllCoefficientsParser`) закрыта самим удалением
 - [x] HID-транспорт `services.transport.hid.*` не тронут: это общий транспорт, не МГС
 
-### 2.2 Удаление LoRa — 8 файлов
+### 2.2 Удаление LoRa и неиспользуемых Ard-протоколов — 9 файлов ✅ 2026-11-30
 
-- [ ] `device/lora/**` (5), `device/LORADIF.java`, `device/protGpsTest/LoraMyGpsMessage.java`
-- [ ] Зачистить `ProtocolsList` / реестры протоколов от lora-записей
-- [ ] Проверить тесты и конфиги на lora-упоминания
+Скоуп уточнён автором: удалить только перечисленные пакеты и их GUI-зацепки.
+`LORADIF` и `protGpsTest` **намеренно сохранены** (автор планирует восстановить
+работу этих протоколов после рефакторинга) — в том числе `LoraMyGpsMessage.java`.
+
+- [x] Удалён `device/lora/**` (5 файлов: `LoraMeshMessage`, `Rui420Message`,
+      `IgmTenMessage`, `Igm10LoraMesh`, `Igm10LoraMeshCommandRegistry`)
+- [x] Удалён `device/protArdBadVlt/**` (2: `ARD_BAD_VOLTMETER`, `ArdBadVltCommandRegistry`)
+- [x] Удалён `device/protArdTerm/**` (2: `ARD_TERM`, `ArdTermCommandRegistry`)
+- [x] Зачищены `ProtocolsList` (константы `ARD_BAD_VOLTMETER`, `ARD_TERM`,
+      `IGM10LORA_MESH`) и обе фабрики `MyUtilities` (импорты + `case` в
+      `createDeviceByProtocol` с портом и без)
+- [x] Удалён пункт меню `/ard-term-ascii` из `templates/fragments/header.html`;
+      отдельных GUI-классов для ArdTerm/BadVlt/Lora не было (зацепки только через
+      комбобокс `ProtocolsList` в `CommandsWindow` и web-меню)
+- [x] Тесты и конфиги проверены: ссылок на удалённые пакеты/константы не осталось;
+      `ArdFCommandParsersTest` подрезан минимально ради компиляции (см. прогон 16)
+- [ ] **Риск (не закрыт):** удаление констант сдвинуло ordinal остальных значений
+      `ProtocolsList`. Если сохраняются ordinal-индексы, нужна миграция сохранённых
+      настроек; при восстановлении протоколов добавить константы **в конец** enum.
 
 ### 2.3 BLE: схлопнуть дубли в один транспорт
 
@@ -280,7 +604,9 @@ plugin-api/  SPI-интерфейсы для Фазы 4
       с `BlockingQueue` + троттлинг 100 мс. Готовый 4-шаговый план уже написан
       в FIXME на месте (AnswerSaverSync.java:83). После Фазы 1.2 №1 тесты лягут сюда
 - [ ] **`ComDataCollector.deviceAnswer`** — гонка `volatile` read-modify-write:
-      передавать как параметр или `AtomicReference` (ComDataCollector.java:66)
+      передавать как параметр или `AtomicReference` (ComDataCollector.java:66).
+      Поведение зафиксировано Characterization-тестом 2026-11-30 (см. п.1.2/5) —
+      рефакторинг только после Фазы 1; баг в бэклоге №12
 - [ ] **`MyProperties`** разделитель вкладок `", "` — экранирование значений
       (учитывать регресс #119: старое экранирование ломало чтение)
 - [ ] `gui.devices.*` — при переносе в `protocols/` сразу оформлять каждый прибор
