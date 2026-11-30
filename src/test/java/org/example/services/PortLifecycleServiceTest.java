@@ -1,0 +1,214 @@
+package org.example.services;
+
+import com.fazecast.jSerialComm.SerialPort;
+import org.example.gui.MainLeftPanelState;
+import org.example.gui.MainLeftPanelStateCollection;
+import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.connectionPool.ComDataCollector;
+import org.example.utilites.properties.MyProperties;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.net.ConnectException;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Тесты PortLifecycleService — открытия/закрытия портов и проверки занятости.
+ * AnyPoolService и ComDataCollector мокаются (реальные открывают COM-порты),
+ * ConnectionSettingsService реальный поверх реального синглтона состояния.
+ */
+public class PortLifecycleServiceTest {
+
+    private static final int CLIENT_ID = 1001;
+
+    private MainLeftPanelStateCollection stateCollection;
+    private AnyPoolService anyPoolService;
+    private MyProperties properties;
+    private ComDataCollector collector;
+    private PortLifecycleService service;
+
+    @BeforeEach
+    public void setUp() {
+        stateCollection = MainLeftPanelStateCollection.getInstance();
+        stateCollection.clearCollection();
+        stateCollection.addPairClientIdTabNumber(CLIENT_ID, 0);
+        stateCollection.addOrUpdateIdState(CLIENT_ID, new MainLeftPanelState());
+
+        anyPoolService = mock(AnyPoolService.class);
+        properties = mock(MyProperties.class);
+        collector = mock(ComDataCollector.class);
+
+        SerialPort port = mock(SerialPort.class);
+        when(port.getSystemPortName()).thenReturn("COM_TEST");
+        when(collector.getComPort()).thenReturn(port);
+
+        ConnectionSettingsService connectionSettingsService =
+                new ConnectionSettingsService(stateCollection, properties);
+        service = new PortLifecycleService(anyPoolService, properties, connectionSettingsService, stateCollection);
+    }
+
+    @AfterEach
+    public void tearDown() {
+        stateCollection.clearCollection();
+    }
+
+    // ------------------------------------------------------------------
+    // openPort
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("openPort: потока ещё нет — создаётся коллектор, индекс порта и имя порта возвращаются")
+    public void openPortCreatesCollectorWhenNone() throws ConnectException {
+        when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(null, collector);
+        when(anyPoolService.createOrUpdateComDataCollector(
+                stateCollection, CLIENT_ID, 1, 2, false, false, 3000))
+                .thenReturn("создан");
+
+        PortLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 1, 2);
+
+        assertTrue(result.isSuccess());
+        assertEquals("COM_TEST", result.getPortSystemName());
+        // openPort сохранил выбранный индекс порта в состоянии вкладки
+        assertEquals(1, stateCollection.getComPortComboNumber(CLIENT_ID));
+    }
+
+    @Test
+    @DisplayName("openPort: поток уже есть — reopenPort вместо создания нового")
+    public void openPortReopensExistingCollector() throws ConnectException {
+        when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(collector);
+        when(collector.reopenPort(CLIENT_ID, stateCollection)).thenReturn("переоткрыт");
+
+        PortLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 0, 2);
+
+        assertTrue(result.isSuccess());
+        assertEquals("переоткрыт", result.getMessage());
+        verify(collector).reopenPort(CLIENT_ID, stateCollection);
+        verify(anyPoolService, never()).createOrUpdateComDataCollector(
+                any(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(), anyInt());
+    }
+
+    @Test
+    @DisplayName("openPort: ConnectException — неуспешный результат, имя порта null")
+    public void openPortConnectExceptionFailsGracefully() throws ConnectException {
+        when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(null);
+        when(anyPoolService.createOrUpdateComDataCollector(
+                any(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(), anyInt()))
+                .thenThrow(new ConnectException("порт не найден"));
+
+        PortLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 0, 2);
+
+        assertFalse(result.isSuccess());
+        assertTrue(result.getMessage().contains("Ошибка при открытии порта"));
+        assertTrue(result.getMessage().contains("порт не найден"));
+        assertNull(result.getPortSystemName());
+    }
+
+    // ------------------------------------------------------------------
+    // closePort
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("closePort: потока нет — сообщение-заглушка, поток не глушится")
+    public void closePortWithoutCollectorIsStubMessage() {
+        when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(null);
+
+        String message = service.closePort(CLIENT_ID);
+
+        assertEquals("Попытка закрыть ком-порт у несуществующего потока опроса", message);
+        verify(anyPoolService, never()).shutDownComDataCollectorsThreadByClientId(anyInt());
+    }
+
+    @Test
+    @DisplayName("closePort: поток есть — порт закрыт и поток опроса заглушен")
+    public void closePortClosesAndShutsDownThread() throws ConnectException {
+        when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(collector);
+        when(collector.closePort(CLIENT_ID)).thenReturn("порт закрыт");
+
+        String message = service.closePort(CLIENT_ID);
+
+        assertEquals("порт закрыт", message);
+        verify(collector).closePort(CLIENT_ID);
+        verify(anyPoolService).shutDownComDataCollectorsThreadByClientId(CLIENT_ID);
+    }
+
+    @Test
+    @DisplayName("closePort: ConnectException не мешает заглушить поток опроса")
+    public void closePortExceptionStillShutsDownThread() throws ConnectException {
+        when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(collector);
+        when(collector.closePort(CLIENT_ID)).thenThrow(new ConnectException("уже закрыт"));
+
+        String message = service.closePort(CLIENT_ID);
+
+        assertEquals("уже закрыт", message);
+        verify(anyPoolService).shutDownComDataCollectorsThreadByClientId(CLIENT_ID);
+    }
+
+    // ------------------------------------------------------------------
+    // checkPortStatus
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("checkPortStatus: порт свободен — без предупреждений")
+    public void checkPortStatusFreePort() {
+        when(anyPoolService.isComPortInUse(0)).thenReturn(false);
+        when(anyPoolService.getRootTabForComConnection(0)).thenReturn(-1);
+
+        PortLifecycleService.PortStatus status = service.checkPortStatus(0, 0);
+
+        assertFalse(status.isPortInUse());
+        assertEquals(-1, status.getOwningTab());
+        assertFalse(status.isOwnedByCurrentTab());
+        assertNull(status.getWarningMessage());
+        verify(anyPoolService).closeUnusedComConnection(stateCollection.getSize());
+    }
+
+    @Test
+    @DisplayName("checkPortStatus: порт занят текущей вкладкой — своё, без предупреждения")
+    public void checkPortStatusOwnedByCurrentTab() {
+        when(anyPoolService.isComPortInUse(0)).thenReturn(true);
+        when(anyPoolService.getRootTabForComConnection(0)).thenReturn(0);
+
+        PortLifecycleService.PortStatus status = service.checkPortStatus(0, 0);
+
+        assertTrue(status.isPortInUse());
+        assertTrue(status.isOwnedByCurrentTab());
+        assertNull(status.getWarningMessage());
+    }
+
+    @Test
+    @DisplayName("checkPortStatus: порт занят чужой вкладкой — предупреждение с именем вкладки-владельца")
+    public void checkPortStatusOwnedByOtherTabWarns() {
+        when(anyPoolService.isComPortInUse(0)).thenReturn(true);
+        when(anyPoolService.getRootTabForComConnection(0)).thenReturn(2);
+
+        PortLifecycleService.PortStatus status = service.checkPortStatus(0, 0);
+
+        assertTrue(status.isPortInUse());
+        assertFalse(status.isOwnedByCurrentTab());
+        assertEquals(2, status.getOwningTab());
+        assertNotNull(status.getWarningMessage());
+        assertTrue(status.getWarningMessage().contains("dev3"));
+    }
+
+    // ------------------------------------------------------------------
+    // savePortForTab
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("savePortForTab: делегирует в properties.setPortForTab")
+    public void savePortForTabDelegates() {
+        service.savePortForTab("COM3", 0);
+
+        verify(properties).setPortForTab("COM3", 0);
+    }
+}
