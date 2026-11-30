@@ -5,12 +5,15 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.extern.slf4j.Slf4j;
+import org.example.services.transport.ble.BleLink;
+import org.example.services.transport.ble.BleTransportService;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -20,7 +23,7 @@ import java.util.regex.Pattern;
 
 /**
  * Панель управления ESP_KANTSER_BLE_EMU (ESP32 Kantser BLE simulator).
- * Протокол: 115200 8N1, CR.
+ * Транспорт на выбор: COM (USB-serial, 115200 8N1, CR) или BLE по воздуху (NUS).
  */
 @Slf4j
 public class KantserBleMain {
@@ -29,6 +32,8 @@ public class KantserBleMain {
     private static final String LAST_PORT = "lastPort";
     private static final String LAST_BAUD = "lastBaud";
     private static final int DEFAULT_BAUD = KantserBleCommunicationService.DEFAULT_BAUD;
+    private static final String TRANSPORT_COM = "COM (USB-serial)";
+    private static final String TRANSPORT_BLE = "BLE (по воздуху)";
 
     private static final Color GREEN = new Color(0, 180, 80);
     private static final Color RED = new Color(200, 40, 40);
@@ -47,6 +52,7 @@ public class KantserBleMain {
     private volatile String fwVersion = "";
 
     private JPanel mainPanel;
+    private JComboBox<String> transportCombo;
     private JComboBox<String> portComboSelect;
     private JComboBox<Integer> portComboSpeed;
     private JButton refreshBtn;
@@ -91,6 +97,11 @@ public class KantserBleMain {
 
     private final KantserBleCommunicationService service = new KantserBleCommunicationService();
     private final LampIndicator comLamp = new LampIndicator();
+    private final BleTransportService bleTransport = new BleTransportService();
+    private BleLink bleLink;
+    /** MAC → id из последнего BLE-скана (для подключения). */
+    private final Map<String, String> bleDevicesById = new HashMap<>();
+    private boolean bleScanInProgress = false;
 
     private final Map<String, JComponent> responseWidgets = new LinkedHashMap<>();
 
@@ -116,6 +127,11 @@ public class KantserBleMain {
         comLampContainer.add(comLamp, BorderLayout.CENTER);
         comLamp.setPreferredSize(new Dimension(14, 14));
         comLamp.setLampColor(Color.RED);
+
+        transportCombo.removeAllItems();
+        transportCombo.addItem(TRANSPORT_COM);
+        transportCombo.addItem(TRANSPORT_BLE);
+        transportCombo.setSelectedItem(TRANSPORT_COM);
 
         portComboSpeed.removeAllItems();
         for (int b : new int[]{9600, 19200, 38400, 57600, 115200, 230400}) {
@@ -202,9 +218,52 @@ public class KantserBleMain {
         service.setConnectionStatusListener(status -> SwingUtilities.invokeLater(() -> {
             if (status != null && status.startsWith("DISCONNECTED")) {
                 comLamp.setLampColor(Color.RED);
-                portStatusLabel.setText("Порт закрыт");
+                portStatusLabel.setText(isBleMode() ? "BLE отключён" : "Порт закрыт");
             }
         }));
+        transportCombo.addActionListener(e -> onTransportChanged());
+    }
+
+    /** Переключение транспорта COM ↔ BLE: доступность контролов и обновление списка. */
+    private void onTransportChanged() {
+        boolean ble = isBleMode();
+        portComboSpeed.setEnabled(!ble);
+        evenParityCb.setEnabled(!ble);
+        refreshPorts();
+        statusBar.setText(ble ? "Транспорт BLE · команды те же (CR)" : "Готово · " + DEFAULT_BAUD + " 8N1");
+        portStatusLabel.setText(ble ? "BLE отключён" : "Порт закрыт");
+    }
+
+    private boolean isBleMode() {
+        return transportCombo != null && TRANSPORT_BLE.equals(transportCombo.getSelectedItem());
+    }
+
+    /** Активный транспорт подключён? */
+    private boolean transportConnected() {
+        if (isBleMode()) {
+            return bleLink != null && bleLink.isConnected();
+        }
+        return transportConnected();
+    }
+
+    private void transportSend(String cmd) {
+        if (isBleMode()) {
+            if (bleLink != null) {
+                bleLink.sendCommand(cmd);
+            }
+        } else {
+            service.sendCommand(cmd);
+        }
+    }
+
+    private void transportSetMultiline(boolean multiline) {
+        if (isBleMode()) {
+            if (bleLink != null) {
+                bleLink.setMultilineMode(multiline);
+            }
+        } else {
+            service.setMultilineMode(multiline);
+        }
     }
 
     private void buildCommandRows() {
@@ -310,7 +369,7 @@ public class KantserBleMain {
     }
 
     private void sendFreeCommand(JTextField input, JTextArea resp) {
-        if (!service.isConnected()) {
+        if (!transportConnected()) {
             JOptionPane.showMessageDialog(mainPanel, "Сначала откройте COM-порт");
             return;
         }
@@ -379,7 +438,7 @@ public class KantserBleMain {
     }
 
     private void onCommandClick(Cmd c, JTextField argRef, JComponent respWidget) {
-        if (!service.isConnected()) {
+        if (!transportConnected()) {
             JOptionPane.showMessageDialog(mainPanel, "Сначала откройте COM-порт");
             return;
         }
@@ -405,7 +464,7 @@ public class KantserBleMain {
             }
         }
 
-        service.setMultilineMode(c.multiline);
+        transportSetMultiline(c.multiline);
         if (respWidget instanceof JTextArea area) {
             area.setText("…");
             area.setForeground(ORANGE);
@@ -453,10 +512,10 @@ public class KantserBleMain {
 
     private void sendCommand(String cmd, String responseKey) {
         lastSentCommand = responseKey;
-        service.setMultilineMode(isMultilineKey(responseKey));
+        transportSetMultiline(isMultilineKey(responseKey));
         appendLog("→ " + cmd);
         statusBar.setText("TX: " + cmd);
-        service.sendCommand(cmd);
+        transportSend(cmd);
     }
 
     private static boolean isMultilineKey(String key) {
@@ -616,6 +675,10 @@ public class KantserBleMain {
     }
 
     private void refreshPorts() {
+        if (isBleMode()) {
+            startBleScanFill();
+            return;
+        }
         portComboSelect.removeAllItems();
         for (SerialPort p : SerialPort.getCommPorts()) {
             portComboSelect.addItem(p.getSystemPortName() + " — " + p.getDescriptivePortName());
@@ -625,18 +688,72 @@ public class KantserBleMain {
         }
     }
 
-    private void loadLastSettings() {
+    /** BLE-скан (~5 с) с заполнением списка устройств. */
+    private void startBleScanFill() {
+        if (bleScanInProgress) {
+            return;
+        }
+        try {
+            portComboSelect.removeAllItems();
+            portComboSelect.addItem("Поиск BLE-устройств…");
+            bleDevicesById.clear();
+            bleScanInProgress = true;
+            refreshBtn.setEnabled(false);
+            openPortBtn.setEnabled(false);
+            portStatusLabel.setText("Сканирование…");
+            bleTransport.startDeviceScan(5000, device -> { }, this::onBleScanDone);
+        } catch (Throwable e) {
+            bleScanInProgress = false;
+            refreshBtn.setEnabled(true);
+            openPortBtn.setEnabled(true);
+            portComboSelect.removeAllItems();
+            portComboSelect.addItem("BLE недоступно: " + e.getMessage());
+            log.warn("BLE scan error", e);
+        }
+    }
+
+    private void onBleScanDone() {
+        SwingUtilities.invokeLater(() -> {
+            bleScanInProgress = false;
+            refreshBtn.setEnabled(true);
+            openPortBtn.setEnabled(true);
+            portComboSelect.removeAllItems();
+            int count = 0;
+            for (blecore.ScanDevice device : bleTransport.lastResults()) {
+                String mac = device.meta().address();
+                String label = (device.name().isEmpty() ? "(без имени)" : device.name())
+                        + " — " + mac;
+                bleDevicesById.put(mac.toUpperCase(), device.id());
+                portComboSelect.addItem(label);
+                count++;
+            }
+            if (count == 0) {
+                portComboSelect.addItem("BLE-устройства не найдены");
+            }
+            portStatusLabel.setText("Найдено: " + count);
+            restoreLastSelection();
+        });
+    }
+
+    /** Подставляет сохранённый порт/MAC, если он есть в списке. */
+    private void restoreLastSelection() {
         Preferences prefs = Preferences.userRoot().node(PREFS_NODE);
         String lastPort = prefs.get(LAST_PORT, "");
-        int lastBaud = prefs.getInt(LAST_BAUD, DEFAULT_BAUD);
-        if (!lastPort.isEmpty()) {
-            for (int i = 0; i < portComboSelect.getItemCount(); i++) {
-                if (portComboSelect.getItemAt(i).startsWith(lastPort)) {
-                    portComboSelect.setSelectedIndex(i);
-                    break;
-                }
+        if (lastPort.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < portComboSelect.getItemCount(); i++) {
+            if (portComboSelect.getItemAt(i).contains(lastPort)) {
+                portComboSelect.setSelectedIndex(i);
+                return;
             }
         }
+    }
+
+    private void loadLastSettings() {
+        Preferences prefs = Preferences.userRoot().node(PREFS_NODE);
+        int lastBaud = prefs.getInt(LAST_BAUD, DEFAULT_BAUD);
+        restoreLastSelection();
         selectBaud(lastBaud);
     }
 
@@ -678,6 +795,10 @@ public class KantserBleMain {
     }
 
     private void openPort() {
+        if (isBleMode()) {
+            openBle();
+            return;
+        }
         String selected = (String) portComboSelect.getSelectedItem();
         if (selected == null || selected.contains("Нет")) {
             JOptionPane.showMessageDialog(mainPanel, "Выберите COM-порт");
@@ -726,20 +847,113 @@ public class KantserBleMain {
         }.execute();
     }
 
+    /** BLE-подключение к выбранному устройству (async). */
+    private void openBle() {
+        String selected = (String) portComboSelect.getSelectedItem();
+        if (selected == null || selected.contains("не найдены") || selected.contains("Поиск")
+                || selected.contains("Недоступно") || selected.contains("недоступно")) {
+            JOptionPane.showMessageDialog(mainPanel, "Сначала выполните поиск и выберите BLE-устройство");
+            return;
+        }
+        int sep = selected.lastIndexOf(" — ");
+        if (sep <= 0) {
+            JOptionPane.showMessageDialog(mainPanel, "Не удалось разобрать адрес устройства");
+            return;
+        }
+        final String mac = selected.substring(sep + 3).trim().toUpperCase();
+        String deviceId = bleDevicesById.get(mac);
+        if (deviceId == null) {
+            JOptionPane.showMessageDialog(mainPanel,
+                    "Устройство " + mac + " не найдено в последнем скане — обновите список");
+            return;
+        }
+        ensureBleLink();
+
+        comLamp.setLampColor(Color.YELLOW);
+        portStatusLabel.setText("BLE подключение…");
+        openPortBtn.setEnabled(false);
+        appendLog("BLE подключение к " + mac + " (NUS)…");
+
+        new SwingWorker<Boolean, Void>() {
+            @Override
+            protected Boolean doInBackground() {
+                bleLink.setDeviceAddress(mac);
+                return bleLink.connect(deviceId, 30000);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    if (get()) {
+                        saveLastSettings(mac, DEFAULT_BAUD);
+                        comLamp.setLampColor(GREEN);
+                        portStatusLabel.setText("BLE подключён");
+                        closePortBtn.setEnabled(true);
+                        statusBar.setText("BLE " + mac + " · NUS");
+                        appendLog("BLE подключён: " + mac);
+                        scheduleAutoProbe();
+                    } else {
+                        comLamp.setLampColor(RED);
+                        portStatusLabel.setText("Ошибка подключения");
+                        openPortBtn.setEnabled(true);
+                        appendLog("Ошибка BLE-подключения: " + bleLink.getLastError());
+                    }
+                } catch (Exception ex) {
+                    log.error("BLE connect error", ex);
+                    openPortBtn.setEnabled(true);
+                    appendLog("Ошибка: " + ex.getMessage());
+                }
+            }
+        }.execute();
+    }
+
+    /** Ленивое создание BLE-линка с подпиской слушателей панели. */
+    private void ensureBleLink() {
+        if (bleLink == null) {
+            bleLink = bleTransport.createLink();
+            bleLink.addResponseListener(this::onResponse);
+            bleLink.setConnectionStatusListener(status -> SwingUtilities.invokeLater(() -> {
+                if (status != null && status.startsWith("DISCONNECTED")) {
+                    comLamp.setLampColor(RED);
+                    portStatusLabel.setText("BLE отключён");
+                    openPortBtn.setEnabled(true);
+                    closePortBtn.setEnabled(false);
+                }
+            }));
+        }
+    }
+
     private void closePort() {
-        service.setMultilineMode(false);
-        service.closePort();
+        transportSetMultilineModeOnClose();
+        if (isBleMode()) {
+            if (bleLink != null) {
+                bleLink.disconnect();
+            }
+            openPortBtn.setEnabled(true);
+        } else {
+            service.closePort();
+        }
         autoProbeActive = false;
         autoProbeCurrent = null;
         autoProbeQueue.clear();
         fwDevice = "";
         fwVersion = "";
         comLamp.setLampColor(RED);
-        portStatusLabel.setText("Порт закрыт");
+        portStatusLabel.setText(isBleMode() ? "BLE отключён" : "Порт закрыт");
         openPortBtn.setEnabled(true);
         closePortBtn.setEnabled(false);
-        statusBar.setText("Порт закрыт");
+        statusBar.setText(isBleMode() ? "BLE отключён" : "Порт закрыт");
         resetDeviceInfo();
+    }
+
+    private void transportSetMultilineModeOnClose() {
+        if (isBleMode()) {
+            if (bleLink != null) {
+                bleLink.setMultilineMode(false);
+            }
+        } else {
+            service.setMultilineMode(false);
+        }
     }
 
     /**
@@ -751,7 +965,7 @@ public class KantserBleMain {
         autoProbeQueue.clear();
         new Timer(2000, e -> {
             ((Timer) e.getSource()).stop();
-            if (!service.isConnected()) {
+            if (!transportConnected()) {
                 return;
             }
             startHeaderProbe("после открытия порта");
@@ -759,7 +973,7 @@ public class KantserBleMain {
     }
 
     private void startHeaderProbe(String reason) {
-        if (!service.isConnected()) {
+        if (!transportConnected()) {
             return;
         }
         autoProbeActive = false;
@@ -777,7 +991,7 @@ public class KantserBleMain {
     }
 
     private void sendNextAutoProbe() {
-        if (!service.isConnected()) {
+        if (!transportConnected()) {
             autoProbeActive = false;
             autoProbeCurrent = null;
             return;
@@ -800,7 +1014,7 @@ public class KantserBleMain {
         final String expected = cmd;
         new Timer(1500, ev -> {
             ((Timer) ev.getSource()).stop();
-            if (autoProbeActive && expected.equals(autoProbeCurrent) && service.isConnected()) {
+            if (autoProbeActive && expected.equals(autoProbeCurrent) && transportConnected()) {
                 appendLog("◆ Auto-probe timeout on " + expected + ", continue");
                 autoProbeCurrent = null;
                 sendNextAutoProbe();
@@ -818,7 +1032,7 @@ public class KantserBleMain {
         autoProbeCurrent = null;
         new Timer(200, e -> {
             ((Timer) e.getSource()).stop();
-            if (autoProbeActive && service.isConnected()) {
+            if (autoProbeActive && transportConnected()) {
                 sendNextAutoProbe();
             }
         }).start();
@@ -844,35 +1058,41 @@ public class KantserBleMain {
         mainPanel = new JPanel();
         mainPanel.setLayout(new GridLayoutManager(4, 2, new Insets(6, 6, 6, 6), 8, 8));
         final JPanel panel1 = new JPanel();
-        panel1.setLayout(new GridLayoutManager(10, 1, new Insets(4, 4, 4, 4), -1, 4));
+        panel1.setLayout(new GridLayoutManager(12, 1, new Insets(4, 4, 4, 4), -1, 4));
         mainPanel.add(panel1, new GridConstraints(0, 0, 3, 1, GridConstraints.ANCHOR_NORTHWEST, GridConstraints.FILL_VERTICAL, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(240, -1), new Dimension(240, -1), new Dimension(260, -1), 0, false));
-        panel1.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(), "COM", TitledBorder.DEFAULT_JUSTIFICATION, TitledBorder.DEFAULT_POSITION, null, null));
+        panel1.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(), "COM / BLE", TitledBorder.DEFAULT_JUSTIFICATION, TitledBorder.DEFAULT_POSITION, null, null));
+        final JLabel transportLabel = new JLabel();
+        transportLabel.setText("Транспорт:");
+        panel1.add(transportLabel, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        transportCombo = new JComboBox();
+        transportCombo.setEditable(false);
+        panel1.add(transportCombo, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(220, -1), 0, false));
         final JLabel label1 = new JLabel();
-        label1.setText("COM порт:");
-        panel1.add(label1, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        label1.setText("COM порт / устройство:");
+        panel1.add(label1, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         portComboSelect = new JComboBox();
-        panel1.add(portComboSelect, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(220, -1), 0, false));
+        panel1.add(portComboSelect, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(220, -1), 0, false));
         final JLabel label2 = new JLabel();
-        label2.setText("Скорость:");
-        panel1.add(label2, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        label2.setText("Скорость (COM):");
+        panel1.add(label2, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         portComboSpeed = new JComboBox();
-        panel1.add(portComboSpeed, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(220, -1), 0, false));
+        panel1.add(portComboSpeed, new GridConstraints(6, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(220, -1), 0, false));
         evenParityCb = new JCheckBox();
         evenParityCb.setSelected(false);
         evenParityCb.setText("Even parity (иначе 8N1)");
-        panel1.add(evenParityCb, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        panel1.add(evenParityCb, new GridConstraints(7, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         refreshBtn = new JButton();
         refreshBtn.setText("Обновить порты");
-        panel1.add(refreshBtn, new GridConstraints(6, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(220, -1), 0, false));
+        panel1.add(refreshBtn, new GridConstraints(8, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(220, -1), 0, false));
         openPortBtn = new JButton();
         openPortBtn.setText("Открыть порт");
-        panel1.add(openPortBtn, new GridConstraints(7, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(220, -1), 0, false));
+        panel1.add(openPortBtn, new GridConstraints(9, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(220, -1), 0, false));
         closePortBtn = new JButton();
         closePortBtn.setText("Закрыть порт");
-        panel1.add(closePortBtn, new GridConstraints(8, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(240, -1), 0, false));
+        panel1.add(closePortBtn, new GridConstraints(10, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(220, -1), new Dimension(220, -1), new Dimension(240, -1), 0, false));
         final JPanel panel2 = new JPanel();
         panel2.setLayout(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        panel1.add(panel2, new GridConstraints(9, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        panel1.add(panel2, new GridConstraints(11, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         comLampContainer = new JPanel();
         comLampContainer.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
         panel2.add(comLampContainer);

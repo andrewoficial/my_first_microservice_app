@@ -11,7 +11,7 @@ public enum ConnectionType {
     COM("COM", true),
     HID("HID", true),
     WEBSOCKET("WebSocket", true),
-    BLE("BLE", false);
+    BLE("BLE", true);
 
     private final String displayName;
     private final boolean selectable;

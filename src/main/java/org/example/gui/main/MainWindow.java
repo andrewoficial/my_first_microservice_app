@@ -20,6 +20,7 @@ import org.example.device.command.ArgumentDescriptor;
 import org.example.device.command.SingleCommand;
 import org.example.gui.*;
 import org.example.gui.components.*;
+import org.example.gui.main.left.bleParamForm;
 import org.example.gui.main.left.hidParamForm;
 import org.example.gui.main.left.wsParamForm;
 import org.example.gui.devices.igm.modbus.IgmModbusSearchDialog;
@@ -40,6 +41,9 @@ import org.example.services.TabService;
 import org.example.services.UpdateCheckService;
 import org.example.services.connection.ConnectionType;
 import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.connectionPool.BlePoolService;
+import org.example.services.transport.ble.BleDeviceEntry;
+import org.example.services.transport.ble.BleTransportService;
 import org.example.services.transport.hid.HidDeviceEntry;
 import org.example.services.transport.hid.HidDeviceTypeFilter;
 import org.example.services.transport.hid.HidPort;
@@ -131,6 +135,10 @@ public class MainWindow extends JFrame implements Rendeble {
     private CardLayout connectionCardsLayout;
     private hidParamForm hidParamForm;
     private wsParamForm wsParamForm;
+    private bleParamForm bleParamForm;
+
+    private BlePoolService blePoolService;
+    private BleTransportService bleTransportService;
 
     private final HidPort hidPort = new HidPort();
 
@@ -275,6 +283,11 @@ public class MainWindow extends JFrame implements Rendeble {
         connectionCardsPanel.add(wsParamForm.getRootPanel(), ConnectionType.WEBSOCKET.name());
         initWsParamFormUi();
 
+        bleParamForm = new bleParamForm();
+        connectionCardsPanel.add(bleParamForm.getRootPanel(), ConnectionType.BLE.name());
+        // Слушатели кнопок BLE вешаются в initBleDeviceListUi() ПОЗЖЕ — после
+        // присвоения bleTransportService/blePoolService в конструкторе (здесь они null).
+
         setupParent.add(connectionCardsPanel, BorderLayout.CENTER);
 
         DefaultComboBoxModel<ConnectionType> model = new DefaultComboBoxModel<>();
@@ -293,7 +306,7 @@ public class MainWindow extends JFrame implements Rendeble {
         });
 
         showConnectionTypePanel(ConnectionType.COM);
-        log.debug("Connection type UI: cards COM/HID/WEBSOCKET");
+        log.debug("Connection type UI: cards COM/HID/WEBSOCKET/BLE");
     }
 
     private void persistConnectionTypeForActiveClient(ConnectionType type) {
@@ -481,6 +494,215 @@ public class MainWindow extends JFrame implements Rendeble {
         log.info("HID list UI: {} item(s), knownOnly={}, mask={}", model.getSize(), knownOnly, mask);
     }
 
+    // ------------------------------------------------------------------
+    // BLE: карточка подключения
+    // ------------------------------------------------------------------
+
+    private void initBleDeviceListUi() {
+        if (bleParamForm == null || bleTransportService == null || blePoolService == null) {
+            return;
+        }
+        bleParamForm.getScanButton().addActionListener(e -> startBleScan());
+        bleParamForm.getOpenButton().addActionListener(e -> openBleConnection());
+        bleParamForm.getCloseButton().addActionListener(e -> closeBleConnection());
+    }
+
+    /** Запуск BLE-скана: кнопка гаснет, по завершении скана список обновляется. */
+    private void startBleScan() {
+        if (bleTransportService == null || bleParamForm == null) {
+            return;
+        }
+        if (blePoolService != null && blePoolService.isOpen(currentActiveClientId.get())) {
+            addCustomMessage("BLE: перед поиском закройте текущее соединение");
+            return;
+        }
+        JButton scanButton = bleParamForm.getScanButton();
+        scanButton.setEnabled(false);
+        scanButton.setText("Поиск…");
+        bleParamForm.getStateLabel().setText("Поиск BLE-устройств…");
+        log.info("BLE: запуск скана из главного окна");
+
+        try {
+            bleTransportService.startDeviceScan(6000, device -> { }, this::onBleScanFinished);
+        } catch (Throwable e) {
+            scanButton.setEnabled(true);
+            scanButton.setText("Найти BLE-устройства");
+            log.warn("BLE: ошибка запуска скана", e);
+            addBleMessage("BLE: ошибка скана: " + e.getMessage());
+        }
+    }
+
+    private void onBleScanFinished() {
+        SwingUtilities.invokeLater(() -> {
+            if (bleParamForm == null) {
+                return;
+            }
+            bleParamForm.getScanButton().setEnabled(true);
+            bleParamForm.getScanButton().setText("Найти BLE-устройства");
+            updateBleDeviceList();
+        });
+    }
+
+    /** Заполняет комбобокс результатами последнего скана + восстанавливает сохранённое устройство. */
+    private void updateBleDeviceList() {
+        if (bleParamForm == null || bleTransportService == null) {
+            return;
+        }
+        List<BleDeviceEntry> found = new ArrayList<>();
+        for (blecore.ScanDevice device : bleTransportService.lastResults()) {
+            found.add(new BleDeviceEntry(device));
+        }
+
+        JComboBox<BleDeviceEntry> combo = bleParamForm.getFoundDevicesCombo();
+        BleDeviceEntry previous = combo.getSelectedItem() instanceof BleDeviceEntry e ? e : null;
+
+        DefaultComboBoxModel<BleDeviceEntry> model = new DefaultComboBoxModel<>();
+        for (BleDeviceEntry entry : found) {
+            model.addElement(entry);
+        }
+        combo.setModel(model);
+
+        String savedAddress = getSavedBleAddress();
+        boolean restored = false;
+        if (previous != null) {
+            for (int i = 0; i < model.getSize(); i++) {
+                if (previous.equals(model.getElementAt(i))) {
+                    combo.setSelectedIndex(i);
+                    restored = true;
+                    break;
+                }
+            }
+        }
+        if (!restored && savedAddress != null) {
+            for (int i = 0; i < model.getSize(); i++) {
+                if (model.getElementAt(i).getAddress().equalsIgnoreCase(savedAddress)) {
+                    combo.setSelectedIndex(i);
+                    restored = true;
+                    break;
+                }
+            }
+        }
+        bleParamForm.getStateLabel().setText(model.getSize() > 0
+                ? "Найдено устройств: " + model.getSize() : "BLE-устройства не найдены");
+        log.info("BLE list UI: {} item(s), restored={}", model.getSize(), restored);
+    }
+
+    /** Статус Bluetooth-адаптера (версия ядра / состояние радио). */
+    private void updateBleAdapterStatus() {
+        if (bleParamForm == null || bleTransportService == null) {
+            return;
+        }
+        JLabel status = bleParamForm.getAdapterStatusLabel();
+        String failure = bleTransportService.getLoadFailure();
+        if (failure != null) {
+            status.setText("ядро не загрузилось");
+            status.setToolTipText(failure);
+            return;
+        }
+        try {
+            List<blecore.Adapter> adapters = bleTransportService.adapters();
+            if (adapters.isEmpty()) {
+                status.setText("радио не найдено");
+                status.setToolTipText(bleTransportService.version());
+                return;
+            }
+            StringBuilder text = new StringBuilder();
+            for (blecore.Adapter adapter : adapters) {
+                if (text.length() > 0) {
+                    text.append("; ");
+                }
+                text.append(adapter.name()).append(" [").append(adapter.state()).append("]");
+            }
+            status.setText(text.toString());
+            status.setToolTipText(bleTransportService.version());
+        } catch (RuntimeException e) {
+            status.setText("недоступно");
+            status.setToolTipText(e.getMessage());
+            log.warn("BLE: не удалось опросить адаптеры: {}", e.getMessage());
+        }
+    }
+
+    /** Открытие BLE-соединения для активной вкладки (асинхронно). */
+    private void openBleConnection() {
+        if (bleParamForm == null || blePoolService == null) {
+            return;
+        }
+        BleDeviceEntry entry = bleParamForm.getSelectedDevice();
+        if (entry == null) {
+            addCustomMessage("BLE: выберите устройство (или выполните поиск)");
+            return;
+        }
+        updateClassFromGui();
+        bleParamForm.getStateLamp().setLampColor(Color.YELLOW);
+        bleParamForm.getStateLabel().setText("Подключение к " + entry.getAddress() + "…");
+        int protocolIndex = getCurrProtocolSelection();
+        blePoolService.createOrUpdate(currentActiveClientId.get(), entry.getAddress(),
+                protocolIndex, false, false, 0);
+        prop.setPortForTab(entry.getAddress(), currentActiveTab.get());
+        saveParameters();
+    }
+
+    /** Закрытие BLE-соединения активной вкладки. */
+    private void closeBleConnection() {
+        if (blePoolService == null) {
+            return;
+        }
+        String message = blePoolService.closeClient(currentActiveClientId.get());
+        addCustomMessage(message);
+        bleParamForm.getStateLamp().setLampColor(Color.RED);
+        bleParamForm.getStateLabel().setText("BLE отключён");
+        refreshBleButtons();
+    }
+
+    /** Сообщение из BLE-сервисов (приходит с фонового потока) — в терминал активной вкладки. */
+    private void addBleMessage(String message) {
+        SwingUtilities.invokeLater(() -> {
+            addCustomMessage(message);
+            if (bleParamForm != null) {
+                if (blePoolService != null && blePoolService.isOpen(currentActiveClientId.get())) {
+                    bleParamForm.getStateLamp().setLampColor(Color.GREEN);
+                    bleParamForm.getStateLabel().setText("BLE подключён");
+                } else if (bleTransportService != null && bleTransportService.isScanning()) {
+                    bleParamForm.getStateLamp().setLampColor(Color.YELLOW);
+                } else {
+                    bleParamForm.getStateLamp().setLampColor(Color.RED);
+                    if (message != null && message.contains("не удалось")) {
+                        bleParamForm.getStateLabel().setText("Ошибка подключения");
+                    }
+                }
+                refreshBleButtons();
+            }
+            updateFolderPictureMethod();
+        });
+    }
+
+    /** Доступность кнопок карточки BLE и общих контролов опроса. */
+    private void refreshBleButtons() {
+        if (bleParamForm == null || blePoolService == null) {
+            return;
+        }
+        boolean open = blePoolService.isOpen(currentActiveClientId.get());
+        boolean scanning = bleTransportService != null && bleTransportService.isScanning();
+        bleParamForm.getOpenButton().setEnabled(!open && !scanning);
+        bleParamForm.getCloseButton().setEnabled(open);
+        bleParamForm.getScanButton().setEnabled(!open && !scanning);
+        jCbNeedPool.setEnabled(open);
+        jbTerminalSend.setEnabled(open);
+    }
+
+    /** Сохранённый адрес BLE-устройства вкладки (храним в том же поле, что COM-порт). */
+    private String getSavedBleAddress() {
+        if (prop != null && prop.getPorts() != null
+                && prop.getPorts().length > currentActiveTab.get()
+                && prop.getPorts()[currentActiveTab.get()] != null) {
+            String saved = prop.getPorts()[currentActiveTab.get()];
+            if (saved.matches("(?i)[0-9A-F]{2}(:[0-9A-F]{2}){5}")) {
+                return saved;
+            }
+        }
+        return null;
+    }
+
     private void showConnectionTypePanel(ConnectionType type) {
         if (type == null || connectionCardsLayout == null || connectionCardsPanel == null) {
             return;
@@ -488,6 +710,10 @@ public class MainWindow extends JFrame implements Rendeble {
         connectionCardsLayout.show(connectionCardsPanel, type.name());
         if (type == ConnectionType.HID) {
             updateHidDeviceList();
+        }
+        if (type == ConnectionType.BLE) {
+            updateBleAdapterStatus();
+            refreshBleButtons();
         }
         connectionCardsPanel.revalidate();
         connectionCardsPanel.repaint();
@@ -499,7 +725,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return selected instanceof ConnectionType ct ? ct : ConnectionType.COM;
     }
 
-    public MainWindow(MyProperties myProperties, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, PortLifecycleService portLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService) {
+    public MainWindow(MyProperties myProperties, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, PortLifecycleService portLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService, BleTransportService bleTransportService, BlePoolService blePoolService) {
         if (leftPanelStateCollection == null) {
             log.warn("В конструктор MainWindow передан null leftPanelStateCollection");
         }
@@ -523,6 +749,13 @@ public class MainWindow extends JFrame implements Rendeble {
         this.answerStorage = answerStorage;
         this.updateCheckService = updateCheckService;
         this.launcherUpdateCheckService = launcherUpdateCheckService;
+        this.bleTransportService = bleTransportService;
+        this.blePoolService = blePoolService;
+        if (blePoolService != null) {
+            blePoolService.setLogFileStartedListener(this::onLogFileStarted);
+            blePoolService.setMessageListener(this::addBleMessage);
+        }
+        initBleDeviceListUi();
         applyWsFormDefaultsFromProperties();
 
         createMenu();
@@ -726,6 +959,10 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void openComPort() {
+        if (getSelectedConnectionType() == ConnectionType.BLE) {
+            openBleConnection();
+            return;
+        }
         updateClassFromGui();
         PortLifecycleService.PortOpenResult result = portLifecycleService.openPort(
                 currentActiveClientId.get(), getCurrComSelection(), getCurrProtocolSelection());
@@ -738,6 +975,11 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void closeComPort() {
+        if (getSelectedConnectionType() == ConnectionType.BLE) {
+            closeBleConnection();
+            updateFolderPicture();
+            return;
+        }
         addCustomMessage(portLifecycleService.closePort(currentActiveClientId.get()));
         checkIsUsedPort();
         updateFolderPicture();
@@ -1045,6 +1287,10 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void updatePoolDelay() {
+        if (getSelectedConnectionType() == ConnectionType.BLE && blePoolService != null) {
+            blePoolService.setPoolDelay(currentActiveClientId.get(), getPoolDelayFromGui());
+            return;
+        }
         pollingService.updatePoolDelay(currentActiveClientId.get(), getPoolDelayFromGui());
     }
 
@@ -1149,7 +1395,11 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void updateLogCheckBox() {
-        pollingService.toggleLog(currentActiveClientId.get(), jCbNeedLog.isSelected());
+        if (getSelectedConnectionType() == ConnectionType.BLE && blePoolService != null) {
+            blePoolService.toggleLog(currentActiveClientId.get(), jCbNeedLog.isSelected());
+        } else {
+            pollingService.toggleLog(currentActiveClientId.get(), jCbNeedLog.isSelected());
+        }
         updateFolderPicture();
     }
 
@@ -1172,6 +1422,15 @@ public class MainWindow extends JFrame implements Rendeble {
 
     public void startSend(boolean isBtn) {
         saveParameters();
+        if (getSelectedConnectionType() == ConnectionType.BLE && blePoolService != null) {
+            BleDeviceEntry entry = bleParamForm != null ? bleParamForm.getSelectedDevice() : null;
+            String address = entry != null ? entry.getAddress() : getSavedBleAddress();
+            blePoolService.createOrUpdate(currentActiveClientId.get(), address,
+                    getCurrProtocolSelection(), getNeedPoolState(), isBtn, getCurrPoolDelay());
+            refreshBleButtons();
+            updateFolderPictureMethod();
+            return;
+        }
         PollingService.StartSendResult result = pollingService.startPolling(
                 currentActiveClientId.get(), getCurrComSelection(), getCurrProtocolSelection(),
                 getNeedPoolState(), isBtn, getCurrPoolDelay());
@@ -1220,14 +1479,25 @@ public class MainWindow extends JFrame implements Rendeble {
 
     private void readAndUpdateInputPrefAndCommandValues() {
         if (leftPanState.containClientId(currentActiveTab.get())) {
-            pollingService.updateCommand(currentActiveClientId.get(),
-                    leftPanState.getPrefix(currentActiveClientId.get()),
-                    leftPanState.getCommand(currentActiveClientId.get()));
+            if (getSelectedConnectionType() == ConnectionType.BLE && blePoolService != null) {
+                blePoolService.updateCommand(currentActiveClientId.get(),
+                        leftPanState.getPrefix(currentActiveClientId.get()),
+                        leftPanState.getCommand(currentActiveClientId.get()));
+            } else {
+                pollingService.updateCommand(currentActiveClientId.get(),
+                        leftPanState.getPrefix(currentActiveClientId.get()),
+                        leftPanState.getCommand(currentActiveClientId.get()));
+            }
             saveParameters();
         }
     }
 
     private void checkIsUsedPort() {
+        if (getSelectedConnectionType() == ConnectionType.BLE) {
+            refreshBleButtons();
+            updateFolderPictureMethod();
+            return;
+        }
         PortLifecycleService.PortStatus status = portLifecycleService.checkPortStatus(
                 getCurrComSelection(), currentActiveTab.get());
 
@@ -1394,10 +1664,16 @@ public class MainWindow extends JFrame implements Rendeble {
         return true;
     }
 
-    public void updateServices(MyProperties newProps, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection) {
+    public void updateServices(MyProperties newProps, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, BleTransportService newBleTransportService, BlePoolService newBlePoolService) {
         this.prop = newProps;
         this.anyPoolService = newService;
         this.leftPanState = leftPanelStateCollection;
+        this.bleTransportService = newBleTransportService;
+        this.blePoolService = newBlePoolService;
+        if (blePoolService != null) {
+            blePoolService.setLogFileStartedListener(this::onLogFileStarted);
+            blePoolService.setMessageListener(this::addBleMessage);
+        }
     }
 
     private void saveParameters() {

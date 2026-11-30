@@ -36,6 +36,22 @@
         <url>https://github.com/andrewoficial/my_first_microservice_app</url>
     </scm>
 
+    <repositories>
+        <!-- BLE-ядро (io.blecore:ble-core) не опубликовано в удалённые репозитории:
+             jar с Windows-DLL внутри лежит прямо в репозитории проекта (local-mvn/),
+             поэтому сборка работает на любой машине без publishToMavenLocal. -->
+        <repository>
+            <id>project-local-mvn</id>
+            <url>file://${project.basedir}/local-mvn</url>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
+
 
     <build>
         <plugins>
@@ -281,7 +297,20 @@
             <artifactId>dbus-java-transport-native-unixsocket</artifactId>
             <version>5.2.0</version>
         </dependency>
-        <!-- BLE для Windows – пока отсутствует -->
+        <!-- BLE для Windows – ядро elephant-ble (JNA-биндинг, DLL внутри jar) -->
+        <dependency>
+            <groupId>io.blecore</groupId>
+            <artifactId>ble-core</artifactId>
+            <version>0.4.0</version>
+        </dependency>
+        <!-- JNA — зависимость ble-core (нативный мост к DLL). Объявлена ЯВНО
+             и в compile-скоупе: hid4java тоже требует JNA на этапе компиляции,
+             а runtime-скоуп здесь убивал транзитивную compile-видимость. -->
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>5.17.0</version>
+        </dependency>
 
         <!-- ============================================================ -->
         <!--                     БАЗЫ ДАННЫХ И JDBC                       -->

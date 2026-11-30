@@ -481,24 +481,25 @@ public class JmenuFile {
         // создадим выпадающее меню
         JMenu utilitiesMenu = new JMenu("Утилиты");
         // меню-флажки
-        JMenuItem grabber  = new JMenuItem("Перехват трафика");
+        JMenuItem grabber  = new JMenuItem("Serial-трафик");
+        grabber.setToolTipText("Бывший «Перехват трафика»");
         JMenuItem hidDevices  = new JMenuItem("HID-устройства");
         JMenuItem commandList  = new JMenuItem("Список команд");
         JMenuItem tabMarkersSetting  = new JMenuItem("Переадресация вкладок");
         JMenuItem webSocket  = new JMenuItem("WebSocket (Vega)");
-        JMenuItem bleScan  = new JMenuItem("bleScan");
+        JMenuItem bleScan  = new JMenuItem("BLE-устройства");
         JMenuItem customRules = new JMenuItem("Пользовательские правила");
         JMenuItem curveWindow = new JMenuItem("Полиномы TC290");
         JMenuItem acuTenFd = new JMenuItem("Расходомер ACU10FD-MM");
 
 
         // добавим все в меню
-        utilitiesMenu.add(grabber);
         utilitiesMenu.add(hidDevices);
+        utilitiesMenu.add(bleScan);
+        utilitiesMenu.add(grabber);
         utilitiesMenu.add(commandList);
         utilitiesMenu.add(tabMarkersSetting);
         utilitiesMenu.add(webSocket);
-        utilitiesMenu.add(bleScan);
         utilitiesMenu.add(customRules);
         utilitiesMenu.add(curveWindow);
         utilitiesMenu.add(acuTenFd);

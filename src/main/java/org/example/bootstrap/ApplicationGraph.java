@@ -10,6 +10,8 @@ import org.example.services.PortLifecycleService;
 import org.example.services.TabService;
 import org.example.services.UpdateCheckService;
 import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.connectionPool.BlePoolService;
+import org.example.services.transport.ble.BleTransportService;
 import org.example.utilites.properties.MyProperties;
 import org.springframework.context.ApplicationContext;
 
@@ -31,7 +33,9 @@ public record ApplicationGraph(
         AnswerStorage answerStorage,
         GraphDataRepository graphDataRepository,
         UpdateCheckService updateCheckService,
-        LauncherUpdateCheckService launcherUpdateCheckService) {
+        LauncherUpdateCheckService launcherUpdateCheckService,
+        BleTransportService bleTransportService,
+        BlePoolService blePoolService) {
 
     public static ApplicationGraph from(ApplicationContext context) {
         ApplicationGraph graph = new ApplicationGraph(
@@ -45,7 +49,9 @@ public record ApplicationGraph(
                 context.getBean(AnswerStorage.class),
                 context.getBean(GraphDataRepository.class),
                 context.getBean(UpdateCheckService.class),
-                context.getBean(LauncherUpdateCheckService.class)
+                context.getBean(LauncherUpdateCheckService.class),
+                context.getBean(BleTransportService.class),
+                context.getBean(BlePoolService.class)
         );
         graph.activateStatics();
         return graph;

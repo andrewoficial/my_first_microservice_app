@@ -72,7 +72,9 @@ public class Main {
                 startupGraph.tabService(),
                 startupGraph.answerStorage(),
                 startupGraph.updateCheckService(),
-                startupGraph.launcherUpdateCheckService()
+                startupGraph.launcherUpdateCheckService(),
+                startupGraph.bleTransportService(),
+                startupGraph.blePoolService()
         ));
     }
 
@@ -88,7 +90,9 @@ public class Main {
             SwingUtilities.invokeLater(() -> mainWindow.updateServices(
                     restartedGraph.properties(),
                     restartedGraph.anyPoolService(),
-                    restartedGraph.leftPanelStateCollection()
+                    restartedGraph.leftPanelStateCollection(),
+                    restartedGraph.bleTransportService(),
+                    restartedGraph.blePoolService()
             ));
         }
     }
