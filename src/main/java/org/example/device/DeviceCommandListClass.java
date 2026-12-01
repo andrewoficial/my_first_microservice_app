@@ -76,6 +76,10 @@ public class DeviceCommandListClass {
 
     public void addCommand(SingleCommand command){
         commandPool.put(command.getMapKey(), command);
+        // Allow lookup by guiName too (fixes IGM10/12 numeric mapKey vs guiName usage).
+        if (command.getGuiName() != null && !command.getGuiName().equals(command.getMapKey())) {
+            commandPool.put(command.getGuiName(), command);
+        }
     }
 
 

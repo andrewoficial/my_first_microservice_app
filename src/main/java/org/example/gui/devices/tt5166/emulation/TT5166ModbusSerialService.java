@@ -109,6 +109,12 @@ public final class TT5166ModbusSerialService {
         if (frameLen <= 0 || data.length < frameLen) return;
 
         byte[] frame = Arrays.copyOf(data, frameLen);
+        int remaining = data.length - frameLen;
+        if (remaining > 0) {
+            synchronized (buffer) {
+                buffer.write(data, frameLen, remaining);
+            }
+        }
 
         long now = System.currentTimeMillis();
         if (lastFrame != null && Arrays.equals(lastFrame, frame) && (now - lastFrameTime) < 200) {

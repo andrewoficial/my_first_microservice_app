@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -97,7 +98,7 @@ class TT5166ModbusSerialServiceCharacterizationTest {
     }
 
     @Test
-    @DisplayName("processBuffer: запрос 0x03 даёт ответ с tempPV, хвост буфера теряется (quirk)")
+    @DisplayName("processBuffer: запрос 0x03 даёт ответ с tempPV, хвост сохраняется (баг №41 исправлен)")
     void processBufferAnswersAndLosesTail() throws Exception {
         byte[] request = TT5166ModbusUtil.appendCrc(new byte[]{1, 3, 0, 0, 0, 1});
         byte[] withTail = new byte[request.length + 2];
@@ -117,7 +118,9 @@ class TT5166ModbusSerialServiceCharacterizationTest {
         assertEquals(2, frame[2] & 0xFF);
         assertEquals(2000, ((frame[3] & 0xFF) << 8) | (frame[4] & 0xFF));
         assertTrue(TT5166ModbusUtil.validateCrc(frame));
-        assertEquals(0, buffer.size()); // processBuffer очищает буфер до выделения кадра
+        // Баг №41 исправлен: хвост должен остаться в буфере
+        assertEquals(2, buffer.size());
+        assertArrayEquals(new byte[]{9, 9}, buffer.toByteArray());
         assertTrue(logs.stream().anyMatch(s -> s.startsWith("RX << ")));
         assertTrue(logs.stream().anyMatch(s -> s.startsWith("TX >> ")));
     }

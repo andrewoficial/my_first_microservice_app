@@ -158,11 +158,18 @@ public class OwonSpe3051CommandRegistry extends DeviceCommandRegistry {
         );
         cmd.addArgument(new ArgumentDescriptor(
                 "value",
-                String.class,
+                Object.class,
                 "OFF",
-                o -> o instanceof String s && (s.equalsIgnoreCase("ON")
-                        || s.equalsIgnoreCase("OFF")
-                        || s.equals("1") || s.equals("0"))
+                o -> {
+                    if (o instanceof Boolean) return true;
+                    if (o instanceof Number) return true;
+                    if (o instanceof String s) {
+                        String v = s.trim().toUpperCase(Locale.US);
+                        return v.equals("ON") || v.equals("OFF") || v.equals("1") || v.equals("0")
+                                || v.equals("TRUE") || v.equals("FALSE");
+                    }
+                    return false;
+                }
         ));
         return cmd;
     }

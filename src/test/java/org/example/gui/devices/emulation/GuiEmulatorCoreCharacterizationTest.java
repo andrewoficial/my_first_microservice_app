@@ -249,8 +249,8 @@ class GuiEmulatorCoreCharacterizationTest {
         assertEquals(7, responder.getBaudRateCode());
 
         assertNotNull(responder.processRequest(writeSingle(1, 0x000C, 0xFFF6)));
-        // Геттер возвращает int из кадра (65526), а регистр хранит short (-10)
-        assertEquals(65526, responder.getZeroOffset());
+        // Баг №36 исправлен: zeroOffset возвращается как знаковый
+        assertEquals(-10, responder.getZeroOffset());
         assertEquals(0xFFF6, reg(responder.processRequest(readRequest(1, 0x000C, 1)), 0));
         assertNotNull(responder.processRequest(writeSingle(1, 0x0025, 2)));
         assertEquals(2, responder.getParity());
@@ -282,7 +282,7 @@ class GuiEmulatorCoreCharacterizationTest {
         assertNotNull(ack);
         assertEquals(8, ack.length);
         assertEquals(0x10, ack[1] & 0xFF);
-        assertEquals(65531, responder.getZeroOffset());
+        assertEquals(-5, responder.getZeroOffset());
 
         byte[] read = responder.processRequest(readRequest(1, 0x000C, 1));
         assertEquals(0xFFFB, reg(read, 0));

@@ -134,20 +134,23 @@ class OwonSpe3051RegistryCharacterizationTest {
     }
 
     @Test
-    @DisplayName("OUTPut: билдер умеет Boolean/Number/TRUE, но валидатор пускает только ON/OFF/1/0")
+    @DisplayName("OUTPut: билдер и валидатор принимают Boolean/Number/String (баг №16 исправлен)")
     void buildOutputCommand() {
         assertEquals("OUTPut ON", built(cmd("OUTPut"), Map.of("value", "ON")));
         assertEquals("OUTPut ON", built(cmd("OUTPut"), Map.of("value", "on")));
         assertEquals("OUTPut ON", built(cmd("OUTPut"), Map.of("value", "1")));
         assertEquals("OUTPut OFF", built(cmd("OUTPut"), Map.of("value", "OFF")));
         assertEquals("OUTPut OFF", built(cmd("OUTPut"), Map.of("value", "0")));
-        assertEquals("OUTPut OFF", built(cmd("OUTPut"), Collections.emptyMap()),
-                "значение по умолчанию в билдере не используется — получается OFF");
+        assertEquals("OUTPut ON", built(cmd("OUTPut"), Map.of("value", true)));
+        assertEquals("OUTPut OFF", built(cmd("OUTPut"), Map.of("value", false)));
+        assertEquals("OUTPut ON", built(cmd("OUTPut"), Map.of("value", 7)));
+        assertEquals("OUTPut OFF", built(cmd("OUTPut"), Map.of("value", 0)));
+        assertEquals("OUTPut ON", built(cmd("OUTPut"), Map.of("value", "TRUE")));
+        assertEquals("OUTPut ON", built(cmd("OUTPut"), Map.of("value", " on ")));
+        assertEquals("OUTPut OFF", built(cmd("OUTPut"), Collections.emptyMap()));
 
-        for (Object value : new Object[]{true, false, 7, 0, "TRUE", " on ", "maybe"}) {
-            assertThrows(IllegalArgumentException.class,
-                    () -> cmd("OUTPut").build(Map.of("value", value)), String.valueOf(value));
-        }
+        assertThrows(IllegalArgumentException.class,
+                () -> cmd("OUTPut").build(Map.of("value", "maybe")));
     }
 
     @Test
@@ -203,6 +206,6 @@ class OwonSpe3051RegistryCharacterizationTest {
             assertEquals(org.example.device.command.CommandType.ASCII, command.getType(), name);
         }
         assertEquals(Double.class, cmd("VOLT").getArguments().get(0).getType());
-        assertEquals(String.class, cmd("OUTPut").getArguments().get(0).getType());
+        assertEquals(Object.class, cmd("OUTPut").getArguments().get(0).getType());
     }
 }

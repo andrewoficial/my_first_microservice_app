@@ -272,9 +272,15 @@ public class EdwardsD397CommandRegistry extends DeviceCommandRegistry {
     }
 
     private AnswerValues parseSimpleControlResponse(byte[] response) {
+        String raw = response == null ? "" : new String(response).trim();
         String s = cleanResponse(response);
+        boolean ok = raw.startsWith("*C") || raw.startsWith("=C") || raw.contains("*C") || raw.contains("=C");
+        if (!ok) {
+            // some devices may return plain "1"/"OK" after stripping
+            ok = "1".equals(s) || "OK".equalsIgnoreCase(s);
+        }
         AnswerValues av = new AnswerValues(1);
-        av.addValue(s.startsWith("*C") || s.startsWith("=C") ? 0.0 : -1.0, s.startsWith("*C") || s.startsWith("=C") ? "OK" : "error");
+        av.addValue(ok ? 0.0 : -1.0, ok ? "OK" : "error");
         return av;
     }
 

@@ -338,7 +338,7 @@ public class ModbusResponder {
     public synchronized int getBaudRateCode() { return baudRateCode; }
     public synchronized int getUnitCode() { return unitCode; }
     public synchronized int getDecimalPoints() { return decimalPoints; }
-    public synchronized int getZeroOffset() { return zeroOffset; }
+    public synchronized int getZeroOffset() { return (short) zeroOffset; }
     public synchronized int getParity() { return parity; }
 
     public synchronized String getBaudRateString() {

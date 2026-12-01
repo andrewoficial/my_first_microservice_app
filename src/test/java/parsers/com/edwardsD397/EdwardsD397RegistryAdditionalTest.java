@@ -134,17 +134,15 @@ class EdwardsD397RegistryAdditionalTest {
     }
 
     @Test
-    @DisplayName("IC904 1/0: ACK-подобный ответ ВСЕГДА даёт error (префикс срезан cleanResponse)")
+    @DisplayName("IC904 1/0: ACK-подобный ответ распознаётся (баг №15 исправлен)")
     void parseControlResponseAlwaysError() {
-        // Characterization текущего поведения: cleanResponse снимает "*C904"/"=C904",
-        // поэтому проверка startsWith("*C") || startsWith("=C") в парсере не срабатывает.
         AnswerValues asteriskAck = parse("IC904 1", "*C904 1");
-        assertEquals(-1.0, asteriskAck.getValues()[0]);
-        assertEquals("error", asteriskAck.getUnits()[0]);
+        assertEquals(0.0, asteriskAck.getValues()[0]);
+        assertEquals("OK", asteriskAck.getUnits()[0]);
 
         AnswerValues equalsAck = parse("IC904 0", "=C904 1");
-        assertEquals(-1.0, equalsAck.getValues()[0]);
-        assertEquals("error", equalsAck.getUnits()[0]);
+        assertEquals(0.0, equalsAck.getValues()[0]);
+        assertEquals("OK", equalsAck.getUnits()[0]);
     }
 
     @Test

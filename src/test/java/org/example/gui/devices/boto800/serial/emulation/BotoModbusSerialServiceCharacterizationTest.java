@@ -102,7 +102,7 @@ class BotoModbusSerialServiceCharacterizationTest {
     }
 
     @Test
-    @DisplayName("processBuffer: корректный запрос даёт ответ, хвост остаётся в буфере")
+    @DisplayName("processBuffer: корректный запрос даёт ответ, хвост сохраняется (баг №41 исправлен)")
     void processBufferAnswersAndKeepsTail() throws Exception {
         byte[] request = BotoModbusUtil.buildReadHoldingRequest(1, 10, 1);
         byte[] withTail = Arrays.copyOf(request, request.length + 2);
@@ -116,8 +116,9 @@ class BotoModbusSerialServiceCharacterizationTest {
         ArgumentCaptor<byte[]> response = ArgumentCaptor.forClass(byte[].class);
         verify(port).writeBytes(response.capture(), anyInt());
         assertArrayEquals(new int[]{200}, BotoModbusUtil.parseReadResponse(response.getValue()));
-        // quirk: processBuffer очищает весь буфер до выделения кадра — хвост 9,9 теряется
-        assertEquals(0, buffer.size());
+        // Баг №41 исправлен: хвост должен остаться в буфере
+        assertEquals(2, buffer.size());
+        assertArrayEquals(new byte[]{9, 9}, buffer.toByteArray());
         assertTrue(logs.stream().anyMatch(s -> s.startsWith("RX << ")));
         assertTrue(logs.stream().anyMatch(s -> s.startsWith("TX >> ")));
     }

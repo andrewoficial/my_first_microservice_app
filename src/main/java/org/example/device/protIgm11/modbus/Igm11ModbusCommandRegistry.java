@@ -232,6 +232,7 @@ public class Igm11ModbusCommandRegistry extends DeviceCommandRegistry {
         }
         if (!validateCRC(response)) {
             log.warn("IGM11: CRC error in measurement response");
+            return null;
         }
         AnswerValues answerValues = new AnswerValues(2); // conc, status
 
@@ -253,6 +254,7 @@ public class Igm11ModbusCommandRegistry extends DeviceCommandRegistry {
         }
         if (!validateCRC(response)) {
             log.warn("IGM11: CRC error in version response");
+            return null;
         }
         int ver = ((response[3] & 0xFF) << 8) | (response[4] & 0xFF);
         double versionNum = ver / 100.0; // e.g. 0x0102 -> 1.02
@@ -270,6 +272,7 @@ public class Igm11ModbusCommandRegistry extends DeviceCommandRegistry {
         }
         if (!validateCRC(response)) {
             log.warn("IGM11: CRC error in serial response");
+            return null;
         }
         long serialHigh = ((response[3] & 0xFF) << 8) | (response[4] & 0xFF);
         long serialLow = ((response[5] & 0xFF) << 8) | (response[6] & 0xFF);
@@ -290,6 +293,7 @@ public class Igm11ModbusCommandRegistry extends DeviceCommandRegistry {
         }
         if (!validateCRC(response)) {
             log.warn("IGM11: CRC error in gas property response");
+            return null;
         }
         int gasCode = ((response[3] & 0xFF) << 8) | (response[4] & 0xFF);
         // For range, would need another call, but for now assume
@@ -320,6 +324,7 @@ public class Igm11ModbusCommandRegistry extends DeviceCommandRegistry {
         }
         if (!validateCRC(response)) {
             log.warn("IGM11: CRC error in write response");
+            return null;
         }
         AnswerValues answerValues = new AnswerValues(1);
         answerValues.addValue(1.0, "Success");
