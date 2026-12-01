@@ -101,6 +101,14 @@ public class Igm12Modbus implements SomeDevice, ProtocolComPort, NonAscii, Slave
         }
         String[] parts = cmdToSend.split("\\s+");
         String cmdName = parts[0];
+        // Accept both guiName and numeric mapKey (bug #30)
+        if ("001".equals(cmdName)) cmdName = "getConc";
+        else if ("002".equals(cmdName)) cmdName = "getVersion";
+        else if ("003".equals(cmdName)) cmdName = "getSerial";
+        else if ("004".equals(cmdName)) cmdName = "getGasProperty";
+        else if ("005".equals(cmdName)) cmdName = "setZero";
+        else if ("006".equals(cmdName)) cmdName = "resetFactory";
+        else if ("888".equals(cmdName)) cmdName = "setConc";
         List<byte[]> bytesList = new ArrayList<>();
 
         commandRegistry.setSlaveAddress(slaveAddress);

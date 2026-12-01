@@ -35,7 +35,7 @@ public class MguUsbAdc10CommandRegistry extends DeviceCommandRegistry {
         return new SingleCommand(
                 "gcon",
                 "gcon - Получить калиброванные данные АЦП",
-                this::parseGconGdtaResponse,
+                response -> parseChannelsResponse(response, "gcon", true),
                 500  // 4 + 20 + 2
         );
     }
@@ -44,7 +44,7 @@ public class MguUsbAdc10CommandRegistry extends DeviceCommandRegistry {
         return new SingleCommand(
                 "gdta",
                 "gdta - Получить сырые данные АЦП",
-                this::parseGconGdtaResponse,
+                response -> parseChannelsResponse(response, "gdta", false),
                 500  // 4 + 20 + 2
         );
     }
@@ -148,19 +148,19 @@ public class MguUsbAdc10CommandRegistry extends DeviceCommandRegistry {
         }
     }
 
-    private AnswerValues parseGconGdtaResponse(final byte[] response) {
-        log.info("Run parse gcon/gdta response");
+    private AnswerValues parseChannelsResponse(final byte[] response, String expectedCid, boolean calibrated) {
+        log.info("Run parse " + expectedCid + " response");
         log.info("Answer: " + MyUtilities.bytesToHexString(response));
         log.info("AnswerLength: " + response.length);
         try {
             if (response.length != 26) {
-                log.warn("Invalid gcon/gdta response length: " + response.length);
+                log.warn("Invalid " + expectedCid + " response length: " + response.length);
                 return null;
             }
 
             String cid = new String(response, 0, 4, StandardCharsets.US_ASCII);
-            if (!cid.equals("gcon") && !cid.equals("gdta")) {
-                log.warn("CID mismatch in gcon/gdta response");
+            if (!cid.equals(expectedCid)) {
+                log.warn("CID mismatch in " + expectedCid + " response: " + cid);
                 return null;
             }
 
@@ -171,16 +171,15 @@ public class MguUsbAdc10CommandRegistry extends DeviceCommandRegistry {
             MskMguUsbAdc10 device = new MskMguUsbAdc10(); // Assuming to access, or make static
             short crcCalc = device.calculateCrc16(data);
             if (crcCalc != crcReceived) {
-                log.warn("CRC mismatch in gcon/gdta response: calculated " + Integer.toHexString(crcCalc) + ", received " + Integer.toHexString(crcReceived));
+                log.warn("CRC mismatch in " + expectedCid + " response: calculated " + Integer.toHexString(crcCalc) + ", received " + Integer.toHexString(crcReceived));
                 return null;
             }
 
             ByteBuffer buffer = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
             AnswerValues answerValues = new AnswerValues(10);
-            boolean isGcon = cid.equals("gcon");
             for (int i = 0; i < 10; i++) {
                 int rawValue = buffer.getShort() & 0xFFFF;
-                if (isGcon) {
+                if (calibrated) {
                     double value = rawValue / 10.0; // since uint16 in 100 uV = value / 10 mV
                     answerValues.addValue(value, "mV");
                 } else {
@@ -189,7 +188,7 @@ public class MguUsbAdc10CommandRegistry extends DeviceCommandRegistry {
             }
             return answerValues;
         } catch (Exception e) {
-            log.error("Error parsing gcon/gdta response: " + e.getMessage());
+            log.error("Error parsing " + expectedCid + " response: " + e.getMessage());
             return null;
         }
     }

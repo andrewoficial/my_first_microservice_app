@@ -194,8 +194,8 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
                 "setConstTemp",
                 baseBody,
                 args -> {
-                    Float value = (Float) args.getOrDefault("value", 0.0f);
-                    short sval = (short) (value * 10);
+                    double value = toDouble(args.getOrDefault("value", 0.0f));
+                    short sval = (short) Math.round(value * 10);
                     return buildWriteRegister((byte) 0x01, 0x0026, sval);
                 },
                 this::parseAckResponse,
@@ -204,9 +204,9 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
         );
         command.addArgument(new ArgumentDescriptor(
                 "value",
-                Float.class,
+                Object.class,
                 0.0f,
-                val -> true // Add validation if needed
+                TT5166CommandRegistry::isSafeScaledShort
         ));
         return command;
     }
@@ -219,8 +219,8 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
                 "setConstHum",
                 baseBody,
                 args -> {
-                    Float value = (Float) args.getOrDefault("value", 0.0f);
-                    short sval = (short) (value * 10);
+                    double value = toDouble(args.getOrDefault("value", 0.0f));
+                    short sval = (short) Math.round(value * 10);
                     return buildWriteRegister((byte) 0x01, 0x0027, sval);
                 },
                 this::parseAckResponse,
@@ -229,9 +229,9 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
         );
         command.addArgument(new ArgumentDescriptor(
                 "value",
-                Float.class,
+                Object.class,
                 0.0f,
-                val -> true // Add validation if needed
+                TT5166CommandRegistry::isSafeScaledShort
         ));
         return command;
     }
@@ -289,8 +289,8 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
                 "setTempGradient",
                 baseBody,
                 args -> {
-                    Float value = (Float) args.getOrDefault("value", 0.0f);
-                    short sval = (short) (value * 10);
+                    double value = toDouble(args.getOrDefault("value", 0.0f));
+                    short sval = (short) Math.round(value * 10);
                     return buildWriteRegister((byte) 0x01, 0x0064, sval);
                 },
                 this::parseAckResponse,
@@ -299,9 +299,9 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
         );
         command.addArgument(new ArgumentDescriptor(
                 "value",
-                Float.class,
+                Object.class,
                 0.0f,
-                val -> true
+                TT5166CommandRegistry::isSafeScaledShort
         ));
         return command;
     }
@@ -314,8 +314,8 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
                 "setHumGradient",
                 baseBody,
                 args -> {
-                    Float value = (Float) args.getOrDefault("value", 0.0f);
-                    short sval = (short) (value * 10);
+                    double value = toDouble(args.getOrDefault("value", 0.0f));
+                    short sval = (short) Math.round(value * 10);
                     return buildWriteRegister((byte) 0x01, 0x0065, sval);
                 },
                 this::parseAckResponse,
@@ -324,9 +324,9 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
         );
         command.addArgument(new ArgumentDescriptor(
                 "value",
-                Float.class,
+                Object.class,
                 0.0f,
-                val -> true
+                TT5166CommandRegistry::isSafeScaledShort
         ));
         return command;
     }
@@ -618,4 +618,31 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
 
         return answerValues;
     }
+    private static boolean isSafeScaledShort(Object val) {
+        double value;
+        if (val instanceof Number n) {
+            value = n.doubleValue();
+        } else if (val instanceof String s) {
+            try {
+                value = Double.parseDouble(s.trim().replace(',', '.'));
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        } else {
+            return false;
+        }
+        double scaled = value * 10.0;
+        return scaled >= Short.MIN_VALUE && scaled <= Short.MAX_VALUE;
+    }
+
+    private static double toDouble(Object value) {
+        if (value instanceof Number n) {
+            return n.doubleValue();
+        }
+        if (value instanceof String s) {
+            return Double.parseDouble(s.trim().replace(',', '.'));
+        }
+        throw new IllegalArgumentException("Unsupported numeric value: " + value);
+    }
+
 }

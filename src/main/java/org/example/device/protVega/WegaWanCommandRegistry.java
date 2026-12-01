@@ -6,6 +6,8 @@ import org.example.device.DeviceCommandRegistry;
 import org.example.device.command.SingleCommand;
 import org.example.services.AnswerValues;
 
+import java.nio.charset.StandardCharsets;
+
 @Slf4j
 public class WegaWanCommandRegistry extends DeviceCommandRegistry {
     @Override
@@ -44,126 +46,84 @@ public class WegaWanCommandRegistry extends DeviceCommandRegistry {
     }
 
 
-    private AnswerValues parseMeasCurrCmd(byte[] response) {//
-        AnswerValues answerValues = null;
-        log.info("Proceed MEAS:CURR? ");
-        //String example = "5.229";
-        if (response.length > 1 && response.length < 8) {
+    private AnswerValues parseMeasCurrCmd(byte[] response) {
+        return parseNumericResponse(response, "A", "MEAS:CURR?");
+    }
 
-            double outputState = -1.0;
-            StringBuilder sb = new StringBuilder();
-            for (byte b : response) {
-                sb.append((char) b);
-            }
-            if(sb.toString().contains(".")) {
-                try {
-                    outputState = Double.parseDouble(sb.toString());
-                } catch (NumberFormatException e) {
-                    System.out.println(e.getMessage());
-                    outputState = -2;
-                }
-
-
-                answerValues = new AnswerValues(1);
-                answerValues.addValue(outputState, "A");
-                return answerValues;
-            }else{
-                //System.out.println("Answer doesnt contain dot " + sb.toString());
-                log.warn("Answer doesnt contain dot " + sb.toString());
-            }
-        } else {
-            //System.out.println("Wrong answer length " + response.length);
-            log.warn("Wrong answer length " + response.length);
+    private AnswerValues parseNumericResponse(byte[] response, String unit, String commandName) {
+        log.info("Proceed " + commandName);
+        if (response == null) {
+            log.warn("Null answer for " + commandName);
+            return null;
         }
-        return null;
+        if (response.length <= 1 || response.length >= 8) {
+            log.warn("Wrong answer length " + response.length);
+            return null;
+        }
+        String text = new String(response, StandardCharsets.US_ASCII);
+        if (!text.contains(".")) {
+            log.warn("Answer doesnt contain dot " + text);
+            return null;
+        }
+        double value = parseSubResponse(response);
+        if (Double.isNaN(value)) {
+            value = -2;
+        }
+        AnswerValues answerValues = new AnswerValues(1);
+        answerValues.addValue(value, unit);
+        return answerValues;
     }
 
 
-    private AnswerValues parseMeasVoltCmd(byte[] response) {//
-        AnswerValues answerValues = null;
-        log.info("Proceed MEAS:VOLT? ");
-        //String example = "5.229";
-        if (response.length > 1 && response.length < 8) {
 
-            double outputState = -1.0;
-            StringBuilder sb = new StringBuilder();
-            for (byte b : response) {
-                sb.append((char) b);
-            }
-            if(sb.toString().contains(".")) {
-                try {
-                    outputState = Double.parseDouble(sb.toString());
-                } catch (NumberFormatException e) {
-                    System.out.println(e.getMessage());
-                    outputState = -2;
-                }
-                answerValues = new AnswerValues(1);
-                answerValues.addValue(outputState, "V");
-                return answerValues;
-            }else{
-                //System.out.println("Answer doesnt contain dot " + sb.toString());
-                log.warn("Answer doesnt contain dot " + sb.toString());
-            }
-        } else {
-            //System.out.println("Wrong answer length " + response.length);
-            log.warn("Wrong answer length " + response.length);
-        }
-        return null;
+    private AnswerValues parseMeasVoltCmd(byte[] response) {
+        return parseNumericResponse(response, "V", "MEAS:VOLT?");
     }
 
-    private AnswerValues parseGetVoltCmd(byte[] response) {//
-        AnswerValues answerValues = null;
+
+    private AnswerValues parseGetVoltCmd(byte[] response) {
         log.info("Proceed OUTPut ");
-        //String example = "ON\n";
-        if (response.length > 1 && response.length < 6) {
-            if (response[0] == 'O') {
-                int outputState = -1;
-                StringBuilder sb = new StringBuilder();
-                for (byte b : response) {
-                    sb.append((char) b);
-                }
-                String rsp = sb.toString();
-                //log.debug("Parse " + rsp);
-                try {
-                    if(sb.toString().contains("OFF")){
-                        log.debug("OOOOOOOFFFFFFFFF");
-                        outputState = 0;
-                    }else if(sb.toString().contains("ON")){
-                        log.info("OOOONNNN");
-                        outputState = 1;
-                    }else{
-                        log.warn("???" + sb.toString());
-                        outputState = -2;
-                    }
-                } catch (NumberFormatException e) {
-                    System.out.println(e.getMessage());
-                    log.warn(e.getMessage());
-                    outputState = -3;
-                }
-
-
-                answerValues = new AnswerValues(1);
-                answerValues.addValue(outputState, "bool");
-                return answerValues;
-            } else {
-                log.warn("Wrong 'O' position  ");
-                return null;
-            }
-        } else {
-            log.warn("Wrong answer length " + response.length);
+        if (response == null) {
+            log.warn("Null answer for OUTPut");
+            return null;
         }
-        return null;
+        if (response.length <= 1 || response.length >= 6) {
+            log.warn("Wrong answer length " + response.length);
+            return null;
+        }
+        if (response[0] != 'O') {
+            log.warn("Wrong 'O' position  ");
+            return null;
+        }
+        String rsp = new String(response, StandardCharsets.US_ASCII);
+        int outputState;
+        if (rsp.contains("OFF")) {
+            outputState = 0;
+        } else if (rsp.contains("ON")) {
+            outputState = 1;
+        } else {
+            log.warn("???" + rsp);
+            outputState = -2;
+        }
+        AnswerValues answerValues = new AnswerValues(1);
+        answerValues.addValue(outputState, "bool");
+        return answerValues;
     }
+
 
 
     // Вынесенные методы для повторного использования
     private double parseSubResponse(byte[] subResponse) {
-        // Общая логика преобразования байтов в число
-        return 0.0;
+        if (subResponse == null) {
+            return Double.NaN;
+        }
+        try {
+            return Double.parseDouble(new String(subResponse, StandardCharsets.US_ASCII).trim());
+        } catch (NumberFormatException e) {
+            return Double.NaN;
+        }
     }
 
-    private boolean validateCrc(byte[] response) {
-        // Логика проверки CRC
-        return false;
-    }
+
+    
 }

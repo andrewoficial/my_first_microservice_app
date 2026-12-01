@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -145,10 +144,10 @@ class RuleFactoryTest {
     }
 
     @Test
-    @DisplayName("createRule: используется getDeclaredConstructors()[0], а не «удобный» конструктор")
-    void firstDeclaredConstructorIsUsed() throws Exception {
-        Constructor<?> first = TwoConstructorsRule.class.getDeclaredConstructors()[0];
-        String expectedName = first.getParameters()[0].getAnnotation(RuleParameter.class).name();
+    @DisplayName("createRule: конструктор выбирается детерминированно и предпочитает аннотированные параметры")
+    void annotatedConstructorIsSelected() throws Exception {
+        Constructor<?> selected = ParamMetadata.selectConstructor(TwoConstructorsRule.class);
+        String expectedName = selected.getParameters()[0].getAnnotation(RuleParameter.class).name();
 
         TwoConstructorsRule rule = (TwoConstructorsRule) RuleFactory.createRule(
                 TwoConstructorsRule.class, Map.of(expectedName, "value"));
@@ -241,12 +240,12 @@ class RuleFactoryTest {
     }
 
     @Test
-    @DisplayName("createRule: неаннотированный параметр ignored → args короче конструктора,IllegalArgumentException")
-    void unannotatedParameterLeadsToArgumentMismatch() {
+    @DisplayName("createRule: неаннотированный параметр отвергается с понятным сообщением (баг №13 исправлен)")
+    void unannotatedParameterFailsWithClearMessage() {
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> RuleFactory.createRule(UnannotatedParamRule.class, Map.of("kept", "x")));
 
-        assertTrue(ex.getMessage().toLowerCase(Locale.ROOT).contains("argument"),
+        assertTrue(ex.getMessage().contains("not annotated with @RuleParameter"),
                 "Неожиданное сообщение: " + ex.getMessage());
     }
 }

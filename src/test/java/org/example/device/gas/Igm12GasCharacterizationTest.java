@@ -80,10 +80,10 @@ class Igm12GasCharacterizationTest {
     }
 
     @Test
-    @DisplayName("Странности справочника: формулы NONANE_065 и DICHLOROETHANE_1_2_088 как есть")
-    void oddFormulasArePreserved() {
-        assertEquals("C9H2", Igm12Gas.NONANE_065.getFormula());
-        assertEquals("C2H4C12", Igm12Gas.DICHLOROETHANE_1_2_088.getFormula());
-        assertEquals("С4Н10", Igm12Gas.BUTANE_005.getFormula());
+    @DisplayName("Формулы справочника исправлены: бутан, нонан, 1,2-дихлорэтан (баг №20 исправлен)")
+    void oddFormulasAreFixed() {
+        assertEquals("C4H10", Igm12Gas.BUTANE_005.getFormula());
+        assertEquals("C9H20", Igm12Gas.NONANE_065.getFormula());
+        assertEquals("C2H4Cl2", Igm12Gas.DICHLOROETHANE_1_2_088.getFormula());
     }
 }

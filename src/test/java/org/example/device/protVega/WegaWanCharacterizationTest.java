@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -73,14 +72,14 @@ class WegaWanCharacterizationTest {
     }
 
     @Test
-    @DisplayName("Числовые парсеры: длина 2..7 и обязательная точка, мусор → -2")
+    @DisplayName("Числовые ответы: длина 2..7 и обязательная точка, иначе null; null-ответ безопасен")
     void numericParsersGuards() {
         assertNull(parse("MEAS:CURR?", ""));
-        assertThrows(NullPointerException.class, () -> cmd("MEAS:CURR?").parse(null));
+        assertNull(cmd("MEAS:CURR?").parse(null));
         assertNull(parse("MEAS:CURR?", "1"));
         assertNull(parse("MEAS:CURR?", "12345678"));
-        assertNull(parse("MEAS:CURR?", "5,229"), "запятая не считается десятичным разделителем");
-        assertNull(parse("MEAS:VOLT?", "1234567"), "семь цифр без точки");
+        assertNull(parse("MEAS:CURR?", "5,229"), "запятая не считается разделителем");
+        assertNull(parse("MEAS:VOLT?", "1234567"), "семь байт — вне окна");
 
         assertEquals(-2.0, parse("MEAS:CURR?", "1.2.3").getValues()[0]);
         assertEquals("A", parse("MEAS:CURR?", "1.2.3").getUnits()[0]);
@@ -88,7 +87,7 @@ class WegaWanCharacterizationTest {
     }
 
     @Test
-    @DisplayName("OUTPut?: ON → 1, OFF → 0, прочее → -2, первый байт обязан быть 'O'")
+    @DisplayName("OUTPut?: ON → 1, OFF → 0, мусор → -2, null безопасен")
     void parseOutputState() {
         assertEquals(1, parse("OUTPut?", "ON").getValues()[0]);
         assertEquals(1, parse("OUTPut?", "ON\n").getValues()[0]);
@@ -101,19 +100,18 @@ class WegaWanCharacterizationTest {
         assertNull(parse("OUTPut?", "O"));
         assertNull(parse("OUTPut?", "ONNNNN"));
         assertNull(parse("OUTPut?", "XON"));
-        assertThrows(NullPointerException.class, () -> cmd("OUTPut?").parse(null));
+        assertNull(cmd("OUTPut?").parse(null));
     }
 
     @Test
-    @DisplayName("Приватные helpers остаются заглушками: parseSubResponse=0.0, validateCrc=false")
-    void helpersAreStillStubs() throws Exception {
+    @DisplayName("parseSubResponse разбирает число, на мусоре и null даёт NaN (баг №22 исправлен)")
+    void parseSubResponseParsesNumbers() throws Exception {
         Method parseSubResponse = WegaWanCommandRegistry.class.getDeclaredMethod("parseSubResponse", byte[].class);
         parseSubResponse.setAccessible(true);
-        assertEquals(0.0, parseSubResponse.invoke(registry, (Object) ascii("5.229")));
 
-        Method validateCrc = WegaWanCommandRegistry.class.getDeclaredMethod("validateCrc", byte[].class);
-        validateCrc.setAccessible(true);
-        assertEquals(false, validateCrc.invoke(registry, (Object) ascii("5.229")));
+        assertEquals(5.229, (double) parseSubResponse.invoke(registry, (Object) ascii("5.229")), 1e-9);
+        assertTrue(Double.isNaN((double) parseSubResponse.invoke(registry, (Object) ascii("abc"))));
+        assertTrue(Double.isNaN((double) parseSubResponse.invoke(registry, (Object) null)));
     }
 
     @Test

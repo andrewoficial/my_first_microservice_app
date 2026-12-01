@@ -67,6 +67,6 @@ public final class ReleaseParser {
             downloadUrl = obj.optString("browser_download_url", obj.optString("download_url", ""));
         }
 
-        return new Release(version, notes, downloadUrl);
+        return new Release(version, notes, downloadUrl, fileName);
     }
 }

@@ -12,6 +12,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -95,19 +96,26 @@ class TT5166RegistryAdditionalTest {
     }
 
     @Test
-    @DisplayName("Уставки: валидатор всегда true, но билдер ждёт Float — Integer/Double дают ClassCastException")
-    void setterArgumentsAreNotCoerced() {
+    @DisplayName("Уставки: Integer/Double/String приводятся; выход за short отклоняется (баг №17 исправлен)")
+    void setterArgumentsAreCoercedAndGuarded() {
         SingleCommand setter = cmd("setConstTemp");
         assertEquals(1, setter.getArguments().size());
-        assertEquals(Float.class, setter.getArguments().get(0).getType());
-        assertTrue(setter.getArguments().get(0).validate("любой мусор"));
+        assertEquals(Object.class, setter.getArguments().get(0).getType());
+        assertTrue(setter.getArguments().get(0).validate(25));
+        assertTrue(setter.getArguments().get(0).validate("25,5"));
+        assertTrue(setter.getArguments().get(0).validate("25.5"));
+        assertFalse(setter.getArguments().get(0).validate("abc"));
+        assertFalse(setter.getArguments().get(0).validate(3276.8f));
 
-        assertThrows(ClassCastException.class,
-                () -> setter.build(Map.of("value", 25)));
-        assertThrows(ClassCastException.class,
-                () -> setter.build(Map.of("value", 25.5)));
-        assertThrows(ClassCastException.class,
-                () -> setter.build(Map.of("value", "25.5")));
+        assertArrayEquals(registry.buildWriteRegister((byte) 1, 0x0026, (short) 250),
+                setter.build(Map.of("value", 25)));
+        assertArrayEquals(registry.buildWriteRegister((byte) 1, 0x0026, (short) 255),
+                setter.build(Map.of("value", 25.5)));
+        assertArrayEquals(registry.buildWriteRegister((byte) 1, 0x0026, (short) 255),
+                setter.build(Map.of("value", "25,5")));
+
+        assertThrows(IllegalArgumentException.class, () -> setter.build(Map.of("value", 3276.8f)));
+        assertThrows(IllegalArgumentException.class, () -> setter.build(Map.of("value", "abc")));
     }
 
     @Test

@@ -19,22 +19,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EdwardsEnumsCharacterizationTest {
 
     @Test
-    @DisplayName("EdwardsAlert: код по кругу, имя ведёт к первому дублю, мусор → UNKNOWN_ALERT")
+    @DisplayName("EdwardsAlert: код и уникальное имя дают точный round-trip (баг №21 исправлен)")
     void alertCodeAndNameRoundTrip() {
         for (EdwardsAlert alert : EdwardsAlert.values()) {
             if (alert == EdwardsAlert.UNKNOWN_ALERT) {
                 continue;
             }
             assertSame(alert, EdwardsAlert.fromCode(alert.getCode()), alert.name());
-
-            EdwardsAlert firstWithName = null;
-            for (EdwardsAlert candidate : EdwardsAlert.values()) {
-                if (candidate.getName().equals(alert.getName())) {
-                    firstWithName = candidate;
-                    break;
-                }
-            }
-            assertSame(firstWithName, EdwardsAlert.fromName(alert.getName()), alert.name());
+            assertSame(alert, EdwardsAlert.fromName(alert.getName()), alert.name());
         }
 
         assertSame(EdwardsAlert.UNKNOWN_ALERT, EdwardsAlert.fromCode(999));
@@ -45,18 +37,20 @@ class EdwardsEnumsCharacterizationTest {
     }
 
     @Test
-    @DisplayName("EdwardsAlert: VALUES содержит дубли имён, индекс всегда ведёт к первому")
-    void alertDuplicateNamesAreKept() {
+    @DisplayName("EdwardsAlert: имена уникальны, getIndex/getByIndex дают round-trip (баг №21 исправлен)")
+    void alertNamesAreUnique() {
         assertEquals(EdwardsAlert.values().length, EdwardsAlert.getValues().size());
-        assertEquals(3, EdwardsAlert.getValues().stream().filter("Over Range"::equals).count());
-        assertEquals(2, EdwardsAlert.getValues().stream().filter("Not Struck"::equals).count());
-        assertEquals(2, EdwardsAlert.getValues().stream().filter("Filament Fail"::equals).count());
+        assertEquals(EdwardsAlert.values().length,
+                EdwardsAlert.getValues().stream().distinct().count());
+        assertEquals(1, EdwardsAlert.getValues().stream().filter("Over Range"::equals).count());
+        assertEquals(1, EdwardsAlert.getValues().stream().filter("Over Range 10"::equals).count());
+        assertEquals(1, EdwardsAlert.getValues().stream().filter("Over Range 12"::equals).count());
+        assertEquals(1, EdwardsAlert.getValues().stream().filter("Not Struck 18"::equals).count());
+        assertEquals(1, EdwardsAlert.getValues().stream().filter("Filament Fail 19"::equals).count());
 
-        int overRangeIndex = EdwardsAlert.getIndex(EdwardsAlert.OVER_RANGE);
-        assertEquals(overRangeIndex, EdwardsAlert.getIndex(EdwardsAlert.OVER_RANGE_10));
-        assertEquals(overRangeIndex, EdwardsAlert.getIndex(EdwardsAlert.OVER_RANGE_12));
-        assertSame(EdwardsAlert.OVER_RANGE, EdwardsAlert.getByIndex(overRangeIndex));
-        assertFalse(EdwardsAlert.getByIndex(-1).equals(EdwardsAlert.OVER_RANGE));
+        for (EdwardsAlert alert : EdwardsAlert.values()) {
+            assertSame(alert, EdwardsAlert.getByIndex(EdwardsAlert.getIndex(alert)), alert.name());
+        }
         assertSame(EdwardsAlert.UNKNOWN_ALERT, EdwardsAlert.getByIndex(-1));
         assertSame(EdwardsAlert.UNKNOWN_ALERT, EdwardsAlert.getByIndex(EdwardsAlert.getValues().size()));
     }

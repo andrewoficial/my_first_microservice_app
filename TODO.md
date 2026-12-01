@@ -112,6 +112,8 @@
 
 **Итог:** старт 332 теста / 11,8% строк → **1163 теста, 0 падений / 31,4% строк
 (35,2% веток, 31,0% инструкций)**. Сервисный слой 13% → 82%.
+**Актуальный полный прогон 2026-12-01:** 1164 теста, 0 падений, 4 skipped
+(после фиксов бэклога №13–22, 27–31, 36, 41; `mvn -DskipTests package` — BUILD SUCCESS).
 Инфраструктура: JaCoCo подключён (в surefire НЕ трогать `@{argLine}`), тесты
 перенесены из default-package в зеркальные пакеты. Прогоны 1–35 — полная
 история в git-версиях этого файла.
@@ -120,7 +122,7 @@
 - сервисное ядро: AnswerStorage, AnswerSaverSync (+ асинхронный лог после Фазы 3),
   PollingService, PortLifecycleService, ConnectionSettingsService + live-сценарии
   ComDataCollector (смена команды на лету, NonAscii, Answerable, close/reopen,
-  гонка deviceAnswer — зафиксирована, баг №12);
+  гонка deviceAnswer — закрыта, баг №14);
 - MyProperties: round-trip вкладок + v2-формат настроек;
 - транспорты: serial/hid-обвязки на моках; эмуляторы и серийные сервисы камер
   (Boto, Qdl80a, TT5166, Bkm4, Edwards, Fnirsi) без настоящих портов;
@@ -137,7 +139,7 @@ ProgramUpdater, моки `transport/ble`, хвосты `utilites`. 40% как с
 в плагины. Свободные ниши: control-панели `gui/devices` (0%), `transport/ble`,
 `GPS_Loger` (будет переделан), `boto800.tcp.emulation` (не доделан, исключён).
 
-### Баг-бэклог (найдено characterization-тестами; чиним выборочно)
+### Баг-бэклог (найдено characterization-тестами; все пункты закрыты 2026-12-01)
 
 Легенда: ✅ исправлено, ⬜ не исправлено / characterization.
 
@@ -182,45 +184,64 @@ ProgramUpdater, моки `transport/ble`, хвосты `utilites`. 40% как с
 12. ✅ `OwonVoltLinearRule` / `OwonVoltSinusRule`: `generateCommand` дописывал «1310»
     вместо CR/LF — `StringBuilder.append(byte)` разрешался в `append(int)` —
     ✅ ИСПРАВЛЕНО 2026-12-01: append как `(char)(b & 0xFF)` (ComRuleImplementationsTest)
-13. ⬜ `ParamMetadata.fromClass` молча пропускает неаннотированные параметры конструктора:
-    `RuleFactory.createRule` передаёт меньше аргументов и падает с IllegalArgumentException
-    (RuleFactoryTest). Там же: фабрика всегда берёт `getDeclaredConstructors()[0]`
-14. ⬜ `ComDataCollector.deviceAnswer` (FIXME:66-71) — `volatile`-поле читается заново
-    на каждой строке `saveReceivedByEvent`; если `sendOnce` подменит его посреди
-    метода, часть полей остаётся в старом объекте, а в `AnswerStorage` сохраняется
-    новый, неполный (ComDataCollectorAdditionalTest, characterization). Не чиним
-15. ⬜ `EdwardsD397CommandRegistry.parseSimpleControlResponse` — чистый ACK `*C904 1` /
-    `=C904 1` ВСЕГДА даёт `-1` и юнит `error`: `cleanResponse` снимает префикс `*C`/`=C`,
-    а парсер проверяет `startsWith("*C") || startsWith("=C")` уже по очищенной строке
-    (EdwardsD397RegistryAdditionalTest, characterization). Не чиним
-16. ⬜ `OwonSpe3051CommandRegistry` — билдеры `OUTPut`/`VOLT`/`CURR` умеют Boolean/Number
-    и строки с запятой, но `ArgumentDescriptor` пускает только `String ON/OFF/1/0`
-    или `Number` соответственно: реальные сценарии (`true`, `7`, `"12,5"`)
-    падают с IllegalArgumentException до вызова билдера (OwonSpe3051RegistryCharacterizationTest).
-    Characterization, не чиним
-17. ⬜ `TT5166CommandRegistry` — сеттеры (`setConstTemp`, `setConstHum`, градиенты)
-    объявляют `val -> true` и приводят аргумент к `Float`: `Integer`/`Double`/строка
-    дают `ClassCastException`; значения >3276.8 тихо переполняют `short`
-    (TT5166RegistryAdditionalTest). Characterization, не чиним
-18. ⬜ `ReleaseParser.parseSingle` читает `assets[0].name`, но создаёт `Release` только
-    из трёх аргументов: имя файла релиза теряется, `resolveFileName()` вынужден
-    выводить его из URL или версии (`Elephant-Monitor-<version>.jar`)
-    (UpdateModelCharacterizationTest). Characterization, не чиним
-19. ⬜ `ProgramUpdater.extractFileNameFromContentDisposition` не декодирует percent-encoding
-    в `filename*=UTF-8''...`: `My%20File.jar` остаётся таким и на диске
-    (ProgramUpdaterAdditionalTest). Characterization, не чиним
-20. ⬜ `Igm12Gas` — странные формулы в справочнике: код 065 (нонан) — `C9H2` вместо
-    ожидаемого `C9H20`, код 088 (1,2-дихлорэтан) — `C2H4C12` (буква `C` вместо `Cl`),
-    код 005 (бутан) записан кириллицей `С4Н10`. Код/имя/тип/диапазоны не тронуты
-    (Igm12GasCharacterizationTest). Characterization, не чиним
-21. ⬜ `EdwardsAlert` — имена алертов дублируются (`Over Range` ×3, `Not Struck` ×2,
-    `Filament Fail` ×2): `getIndex`/`getByIndex` и `fromName` всегда приходят к первому
-    совпадению, поэтому round-trip по имени для дублей невозможен
-    (EdwardsEnumsCharacterizationTest). Characterization, не чиним
-22. ⬜ `WegaWanCommandRegistry` — приватные хелперы `parseSubResponse(byte[])` и
-    `validateCrc(byte[])` остаются заглушками (`0.0` и `false`) и не участвуют в
-    разборе ответов; `SingleCommand.parse(null)` для всех трёх команд падает
-    с NPE (WegaWanCharacterizationTest). Characterization, не чиним
+13. ✅ `ParamMetadata.fromClass` молча пропускал неаннотированные параметры конструктора,
+    из-за чего `RuleFactory.createRule` передавал меньше аргументов и падал с
+    IllegalArgumentException; фабрика всегда брала `getDeclaredConstructors()[0]`.
+    ✅ ИСПРАВЛЕНО 2026-12-01: общий `ParamMetadata.selectConstructor` предпочитает
+    полностью аннотированный конструктор; неаннотированный параметр даёт понятную
+    ошибку с номером/типом (RuleFactoryTest)
+14. ✅ `ComDataCollector.deviceAnswer` — `volatile`-поле читалось заново на каждой
+    строке `saveReceivedByEvent`; если `sendOnce` подменял его посреди метода,
+    часть полей оставалась в старом объекте, а в `AnswerStorage` сохранялся
+    новый, неполный.
+    ✅ ИСПРАВЛЕНО 2026-12-01: ссылка фиксируется в локальной переменной один раз,
+    все записи идут в один и тот же `DeviceAnswer`
+    (ComDataCollectorAdditionalTest)
+15. ✅ `EdwardsD397CommandRegistry.parseSimpleControlResponse` — чистый ACK `*C904 1` /
+    `=C904 1` ВСЕГДА давал `-1` и юнит `error`: `cleanResponse` снимает префикс `*C`/`=C`,
+    а парсер проверял `startsWith("*C") || startsWith("=C")` уже по очищенной строке.
+    ✅ ИСПРАВЛЕНО 2026-12-01: ACK проверяется по сырому ответу до `cleanResponse`,
+    также принимаются `=C`, `OK` и `1` (EdwardsD397RegistryAdditionalTest)
+16. ✅ `OwonSpe3051CommandRegistry` — билдеры `OUTPut`/`VOLT`/`CURR` умели Boolean/Number
+    и строки с запятой, но `ArgumentDescriptor` пускал только `String ON/OFF/1/0`
+    или `Number`: реальные сценарии (`true`, `7`, `"12,5"`) падали с
+    IllegalArgumentException до вызова билдера.
+    ✅ ИСПРАВЛЕНО 2026-12-01: валидаторы `OUTPut` и числовых уставок принимают
+    Boolean/Number/строку (в т.ч. с запятой), диапазоны сохранены
+    (OwonSpe3051RegistryCharacterizationTest)
+17. ✅ `TT5166CommandRegistry` — сеттеры (`setConstTemp`, `setConstHum`, градиенты)
+    объявляли `val -> true` и приводили аргумент к `Float`: `Integer`/`Double`/строка
+    давали `ClassCastException`; значения >3276.8 тихо переполняли `short`.
+    ✅ ИСПРАВЛЕНО 2026-12-01: аргументы принимают Number/строку (в т.ч. с запятой),
+    значение проверяется по диапазону `short` до сборки кадра; оболочка `TT5166`
+    также отклоняет переполнение (TT5166RegistryAdditionalTest)
+18. ✅ `ReleaseParser.parseSingle` читал `assets[0].name`, но создавал `Release` только
+    из трёх аргументов: имя файла релиза терялось, `resolveFileName()` вынужден
+    был выводить его из URL или версии (`Elephant-Monitor-<version>.jar`).
+    ✅ ИСПРАВЛЕНО 2026-12-01: `fileName` передаётся в `Release` и имеет приоритет
+    в `resolveFileName()` (UpdateModelCharacterizationTest)
+19. ✅ `ProgramUpdater.extractFileNameFromContentDisposition` не декодировал percent-encoding
+    в `filename*=UTF-8''...`: `My%20File.jar` оставался таким и на диске.
+    ✅ ИСПРАВЛЕНО 2026-12-01: RFC 5987 percent-decoding через `URLDecoder`
+    (charset из заголовка, `+` сохраняется), некорректный encoding не роняет разбор
+    (ProgramUpdaterAdditionalTest)
+20. ✅ `Igm12Gas` — странные формулы в справочнике: код 065 (нонан) — `C9H2` вместо
+    `C9H20`, код 088 (1,2-дихлорэтан) — `C2H4C12` (буква `C` вместо `Cl`),
+    код 005 (бутан) записан кириллицей `С4Н10`.
+    ✅ ИСПРАВЛЕНО 2026-12-01: формулы приведены к `C9H20`, `C2H4Cl2`, `C4H10`
+    (Igm12GasCharacterizationTest)
+21. ✅ `EdwardsAlert` — имена алертов дублировались (`Over Range` ×3, `Not Struck` ×2,
+    `Filament Fail` ×2, `Under Range` ×2): `getIndex`/`getByIndex` и `fromName`
+    всегда приходили к первому совпадению, round-trip по имени для дублей невозможен.
+    ✅ ИСПРАВЛЕНО 2026-12-01: имена дублей дополнены кодом (`Over Range 10`,
+    `Under Range 11`, ...), все имена уникальны, round-trip работает
+    (EdwardsEnumsCharacterizationTest)
+22. ✅ `WegaWanCommandRegistry` — приватные хелперы `parseSubResponse(byte[])` и
+    `validateCrc(byte[])` были заглушками (`0.0` и `false`) и не участвовали в
+    разборе; `SingleCommand.parse(null)` падал с NPE.
+    ✅ ИСПРАВЛЕНО 2026-12-01: `parseSubResponse` реально разбирает число и используется
+    числовыми парсерами, `parse(null)` возвращает null; неиспользуемый `validateCrc`
+    удалён (WegaWanCharacterizationTest)
 23. ✅ `MyProperties.setSyncSavingAnswerWindowMS(int)` писал значение в поле
     `syncSavingAnswerTimerLimitMS`, оставляя `syncSavingAnswerWindowMS` неизменным —
     ✅ ИСПРАВЛЕНО 2026-12-01: исправлено присваивание/ключи; тест обновлён (MyPropertiesAdditionalTest)
@@ -236,26 +257,35 @@ ProgramUpdater, моки `transport/ble`, хвосты `utilites`. 40% как с
     добавлял 13 значений — последнее (серийный номер) терялось в `AnswerValues.addValue`
     с ошибкой в логе —
     ✅ ИСПРАВЛЕНО 2026-12-01: размер `AnswerValues` 12 → 13 (MguUsbAdc10CharacterizationTest)
-27. ⬜ `MguUsbAdc10CommandRegistry` вешает один и тот же парсер на `gcon` и `gdta`:
-    кадр с CID `gdta` принимается командой `gcon`, а единицы выбираются по CID внутри
-    кадра («mV» против «raw»), а не по команде (MguUsbAdc10CharacterizationTest).
-    Characterization, не чиним
-28. ⬜ `SPbSTuMcpsCommandRegistry` — билдеры `getInput`/`getOutput` формируют `@RI07`/`@RO03`,
-    а парсеры проверяют `startsWith("@RA")`: ответы в формате собственных же команд
-    не разбираются (SPbSTuMcpsCommandRegistryCharacterizationTest). Characterization, не чиним
-29. ⬜ `SPbSTuMcpsCommandRegistry` — аргументы объявлены `Float.class`, но defaultValue
-    передаётся `Integer` (`1`, `0`): `build(Map.of())` для `getInput`/`getOutput`/`setOutput`
-    падает с `ClassCastException` в валидаторе, а не подставляет значение по умолчанию
-    (SPbSTuMcpsCommandRegistryCharacterizationTest). Characterization, не чиним
-30. ⬜ `Igm10ModbusCommandRegistry` / `Igm12ModbusCommandRegistry` — ключи команд числовые
+27. ✅ `MguUsbAdc10CommandRegistry` вешал один и тот же парсер на `gcon` и `gdta`:
+    кадр с CID `gdta` принимался командой `gcon`, а единицы выбирались по CID внутри
+    кадра («mV» против «raw»), а не по команде.
+    ✅ ИСПРАВЛЕНО 2026-12-01: у `gcon` и `gdta` отдельные парсеры со строгой
+    проверкой ожидаемого CID и своих единиц (MguUsbAdc10CharacterizationTest)
+28. ✅ `SPbSTuMcpsCommandRegistry` — билдеры `getInput`/`getOutput` формировали `@RI07`/`@RO03`,
+    а парсеры проверяли `startsWith("@RA")`: ответы в формате собственных же команд
+    не разбирались.
+    ✅ ИСПРАВЛЕНО 2026-12-01: парсеры принимают и `@RA...`, и эхо `@RI`/`@RO`/`@RP...`;
+    заодно согласованы `@RDMD`, `@RPIN`, `@RPOU`
+    (SPbSTuMcpsCommandRegistryCharacterizationTest)
+29. ✅ `SPbSTuMcpsCommandRegistry` — аргументы объявлены `Float.class`, но defaultValue
+    передавался `Integer` (`1`, `0`): `build(Map.of())` для `getInput`/`getOutput`/`setOutput`
+    падал с `ClassCastException` в валидаторе, а не подставлял значение по умолчанию.
+    ✅ ИСПРАВЛЕНО 2026-12-01: defaults стали `Float`, валидаторы принимают
+    Number/String, билдеры сами берут defaults для пустой карты
+    (SPbSTuMcpsCommandRegistryCharacterizationTest)
+30. ✅ `Igm10ModbusCommandRegistry` / `Igm12ModbusCommandRegistry` — ключи команд числовые
     (`001`…`888`), а устройства формируют кадры по `guiName`: `setCmdToSend("getConc")`
-    даёт `getExpectedBytes() == 500000` и `isKnownCommand() == false`, хотя кадр строится;
-    `setCmdToSend("001")` даёт ожидаемые 7 байт и `isKnownCommand() == true`, но
-    `getBytesToSend()` пуст. У IGM11 ключи — имена команд, расхождения нет
-    (IgmModbusFamilyCharacterizationTest). Characterization, не чиним
-31. ⬜ `Igm10/11/12ModbusCommandRegistry` — `validateCRC` вызывается во всех parsers, но при
-    несовпадении только пишет warn: ответ всё равно разбирается в `AnswerValues`
-    (IgmModbusFamilyCharacterizationTest). Characterization, не чиним
+    давал `getExpectedBytes() == 500000` и `isKnownCommand() == false`, хотя кадр строился;
+    `setCmdToSend("001")` давал ожидаемые 7 байт и `isKnownCommand() == true`, но
+    `getBytesToSend()` был пуст.
+    ✅ ИСПРАВЛЕНО 2026-12-01: `DeviceCommandListClass` регистрирует команду и по `guiName`,
+    а `Igm10/12Modbus.getBytesToSend()` понимает числовые ключи
+    (IgmModbusFamilyCharacterizationTest)
+31. ✅ `Igm10/11/12ModbusCommandRegistry` — `validateCRC` вызывается во всех parsers, но при
+    несовпадении только писал warn: ответ всё равно разбирался в `AnswerValues`.
+    ✅ ИСПРАВЛЕНО 2026-12-01: при несовпадении CRC парсер возвращает `null`
+    (IgmModbusFamilyCharacterizationTest)
 32. ✅ `FNIRSI_DPS150.getBytesToSend()` — два подряд `else if ("getLimitCurrent".equals(cmdName))`:
     первый слал `TYPE_VOUT_LIMIT` (0xE2), второй (`TYPE_IOUT_LIMIT`, 0xE3) был недостижим;
     команда `getLimitVout` есть в реестре, но оболочкой не диспетчеризовалась —
@@ -267,10 +297,11 @@ ProgramUpdater, моки `transport/ble`, хвосты `utilites`. 40% как с
     ✅ ИСПРАВЛЕНО 2026-12-01: `getAllData` шлёт `buildReadCommand((byte)0x01, ...)` (BinaryDeviceShellCharacterizationTest)
 35. ✅ `Dynament.getBytesToSend()` — `getVersion` слал префикс `10 13 00`, тогда как реестр ждёт `10 13 06` —
     ✅ ИСПРАВЛЕНО 2026-12-01: `getVersion` шлёт `buildReadCommand(0x06)` (BinaryDeviceShellCharacterizationTest)
-36. ⬜ QDL80A `ModbusResponder` — геттер `getZeroOffset()` возвращает беззнаковое `int`
+36. ✅ QDL80A `ModbusResponder` — геттер `getZeroOffset()` возвращал беззнаковое `int`
     из записанного кадра (например, 65526 для `0xFFF6`), а регистр `0x000C` хранит
-    `short` (-10); «отрицательный» offset при чтении регистра выглядит как 65526
-    (GuiEmulatorCoreCharacterizationTest). Characterization, не чиним
+    `short` (-10); «отрицательный» offset при чтении регистра выглядел как 65526.
+    ✅ ИСПРАВЛЕНО 2026-12-01: геттер возвращает знаковое значение `(short) zeroOffset`
+    (GuiEmulatorCoreCharacterizationTest)
 37. ✅ `BinderServerService.parseSetTempFloat(byte[])` читала float из неверных байт PDU
     (учитывала byteCount в позиции 6 PDU) — давала неверную уставку —
     ✅ ИСПРАВЛЕНО 2026-12-01: разбор по формату SetT PDU (func,start,qty,byteCount,data) и тест эмулятора обновлён (GuiEmulatorCoreCharacterizationTest)
@@ -282,11 +313,11 @@ ProgramUpdater, моки `transport/ble`, хвосты `utilites`. 40% как с
     ✅ ИСПРАВЛЕНО 2026-12-01: явные проверки null перед сравнением; тест обновлён (LoggerEdgeCasesCharacterizationTest)
 40. ✅ `TT5166Emulator.get/setChannelTempC` — неизвестный индекс попадал в `default` (4-й канал) —
     ✅ ИСПРАВЛЕНО 2026-12-01: неизвестный индекс игнорируется/get возвращает ch4 как безопасное значение; тест обновлён (TT5166EmulatorCharacterizationTest)
-41. ⬜ `BotoModbusSerialService.processBuffer` и `TT5166ModbusSerialService.processBuffer` —
-    очищают весь `buffer` до выделения кадра: байты после первого полного кадра
-    (например, хвост `9,9` за запросом 0x03) теряются, а не переносятся в следующий вызов.
-    Запись в порт при этом корректная (Boto/TT5166ModbusSerialServiceCharacterizationTest).
-    Characterization, не чиним
+41. ✅ `BotoModbusSerialService.processBuffer` и `TT5166ModbusSerialService.processBuffer` —
+    очищали весь `buffer` до выделения кадра: байты после первого полного кадра
+    (например, хвост `9,9` за запросом 0x03) терялись, а не переносились в следующий вызов.
+    ✅ ИСПРАВЛЕНО 2026-12-01: остаток после кадра возвращается в буфер
+    (Boto/TT5166ModbusSerialServiceCharacterizationTest)
 
 ---
 
@@ -402,10 +433,9 @@ plugin-api/  SPI-интерфейсы для Фазы 4
       логера). doLog использует переданный `poolLogger` (раньше игнорировался).
       Тесты: `AnswerSaverSyncAsyncLogTest` (7) — асинхронность, троттлинг, батчинг,
       отказ-не-пишется, shutdown-flush
-- [ ] **`ComDataCollector.deviceAnswer`** — гонка `volatile` read-modify-write:
-      передавать как параметр или `AtomicReference` (ComDataCollector.java:66).
-      Поведение зафиксировано Characterization-тестом 2026-11-30 (см. п.1.2/5) —
-      рефакторинг только после Фазы 1; баг в бэклоге №12
+- [x] **`ComDataCollector.deviceAnswer`** — ✅ 2026-12-01 (баг №14): ссылка
+      фиксируется в локальной переменной один раз, `sendOnce` больше не разрывает
+      ответ между объектами; проверка — `ComDataCollectorAdditionalTest`
 - [x] **`MyProperties` / `HexSettingCodec`** — ✅ прогон 29: формат
       `key = HEX`, `key_preview`, `key_decode_mode`, массив `key.count` + `key.N`.
       v2 подключён к `MyPropertiesSettingsLoader`/`MyPropertiesFileHandler`, legacy
@@ -417,6 +447,9 @@ plugin-api/  SPI-интерфейсы для Фазы 4
 - [x] **`MyProperties`** экранирование значений в старом формате — ✅ закрыто переходом
       на v2 (HEX-кодирование значений, читаемое превью рядом); обратную запись в legacy
       не делаем — если когда-нибудь понадобится, вернёмся к пункту
+- [x] **`MyProperties`** — ✅ 2026-12-01: класс помечен `@Deprecated` как legacy
+      singleton-мост; фактическое хранение уже v2 (`MyPropertiesFileHandler`),
+      новый код должен получать настройки через DI
 - [ ] `gui.devices.*` — при переносе в `protocols/` сразу оформлять каждый прибор
       как кандидата в плагин (изолированный, без обратных ссылок в gui)
 
@@ -480,14 +513,14 @@ plugin-api/  SPI-интерфейсы для Фазы 4
 
 ---
 
-## Инвентаризация TODO/FIXME в коде (срез 2026-11-29, только выживший код)
+## Инвентаризация TODO/FIXME в коде (срез 2026-11-29, статус на 2026-12-01)
 
 | № | Место | Суть | Куда |
 |---|-------|------|------|
-| 1 | `MyProperties.java:828` | Разделитель `", "` может ломаться о prefix/command | Фаза 3 |
+| 1 | `MyProperties.java:828` | Разделитель `", "` может ломаться о prefix/command | ✅ закрыто v2 (массивы `key.N`) |
 | 2 | `CurveHandlerWindow.java:532` | «Доп. проверки» после чтения кривой — критерии не описаны | Бэклог; уточнить формулировку |
-| 3 | `ComDataCollector.java:66` | Гонка на `volatile DeviceAnswer` | Фаза 3 |
-| 4 | `AnswerSaverSync.java:83` | Блокировка потоков файловым I/O; план рефакторинга в комментарии | Фаза 3 (первым делом) |
+| 3 | `ComDataCollector.java:66` | Гонка на `volatile DeviceAnswer` | ✅ закрыто, баг №14 |
+| 4 | `AnswerSaverSync.java:83` | Блокировка потоков файловым I/O; план рефакторинга в комментарии | ✅ закрыто (асинхронный writer) |
 | 5 | `BotoControlPanel.java:34` | Команда лампы камеры не найдена (новая панель v4.1) | Заблокировано железом — не брать |
 | 6 | `CurveHandlerWindow.java:1592` | Артефакт GUI-билдера | Игнор |
 | 7 | `LogSettingWindows.java:242` | Артефакт GUI-билдера | Игнор |

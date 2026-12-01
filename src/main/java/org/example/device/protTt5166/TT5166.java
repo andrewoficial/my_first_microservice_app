@@ -105,25 +105,13 @@ public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setConstTemp");
             }
-            float value;
-            try {
-                value = Float.parseFloat(parts[1]);
-            } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Invalid value for setConstTemp");
-            }
-            short sval = (short) (value * 10);
+            short sval = parseScaledShort(parts[1], "setConstTemp");
             bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0026, sval));
         } else if ("setConstHum".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setConstHum");
             }
-            float value;
-            try {
-                value = Float.parseFloat(parts[1]);
-            } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Invalid value for setConstHum");
-            }
-            short sval = (short) (value * 10);
+            short sval = parseScaledShort(parts[1], "setConstHum");
             bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0027, sval));
         } else if ("getState".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadRegisters((byte) 0x01, 0x0018, 2));
@@ -135,31 +123,32 @@ public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setTempGradient");
             }
-            float value;
-            try {
-                value = Float.parseFloat(parts[1]);
-            } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Invalid value for setTempGradient");
-            }
-            short sval = (short) (value * 10);
+            short sval = parseScaledShort(parts[1], "setTempGradient");
             bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0064, sval));
         } else if ("setHumGradient".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setHumGradient");
             }
-            float value;
-            try {
-                value = Float.parseFloat(parts[1]);
-            } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Invalid value for setHumGradient");
-            }
-            short sval = (short) (value * 10);
+            short sval = parseScaledShort(parts[1], "setHumGradient");
             bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0065, sval));
         } else if ("searchBaudrate".equals(cmdName)) {
             searchBaudrate();
             return new ArrayList<>();
         }
         return bytesList;
+    }
+
+    private static short parseScaledShort(String token, String commandName) {
+        float value;
+        try {
+            value = Float.parseFloat(token);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid value for " + commandName);
+        }
+        if (value < -3276.8f || value > 3276.7f) {
+            throw new IllegalArgumentException("Value out of range for " + commandName + ": " + token);
+        }
+        return (short) Math.round(value * 10);
     }
 
     public int searchBaudrate() {

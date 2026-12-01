@@ -213,23 +213,20 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         verifyNoInteractions(storage);
     }
 
-    // ---------- гонка deviceAnswer (FIXME в ComDataCollector:66-71) ----------
+    // ---------- снимок deviceAnswer (баг №14 исправлен) ----------
 
     @Test
-    @DisplayName("Гонка deviceAnswer: sendOnce посреди saveReceivedByEvent делит ответ между двумя объектами")
-    void deviceAnswerRaceSplitsAnswerBetweenObjects() throws Exception {
-        // Characterization текущего (НЕ исправленного) поведения. FIXME в ComDataCollector:66-71:
-        // volatile даёт видимость, но не атомарность. saveReceivedByEvent обращается к полю
-        // deviceAnswer каждый раз заново, поэтому подмена поля sendOnce посередине метода
-        // оставляет часть полей в старом объекте, а в storage уходит новый (неполный).
+    @DisplayName("deviceAnswer: sendOnce посреди saveReceivedByEvent не разрывает ответ между объектами")
+    void deviceAnswerSnapshotKeepsAnswerConsistent() throws Exception {
+        // Баг №14 исправлен: saveReceivedByEvent фиксирует ссылку в локальной переменной,
+        // поэтому подмена поля sendOnce посередине метода не делит ответ между объектами.
         DeviceAnswer startedAnswer = new DeviceAnswer(java.time.LocalDateTime.now(), "getTemp", CLIENT_ID);
         setField(collector, "deviceAnswer", startedAnswer);
 
         SomeDevice device = mock(SomeDevice.class);
         when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
         when(device.isASCII()).thenReturn(true);
-        // Точка перезаписи: parseData() вызывается на стр. 494, до записи строки/значений
-        // и до saveAndLogSome(deviceAnswer, ...) на стр. 510-522.
+        // Точка перезаписи: sendOnce подменяет поле deviceAnswer прямо во время parseData().
         doAnswer(invocation -> {
             collector.sendOnce("PR", "MEAS", CLIENT_ID, false);
             return null;
@@ -244,14 +241,14 @@ verify(port).writeBytes(any(byte[].class), eq(4));
 
         ArgumentCaptor<DeviceAnswer> saved = ArgumentCaptor.forClass(DeviceAnswer.class);
         verify(storage).addAnswer(saved.capture());
-        assertSame(afterRace, saved.getValue(), "в storage уходит уже новый объект");
+        assertSame(startedAnswer, saved.getValue(), "в storage уходит объект, с которым начали");
 
-        assertArrayEquals(message, startedAnswer.getAnswerReceivedBytes(),
-                "ранние поля остались в старом объекте");
-        assertNull(afterRace.getAnswerReceivedBytes(),
-                "новый объект не получил байты ответа — гонка не исправлена");
-        assertEquals("25.6\r", afterRace.getAnswerReceivedString());
-        assertEquals(CLIENT_ID, afterRace.getClientId());
+        assertArrayEquals(message, startedAnswer.getAnswerReceivedBytes());
+        assertEquals("25.6\r", startedAnswer.getAnswerReceivedString());
+        assertEquals(CLIENT_ID, startedAnswer.getClientId());
+
+        assertNull(afterRace.getAnswerReceivedBytes(), "новый объект не должен получать чужие байты");
+        assertNull(afterRace.getAnswerReceivedString());
     }
 
     // ---------- saveAndLogSome ----------

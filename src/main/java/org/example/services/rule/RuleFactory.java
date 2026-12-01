@@ -11,7 +11,7 @@ import java.util.Map;
 public class RuleFactory {
     public static ComRule createRule(Class<? extends ComRule> ruleClass,
                                      Map<String, String> params) throws InvocationTargetException, InstantiationException, IllegalAccessException {
-        Constructor<?> constructor = ruleClass.getDeclaredConstructors()[0];
+        Constructor<?> constructor = ParamMetadata.selectConstructor(ruleClass);
         List<ParamMetadata> metadata = ParamMetadata.fromClass(ruleClass);
         Object[] args = new Object[metadata.size()];
 

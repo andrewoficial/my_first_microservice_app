@@ -154,10 +154,12 @@ class OwonSpe3051RegistryCharacterizationTest {
     }
 
     @Test
-    @DisplayName("Уставки: формат с двумя знаками; валидатор пускает только Number")
+    @DisplayName("Уставки: формат с двумя знаками; Number и строка с запятой (баг №16 исправлен)")
     void buildFloatSetters() {
         assertEquals("VOLT 5.00", built(cmd("VOLT"), Map.of("value", 5)));
         assertEquals("VOLT 24.00", built(cmd("VOLT"), Map.of("value", 24.0)));
+        assertEquals("VOLT 12.50", built(cmd("VOLT"), Map.of("value", "12,5")));
+        assertEquals("CURR 1.25", built(cmd("CURR"), Map.of("value", "1,25")));
         assertEquals("VOLT 0.00", built(cmd("VOLT"), Collections.emptyMap()),
                 "без аргумента берётся минимум, а не default из ArgumentDescriptor");
         assertEquals("CURR 1.25", built(cmd("CURR"), Map.of("value", 1.25)));
@@ -181,8 +183,9 @@ class OwonSpe3051RegistryCharacterizationTest {
                     () -> cmd(name).build(Map.of("value", 5.1)), name);
         }
         assertThrows(IllegalArgumentException.class,
-                () -> cmd("VOLT").build(Map.of("value", "12,5")),
-                "билдер умеет парсить строку с запятой, но валидатор требует Number");
+                () -> cmd("VOLT").build(Map.of("value", "abc")));
+        assertThrows(IllegalArgumentException.class,
+                () -> cmd("VOLT").build(Map.of("value", "24,01")));
     }
 
     @Test
@@ -205,7 +208,7 @@ class OwonSpe3051RegistryCharacterizationTest {
             assertEquals(16, command.getExpectedBytes(), name);
             assertEquals(org.example.device.command.CommandType.ASCII, command.getType(), name);
         }
-        assertEquals(Double.class, cmd("VOLT").getArguments().get(0).getType());
+        assertEquals(Object.class, cmd("VOLT").getArguments().get(0).getType());
         assertEquals(Object.class, cmd("OUTPut").getArguments().get(0).getType());
     }
 }

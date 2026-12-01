@@ -162,21 +162,21 @@ class MguUsbAdc10CharacterizationTest {
     }
 
     @Test
-    @DisplayName("gcon/gdta: неверная длина/CID и CRC дают null; парсер gcon принимает и CID gdta")
+    @DisplayName("gcon/gdta: неверная длина/CID и CRC дают null; чужая команда отклоняется (баг №27 исправлен)")
     void parseGconRejectsBadFrames() {
         MguUsbAdc10CommandRegistry registry = new MguUsbAdc10CommandRegistry();
-        SingleCommand command = registry.getCommandList().getCommand("gcon");
+        SingleCommand gconCommand = registry.getCommandList().getCommand("gcon");
+        SingleCommand gdtaCommand = registry.getCommandList().getCommand("gdta");
         byte[] data = channelsData(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
 
-        assertNull(command.getResult(new byte[26]));
-        // Один и тот же парсер висит на gcon и gdta; единицы выбираются по CID в кадре
-        AnswerValues fromGdtaFrame = command.getResult(frame("gdta", data));
-        assertNotNull(fromGdtaFrame);
-        assertEquals("raw", fromGdtaFrame.getUnits()[0]);
+        assertNull(gconCommand.getResult(new byte[26]));
+        // Каждый парсер принимает только свой CID (баг №27 исправлен)
+        assertNull(gconCommand.getResult(frame("gdta", data)));
+        assertNull(gdtaCommand.getResult(frame("gcon", data)));
 
         byte[] badCrc = frame("gcon", data);
         badCrc[25] ^= 0x01;
-        assertNull(command.getResult(badCrc));
+        assertNull(gconCommand.getResult(badCrc));
     }
 
     @Test

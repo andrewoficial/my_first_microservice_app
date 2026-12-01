@@ -178,6 +178,12 @@ class IgmModbusFamilyCharacterizationTest {
         assertTrue(device.isKnownCommand());
         assertEquals(1, variant.bytesToSend.apply(device).size());
 
+        if (!variant.name().startsWith("IGM11")) {
+            // числовой ключ setConc (888) тоже должен собирать кадр
+            device.setCmdToSend("888 5");
+            assertEquals(1, variant.bytesToSend.apply(device).size());
+        }
+
         device.setCmdToSend("");
         assertEquals(500, device.getExpectedBytes());
         assertTrue(variant.bytesToSend.apply(device).isEmpty());

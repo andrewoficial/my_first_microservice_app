@@ -292,9 +292,23 @@ public class OwonSpe3051CommandRegistry extends DeviceCommandRegistry {
         );
         cmd.addArgument(new ArgumentDescriptor(
                 "value",
-                Double.class,
+                Object.class,
                 min,
-                o -> o instanceof Number n && n.doubleValue() >= min && n.doubleValue() <= max
+                o -> {
+                    double d;
+                    if (o instanceof Number n) {
+                        d = n.doubleValue();
+                    } else if (o instanceof String s) {
+                        try {
+                            d = Double.parseDouble(s.trim().replace(',', '.'));
+                        } catch (NumberFormatException e) {
+                            return false;
+                        }
+                    } else {
+                        return false;
+                    }
+                    return d >= min && d <= max;
+                }
         ));
         return cmd;
     }

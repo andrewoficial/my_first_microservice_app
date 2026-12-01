@@ -153,9 +153,11 @@ class ProgramUpdaterAdditionalTest {
                 callPrivate("extractFileNameFromContentDisposition", types, "attachment; filename=\"app.jar\""));
         assertEquals("app.jar",
                 callPrivate("extractFileNameFromContentDisposition", types, "attachment; filename=app.jar; size=1"));
-        // percent-encoding НЕ декодируется — фиксируем как есть
-        assertEquals("My%20File.jar", callPrivate("extractFileNameFromContentDisposition", types,
+        // Баг №19 исправлен: RFC 5987 percent-encoding декодируется, '+' остаётся плюсом
+        assertEquals("My File.jar", callPrivate("extractFileNameFromContentDisposition", types,
                 "attachment; filename*=UTF-8''My%20File.jar"));
+        assertEquals("My+File.jar", callPrivate("extractFileNameFromContentDisposition", types,
+                "attachment; filename*=UTF-8''My%2BFile.jar"));
         assertEquals("Real.jar", callPrivate("extractFileNameFromContentDisposition", types,
                 "attachment; filename=download; filename*=UTF-8''Real.jar"));
     }

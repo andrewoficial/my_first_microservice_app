@@ -168,17 +168,20 @@ public class OwonSpe3051CommandRegistryTest {
     }
 
     @Test
-    @DisplayName("OUTPut.build: дескриптор строже сборщика — Boolean/Number/мусор отклоняются (текущее поведение)")
+    @DisplayName("OUTPut.build: Boolean/Number принимаются, мусор отклоняется (баг №16 исправлен)")
     public void buildSetOutputValidation() {
-        // Сборщик умеет Boolean и Number, но ArgumentDescriptor пропускает только строки
-        // ON/OFF/1/0 (без регистра) — директива: фиксируем как есть
+        // Баг №16 исправлен: ArgumentDescriptor и сборщик согласованы
         Map<String, Object> boolVal = new HashMap<>();
         boolVal.put("value", true);
-        assertThrows(IllegalArgumentException.class, () -> cmd("OUTPut").build(boolVal));
+        assertArrayEquals(ascii("OUTPut ON"), cmd("OUTPut").build(boolVal));
 
         Map<String, Object> numVal = new HashMap<>();
         numVal.put("value", 1);
-        assertThrows(IllegalArgumentException.class, () -> cmd("OUTPut").build(numVal));
+        assertArrayEquals(ascii("OUTPut ON"), cmd("OUTPut").build(numVal));
+
+        Map<String, Object> zero = new HashMap<>();
+        zero.put("value", 0);
+        assertArrayEquals(ascii("OUTPut OFF"), cmd("OUTPut").build(zero));
 
         Map<String, Object> maybe = new HashMap<>();
         maybe.put("value", "MAYBE");
@@ -194,16 +197,14 @@ public class OwonSpe3051CommandRegistryTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("VOLT.build(5.5): 'VOLT 5.50'; строковые значения отвергает дескриптор (строже сборщика)")
+    @DisplayName("VOLT.build(5.5): 'VOLT 5.50'; строка с запятой тоже принимается (баг №16 исправлен)")
     public void buildVoltSetter() {
         assertArrayEquals(ascii("VOLT 5.50"),
                 cmd("VOLT").build(Collections.singletonMap("value", 5.5)));
 
-        // Сборщик умеет строки с запятой ("5,5"), но ArgumentDescriptor пропускает
-        // только Number в 0..24 — IAE до сборщика (текущее поведение)
         Map<String, Object> comma = new HashMap<>();
         comma.put("value", "5,5");
-        assertThrows(IllegalArgumentException.class, () -> cmd("VOLT").build(comma));
+        assertArrayEquals(ascii("VOLT 5.50"), cmd("VOLT").build(comma));
     }
 
     @Test

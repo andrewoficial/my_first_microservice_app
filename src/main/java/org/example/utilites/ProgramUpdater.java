@@ -3,6 +3,8 @@ package org.example.utilites;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -440,10 +442,15 @@ public class ProgramUpdater {
             String part = cd.substring(star + "filename*=".length()).trim();
             int semi = part.indexOf(';');
             if (semi >= 0) part = part.substring(0, semi).trim();
+            String charset = "UTF-8";
             int tick = part.lastIndexOf("''");
-            if (tick >= 0) part = part.substring(tick + 2);
+            if (tick >= 0) {
+                String declared = part.substring(0, tick).trim();
+                if (!declared.isEmpty()) charset = declared;
+                part = part.substring(tick + 2);
+            }
             part = part.replace("\"", "").trim();
-            if (!part.isEmpty()) return part;
+            if (!part.isEmpty()) return percentDecode(part, charset);
         }
         int fn = cd.toLowerCase().indexOf("filename=");
         if (fn >= 0) {
@@ -454,6 +461,20 @@ public class ProgramUpdater {
             if (!part.isEmpty()) return part;
         }
         return null;
+    }
+
+    /** RFC 5987 percent-decoding; '+' в имени файла остаётся плюсом, а не пробелом. */
+    private static String percentDecode(String value, String charset) {
+        String prepared = value.replace("+", "%2B");
+        try {
+            return URLDecoder.decode(prepared, Charset.forName(charset));
+        } catch (RuntimeException e) {
+            try {
+                return URLDecoder.decode(prepared, StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException ignored) {
+                return value;
+            }
+        }
     }
 }
 

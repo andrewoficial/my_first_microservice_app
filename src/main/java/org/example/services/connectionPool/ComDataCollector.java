@@ -62,12 +62,10 @@ public class ComDataCollector implements Runnable{
     private final ConcurrentLinkedQueue<ReceivedData> incomingMessages = new ConcurrentLinkedQueue<>();
     private volatile long requestTimestamp = 0;
     private final long RESPONSE_TIMEOUT_MS = 1500; // Таймаут ожидания ответа
-    // ToDo
-    //  FIXME: volatile гарантирует видимость, но не атомарность read-modify-write.
-    //  sendOnce() пишет deviceAnswer = new DeviceAnswer(...), а saveReceivedByEvent() читает и модифицирует его.
-    //  Оба метода могут вызываться из разных контекстов (опросный поток vs обработчик события).
-    //  Возможна гонка: saveReceivedByEvent начнёт работу с deviceAnswer, а sendOnce перезапишет его посередине.
-    //  Решение: либо передавать deviceAnswer как параметр, либо использовать AtomicReference.
+    // volatile гарантирует видимость, но не атомарность read-modify-write.
+    // sendOnce() пишет deviceAnswer = new DeviceAnswer(...), а saveReceivedByEvent()
+    // фиксирует ссылку в локальной переменной один раз и дальше работает с ней,
+    // поэтому замена поля посреди разбора не разрывает ответ между объектами.
     private volatile DeviceAnswer deviceAnswer;
     private volatile ComRule currentComRule;
 
@@ -450,13 +448,17 @@ public class ComDataCollector implements Runnable{
             log.warn("Устройство не инициализировано при попытке saveReceivedByEvent");
             return;
         }
-        if(deviceAnswer == null || responseRequested != true){
+        // Снимок один раз: sendOnce() может заменить поле deviceAnswer посреди разбора,
+        // но все записи ниже должны попасть в тот объект, с которым начали (баг №14).
+        DeviceAnswer currentAnswer = deviceAnswer;
+        if(currentAnswer == null || !responseRequested){
             if(currentDirection == null || currentDirection.get() == 0){
                 log.warn("Неверное значение currentDirection");
             }
-            deviceAnswer = new DeviceAnswer(LocalDateTime.ofInstant(Instant.ofEpochMilli(receiveTimestamp), ZoneId.systemDefault()), "", currentDirection.get());
+            currentAnswer = new DeviceAnswer(LocalDateTime.ofInstant(Instant.ofEpochMilli(receiveTimestamp), ZoneId.systemDefault()), "", currentDirection.get());
+            deviceAnswer = currentAnswer;
         }
-        deviceAnswer.setAnswerReceivedBytes(message);
+        currentAnswer.setAnswerReceivedBytes(message);
 
         if(responseRequested) {
             if(currentComRule != null && currentComRule.isWaitingForAnswer()){
@@ -468,25 +470,25 @@ public class ComDataCollector implements Runnable{
             }
             if(collection != null && collection.containClientId(clientId)){
                 device.setCmdToSend(collection.getCommand(clientId));
-                deviceAnswer.setAnswerSendBytes(collection.getRawCommand(clientId));
+                currentAnswer.setAnswerSendBytes(collection.getRawCommand(clientId));
             }else{
                 log.warn("Collection null или не содержит clientId: " + clientId);
             }
         }else{
             device.setCmdToSend(null);
-            deviceAnswer.setRequestSendTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(receiveTimestamp), ZoneId.systemDefault()));
+            currentAnswer.setRequestSendTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(receiveTimestamp), ZoneId.systemDefault()));
         }
 
         int tabDirection = clientId;
         device.setLastAnswer(message);
 
         try{
-            deviceAnswer.setDeviceType(device);
+            currentAnswer.setDeviceType(device);
         }catch (Exception e){
             log.error("deviceAnswer.setDeviceType Exception" + e.getMessage());
         }
 
-        deviceAnswer.setAnswerReceivedTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(receiveTimestamp), ZoneId.systemDefault()));
+        currentAnswer.setAnswerReceivedTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(receiveTimestamp), ZoneId.systemDefault()));
 
 
         String answer = null;
@@ -494,8 +496,8 @@ public class ComDataCollector implements Runnable{
             device.parseData();
             answer = device.getAnswer();
             if(answer == null || answer.isEmpty()){
-                log.warn("ПУСТАЯ СТРОКА ОТВЕТА  ПЕРЕДАНА В ОБЪЕКТ ОТВЕТА метка времени в ответе" + deviceAnswer.getAnswerReceivedTime() +
-                        " количество полей в ответе " + deviceAnswer.getFieldCount() +
+                log.warn("ПУСТАЯ СТРОКА ОТВЕТА  ПЕРЕДАНА В ОБЪЕКТ ОТВЕТА метка времени в ответе" + currentAnswer.getAnswerReceivedTime() +
+                        " количество полей в ответе " + currentAnswer.getFieldCount() +
                         " для строки от устройства [" + Arrays.toString(message) + "] ");
                 answer = new String(message, java.nio.charset.StandardCharsets.US_ASCII);
                 log.info("После коррекции " + answer);
@@ -507,19 +509,19 @@ public class ComDataCollector implements Runnable{
         }
 
 
-        deviceAnswer.setAnswerReceivedString(answer);
+        currentAnswer.setAnswerReceivedString(answer);
 
         if(device.getValues() != null){
             if(device.getValues().getDirection() > 0)
                 tabDirection = device.getValues().getDirection();
 
-            deviceAnswer.setAnswerReceivedValues(device.getValues());
+            currentAnswer.setAnswerReceivedValues(device.getValues());
         }else{
-            deviceAnswer.setAnswerReceivedValues(new AnswerValues(0));
+            currentAnswer.setAnswerReceivedValues(new AnswerValues(0));
         }
 
-        deviceAnswer.setClientId(currentDirection.get());
-        saveAndLogSome(deviceAnswer, tabDirection);
+        currentAnswer.setClientId(currentDirection.get());
+        saveAndLogSome(currentAnswer, tabDirection);
     }
 
     public void setNeedPool (int clientId, boolean needStatePool){

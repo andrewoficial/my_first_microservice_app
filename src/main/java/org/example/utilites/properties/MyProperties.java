@@ -23,15 +23,21 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 /**
- * The class responsible for getting the settings from the file
- * (what not to place in the code and on the git-hub)
+ * Legacy singleton-мост настроек.
+ *
+ * <p>Хранение уже переведено на v2: {@link MyPropertiesFileHandler} читает
+ * {@code config/configAccess.v2.properties}, legacy-файл используется только как
+ * однократное семя миграции. Новый код должен получать настройки через DI, а не
+ * через {@link #getInstance()}; сам класс остаётся ради совместимости до Фазы 3.</p>
  *
  * <p>Author: Andrew Kantser</p>
  * <p>Date: 2023-07-01</p>
- *
  * <p>Refactored: 2025-01-05</p>
+ *
+ * @deprecated используйте v2-хранилище/внедрение зависимостей; статический
+ * singleton будет удалён после переноса оставшихся вызовов на DI
  */
-
+@Deprecated(since = "1.8.57", forRemoval = false)
 @Slf4j
 @Component
 @ConfigurationProperties(prefix = "app")

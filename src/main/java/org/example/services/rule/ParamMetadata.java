@@ -2,7 +2,6 @@ package org.example.services.rule;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.example.services.rule.com.OwonVoltLinearRule;
 import org.example.services.rule.com.RuleParameter;
 
 import java.lang.reflect.Constructor;
@@ -16,7 +15,7 @@ public class ParamMetadata {
     @Getter @Setter
     String description;
     @Getter @Setter
-    String type; // тип из аннотации (FLOAT, INT и т.д.)
+    String type; // не для валидации (FLOAT, INT и т.п.)
     @Getter @Setter
     double min;
     @Getter @Setter
@@ -24,7 +23,8 @@ public class ParamMetadata {
     @Getter @Setter
     String [] options;
     @Getter @Setter
-    Class<?> javaType; // реальный тип в Java (float, int и т.д.)
+    Class<?> javaType; // реальный тип в Java (float, int и т.п.)
+
     public ParamMetadata(Parameter param, RuleParameter annotation) {
         this.name = annotation.name();
         this.description = annotation.description();
@@ -35,31 +35,55 @@ public class ParamMetadata {
         this.javaType = param.getType();
     }
 
-    public static List<ParamMetadata> fromClass(Class<?> ruleClass) {
-        // Берем первый конструктор (предполагаем, что он один и аннотирован)
-        System.out.println("получаю параметры из объекта ruleClass: " + ruleClass);
-        Constructor<?> constructor = ruleClass.getDeclaredConstructors()[0];
-        System.out.println("Получил конструктор");
-        Parameter[] parameters = constructor.getParameters();
-        System.out.println("Получил Параметры");
-        List<ParamMetadata> metadataList = new ArrayList<>();
-        for (Parameter param : parameters) {
-
-            RuleParameter annotation = param.getAnnotation(RuleParameter.class);
-            System.out.println("Перечисляю параметр: " + param);
-            if (annotation != null) {
-                System.out.println("Он аннотирован, как: " + annotation);
-                metadataList.add(new ParamMetadata(param, annotation));
-            } else {
-                System.out.println("Он НЕ аннотирован");
-                // Если аннотации нет, но мы хотим все равно показать параметр?
+    /**
+     * Выбирает конструктор правила один раз и одинаково для {@link #fromClass(Class)}
+     * и {@link RuleFactory}: сначала полностью аннотированный, затем с наибольшим
+     * числом аннотированных параметров. При равенстве сохраняется порядок объявления.
+     */
+    public static Constructor<?> selectConstructor(Class<?> ruleClass) {
+        Constructor<?>[] constructors = ruleClass.getDeclaredConstructors();
+        if (constructors.length == 0) {
+            throw new IllegalArgumentException("No constructors found for rule " + ruleClass.getName());
+        }
+        Constructor<?> best = constructors[0];
+        int bestScore = score(best);
+        for (int i = 1; i < constructors.length; i++) {
+            int score = score(constructors[i]);
+            if (score > bestScore) {
+                best = constructors[i];
+                bestScore = score;
             }
         }
-        System.out.println("Возвращаемый список пуст: " + metadataList.isEmpty());
-        return metadataList;
+        return best;
     }
 
+    private static int score(Constructor<?> constructor) {
+        Parameter[] parameters = constructor.getParameters();
+        int annotated = 0;
+        for (Parameter parameter : parameters) {
+            if (parameter.isAnnotationPresent(RuleParameter.class)) {
+                annotated++;
+            }
+        }
+        boolean fullyAnnotated = annotated == parameters.length;
+        return (fullyAnnotated ? 1000 : 0) + annotated * 10 + parameters.length;
+    }
+
+    public static List<ParamMetadata> fromClass(Class<?> ruleClass) {
+        Constructor<?> constructor = selectConstructor(ruleClass);
+        Parameter[] parameters = constructor.getParameters();
+        List<ParamMetadata> metadataList = new ArrayList<>(parameters.length);
+        for (int i = 0; i < parameters.length; i++) {
+            Parameter param = parameters[i];
+            RuleParameter annotation = param.getAnnotation(RuleParameter.class);
+            if (annotation == null) {
+                throw new IllegalArgumentException(
+                        "Constructor parameter #" + i + " (" + param.getType().getName()
+                                + ") of " + ruleClass.getName()
+                                + " is not annotated with @RuleParameter");
+            }
+            metadataList.add(new ParamMetadata(param, annotation));
+        }
+        return metadataList;
+    }
 }
-
-
-

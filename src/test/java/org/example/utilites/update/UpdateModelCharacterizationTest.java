@@ -52,15 +52,16 @@ class UpdateModelCharacterizationTest {
     void parseSingleRelease() throws Exception {
         JSONObject github = new JSONObject("""
                 {"tag_name":"v1.2.3","body":"notes","assets":[
-                  {"browser_download_url":"http://host/app.jar","name":"app.jar"}]}
+                  {"browser_download_url":"http://host/download","name":"app.jar"}]}
                 """);
         Release release = ReleaseParser.parseSingle(github);
 
         assertEquals("v1.2.3", release.version);
         assertEquals("notes", release.notes);
-        assertEquals("http://host/app.jar", release.downloadUrl);
-        assertEquals("app.jar", release.resolveFileName(),
-                "имя из assets теряется — остаётся только URL");
+        assertEquals("http://host/download", release.downloadUrl);
+        // Баг №18 исправлен: имя из assets сохраняется и имеет приоритет над URL
+        assertEquals("app.jar", release.fileName);
+        assertEquals("app.jar", release.resolveFileName());
 
         Release alternate = ReleaseParser.parseSingle(new JSONObject("""
                 {"version":"2.0","notes":"n","download_url":"http://host/b.jar"}

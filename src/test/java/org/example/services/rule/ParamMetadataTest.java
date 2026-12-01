@@ -16,6 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -48,12 +49,13 @@ class ParamMetadataTest {
     }
 
     @Test
-    @DisplayName("fromClass: неаннотированные параметры пропускаются")
-    void fromClassSkipsUnannotatedParameters() {
-        List<ParamMetadata> metadata = ParamMetadata.fromClass(UnannotatedParamRule.class);
+    @DisplayName("fromClass: неаннотированный параметр — понятная ошибка (баг №13 исправлен)")
+    void fromClassRejectsUnannotatedParameters() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> ParamMetadata.fromClass(UnannotatedParamRule.class));
 
-        assertEquals(1, metadata.size());
-        assertEquals("kept", metadata.get(0).getName());
+        assertTrue(ex.getMessage().contains("not annotated with @RuleParameter"),
+                "Неожиданное сообщение: " + ex.getMessage());
     }
 
     @Test
@@ -63,10 +65,10 @@ class ParamMetadataTest {
     }
 
     @Test
-    @DisplayName("fromClass: берётся первый declared-конструктор")
-    void fromClassUsesFirstDeclaredConstructor() {
-        Constructor<?> first = TwoConstructorsRule.class.getDeclaredConstructors()[0];
-        String expectedName = first.getParameters()[0].getAnnotation(RuleParameter.class).name();
+    @DisplayName("fromClass: конструктор выбирается через selectConstructor")
+    void fromClassUsesSelectedConstructor() {
+        Constructor<?> selected = ParamMetadata.selectConstructor(TwoConstructorsRule.class);
+        String expectedName = selected.getParameters()[0].getAnnotation(RuleParameter.class).name();
 
         List<ParamMetadata> metadata = ParamMetadata.fromClass(TwoConstructorsRule.class);
 
