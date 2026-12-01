@@ -354,13 +354,6 @@
             <version>7.0.8</version>
         </dependency>
 
-        <!-- Spring Security OAuth2 JOSE -->
-        <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-oauth2-jose</artifactId>
-            <version>6.5.11</version>
-        </dependency>
-
         <!-- ============================================================ -->
         <!--                       ТЕСТИРОВАНИЕ                           -->
         <!-- ============================================================ -->
