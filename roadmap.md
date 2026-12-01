@@ -15,6 +15,168 @@
 
 ---
 
+## Решения по архитектуре (зафиксировано 2026-12-01)
+
+Контекст: Spring держится в проекте в основном ради WebUI; ядро и GUI — Swing,
+работают без Spring. Старт приложения — приоритет №1 (дальше возможна
+native-компиляция). Плагины протоколов — отдельные jar без зависимости от хоста.
+
+### Решение 1. Spring — только на границе (web), ядро без Spring
+- Composition root собирает core вручную (`ApplicationGraph` — единая точка).
+- Статика в `core/*` стремится к нулю: `SpringContextHolder` и
+  `MyProperties.getInstance()` убираются из протоколов и сервисов.
+- Spring остаётся адаптером `view/web` (REST/WebSocket) и не владеет ядром.
+
+### Решение 2. Spring не нужен при запуске
+- Core стартует ручным composition root — без Spring.
+- Web-сервер поднимается **лениво**, по первому обращению к WebUI, а не при старте.
+- Это снимает «смешение двух контекстов»: контекст Spring создаётся только когда
+  нужен web, и ему передаются уже собранные core-сервисы.
+
+### Решение 3. Guice не вводим
+- Два DI-контейнера (Spring + Guice) = те же два контекста, которых избегаем.
+- Выбор: ручной composition root для core + Spring на границе. Полный отказ от
+  Spring возможен позже без переписывания ядра.
+
+### Решение 4. Настройки
+- `MyProperties`/v2 остаётся Spring-бином для web/config; в ядро отдаётся
+  неизменяемый `Settings`-объект через конструктор, а не статический `getInstance()`.
+- Хранение уже v2 (`configAccess.v2.properties`); legacy — только семя миграции.
+
+### Решение 5. Протоколы — аннотация + ServiceLoader вместо ручной фабрики
+- `@DeviceProtocol(id, name, transport, ...)` на каждом `SomeDevice`.
+- `ProtocolRegistry` = `Map<id, Supplier<SomeDevice>>` (новый экземпляр на порт,
+  не синглтон).
+- Регистрация через `META-INF/services` — одинаково для встроенных и плагинных jar.
+- Удаляются `switch` в `MyUtilities.createDeviceByProtocol` и закрытый
+  `ProtocolsList` (снимает боль со сдвигом ordinal).
+
+### Решение 6. AnswerStorage → порт
+- `AnswerRepository` (интерфейс) в core, in-memory реализация рядом.
+- Привязка «серийник → вкладка» переезжает из парсеров протоколов в сервисный слой:
+  парсер возвращает значения (+ серийник), направление выставляет
+  `ComDataCollector`/сервис.
+
+### Решение 7. Чистая архитектура — усечённый вариант
+- Полный onion (entity/use-case/adapter на каждый протокол) избыточен.
+- Достаточно однонаправленного разреза пакетов и портов на границах:
+  `view/gui`, `view/web`, `core/services`, `core/protocols`,
+  `core/transport/{serial,hid,ble,tcp}`.
+- Правило: `core/*` не импортирует `view/*`, Spring, Swing, `MyProperties`.
+- Конкретный маппинг пакетов — в разделе «План реорганизации пакетов (`protocols.*`)» ниже.
+
+### Следствие для native-компиляции
+- Ядро без Spring и с минимумом рефлексии/прокси можно будет собирать в GraalVM
+  native. Web-адаптер остаётся на JVM (или отдельным процессом).
+- Отдельная задача (позже), но принятые здесь правила её не блокируют.
+
+---
+
+## План реорганизации пакетов (`protocols.*`)
+
+> Цель: убрать кашу `protXxx` / `protArdCurrLoopMeter` / `mgu` / `spbstu` и привести
+> протоколы к предсказуемому виду `org.example.protocols.<vendor>.<Device>`.
+> Это **чистый рефакторинг (move/rename)**, делается ДО DI-шва и ДО Spring,
+> маленькими шагами с зелёными тестами на каждом.
+
+### Принципы именования
+
+- Пакет = вендор/семейство **нижним регистром**: `arduino`, `igm`, `dvk`, `mgu`, `spbstu`, `vega`.
+- Класс прибора = `<Device>` в PascalCase, а не `ARD_CUR_LOOP_METER` / `protArd...`.
+- Реестр команд = `<Device>Registry` (на переходный период допустимо `<Device>CommandRegistry`).
+- Парсеры прибора — подпакет `parser/` внутри прибора, если их больше одного.
+- Инфраструктура протокола (`SomeDevice`, `SingleCommand`, …) → `protocols.api` /
+  `protocols.command` / `protocols.connect`.
+
+### Целевое дерево (фрагмент)
+
+```
+org.example.protocols
+├── api              SomeDevice, Answerable, NonAscii, SlaveAddressable,
+│                    ProtocolComPort, DeviceCommandRegistry, DeviceCommandListClass,
+│                    ProtocolsList
+├── command          SingleCommand, CommandBuilder/Parser, ArgumentDescriptor, CommandType
+│   └── normalizers  DeviceCommandNameNormalizer, TrimNormalizer, PrefixCutNormalizer
+├── connect          ComConnectParameters
+├── gas              GasType, Igm12Gas
+├── arduino          CurrLoopMeter, FeeBrdMeter, MipexEmu (+ их Registry)
+├── igm
+│   ├── igm10        Igm10Ascii, Igm10Modbus
+│   ├── igm11        Igm11Modbus
+│   └── igm12        Igm12Modbus
+├── dvk              Dvk4rd (+ parser/)
+├── mipex            Mipex2
+├── mgu              UsbAdc10
+├── spbstu           mcps/, counter/
+├── vega             VegaWan
+└── ...              cubic, dynament, belead, bkm4, boto, demo, ecttc290, edwards,
+                     erstevak, espkantser, fnirsi, gpstest, owon, qdl80a,
+                     simplehex, tt5166, acu10fd, ethernet/{binder,testa}
+```
+
+### Маппинг `org.example.device.*` → `org.example.protocols.*`
+
+| Старый пакет | Новый пакет | Прибор (класс) |
+|---|---|---|
+| `command` | `protocols.command` | SingleCommand и др. |
+| `commandNameNormalizers` | `protocols.command.normalizers` | — |
+| `connectParameters` | `protocols.connect` | ComConnectParameters |
+| `gas` | `protocols.gas` | GasType, Igm12Gas |
+| `ethernet` | `protocols.ethernet` | binder/, testa/ |
+| `mgu` | `protocols.mgu` | UsbAdc10 (был MskMguUsbAdc10) |
+| `protAcu10fd` | `protocols.acu10fd` | Acu10fd |
+| `protArdCurrLoopMeter` | `protocols.arduino` | CurrLoopMeter (был ARD_CUR_LOOP_METER) |
+| `protArdFeeBrdMeter` | `protocols.arduino` | FeeBrdMeter (был ARD_FEE_BRD_METER) |
+| `protArdMipexEmu` | `protocols.arduino` | MipexEmu (был ARD_MIPEX_EMU) |
+| `protBelead` | `protocols.belead` | BeLead |
+| `protBkm4` | `protocols.bkm4` | Bkm4 |
+| `protBoto` | `protocols.boto` | Boto |
+| `protCubic` | `protocols.cubic` | Cubic |
+| `protDemo` | `protocols.demo` | DemoProtocol |
+| `protDvk4rd` | `protocols.dvk` | Dvk4rd (был DVK_4RD) |
+| `protDynament` | `protocols.dynament` | Dynament |
+| `protEctTc290` | `protocols.ecttc290` | EctTc290 |
+| `protEdwardsD397` | `protocols.edwards` | EdwardsD397 |
+| `protErstevakMtp4d` | `protocols.erstevak` | ErstevakMtp4d |
+| `protEspKantserBleEmu` | `protocols.espkantser` | EspKantserBleEmu |
+| `protFnirsiDps150` | `protocols.fnirsi` | FnirsiDps150 |
+| `protGpsTest` | `protocols.gpstest` | GpsTest |
+| `protIgm10` | `protocols.igm.igm10` | Igm10Ascii, Igm10Modbus |
+| `protIgm11` | `protocols.igm.igm11` | Igm11Modbus |
+| `protIgm12` | `protocols.igm.igm12` | Igm12Modbus |
+| `protMipex2` | `protocols.mipex` | Mipex2 |
+| `protOwonSpe3051` | `protocols.owon` | OwonSpe3051 |
+| `protQdl80a` | `protocols.qdl80a` | Qdl80a |
+| `protSimpleHex` | `protocols.simplehex` | SimpleHex |
+| `protTt5166` | `protocols.tt5166` | TT5166 |
+| `protVega` | `protocols.vega` | VegaWan (был VEGA_WAN) |
+| `spbstu` | `protocols.spbstu` | mcps/, counter/ |
+| корневые файлы | `protocols.api` | SomeDevice, ProtocolsList и др. |
+
+### Порядок миграции
+
+1. **Инфраструктура** (`command`, `commandNameNormalizers`, `connectParameters`, `api`) —
+   только `git mv`, без переименования классов. Компиляция ловит все ссылки.
+2. **По одному вендору**: move пакета + обновить imports + ссылки в `ProtocolsList` +
+   переехать зеркальный тест. Один вендор = один коммит (`git mv` сохранит историю).
+3. **Переименование классов-приборов** (`ARD_*`, `VEGA_WAN`, `MskMguUsbAdc10`, `DVK_4RD`)
+   — отдельным проходом после move, чтобы не мешать rename и move.
+4. **Замена `MyUtilities.createDeviceByProtocol`** → `ProtocolRegistry` (по Решению 5),
+   `ProtocolsList` остаётся временным мостом до перевода всех вызовов.
+5. **`gui/devices/*` и `services.transport/*`** — отдельный план, не смешивать с п.1–4.
+
+### Риски и защита
+
+- Чистый move компилируется → ошибки импортов видны сразу; пакеты тестов
+  `parsers.com.*` / `org.example.device.*` переезжают зеркально.
+- `ProtocolsList` ссылается на классы напрямую — правится в том же коммите.
+- Строковые FQCN в конфигах (`spring.factories`, `@Import`, `GuiOnlyEnvironmentPostProcessor`,
+  логи) — проверить `grep` перед коммитом.
+- Отражение в тестах (по имени класса/метода) — переехать вместе с пакетом.
+- Никаких поведенческих изменений: только `move`/`rename`, чтобы ревью было тривиальным.
+
+---
+
 ## Выполнено
 
 ### Этап 1: Хранение данных для графиков ✅
