@@ -667,8 +667,8 @@ GraphDataRepository.
 DI-шов 2 ✅ закрыт 2026-12-01 (CI run #3 `success`) → SPI-каркас ✅ закрыт
 2026-12-01 (локальный `mvn -B verify`: 1164 теста, 0 failures/errors; CI run #5
 `success`) → окно «Плагины» ✅ (список, версия, описание, включение/отключение
-без удаления jar; состояние в `config/plugins.properties`) → **пилот Cubic
-(текущий шаг)** → выделение plugin-api.
+без удаления jar; состояние в `config/plugins.properties`; CI run #6 `success`)
+→ **пилот Cubic (текущий шаг)** → выделение plugin-api.
 **Архитектура:** [spi-arch.md](spi-arch.md) создана вместе с SPI-каркасом (п.5 очереди);
 черновое ТЗ — Фаза 4 в TODO.md.
 
