@@ -10,6 +10,7 @@ public final class PluginListing {
 
     public enum Status {
         COMPATIBLE,
+        DISABLED,
         INCOMPATIBLE,
         NOT_A_PLUGIN,
         BROKEN,
@@ -57,15 +58,29 @@ public final class PluginListing {
         return version;
     }
 
-    /** Карточка плагина доступна только для совместимых jar; загрузчик проверяет её дальше. */
+    /** Карточка прочитанной записи; для чужого или битого jar её нет. */
     public PluginCard card() {
         return card;
+    }
+
+    /** Причина несовместимости или ошибки; пусто для рабочего плагина. */
+    public String detail() {
+        return detail == null ? "" : detail;
+    }
+
+    /** Краткое описание из карточки; если его нет — название. */
+    public String description() {
+        if (card != null && card.description() != null && !card.description().isBlank()) {
+            return card.description();
+        }
+        return title == null ? "" : title;
     }
 
     public String logLine() {
         return switch (status) {
             case COMPATIBLE -> pluginLine("совместим со слоном " + hostVersion
                     + " (нужна " + minHostVersion + " и выше)");
+            case DISABLED -> pluginLine("отключён пользователем; включите его в меню «Плагины»");
             case INCOMPATIBLE -> pluginLine("несовместим со слоном " + hostVersion + ": " + detail);
             case NOT_A_PLUGIN -> "Файл " + fileName + " не плагин слона: нет " + PluginFolderScanner.CARD_ENTRY;
             case BROKEN -> "Файл " + fileName + " не прочитан: " + detail;
@@ -93,10 +108,16 @@ public final class PluginListing {
                 minHostVersion, hostVersion, "", card);
     }
 
+    static PluginListing disabled(PluginListing source) {
+        return new PluginListing(Status.DISABLED, source.fileName, source.title, source.version,
+                source.date, source.minHostVersion, source.hostVersion, source.detail, source.card);
+    }
+
     static PluginListing incompatible(String fileName, String title, String version, String date,
-                                      String minHostVersion, String hostVersion, String detail) {
+                                      String minHostVersion, String hostVersion, String detail,
+                                      PluginCard card) {
         return new PluginListing(Status.INCOMPATIBLE, fileName, title, version, date,
-                minHostVersion, hostVersion, detail, null);
+                minHostVersion, hostVersion, detail, card);
     }
 
     static PluginListing notAPlugin(String fileName) {

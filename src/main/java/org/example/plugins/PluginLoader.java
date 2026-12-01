@@ -20,10 +20,16 @@ public final class PluginLoader {
     private static final Logger log = LoggerFactory.getLogger(PluginLoader.class);
 
     private final String hostVersion;
+    private final PluginStateStore stateStore;
     private final PluginFolderScanner scanner = new PluginFolderScanner();
 
     public PluginLoader(String hostVersion) {
+        this(hostVersion, PluginStateStore.alwaysEnabled());
+    }
+
+    public PluginLoader(String hostVersion, PluginStateStore stateStore) {
         this.hostVersion = hostVersion;
+        this.stateStore = stateStore == null ? PluginStateStore.alwaysEnabled() : stateStore;
     }
 
     /** Обходит папку и возвращает только действительно загруженные каталоги. */
@@ -35,6 +41,12 @@ public final class PluginLoader {
             if (listing.status() != PluginListing.Status.COMPATIBLE) {
                 skipped.add(listing);
                 log.info(listing.logLine());
+                continue;
+            }
+            if (!stateStore.isEnabled(listing.card().id())) {
+                PluginListing disabled = PluginListing.disabled(listing);
+                skipped.add(disabled);
+                log.info(disabled.logLine());
                 continue;
             }
             try {

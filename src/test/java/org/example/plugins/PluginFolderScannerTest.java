@@ -30,6 +30,8 @@ class PluginFolderScannerTest {
                 title=протокол ARDUINO_DIY
                 version=1.0.3
                 date=17.12.2026
+                apiVersion=1.0.0
+                mainClass=org.example.plugins.samples.ArduinoDiyCatalog
                 minHostVersion=1.8.0
                 """);
         writeCard(folder.resolve("future-sensor.jar"), """
@@ -37,6 +39,8 @@ class PluginFolderScannerTest {
                 title=протокол FUTURE
                 version=0.1.0
                 date=01.01.2027
+                apiVersion=1.0.0
+                mainClass=org.example.plugins.samples.ArduinoDiyCatalog
                 minHostVersion=2.1.5
                 """);
 
@@ -58,6 +62,8 @@ class PluginFolderScannerTest {
         writeCard(folder.resolve("short.jar"), """
                 id=SHORT
                 version=1.0.0
+                apiVersion=1.0.0
+                mainClass=org.example.plugins.samples.ArduinoDiyCatalog
                 minHostVersion=1.8.0
                 """);
         List<PluginListing> shortHost = scanner.scan(folder, "1.8");
@@ -66,6 +72,8 @@ class PluginFolderScannerTest {
         writeCard(folder.resolve("wider.jar"), """
                 id=WIDER
                 version=1.0.0
+                apiVersion=1.0.0
+                mainClass=org.example.plugins.samples.ArduinoDiyCatalog
                 minHostVersion=1.9
                 """);
         List<PluginListing> wider = scanner.scan(folder, "1.10.0");
@@ -84,6 +92,8 @@ class PluginFolderScannerTest {
                 id=OK
                 title=протокол OK
                 version=1.0.0
+                apiVersion=1.0.0
+                mainClass=org.example.plugins.samples.ArduinoDiyCatalog
                 minHostVersion=1.0.0
                 """);
 

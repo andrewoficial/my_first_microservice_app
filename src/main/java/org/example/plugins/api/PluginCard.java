@@ -9,6 +9,7 @@ import java.util.List;
 public record PluginCard(
         String id,
         String title,
+        String description,
         String version,
         String date,
         String apiVersion,
@@ -18,5 +19,8 @@ public record PluginCard(
 
     public PluginCard {
         channels = channels == null ? List.of() : List.copyOf(channels);
+        if (description == null || description.isBlank()) {
+            description = title;
+        }
     }
 }

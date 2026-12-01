@@ -57,7 +57,7 @@ class PluginLoaderTest {
             assertEquals(1, result.plugins().size());
             assertEquals(2, result.skipped().size());
             assertTrue(result.skipped().get(0).logLine().contains("чужой apiVersion"));
-            assertTrue(result.skipped().get(1).logLine().contains("в карточке нет mainClass"));
+            assertTrue(result.skipped().get(1).logLine().contains("нет apiVersion или mainClass"));
         }
     }
 
@@ -84,6 +84,21 @@ class PluginLoaderTest {
             assertEquals(1, result.plugins().size());
             assertEquals(1, result.skipped().size());
             assertTrue(result.skipped().get(0).logLine().contains("не плагин слона"));
+        }
+    }
+
+    @Test
+    @DisplayName("Отключённый плагин не открывает classloader и попадает в пропущенные")
+    void skipsDisabledPlugin() throws Exception {
+        writePluginJar("disabled.jar", card("FIXTURE_CATALOG", "1.0.0", TestCatalog.class.getName()),
+                TestCatalog.class);
+        FilePluginStateStore store = new FilePluginStateStore(folder.resolve("plugins.properties"));
+        store.setEnabled("FIXTURE_CATALOG", false);
+
+        try (PluginLoadResult result = new PluginLoader("1.8.57", store).load(folder)) {
+            assertTrue(result.plugins().isEmpty());
+            assertEquals(1, result.skipped().size());
+            assertEquals(PluginListing.Status.DISABLED, result.skipped().get(0).status());
         }
     }
 

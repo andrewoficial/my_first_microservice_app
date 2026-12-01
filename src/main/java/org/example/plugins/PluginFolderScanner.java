@@ -14,6 +14,7 @@ import java.util.Properties;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
+import org.example.plugins.api.PluginApiVersion;
 import org.example.plugins.api.PluginCard;
 
 /**
@@ -69,6 +70,7 @@ public final class PluginFolderScanner {
     private PluginListing fromCard(String fileName, Properties properties, String hostVersion) {
         String id = properties.getProperty("id", "").trim();
         String title = properties.getProperty("title", "").trim();
+        String description = properties.getProperty("description", "").trim();
         String version = properties.getProperty("version", "").trim();
         String date = properties.getProperty("date", "").trim();
         String apiVersion = properties.getProperty("apiVersion", "").trim();
@@ -78,25 +80,33 @@ public final class PluginFolderScanner {
         if (id.isEmpty() || version.isEmpty() || minHostVersion.isEmpty()) {
             return PluginListing.broken(fileName, "в карточке нет id, version или minHostVersion");
         }
+        if (apiVersion.isEmpty() || mainClass.isEmpty()) {
+            return PluginListing.broken(fileName, "в карточке нет apiVersion или mainClass");
+        }
         if (title.isEmpty()) {
             title = id;
         }
-        PluginCard card = new PluginCard(id, title, version, date, apiVersion,
+        PluginCard card = new PluginCard(id, title, description, version, date, apiVersion,
                 minHostVersion, mainClass, channels);
         String shownHost = hostVersion == null || hostVersion.isBlank() ? "не задана" : hostVersion.trim();
+        if (!PluginApiVersion.isCompatible(apiVersion)) {
+            return PluginListing.incompatible(fileName, title, version, date, minHostVersion,
+                    shownHost, "чужой apiVersion: " + apiVersion + " (нужна мажорная версия "
+                            + PluginApiVersion.major(PluginApiVersion.CURRENT) + ")", card);
+        }
         if (!HostVersion.parsable(minHostVersion)) {
             return PluginListing.incompatible(fileName, title, version, date, minHostVersion, shownHost,
-                    "минимальная версия в карточке не разобрана: " + minHostVersion);
+                    "минимальная версия в карточке не разобрана: " + minHostVersion, card);
         }
         if (!HostVersion.parsable(shownHost)) {
             return PluginListing.incompatible(fileName, title, version, date, minHostVersion, shownHost,
-                    "версия слона не разобрана: " + shownHost);
+                    "версия слона не разобрана: " + shownHost, card);
         }
         if (HostVersion.atLeast(shownHost, minHostVersion)) {
             return PluginListing.compatible(fileName, title, version, date, minHostVersion, shownHost, card);
         }
         return PluginListing.incompatible(fileName, title, version, date, minHostVersion, shownHost,
-                "нужна версия " + minHostVersion + " и выше");
+                "нужна версия " + minHostVersion + " и выше", card);
     }
 
     private static List<String> parseChannels(String raw) {

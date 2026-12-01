@@ -1,8 +1,11 @@
 package org.example.gui;
 
 import javax.swing.*;
+import java.awt.KeyboardFocusManager;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.concurrent.ExecutorService;
@@ -39,6 +42,7 @@ import org.example.gui.devices.tt5166.control.TT5166Main;
 import org.example.gui.devices.tt5166.emulation.TT5166EmulatorFrame;
 import org.example.gui.graph.ChartWindow;
 import org.example.gui.graph.data.AnswerLoader;
+import org.example.gui.plugins.PluginManagerWindow;
 import org.example.gui.settings.appearance.AppearanceSettingsWindow;
 import org.example.gui.settings.server.ServerSettingsWindow;
 import org.example.gui.settings.updates.UpdateSettingsWindow;
@@ -48,6 +52,10 @@ import org.example.services.AnswerStorage;
 import org.example.services.GraphDataRepository;
 import org.example.services.LauncherUpdateCheckService;
 import org.example.services.UpdateCheckService;
+import org.example.plugins.FilePluginStateStore;
+import org.example.plugins.PluginFolderScanner;
+import org.example.plugins.PluginManager;
+import org.example.plugins.PluginStateStore;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.utilites.properties.MyProperties;
 
@@ -315,6 +323,8 @@ public class JmenuFile {
         JMenuItem updates  = new JMenuItem("Обновления");
         JMenuItem debugging = new JMenuItem("Отладка");
         JMenuItem appearance = new JMenuItem("Внешний вид");
+        JMenuItem plugins = new JMenuItem("Плагины");
+        plugins.setToolTipText("Подключённые плагины: версия, описание, включение и отключение");
         JCheckBoxMenuItem showAllHid = new JCheckBoxMenuItem("Показывать все HID-устройства");
         showAllHid.setSelected(prop != null && prop.isShowAllHidDevices());
         showAllHid.setToolTipText("Полное перечисление HID (включая мышь/клавиатуру). "
@@ -334,6 +344,7 @@ public class JmenuFile {
         viewMenu.add(updates);
         viewMenu.add(debugging);
         viewMenu.add(appearance);
+        viewMenu.add(plugins);
         viewMenu.add(showAllHid);
         // разделитель можно создать и явно
         viewMenu.add( new JSeparator());
@@ -413,7 +424,20 @@ public class JmenuFile {
                 win.setVisible(true);
             }
         });
+        plugins.addActionListener(event -> openPluginManager());
         return viewMenu;
+    }
+
+    private void openPluginManager() {
+        String hostVersion = prop == null || prop.getVersion() == null
+                ? "0.0.0"
+                : prop.getVersion();
+        PluginStateStore stateStore = new FilePluginStateStore(
+                FilePluginStateStore.DEFAULT_FILE);
+        PluginManager manager = new PluginManager(
+                Path.of(PluginFolderScanner.PLUGINS_DIR_NAME), hostVersion, stateStore);
+        Window owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
+        new PluginManagerWindow(owner, manager).setVisible(true);
     }
 
     private void setLogLevelForAllLoggers(ch.qos.logback.classic.Level level) {

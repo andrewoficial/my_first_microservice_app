@@ -8,8 +8,11 @@ import org.example.gui.main.MainWindow;
 import org.example.gui.theme.AppTheme;
 import org.example.gui.theme.ThemeManager;
 import org.example.gui.settings.server.ServerSettingsWindow;
+import org.example.plugins.FilePluginStateStore;
 import org.example.plugins.PluginFolderScanner;
 import org.example.plugins.PluginListing;
+import org.example.plugins.PluginManager;
+import org.example.plugins.PluginStateStore;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -86,6 +89,7 @@ public class Main {
         context = RestartCoordinator.restart(context, Main.class, newProfile, savedPort);
         ApplicationGraph restartedGraph = ApplicationGraph.from(context);
         appGraph = restartedGraph;
+        logPlugins(restartedGraph.properties().getVersion());
 
         if (mainWindow != null) {
             SwingUtilities.invokeLater(() -> mainWindow.updateServices(
@@ -101,8 +105,11 @@ public class Main {
     }
 
     private static void logPlugins(String hostVersion) {
-        List<PluginListing> found = new PluginFolderScanner()
-                .scan(Path.of(PluginFolderScanner.PLUGINS_DIR_NAME), hostVersion);
+        PluginStateStore stateStore = new FilePluginStateStore(
+                FilePluginStateStore.DEFAULT_FILE);
+        PluginManager manager = new PluginManager(
+                Path.of(PluginFolderScanner.PLUGINS_DIR_NAME), hostVersion, stateStore);
+        List<PluginListing> found = manager.listings();
         for (PluginListing item : found) {
             log.info(item.logLine());
         }

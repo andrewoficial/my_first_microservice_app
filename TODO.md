@@ -96,8 +96,8 @@
       завершился `success` (подтверждено автором 2026-12-01).
 
 - [x] **5. SPI-каркас + `spi-arch.md`** ✅ закрыт 2026-12-01; локальный
-      `mvn -B verify`: 1160 тестов, 0 failures/errors, CI ожидается.
-      Следующий шаг — пилот Cubic.
+      `mvn -B verify`: 1164 теста, 0 failures/errors; CI run #5 `success`
+      (подтверждено автором 2026-12-01). Следующий шаг — пилот Cubic.
       Контракт `org.example.plugins.api`: `PluginCard` (`id`, `title`, `version`,
       `apiVersion`, `mainClass`, `channels`), `DeviceCatalog`, `Codec`, `Session`,
       `Transport`, `CommandSpec`, `ChannelSpec`, `PluginApiVersion`. Существующие
@@ -110,6 +110,11 @@
       **Проверено:** семпл `plugin-samples/arduino-diy` собран в
       `plugins/arduino-diy-1.0.3.jar` и через `PluginLoader` отдаёт каталог
       `ARDUINO_DIY` (1 команда, 2 канала); тесты на битых/чужих jar — зелёные.
+
+- [x] **5a. Окно «Плагины»** ✅ 2026-12-01: меню **Настройки → Плагины**,
+      таблица «Плагин / Версия / Описание / Состояние», включение и отключение
+      без удаления jar. Состояние хранится в `config/plugins.properties` по `id`
+      карточки и применяется при следующем запуске `PluginLoader`.
 
 - [ ] **6. Пилот Cubic через SPI** (1–2 дня)
       Только один протокол; старый путь остаётся для сравнения. Плагин не импортирует
