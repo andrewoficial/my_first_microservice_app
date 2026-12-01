@@ -117,6 +117,14 @@ public class MyPropertiesFileHandler {
         stagedArrays.put(name, List.copyOf(values));
     }
 
+    /**
+     * @deprecated LEGACY-доступ к configAccess.properties (до v2). Основной путь —
+     * v2-файл: {@link #loadPropertiesFromFile()} / {@link #loadArray(String)} /
+     * {@link #stageArray(String, java.util.Collection)}. Метод остаётся только для
+     * внутренностей миграции; новое код им не пользуется — выпиливается вместе
+     * с legacy-файлом (Фаза 3).
+     */
+    @Deprecated(since = "1.8.57", forRemoval = true)
     public FileInputStream getFileInputStream() {
         try {
             return new FileInputStream(settingFile.getAbsolutePath());
@@ -126,6 +134,8 @@ public class MyPropertiesFileHandler {
         }
     }
 
+    /** @deprecated LEGACY-помощник чтения configAccess.properties, см. {@link #getFileInputStream()}. */
+    @Deprecated(since = "1.8.57", forRemoval = true)
     public void closeFileInputStream(FileInputStream fileInputStream) {
         try {
             assert fileInputStream != null;
@@ -135,6 +145,8 @@ public class MyPropertiesFileHandler {
         }
     }
 
+    /** @deprecated LEGACY-помощник записи configAccess.properties, см. {@link #updateFileFromProperties(java.util.Properties)}. */
+    @Deprecated(since = "1.8.57", forRemoval = true)
     public void closeFileOutputStream(FileOutputStream fileOutputStream) {
         try {
             assert fileOutputStream != null;
