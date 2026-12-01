@@ -1,7 +1,7 @@
 package org.example.gui.devices.owon.spe3051.control;
 
 import org.example.device.command.SingleCommand;
-import org.example.device.protOwonSpe3051.OwonSpe3051CommandRegistry;
+import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.gui.utilites.GuiUtilities;
 import org.example.services.AnswerValues;
 import ru.kantser.gui.buttons.Buttons;
@@ -39,7 +39,7 @@ import java.util.prefs.Preferences;
  * Панель управления реальным прибором <b>OWON SPE3051</b>.
  *
  * <p>Собрана из виджетов библиотеки {@code ru.kantser.gui}. Обмен идёт
- * ASCII/SCPI-протоколом {@code org.example.device.protOwonSpe3051}
+ * ASCII/SCPI-протоколом {@code org.example.protocols.owon}
  * (115200 8N1, конец строки CR+LF).
  *
  * <p>Чтение (запросы с {@code ?}): {@code *IDN?}, {@code MEAS:VOLT?},

@@ -8,7 +8,7 @@ import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
 import org.example.device.protBkm4.Bkm4CommandRegistry;
-import org.example.device.protOwonSpe3051.OwonSpe3051CommandRegistry;
+import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.DeviceCatalog;
 

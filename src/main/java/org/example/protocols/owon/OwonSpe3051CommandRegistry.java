@@ -1,4 +1,4 @@
-package org.example.device.protOwonSpe3051;
+package org.example.protocols.owon;
 
 
 import lombok.extern.slf4j.Slf4j;

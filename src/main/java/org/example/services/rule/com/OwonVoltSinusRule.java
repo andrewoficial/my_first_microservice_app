@@ -3,7 +3,7 @@ package org.example.services.rule.com;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.SomeDevice;
-import org.example.device.protOwonSpe3051.OWON_SPE3051;
+import org.example.protocols.owon.OWON_SPE3051;
 import java.util.UUID;
 
 @Slf4j

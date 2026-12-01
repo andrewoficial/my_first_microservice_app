@@ -1,7 +1,7 @@
 package parsers.com.owon;
 
 import org.example.device.command.SingleCommand;
-import org.example.device.protOwonSpe3051.OwonSpe3051CommandRegistry;
+import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

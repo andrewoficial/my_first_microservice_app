@@ -1,4 +1,4 @@
-package org.example.device.protOwonSpe3051;
+package org.example.protocols.owon;
 
 
 import com.fazecast.jSerialComm.SerialPort;

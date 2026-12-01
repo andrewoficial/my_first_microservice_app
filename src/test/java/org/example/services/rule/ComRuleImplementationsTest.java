@@ -1,6 +1,6 @@
 package org.example.services.rule;
 
-import org.example.device.protOwonSpe3051.OWON_SPE3051;
+import org.example.protocols.owon.OWON_SPE3051;
 import org.example.services.rule.com.MipexZeroingRule;
 import org.example.services.rule.com.OwonVoltLinearRule;
 import org.example.services.rule.com.OwonVoltSinusRule;
