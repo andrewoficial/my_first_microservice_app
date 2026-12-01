@@ -281,23 +281,8 @@
             <version>0.8.0</version>
         </dependency>
 
-        <!-- BLE / Bluetooth (Linux) -->
-        <dependency>
-            <groupId>com.github.hypfvieh</groupId>
-            <artifactId>bluez-dbus</artifactId>
-            <version>0.3.2</version>
-        </dependency>
-        <dependency>
-            <groupId>com.github.hypfvieh</groupId>
-            <artifactId>dbus-java-core</artifactId>
-            <version>5.2.0</version>
-        </dependency>
-        <dependency>
-            <groupId>com.github.hypfvieh</groupId>
-            <artifactId>dbus-java-transport-native-unixsocket</artifactId>
-            <version>5.2.0</version>
-        </dependency>
-        <!-- BLE для Windows – ядро elephant-ble (JNA-биндинг, DLL внутри jar) -->
+        <!-- BLE – ядро elephant-ble (JNA-биндинг к WinRT, DLL внутри jar);
+             Linux-стек bluez-dbus/dbus-java удалён 2026-12-01 (Фаза 2.3: импортов в коде нет) -->
         <dependency>
             <groupId>io.blecore</groupId>
             <artifactId>ble-core</artifactId>
