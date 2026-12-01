@@ -1,4 +1,4 @@
-package org.example.device.protBkm4;
+package org.example.protocols.bkm4;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.DeviceCommandRegistry;

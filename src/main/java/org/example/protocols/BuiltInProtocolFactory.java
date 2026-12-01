@@ -8,7 +8,7 @@ import org.example.device.SomeDevice;
 import org.example.protocols.arduino.ARD_CUR_LOOP_METER;
 import org.example.protocols.arduino.ARD_FEE_BRD_METER;
 import org.example.protocols.arduino.ARD_MIPEX_EMU;
-import org.example.device.protBkm4.BKM4_DEVICE;
+import org.example.protocols.bkm4.BKM4_DEVICE;
 import org.example.protocols.owon.OWON_SPE3051;
 import org.example.services.AnswerStorage;
 

@@ -1,4 +1,4 @@
-package org.example.device.protBkm4;
+package org.example.protocols.bkm4;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;

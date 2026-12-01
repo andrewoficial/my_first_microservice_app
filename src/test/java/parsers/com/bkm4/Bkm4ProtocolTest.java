@@ -1,8 +1,8 @@
 package parsers.com.bkm4;
 
 import org.example.device.command.SingleCommand;
-import org.example.device.protBkm4.BKM4_DEVICE;
-import org.example.device.protBkm4.Bkm4CommandRegistry;
+import org.example.protocols.bkm4.BKM4_DEVICE;
+import org.example.protocols.bkm4.Bkm4CommandRegistry;
 import org.example.gui.devices.bkm4.emulation.Bkm4Emulator;
 import org.example.gui.devices.bkm4.emulation.Bkm4Responder;
 import org.junit.jupiter.api.BeforeEach;
