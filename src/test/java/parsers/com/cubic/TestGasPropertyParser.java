@@ -1,7 +1,7 @@
 package parsers.com.cubic;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.protCubic.CubicCommandRegistry;
+import org.example.protocols.cubic.CubicCommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.Test;
 

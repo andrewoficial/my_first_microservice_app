@@ -1,6 +1,6 @@
 package parsers.com.dvk;
 
-import org.example.device.protDvk4rd.Dvk4rdCommandRegistry;
+import org.example.protocols.dvk.Dvk4rdCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerValues;
 import org.example.utilites.MyUtilities;

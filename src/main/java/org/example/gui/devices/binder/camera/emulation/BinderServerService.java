@@ -1,7 +1,7 @@
 package org.example.gui.devices.binder.camera.emulation;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.ethernet.binder.BinderCommandRegistry;
+import org.example.protocols.ethernet.binder.BinderCommandRegistry;
 import org.example.gui.devices.emulation.EmulatorCommandLog;
 import org.example.gui.devices.emulation.EmulatorTrace;
 import org.example.gui.devices.emulation.ModbusFrameGuesser;

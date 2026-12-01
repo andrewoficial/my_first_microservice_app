@@ -1,7 +1,7 @@
 package parsers.com.edwardsD397;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.protEdwardsD397.EdwardsD397CommandRegistry;
+import org.example.protocols.edwards.EdwardsD397CommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

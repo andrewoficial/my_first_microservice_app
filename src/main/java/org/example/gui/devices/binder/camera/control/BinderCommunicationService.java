@@ -1,8 +1,8 @@
 package org.example.gui.devices.binder.camera.control;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.ethernet.binder.BinderCommandRegistry;
-import org.example.device.ethernet.binder.BinderModbus;
+import org.example.protocols.ethernet.binder.BinderCommandRegistry;
+import org.example.protocols.ethernet.binder.BinderModbus;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;

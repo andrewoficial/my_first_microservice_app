@@ -1,6 +1,6 @@
 package org.example.gui.devices.emulation;
 
-import org.example.device.protBoto.BotoModbusUtil;
+import org.example.protocols.boto.BotoModbusUtil;
 
 import java.util.Arrays;
 

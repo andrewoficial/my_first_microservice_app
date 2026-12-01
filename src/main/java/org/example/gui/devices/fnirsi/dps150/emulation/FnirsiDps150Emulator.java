@@ -1,6 +1,6 @@
 package org.example.gui.devices.fnirsi.dps150.emulation;
 
-import org.example.device.protFnirsiDps150.FnirsiDps150CommandRegistry;
+import org.example.protocols.fnirsi.FnirsiDps150CommandRegistry;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

@@ -1,6 +1,6 @@
 package parsers.com.ecttc290;
 
-import org.example.device.protEctTc290.EctTc290CommandRegistry;
+import org.example.protocols.ecttc290.EctTc290CommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;

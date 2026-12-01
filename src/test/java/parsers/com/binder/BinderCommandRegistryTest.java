@@ -1,6 +1,6 @@
 package parsers.com.binder;
 
-import org.example.device.ethernet.binder.BinderCommandRegistry;
+import org.example.protocols.ethernet.binder.BinderCommandRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

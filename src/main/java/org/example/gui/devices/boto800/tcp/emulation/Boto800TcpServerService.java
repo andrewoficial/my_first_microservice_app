@@ -1,7 +1,7 @@
 package org.example.gui.devices.boto800.tcp.emulation;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.protBoto.BotoModbusUtil;
+import org.example.protocols.boto.BotoModbusUtil;
 import org.example.gui.devices.emulation.EmulatorCommandLog;
 import org.example.gui.devices.emulation.EmulatorTrace;
 import org.example.gui.devices.emulation.ModbusFrameGuesser;

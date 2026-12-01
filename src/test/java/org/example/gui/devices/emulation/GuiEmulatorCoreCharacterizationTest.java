@@ -1,7 +1,7 @@
 package org.example.gui.devices.emulation;
 
-import org.example.device.ethernet.binder.BinderCommandRegistry;
-import org.example.device.protBoto.BotoModbusUtil;
+import org.example.protocols.ethernet.binder.BinderCommandRegistry;
+import org.example.protocols.boto.BotoModbusUtil;
 import org.example.gui.devices.binder.camera.emulation.BinderEmulator;
 import org.example.gui.devices.binder.camera.emulation.BinderServerService;
 import org.example.gui.devices.qidian.qdl80a.emulation.ModbusResponder;

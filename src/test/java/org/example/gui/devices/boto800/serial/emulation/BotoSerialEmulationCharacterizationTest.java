@@ -1,6 +1,6 @@
 package org.example.gui.devices.boto800.serial.emulation;
 
-import org.example.device.protBoto.BotoModbusUtil;
+import org.example.protocols.boto.BotoModbusUtil;
 import org.example.gui.devices.emulation.EmulatorCommandLog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

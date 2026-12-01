@@ -1,6 +1,6 @@
 package org.example.gui.devices.boto120.serial.control;
 
-import org.example.device.protBoto.BotoModbusUtil;
+import org.example.protocols.boto.BotoModbusUtil;
 import org.example.gui.devices.boto800.serial.control.BotoModbusCommunicationService;
 
 import javax.swing.*;

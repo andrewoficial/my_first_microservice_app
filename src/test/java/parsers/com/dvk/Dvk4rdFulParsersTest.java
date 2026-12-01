@@ -1,7 +1,7 @@
 package parsers.com.dvk;
 
-import org.example.device.protDvk4rd.parsers.FULSParser;
-import org.example.device.protDvk4rd.parsers.FULUParser;
+import org.example.protocols.dvk.parsers.FULSParser;
+import org.example.protocols.dvk.parsers.FULUParser;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

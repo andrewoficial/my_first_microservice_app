@@ -2,7 +2,7 @@ package org.example.gui.devices.qidian.qdl80a.util;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.protQdl80a.Qdl80aCommandRegistry;
+import org.example.protocols.qdl80a.Qdl80aCommandRegistry;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;

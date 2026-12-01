@@ -1,6 +1,6 @@
 package parsers.com.boto;
 
-import org.example.device.protBoto.BotoModbusUtil;
+import org.example.protocols.boto.BotoModbusUtil;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;

@@ -1,6 +1,6 @@
 package parsers.com.mipex;
 
-import org.example.device.protMipex2.parsers.ZERO2Parser;
+import org.example.protocols.mipex.parsers.ZERO2Parser;
 import org.example.utilites.MyUtilities;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -179,8 +179,8 @@ public class Mipex2AndIgm10FLogicTest {
             response[70] = expectedCrc; // make test robust if dump CRC was illustrative
         }
 
-        org.example.device.protMipex2.Mipex2CommandRegistry registry =
-            new org.example.device.protMipex2.Mipex2CommandRegistry();
+        org.example.protocols.mipex.Mipex2CommandRegistry registry =
+            new org.example.protocols.mipex.Mipex2CommandRegistry();
 
         java.lang.reflect.Method parseMethod =
             registry.getClass().getDeclaredMethod("parseFResponse", byte[].class);

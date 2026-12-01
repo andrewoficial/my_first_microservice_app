@@ -1,7 +1,7 @@
 package org.example.gui.devices.testa.control;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.ethernet.testa.TestaCommands;
+import org.example.protocols.ethernet.testa.TestaCommands;
 
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;

@@ -1,6 +1,6 @@
 package parsers.com.fnirsi;
 
-import org.example.device.protFnirsiDps150.FnirsiDps150CommandRegistry;
+import org.example.protocols.fnirsi.FnirsiDps150CommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

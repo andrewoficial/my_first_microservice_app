@@ -1,6 +1,6 @@
 package parsers.com.boto;
 
-import org.example.device.protBoto.BotoModbusUtil;
+import org.example.protocols.boto.BotoModbusUtil;
 import org.example.gui.devices.boto800.serial.emulation.BotoEmulator;
 import org.example.gui.devices.boto800.serial.emulation.BotoModbusResponder;
 import org.junit.jupiter.api.BeforeEach;

@@ -1,6 +1,6 @@
 package parsers.com.belead;
 
-import org.example.device.protBelead.BeLeadCommandRegistry;
+import org.example.protocols.belead.BeLeadCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;

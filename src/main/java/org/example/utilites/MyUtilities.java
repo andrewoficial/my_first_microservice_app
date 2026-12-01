@@ -1,30 +1,10 @@
 package org.example.utilites;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.device.*;
-import org.example.device.mgu.usbadcten.MskMguUsbAdc10;
-import org.example.device.protBoto.BOTO800_DEVICE;
-import org.example.device.protBelead.BeLead;
-import org.example.device.protCubic.Cubic;
-import org.example.device.protDemo.DEMO_PROTOCOL;
-import org.example.device.protDvk4rd.DVK_4RD;
-import org.example.device.protDynament.Dynament;
-import org.example.device.protEctTc290.ECT_TC290;
-import org.example.device.protEdwardsD397.EDWARDS_D397_00_000;
-import org.example.device.protErstevakMtp4d.ERSTEVAK_MTP4D;
-import org.example.device.protEspKantserBleEmu.ESP_KANTSER_BLE_EMU;
-import org.example.device.protFnirsiDps150.FNIRSI_DPS150;
-import org.example.device.protGpsTest.GPS_Test;
-import org.example.device.protIgm10.ascii.Igm10Ascii;
-import org.example.device.protIgm10.modbus.Igm10Modbus;
-import org.example.device.protIgm11.modbus.Igm11Modbus;
-import org.example.device.protIgm12.modbus.Igm12Modbus;
-import org.example.device.protMipex2.Mipex2;
-import org.example.device.protQdl80a.Qdl80aDevice;
-import org.example.device.protSimpleHex.SimpleHexDevice;
-import org.example.device.protTt5166.TT5166;
-import org.example.device.spbstu.mcps.SPbSTuMcps;
+import org.example.device.ProtocolsList;
+import org.example.device.SomeDevice;
 import org.example.protocols.BuiltInProtocolFactory;
+import org.example.protocols.demo.DEMO_PROTOCOL;
 import org.example.services.AnswerStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -81,39 +61,10 @@ public class MyUtilities {
     // === VERY SIMILAR: Two createDeviceByProtocol methods ===
     // answerStorage — привязка «серийник → вкладка» для парсеров (DI-шов 2);
     // null допустим: каталог команд/типовые параметры работают без хранилища.
-    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, SerialPort comPort, AnswerStorage answerStorage){
-        SomeDevice registered = BuiltInProtocolFactory.create(protocol, comPort, answerStorage);
-        if (registered != null) {
-            return registered;
-        }
-        SomeDevice device;
-
-        switch (protocol) {
-            case IGM10ASCII -> device = new Igm10Ascii(comPort, answerStorage);
-            case IGM10MODBUS -> device = new Igm10Modbus(comPort);
-            case IGM11MODBUS -> device = new Igm11Modbus(comPort);
-            case IGM12MODBUS -> device = new Igm12Modbus(comPort);
-            case SPB_STU_MCPS -> device = new SPbSTuMcps(comPort);
-            case MSK_MGU_UsbAdc10 -> device = new MskMguUsbAdc10(comPort);
-            case ERSTEVAK_MTP4D -> device = new ERSTEVAK_MTP4D(comPort);
-            case EDWARDS_D397_00_000 -> device = new EDWARDS_D397_00_000(comPort);
-            case ECT_TC290 -> device = new ECT_TC290(comPort);
-            case Sens_DVK_4RD -> device = new DVK_4RD(comPort, answerStorage);
-            case DEMO_PROTOCOL -> device = new DEMO_PROTOCOL(comPort);
-            case GPS_Test -> device = new GPS_Test(comPort);
-            case Sens_Dynament -> device = new Dynament(comPort);
-            case Sens_Cubic -> device = new Cubic(comPort);
-            case Sens_Belead -> device = new BeLead(comPort);
-            case Sens_Mipex2 -> device = new Mipex2(comPort, answerStorage);
-            case TT5166 -> device = new TT5166(comPort);
-            case DPS150 -> device = new FNIRSI_DPS150(comPort);
-            case QDL80A -> device = new Qdl80aDevice(comPort);
-            case SIMPLE_HEX -> device = new SimpleHexDevice(comPort);
-            case ESP_KANTSER_BLE_EMU -> device = new ESP_KANTSER_BLE_EMU(comPort);
-            case BOTO800_DEVICE -> device = new BOTO800_DEVICE(comPort);
-            default -> device = new DEMO_PROTOCOL(comPort);
-        }
-        return device;
+    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, SerialPort comPort,
+                                                     AnswerStorage answerStorage) {
+        SomeDevice device = BuiltInProtocolFactory.create(protocol, comPort, answerStorage);
+        return device == null ? new DEMO_PROTOCOL(comPort) : device;
     }
 
     /** Legacy-вызов без хранилища: привязка «серийник → вкладка» не пишется. */
@@ -121,41 +72,13 @@ public class MyUtilities {
         return createDeviceByProtocol(protocol, comPort, null);
     }
 
-    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, AnswerStorage answerStorage){
-        SomeDevice device;
-        if(protocol == null)
+    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol,
+                                                     AnswerStorage answerStorage) {
+        if (protocol == null) {
             return new DEMO_PROTOCOL();
-        SomeDevice registered = BuiltInProtocolFactory.create(protocol, null, answerStorage);
-        if (registered != null) {
-            return registered;
         }
-
-        switch (protocol) {
-            case IGM10ASCII -> device = new Igm10Ascii(answerStorage);
-            case IGM10MODBUS -> device = new Igm10Modbus();
-            case IGM11MODBUS -> device = new Igm11Modbus();
-            case IGM12MODBUS -> device = new Igm12Modbus();
-            case SPB_STU_MCPS -> device = new SPbSTuMcps();
-            case MSK_MGU_UsbAdc10 -> device = new MskMguUsbAdc10();
-            case ERSTEVAK_MTP4D -> device = new ERSTEVAK_MTP4D();
-            case EDWARDS_D397_00_000 -> device = new EDWARDS_D397_00_000();
-            case ECT_TC290 -> device = new ECT_TC290();
-            case DEMO_PROTOCOL -> device = new DEMO_PROTOCOL();
-            case GPS_Test -> device = new GPS_Test();
-            case Sens_DVK_4RD -> device = new DVK_4RD();
-            case Sens_Dynament -> device = new Dynament();
-            case Sens_Cubic -> device = new Cubic();
-            case Sens_Belead -> device = new BeLead();
-            case Sens_Mipex2 -> device = new Mipex2();
-            case TT5166 -> device = new TT5166();
-            case DPS150 -> device = new FNIRSI_DPS150();
-            case QDL80A -> device = new Qdl80aDevice();
-            case SIMPLE_HEX -> device = new SimpleHexDevice();
-            case ESP_KANTSER_BLE_EMU -> device = new ESP_KANTSER_BLE_EMU();
-            case BOTO800_DEVICE -> device = new BOTO800_DEVICE();
-            default -> device = new DEMO_PROTOCOL();
-        }
-        return device;
+        SomeDevice device = BuiltInProtocolFactory.create(protocol, null, answerStorage);
+        return device == null ? new DEMO_PROTOCOL() : device;
     }
 
     /** Legacy-вызов без порта и хранилища: каталог команд работает без привязки вкладок. */

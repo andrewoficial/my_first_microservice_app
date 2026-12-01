@@ -1,6 +1,6 @@
 package parsers.com.testa;
 
-import org.example.device.ethernet.testa.TestaCommands;
+import org.example.protocols.ethernet.testa.TestaCommands;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

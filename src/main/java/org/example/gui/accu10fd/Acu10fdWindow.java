@@ -4,7 +4,7 @@ import com.fazecast.jSerialComm.SerialPort;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.protAcu10fd.AcuStatusLog;
+import org.example.protocols.acu10fd.AcuStatusLog;
 import org.example.gui.Rendeble;
 import org.example.gui.accu10fd.table.AcuTableCreator;
 import org.example.gui.accu10fd.table.AcuTableFileHandler;

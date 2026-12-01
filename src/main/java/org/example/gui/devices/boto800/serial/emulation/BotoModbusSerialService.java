@@ -2,7 +2,7 @@ package org.example.gui.devices.boto800.serial.emulation;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.protBoto.BotoModbusUtil;
+import org.example.protocols.boto.BotoModbusUtil;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;

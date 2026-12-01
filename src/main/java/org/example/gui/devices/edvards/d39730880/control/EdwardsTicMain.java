@@ -2,8 +2,8 @@ package org.example.gui.devices.edvards.d39730880.control;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.protEdwardsD397.EdwardsCommunicationService;
-import org.example.device.protEdwardsD397.EdwardsD397CommandRegistry;
+import org.example.protocols.edwards.EdwardsCommunicationService;
+import org.example.protocols.edwards.EdwardsD397CommandRegistry;
 import org.example.utilites.MyUtilities;
 import javax.swing.*;
 import java.awt.*;

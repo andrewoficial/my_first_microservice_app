@@ -15,12 +15,12 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p><b>Идентификация модели.</b> Перехваченный по Ethernet обмен — это Modbus TCP
  * (MBAP + тот же PDU, что в RTU, но без CRC), и карта регистров совпадает с
- * протоколом {@link org.example.device.protBoto.BotoProtocol#BOTO_800_MODBUS}
+ * протоколом {@link org.example.protocols.boto.BotoProtocol#BOTO_800_MODBUS}
  * камеры <b>B-TH-800 F</b> (FW {@code v4.2.4}, программа {@code UApp_boxed.exe}):
  * {@code REG_TEMP=10, REG_SET_TEMP=60, REG_SET_MOD=63, SCALE=10}.
  *
  * <p><b>Не путать с China Modbus</b> — это протокол другой камеры,
- * {@link org.example.device.protBoto.BotoProtocol#CHINA_MODBUS_120}
+ * {@link org.example.protocols.boto.BotoProtocol#CHINA_MODBUS_120}
  * (B-TH-120 E, FW {@code V3.4.2}): {@code 12/100/105, SCALE=100}, Ethernet нет.
  * Разграничение: {@code boto_cameras.md}, карта: {@code boto_800_register_map.md}:
  * блок реального времени 10..49, уставки 60/61/63, часы 92..97 и 151..156,

@@ -1,7 +1,7 @@
 package org.example.gui.devices.boto800.serial.emulation;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.device.protBoto.BotoModbusUtil;
+import org.example.protocols.boto.BotoModbusUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

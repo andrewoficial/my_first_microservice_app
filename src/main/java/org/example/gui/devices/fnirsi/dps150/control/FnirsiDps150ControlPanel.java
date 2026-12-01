@@ -1,7 +1,7 @@
 package org.example.gui.devices.fnirsi.dps150.control;
 
 import org.example.protocols.command.SingleCommand;
-import org.example.device.protFnirsiDps150.FnirsiDps150CommandRegistry;
+import org.example.protocols.fnirsi.FnirsiDps150CommandRegistry;
 import org.example.gui.utilites.GuiUtilities;
 import org.example.services.AnswerValues;
 import ru.kantser.gui.buttons.Buttons;
@@ -35,7 +35,7 @@ import java.util.prefs.Preferences;
  * Панель управления реальным прибором <b>FNIRSI DPS150</b>.
  *
  * <p>Собрана из виджетов библиотеки {@code ru.kantser.gui}. Обмен идёт
- * бинарным протоколом {@code org.example.device.protFnirsiDps150}:
+ * бинарным протоколом {@code org.example.protocols.fnirsi}:
  * чтение — {@code getVin / getPower / getTemp / getLimitVout / getLimitCurrent /
  * getOutput / getBrightness}, запись — {@code setVout / setIout / setOutput /
  * setBrightness}. Диапазоны: напряжение {@code 0..30.0 В}, ток {@code 0..5.0 А},

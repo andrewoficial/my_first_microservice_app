@@ -1,6 +1,6 @@
 package parsers.com.dynament;
 
-import org.example.device.protDynament.DynamentCommandRegistry;
+import org.example.protocols.dynament.DynamentCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;

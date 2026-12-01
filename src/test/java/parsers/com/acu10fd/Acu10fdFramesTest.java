@@ -1,7 +1,7 @@
 package parsers.com.acu10fd;
 
-import org.example.device.protAcu10fd.Acu10fdFrames;
-import org.example.device.protAcu10fd.AcuStatusLog;
+import org.example.protocols.acu10fd.Acu10fdFrames;
+import org.example.protocols.acu10fd.AcuStatusLog;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

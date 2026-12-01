@@ -1,6 +1,6 @@
 package parsers.com.igm10;
 
-import org.example.device.protIgm10.ascii.Igm10AsciiCommandRegistry;
+import org.example.protocols.igm.igm10.ascii.Igm10AsciiCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;

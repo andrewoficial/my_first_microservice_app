@@ -2,7 +2,7 @@ package org.example.gui.devices.tt5166.control;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.protTt5166.TT5166CommandRegistry;
+import org.example.protocols.tt5166.TT5166CommandRegistry;
 import org.example.gui.utilites.GuiUtilities;
 
 import javax.swing.*;

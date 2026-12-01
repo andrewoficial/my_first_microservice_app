@@ -5,8 +5,8 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.protQdl80a.Qdl80aCommandRegistry;
-import org.example.device.protQdl80a.Qdl80aCommunicationService;
+import org.example.protocols.qdl80a.Qdl80aCommandRegistry;
+import org.example.protocols.qdl80a.Qdl80aCommunicationService;
 import org.example.gui.devices.qidian.qdl80a.util.DevicesSearch;
 import org.example.utilites.MyUtilities;
 

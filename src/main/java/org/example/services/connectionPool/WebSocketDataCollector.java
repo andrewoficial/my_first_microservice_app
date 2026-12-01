@@ -3,7 +3,7 @@ package org.example.services.connectionPool;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.SomeDevice;
-import org.example.device.protVega.VEGA_WAN;
+import org.example.protocols.vega.VEGA_WAN;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
 import org.example.services.DeviceAnswer;

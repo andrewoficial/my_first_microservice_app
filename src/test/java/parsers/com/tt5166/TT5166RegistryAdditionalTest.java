@@ -1,7 +1,7 @@
 package parsers.com.tt5166;
 
 import org.example.protocols.command.SingleCommand;
-import org.example.device.protTt5166.TT5166CommandRegistry;
+import org.example.protocols.tt5166.TT5166CommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

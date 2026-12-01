@@ -1,6 +1,5 @@
 package org.example.protocols;
 
-import java.util.Set;
 import org.example.device.ProtocolsList;
 import org.example.device.SomeDevice;
 import org.example.protocols.arduino.ARD_CUR_LOOP_METER;
@@ -13,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,16 +34,13 @@ class BuiltInProtocolFactoryTest {
     }
 
     @Test
-    @DisplayName("Старые протоколы пока идут прежним путём")
-    void leavesOtherProtocolsToLegacySwitch() {
-        assertNull(BuiltInProtocolFactory.create(ProtocolsList.Sens_Cubic, null, null));
-        assertTrue(BuiltInProtocolFactory.supports(ProtocolsList.OWON_SPE3051));
-        assertEquals(Set.of(ProtocolsList.ARD_CUR_LOOP_METER,
-                        ProtocolsList.ARD_FEE_BRD_METER,
-                        ProtocolsList.ARD_MIPEX_EMU,
-                        ProtocolsList.OWON_SPE3051,
-                        ProtocolsList.BKM4_DEVICE),
-                BuiltInProtocolFactory.supported());
+    @DisplayName("Реестр покрывает все протоколы: switch в MyUtilities больше не нужен")
+    void registersEveryProtocol() {
+        assertEquals(ProtocolsList.values().length, BuiltInProtocolFactory.supported().size());
+        for (ProtocolsList protocol : ProtocolsList.values()) {
+            assertTrue(BuiltInProtocolFactory.supports(protocol), protocol.name());
+            assertNotNull(BuiltInProtocolFactory.create(protocol, null, null), protocol.name());
+        }
     }
 
     @Test

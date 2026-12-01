@@ -3,7 +3,7 @@ package org.example.utilites;
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.device.ProtocolsList;
 import org.example.device.SomeDevice;
-import org.example.device.protDemo.DEMO_PROTOCOL;
+import org.example.protocols.demo.DEMO_PROTOCOL;
 import org.example.utilites.MyUtilities;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -48,8 +48,8 @@ class MyUtilitiesTest {
         @Test
         @DisplayName("Should return DEMO_PROTOCOL for null protocol")
         void shouldReturnDemoForNullProtocol() {
-            assertThatThrownBy(() -> MyUtilities.createDeviceByProtocol(null, (SerialPort) null))
-                    .isInstanceOf(NullPointerException.class);
+            assertThat(MyUtilities.createDeviceByProtocol(null, (SerialPort) null))
+                    .isInstanceOf(DEMO_PROTOCOL.class);
         }
 
         @Test
