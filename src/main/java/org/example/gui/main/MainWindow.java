@@ -1,5 +1,7 @@
 package org.example.gui.main;
 
+import blecore.Adapter;
+import blecore.ScanDevice;
 import ch.qos.logback.classic.Logger;
 import com.fazecast.jSerialComm.SerialPort;
 import com.intellij.uiDesigner.core.GridConstraints;
@@ -78,7 +80,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 
-import static org.example.utilites.Constants.Gui.Windows.DEVICE_NAME_LIMIT;
 import static org.example.utilites.MyUtilities.createDeviceByProtocol;
 
 @Slf4j
@@ -507,7 +508,9 @@ public class MainWindow extends JFrame implements Rendeble {
         bleParamForm.getCloseButton().addActionListener(e -> closeBleConnection());
     }
 
-    /** Запуск BLE-скана: кнопка гаснет, по завершении скана список обновляется. */
+    /**
+     * Запуск BLE-скана: кнопка гаснет, по завершении скана список обновляется.
+     */
     private void startBleScan() {
         if (bleTransportService == null || bleParamForm == null) {
             return;
@@ -523,7 +526,8 @@ public class MainWindow extends JFrame implements Rendeble {
         log.info("BLE: запуск скана из главного окна");
 
         try {
-            bleTransportService.startDeviceScan(6000, device -> { }, this::onBleScanFinished);
+            bleTransportService.startDeviceScan(6000, device -> {
+            }, this::onBleScanFinished);
         } catch (Throwable e) {
             scanButton.setEnabled(true);
             scanButton.setText("Найти BLE-устройства");
@@ -543,13 +547,15 @@ public class MainWindow extends JFrame implements Rendeble {
         });
     }
 
-    /** Заполняет комбобокс результатами последнего скана + восстанавливает сохранённое устройство. */
+    /**
+     * Заполняет комбобокс результатами последнего скана + восстанавливает сохранённое устройство.
+     */
     private void updateBleDeviceList() {
         if (bleParamForm == null || bleTransportService == null) {
             return;
         }
         List<BleDeviceEntry> found = new ArrayList<>();
-        for (blecore.ScanDevice device : bleTransportService.lastResults()) {
+        for (ScanDevice device : bleTransportService.lastResults()) {
             found.add(new BleDeviceEntry(device));
         }
 
@@ -587,7 +593,9 @@ public class MainWindow extends JFrame implements Rendeble {
         log.info("BLE list UI: {} item(s), restored={}", model.getSize(), restored);
     }
 
-    /** Статус Bluetooth-адаптера (версия ядра / состояние радио). */
+    /**
+     * Статус Bluetooth-адаптера (версия ядра / состояние радио).
+     */
     private void updateBleAdapterStatus() {
         if (bleParamForm == null || bleTransportService == null) {
             return;
@@ -600,14 +608,14 @@ public class MainWindow extends JFrame implements Rendeble {
             return;
         }
         try {
-            List<blecore.Adapter> adapters = bleTransportService.adapters();
+            List<Adapter> adapters = bleTransportService.adapters();
             if (adapters.isEmpty()) {
                 status.setText("радио не найдено");
                 status.setToolTipText(bleTransportService.version());
                 return;
             }
             StringBuilder text = new StringBuilder();
-            for (blecore.Adapter adapter : adapters) {
+            for (Adapter adapter : adapters) {
                 if (text.length() > 0) {
                     text.append("; ");
                 }
@@ -622,7 +630,9 @@ public class MainWindow extends JFrame implements Rendeble {
         }
     }
 
-    /** Открытие BLE-соединения для активной вкладки (асинхронно). */
+    /**
+     * Открытие BLE-соединения для активной вкладки (асинхронно).
+     */
     private void openBleConnection() {
         if (bleParamForm == null || blePoolService == null) {
             return;
@@ -642,7 +652,9 @@ public class MainWindow extends JFrame implements Rendeble {
         saveParameters();
     }
 
-    /** Закрытие BLE-соединения активной вкладки. */
+    /**
+     * Закрытие BLE-соединения активной вкладки.
+     */
     private void closeBleConnection() {
         if (blePoolService == null) {
             return;
@@ -654,7 +666,9 @@ public class MainWindow extends JFrame implements Rendeble {
         refreshBleButtons();
     }
 
-    /** Сообщение из BLE-сервисов (приходит с фонового потока) — в терминал активной вкладки. */
+    /**
+     * Сообщение из BLE-сервисов (приходит с фонового потока) — в терминал активной вкладки.
+     */
     private void addBleMessage(String message) {
         SwingUtilities.invokeLater(() -> {
             addCustomMessage(message);
@@ -676,7 +690,9 @@ public class MainWindow extends JFrame implements Rendeble {
         });
     }
 
-    /** Доступность кнопок карточки BLE и общих контролов опроса. */
+    /**
+     * Доступность кнопок карточки BLE и общих контролов опроса.
+     */
     private void refreshBleButtons() {
         if (bleParamForm == null || blePoolService == null) {
             return;
@@ -690,7 +706,9 @@ public class MainWindow extends JFrame implements Rendeble {
         jbTerminalSend.setEnabled(open);
     }
 
-    /** Сохранённый адрес BLE-устройства вкладки (храним в том же поле, что COM-порт). */
+    /**
+     * Сохранённый адрес BLE-устройства вкладки (храним в том же поле, что COM-порт).
+     */
     private String getSavedBleAddress() {
         if (prop != null && prop.getPorts() != null
                 && prop.getPorts().length > currentActiveTab.get()
@@ -1063,8 +1081,12 @@ public class MainWindow extends JFrame implements Rendeble {
 
     private void updateDevName() {
         connectionSettingsService.setDeviceName(currentActiveClientId.get(), jtfDevName.getText());
-        if (jtfDevName.getText() != null && jtfDevName.getText().length() <= DEVICE_NAME_LIMIT && jtfDevName.getText().length() > 1) {
-            jtpDevicesTerminal.setTitleAt(currentActiveTab.get(), jtfDevName.getText());
+        String name = jtfDevName.getText();
+        if (name != null && name.length() > 1) {
+            // Имя хранится длинным (до DEVICE_NAME_LIMIT), во вкладку выводится свёрнутым:
+            // "ThermocameraTT5166" -> "The…66" (лимит — v2-настройка tabNameLimit)
+            jtpDevicesTerminal.setTitleAt(currentActiveTab.get(),
+                    DeviceNameShortener.shortenForTab(name, prop.getTabNameLimit()));
         }
     }
 

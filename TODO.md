@@ -527,10 +527,16 @@
 - Метрика (прогон 34): Lines 32,34%; Branches 36,92%; Instructions 31,98%. При 35–39% строк ветки
   останутся заметно ниже (~30–35%), так что ориентир — строки, но качество важнее процента.
 
-**Баги, найденные тестами (по директиве не чиним, копим в бэклог):**
-1. `MainLeftPanelState.setVisibleName` — имя прибора молча режется до `DEVICE_NAME_LIMIT = 5` символов (см. п.2)
+**Баги, найденные тестами (копим в бэклог; исправленные помечены ✅):**
+1. `MainLeftPanelState.setVisibleName` — имя прибора молча режется до 5 символов —
+   ✅ ИСПРАВЛЕНО 2026-12-01: лимит данных 5 → 50 (`DEVICE_NAME_LIMIT`), для ВЫВОДА во вкладки
+   добавлен `DeviceNameShortener` (первые 3 + … + последние 2), лимит вывода — v2-настройка
+   `tabNameLimit` (по умолчанию 8, зажим 6..64). Вторая голова (MainWindow.updateDevName
+   не пускал длинные имена в заголовок вкладки) закрыта тем же сервисом
+   (DeviceNameShortenerTest, MyPropertiesTabNameLimitTest)
 2. `FnirsiDps150CommandRegistry.parseDumpResponse` — `length` 139 = `(byte)-113`, `copyOfRange(4, 4 + length)` кидает
-   `IllegalArgumentException`: **команда getDump (дамп настроек) не работает никогда**; нужен `length & 0xFF` (FnirsiDps150CommandRegistryTest)
+   `IllegalArgumentException`: **команда getDump (дамп настроек) не работает никогда** —
+   ✅ ИСПРАВЛЕНО 2026-12-01: `(length & 0xFF)` (FnirsiDps150CommandRegistryTest)
 3. `Igm10AsciiCommandRegistry.parseFCmd` / `Dvk4rdCommandRegistry.parseFResponse` — ERR-маркеры (`-99.99`, `n(ERR)`)
    пишутся в `AnswerValues`, но функция возвращает `null` — маркеры до вызывающего кода не доезжают
 4. `Dvk4rdCommandRegistry.parseFResponse` — поле `[37..41)` вычисляется, но `addValue` для него нет (теряется)
@@ -538,7 +544,8 @@
    TrimNormalizer подрезает ключ поиска и возвращает broadcast-команду (EctTc290CommandRegistryTest)
 6. `EctTc290CommandRegistry.parseXrdgBroadcast` — битое поле В СЕРЕДИНЕ ответа кидает `NullPointerException`
    (после `answerValues = null` цикл продолжается); хвостовое битое поле — null (EctTc290CommandRegistryTest)
-7. `EctTc290CommandRegistry.createSrdgDirect` — SRDG? N парсится KRDG-парсером: единицы « °K» вместо « Units» (EctTc290CommandRegistryTest)
+7. `EctTc290CommandRegistry.createSrdgDirect` — SRDG? N парсится KRDG-парсером: единицы « °K» вместо « Units» —
+   ✅ ИСПРАВЛЕНО 2026-12-01: createSrdgDirect переведён на `parseSrdgDirect` (EctTc290CommandRegistryTest)
 8. `CubicCommandRegistry.extractNumericVersion` — «V2.1.5» -> **2.15** (комментарий в коде обещает 2.1;
    вторая точка не обрывает разбор) (CubicCommandRegistryTest)
 9. `pom.xml` — **spring-websocket 6.2.19 при spring-core 7.0.8**: `WebSocketClient` 6.2 тянет `ListenableFuture`,

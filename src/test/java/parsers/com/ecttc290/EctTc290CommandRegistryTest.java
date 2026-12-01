@@ -106,7 +106,7 @@ public class EctTc290CommandRegistryTest {
     }
 
     @Test
-    @DisplayName("SRDG? N: ответ короче 27 байт — null; валидный парсится KRDG-парсером ( °K, текущее поведение)")
+    @DisplayName("SRDG? N: ответ короче 37 байт — null; валидный — Units (свой парсер, баг №7 исправлен)")
     public void srdgDirect() throws Exception {
         assertNull(direct("SRDG? ").parse("123.45".getBytes()));
 
@@ -114,8 +114,9 @@ public class EctTc290CommandRegistryTest {
         AnswerValues av = direct("SRDG? ").parse(padded.getBytes());
         assertNotNull(av);
         assertEquals(123.45, av.getValues()[0]);
-        // createSrdgDirect использует this::parseKrdgDirect — единицы « °K», а не « Units»
-        assertEquals(" °K", av.getUnits()[0]);
+        // 2026-12-01: createSrdgDirect переведён на parseSrdgDirect — единицы « Units»,
+        // раньше делегировалось parseKrdgDirect и возвращалось « °K» (баг №7)
+        assertEquals(" Units", av.getUnits()[0]);
     }
 
     // ------------------------------------------------------------------

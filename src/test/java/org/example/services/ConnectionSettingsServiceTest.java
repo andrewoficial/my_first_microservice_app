@@ -138,12 +138,15 @@ public class ConnectionSettingsServiceTest {
     }
 
     @Test
-    @DisplayName("setDeviceName: имя длиннее DEVICE_NAME_LIMIT (5) обрезается — текущее поведение")
+    @DisplayName("setDeviceName: имя до 50 символов хранится целиком (баг №1 исправлен), длиннее — обрезается до 50")
     public void deviceNameTruncatedToLimit() {
-        // Кандидат в бэклог: лимит 5 символов мало для реальных имён приборов
-        service.setDeviceName(clientId, "ИГМ-10 №12");
+        String longName = "X".repeat(50);
+        service.setDeviceName(clientId, longName);
+        assertEquals(longName, service.getDeviceName(clientId));
 
-        assertEquals("ИГМ-1", service.getDeviceName(clientId));
+        String overLimit = "X".repeat(60);
+        service.setDeviceName(clientId, overLimit);
+        assertEquals(50, service.getDeviceName(clientId).length());
     }
 
     @Test

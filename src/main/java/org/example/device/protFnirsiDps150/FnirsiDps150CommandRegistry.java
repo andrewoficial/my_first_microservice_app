@@ -669,7 +669,9 @@ public class FnirsiDps150CommandRegistry extends DeviceCommandRegistry {
             log.warn("FNIRSI_DPS150: Unexpected data length for dump: " + length);
             return null;
         }
-        byte[] data = Arrays.copyOfRange(response, 4, 4 + length);
+        // length — знаковый байт: 0x8B = -113; без маски copyOfRange уходил бы в
+        // отрицательный индекс и дамп не разбирался никогда (баг №2, исправлено 2026-12-01)
+        byte[] data = Arrays.copyOfRange(response, 4, 4 + (length & 0xFF));
         // Возвращаем как hex string или парсим, если известно
         String hexDump = MyUtilities.bytesToHexString(data);
         answerValues.addValue(-1, hexDump);

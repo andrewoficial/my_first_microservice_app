@@ -272,6 +272,7 @@ public class MyProperties {
         logLevel = settingsLoader.getString("logLevel", "WARN");
         updateLogLevel(logLevel);
         guiTheme = settingsLoader.getString("guiTheme", "nimbus");
+        tabNameLimit = settingsLoader.getInt("tabNameLimit", org.example.utilites.DeviceNameShortener.DEFAULT_TAB_NAME_LIMIT);
         needSyncSavingAnswer = settingsLoader.getBoolean("needSyncSavingAnswer", false);
         tabCounter = settingsLoader.getInt("tabCounter", 1);
         syncSavingAnswerTimerLimitMS = settingsLoader.getInt("syncSavingAnswerTimerLimitMS", 1000);
@@ -607,6 +608,19 @@ public class MyProperties {
     /** Ключ выбранной темы интерфейса ("nimbus" / "flatlaf"). */
     public String getGuiTheme() {
         return guiTheme;
+    }
+
+    /** Лимит имени прибора при выводе во вкладку (v2-настройка {@code tabNameLimit}, по умолчанию 8). */
+    @Getter
+    private int tabNameLimit = org.example.utilites.DeviceNameShortener.DEFAULT_TAB_NAME_LIMIT;
+
+    public void setTabNameLimit(int value) {
+        int clamped = Math.max(6, Math.min(64, value));
+        if (clamped != value) {
+            log.warn("tabNameLimit " + value + " вне диапазона 6..64 — применено " + clamped);
+        }
+        this.tabNameLimit = clamped;
+        settingsLoader.setInt("tabNameLimit", clamped);
     }
 
     public void setGuiTheme(String value) {

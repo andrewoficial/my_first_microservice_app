@@ -30,7 +30,9 @@ public interface Constants {
 
     interface Gui{
         interface Windows{
-            int DEVICE_NAME_LIMIT = 5;
+            /** Лимит имени прибора (2026-12-01: было 5 — имена обрезались и не попадали
+             *  в заголовок вкладки терминала, см. баг №1 в TODO). */
+            int DEVICE_NAME_LIMIT = 50;
         }
     }
 

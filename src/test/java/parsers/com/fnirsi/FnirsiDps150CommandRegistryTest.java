@@ -235,17 +235,20 @@ public class FnirsiDps150CommandRegistryTest {
     }
 
     @Test
-    @DisplayName("getDump: 144-байтный кадр падает — знаковый length 139 -> -113 (найден баг)")
-    public void parseDumpCurrentBehaviorThrows() {
+    @DisplayName("getDump: 144-байтный кадр — hex-дамп в единице измерения, значение -1 (баг №2 исправлен)")
+    public void parseDumpValid() {
         byte[] frame = resp(FnirsiDps150CommandRegistry.TYPE_DUMP, new byte[139]);
 
         assertEquals(144, frame.length);
 
-        // НАЙДЕН БАГ (2026-11-30): length = (byte)0x8B = -113, copyOfRange(4, 4 + length)
-        // кидает IllegalArgumentException — дамп настроек не разбирается никогда.
-        // Нужен (length & 0xFF). По директиве «баги не фиксим» — не чиним, см. TODO.md
-        assertThrows(IllegalArgumentException.class,
-                () -> registry.getCommandList().getCommand("getDump").parse(frame));
+        // 2026-12-01: length теперь маскируется (& 0xFF) — раньше знаковый байт -113
+        // давал отрицательный индекс и дамп падал с IllegalArgumentException (баг №2)
+        AnswerValues av = registry.getCommandList().getCommand("getDump").parse(frame);
+
+        assertNotNull(av);
+        assertEquals(-1.0, av.getValues()[0]);
+        // hex-строка: 139 байт по "XX " минус последний разделитель
+        assertEquals(139 * 3 - 1, av.getUnits()[0].length());
     }
 
     // ------------------------------------------------------------------

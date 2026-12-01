@@ -41,7 +41,7 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
         return new SingleCommand(
                 "SRDG? ",
                 "SRDG? 1 - запрос температуры у первого датчика. SRDG? 10 - запрос температуры у десятого датчика",
-                this::parseKrdgDirect,
+                this::parseSrdgDirect,
                 5000
         );
     }
