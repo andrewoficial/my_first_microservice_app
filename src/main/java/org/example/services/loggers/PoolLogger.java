@@ -118,15 +118,18 @@ public class PoolLogger {
             return false;
         }
 
-        if (answer.getRequestSendTime() == null
-                || answer.getAnswerReceivedTime() == null
-                || (answer.getAnswerReceivedTime().isBefore(answer.getRequestSendTime()))) {//ответ получен после запро))
-            if(answer.getRequestSendTime() == null){
+        if (answer.getRequestSendTime() == null || answer.getAnswerReceivedTime() == null) {
+            if (answer.getRequestSendTime() == null) {
                 log.info("answer.getRequestSendTime() == null");
             }
-            if(answer.getAnswerReceivedTime() == null){
+            if (answer.getAnswerReceivedTime() == null) {
                 log.info("answer.getAnswerReceivedTime() == null");
             }
+            log.warn(String.format("Invalid timing for client %s: request=%s, response=%s",
+                    clientId, answer.getRequestSendTime(), answer.getAnswerReceivedTime()));
+            return false;
+        }
+        if (answer.getAnswerReceivedTime().isBefore(answer.getRequestSendTime())) {//ответ получен после запро))
 
             if((answer.getAnswerReceivedTime().isBefore(answer.getRequestSendTime()))){
                 log.info("answer.getAnswerReceivedTime().isBefore(answer.getRequestSendTime()");

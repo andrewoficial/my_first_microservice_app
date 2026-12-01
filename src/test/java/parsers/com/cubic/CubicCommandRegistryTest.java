@@ -142,9 +142,8 @@ public class CubicCommandRegistryTest {
         AnswerValues av = cmd("getVersion").parse(frame);
 
         assertNotNull(av);
-        // Текущее поведение: вторая точка игнорируется, цифры склеиваются -> 2.15
-        // (комментарий в коде обещает 2.1 — расхождение документации и реализации)
-        assertEquals(2.15, av.getValues()[0]);
+        // Баг №8 исправлен 2026-12-01: вторая точка обрывает разбор — минор не клеится
+        assertEquals(2.1, av.getValues()[0]);
         assertEquals("V2.1.5", av.getUnits()[0]);
 
         frame[frame.length - 1] ^= 0x55;

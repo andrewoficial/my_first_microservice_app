@@ -45,17 +45,16 @@ public class EctTc290CommandRegistryTest {
     @Test
     @DisplayName("Реестр содержит 3 direct (с пробелом) и 3 broadcast команды")
     public void registryContainsCommands() throws Exception {
-        assertTrue(registry.getCommandList().isKnownCommand("CRDG?"));
-        assertTrue(registry.getCommandList().isKnownCommand("KRDG?"));
-        assertTrue(registry.getCommandList().isKnownCommand("SRDG?"));
+        // 2026-12-01 (баги №5/№11 исправлены): getCommand ищет точный ключ ПЕРЕД
+        // нормализацией — direct-команды с хвостовым пробелом теперь достижимы
+        assertSame(direct("CRDG? "), registry.getCommandList().getCommand("CRDG? "));
+        assertSame(direct("KRDG? "), registry.getCommandList().getCommand("KRDG? "));
+        assertSame(direct("SRDG? "), registry.getCommandList().getCommand("SRDG? "));
+        assertSame(direct("CRDG? "), registry.getCommandList().getCommand("CRDG? "));
+        assertSame(direct("KRDG? "), registry.getCommandList().getCommand("KRDG? "));
+        assertSame(direct("SRDG? "), registry.getCommandList().getCommand("SRDG? "));
         assertFalse(registry.getCommandList().isKnownCommand("MRDG?"));
-        assertNotNull(direct("CRDG? "));
-        assertNotNull(direct("KRDG? "));
-        assertNotNull(direct("SRDG? "));
-        // НАЙДЕН БАГ (2026-11-30): getCommand("CRDG? ") нормализуется TrimNormalizer'ом
-        // и возвращает broadcast-команду — direct-парсеры через getCommand недостижимы
-        assertSame(registry.getCommandList().getCommand("CRDG?"),
-                registry.getCommandList().getCommand("CRDG? "));
+        assertEquals(5000, direct("CRDG? ").getExpectedBytes());
     }
 
     // ------------------------------------------------------------------
@@ -174,20 +173,17 @@ public class EctTc290CommandRegistryTest {
     }
 
     @Test
-    @DisplayName("CRDG?: битое поле ПОСЛЕДНИМ — весь ответ null; В СЕРЕДИНЕ — NPE (найден баг)")
+    @DisplayName("CRDG?: битое поле ПОСЛЕДНИМ — null; В СЕРЕДИНЕ — тоже null, без NPE (баг №6 исправлен)")
     public void crdgBroadcastBadField() {
-        // Баг (2026-11-30): после битого поля answerValues = null, но цикл продолжается
-        // и следующий addValue кидает NullPointerException
         StringBuilder midGarbage = new StringBuilder();
         for (int i = 0; i < 10; i++) {
             if (i > 0) midGarbage.append(',');
             midGarbage.append(i == 5 ? "garbage" : String.format("%012.6f", (double) i));
         }
         assertTrue(midGarbage.length() >= 85);
-        assertThrows(NullPointerException.class,
-                () -> registry.getCommandList().getCommand("CRDG?").parse(midGarbage.toString().getBytes()));
+        // 2026-12-01: раньше битое поле в середине кидало NullPointerException (баг №6)
+        assertNull(registry.getCommandList().getCommand("CRDG?").parse(midGarbage.toString().getBytes()));
 
-        // Хвостовое битое поле — просто null (без NPE)
         StringBuilder tailGarbage = new StringBuilder();
         for (int i = 0; i < 10; i++) {
             if (i > 0) tailGarbage.append(',');
@@ -217,13 +213,15 @@ public class EctTc290CommandRegistryTest {
     }
 
     @Test
-    @DisplayName("getCommand: '@01CRDG? 1' сваливается в broadcast; '@01KRDG? 1' — null (характеризация)")
-    public void addressPrefixWithArgumentNotFound() {
-        // Даже direct-запрос с адресом и аргументом не достаёт direct-парсер:
-        // цепочка нормализаторов приводит "@01CRDG? 1" к ключу broadcast "CRDG?"
-        assertSame(registry.getCommandList().getCommand("CRDG?"),
+    @DisplayName("getCommand: адресные запросы '@01CRDG? 1' / '@01KRDG? 1' достают direct-парсеры (баг №11 исправлен)")
+    public void addressPrefixWithArgumentNotFound() throws Exception {
+        assertSame(direct("CRDG? "),
                 registry.getCommandList().getCommand("@01CRDG? 1"));
-        assertNull(registry.getCommandList().getCommand("@01KRDG? 1"));
+        assertSame(direct("KRDG? "),
+                registry.getCommandList().getCommand("@01KRDG? 1"));
+        // broadcast без аргумента — broadcast-парсер
+        assertSame(registry.getCommandList().getCommand("CRDG?"),
+                registry.getCommandList().getCommand("@01CRDG?"));
     }
 
     @Test

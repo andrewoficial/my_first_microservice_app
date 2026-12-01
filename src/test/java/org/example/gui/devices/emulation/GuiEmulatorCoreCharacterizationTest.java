@@ -326,8 +326,8 @@ class GuiEmulatorCoreCharacterizationTest {
         emulator.setSetpoint(100f);
         assertEquals(50.0, emulator.getSetpoint());
         emulator.advance(0);
-        // advance(0) возвращается до «прилипания» измеренного значения к уставке
-        assertEquals(25.0, emulator.getMeasuredTemperature(), 0.001);
+        // Баг №38 исправлен: advance(0) «прилипает», если уже в пределах EPS
+        assertEquals(50.0, emulator.getMeasuredTemperature(), 0.001);
 
         emulator.setRampRateDegPerMin(-5);
         emulator.setOvershootDeg(-3);
@@ -393,10 +393,10 @@ class GuiEmulatorCoreCharacterizationTest {
         assertEquals(8, out.size());
         assertEquals(0x06, out.toByteArray()[1] & 0xFF);
 
-        // 42.5f в нестандартном порядке word'ов, который ожидает parseSetTempFloat
-        byte[] setTemp = {0x10, 0, 0, 0, 1, 0, 0, 0x42, 0x2A, 0, 0};
+        // Используем реальный формат кадра клиента Binder: SetT (0x10, 0x11A9, 2 regs)
+        byte[] setTempPdu = Arrays.copyOfRange(BinderCommandRegistry.buildSetTemperatureFrame(1, 42.5f), 1, 13);
         ByteArrayOutputStream setOut = new ByteArrayOutputStream();
-        handle(service, rtu(1, setTemp), setOut);
+        handle(service, rtu(1, setTempPdu), setOut);
         assertEquals(42.5f, emulator.getSetpoint(), 0.001);
         assertEquals(8, setOut.size());
 

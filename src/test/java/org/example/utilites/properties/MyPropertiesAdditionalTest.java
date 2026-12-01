@@ -217,15 +217,15 @@ class MyPropertiesAdditionalTest {
     }
 
     @Test
-    @DisplayName("setSyncSavingAnswerWindowMS: валидное значение пишется в timerLimit (текущее поведение)")
+    @DisplayName("setSyncSavingAnswerWindowMS: валидное значение пишется в window (баг №21/23 исправлен)")
     void syncSavingAnswerWindowWritesWrongField() throws Exception {
         setField("syncSavingAnswerTimerLimitMS", 1000);
         setField("syncSavingAnswerWindowMS", 100000);
 
         myProperties.setSyncSavingAnswerWindowMS(500);
 
-        assertEquals(100000, myProperties.getSyncSavingAnswerWindowMS());
-        assertEquals(500, myProperties.getSyncSavingAnswerTimerLimitMS());
+        assertEquals(500, myProperties.getSyncSavingAnswerWindowMS());
+        assertEquals(1000, myProperties.getSyncSavingAnswerTimerLimitMS());
         assertEquals("500", properties.getProperty("syncSavingAnswerWindowMS"));
     }
 

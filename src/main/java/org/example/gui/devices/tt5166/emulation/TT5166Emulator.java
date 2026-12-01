@@ -90,14 +90,17 @@ public class TT5166Emulator {
         switch (idx) {
             case 2: return ch2TempC;
             case 3: return ch3TempC;
+            case 4: return ch4TempC;
             default: return ch4TempC;
         }
     }
     public synchronized void setChannelTempC(int idx, double v) {
+        double val = clamp(v, -100, 200);
         switch (idx) {
-            case 2: ch2TempC = v; break;
-            case 3: ch3TempC = v; break;
-            default: ch4TempC = v; break;
+            case 2: ch2TempC = val; break;
+            case 3: ch3TempC = val; break;
+            case 4: ch4TempC = val; break;
+            default: break;
         }
     }
 

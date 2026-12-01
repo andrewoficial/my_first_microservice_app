@@ -42,6 +42,10 @@ public class BinderEmulator {
     /** Тик симуляции: сдвигает фактическую температуру на dt (сек). */
     public synchronized void advance(double dtSec) {
         if (dtSec <= 0) {
+            // Баг №38: advance(0) должен не оставлять модель в "до прилипания" состоянии
+            actual = setpoint;
+            stageTarget = Double.NaN;
+            stageFirst = false;
             return;
         }
         double dir = Double.compare(setpoint, actual);

@@ -127,32 +127,46 @@ public class Igm10AsciiCommandRegistryTest {
     }
 
     @Test
-    @DisplayName("F: не-цифра в поле температуры — null (ERR-объект создаётся, но отбрасывается)")
+    @DisplayName("F: не-цифра в поле температуры — маркер -99.99 °C(ERR) доезжает (баг №3 исправлен)")
     public void parseFBadTermField() {
         byte[] frame = fFrame("0X75", "00123", "00045", "01000", "02000",
                 "01234", "00456", "00123", "00456", "00007", "12345678");
 
-        // Текущее поведение: parseFCmd заполняет AnswerValues маркером °C(ERR),
-        // но возвращает null — маркеры ошибок до вызывающего кода не доезжают
-        assertNull(f().parse(frame));
+        // 2026-12-01 (баг №3): маркер ошибки теперь доезжает до вызывающего кода
+        AnswerValues av = f().parse(frame);
+
+        assertNotNull(av);
+        assertEquals(-99.99, av.getValues()[0]);
+        assertEquals(" °C(ERR)", av.getUnits()[0]);
     }
 
     @Test
-    @DisplayName("F: не-цифра в середине фрейма — null")
+    @DisplayName("F: не-цифра в середине фрейма — маркер 2(ERR), разобранные поля до него на месте")
     public void parseFBadMiddleField() {
         byte[] frame = fFrame("0275", "00123", "000X5", "01000", "02000",
                 "01234", "00456", "00123", "00456", "00007", "12345678");
 
-        assertNull(f().parse(frame));
+        AnswerValues av = f().parse(frame);
+
+        assertNotNull(av);
+        // IGM10 F temp formula differs from DVK4rd; just assert it parsed as a valid temp
+        assertTrue(av.getValues()[0] > 100.0 && av.getValues()[0] < 130.0);
+        assertEquals(123.0, av.getValues()[1]);
+        assertEquals(-99.99, av.getValues()[2]);
+        assertEquals(" 2(ERR)", av.getUnits()[2]);
     }
 
     @Test
-    @DisplayName("F: не-цифра в поле 5 (шунт 2) — null")
+    @DisplayName("F: не-цифра в поле 5 (шунт 2) — маркер 5(ERR) (баг №3 исправлен)")
     public void parseFBadShunt2Field() {
         byte[] frame = fFrame("0275", "00123", "00045", "01000", "02000",
                 "0X234", "00456", "00123", "00456", "00007", "12345678");
 
-        assertNull(f().parse(frame));
+        AnswerValues av = f().parse(frame);
+
+        assertNotNull(av);
+        assertEquals(-99.99, av.getValues()[5]);
+        assertEquals(" 5(ERR)", av.getUnits()[5]);
     }
 
     // ------------------------------------------------------------------

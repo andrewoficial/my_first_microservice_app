@@ -177,15 +177,14 @@ class BinaryDeviceShellCharacterizationTest {
                         (device, raw) -> ((NonAscii) device).setRawCommand(raw),
                         (device, answer) -> ((FNIRSI_DPS150) device).setReceived(answer),
                         List.of("getModel", "getSwVersion", "getHwVersion", "getVin",
-                                "getLimitCurrent", "getPower", "getTemp", "getOutput", "getBrightness",
+                                "getLimitVout", "getLimitCurrent", "getPower", "getTemp", "getOutput", "getBrightness",
                                 "getDump", "setVout 12.5", "setIout 1.5", "setOutput 1",
                                 "setBrightness 10"),
-                        List.of("getLimitVout", "wakeUp", "backgroundPolling"),
+                        List.of("wakeUp", "backgroundPolling"),
                         List.of("setVout", "setIout", "setOutput", "setBrightness"),
                         "getVin", fnirsiResponse(FnirsiDps150CommandRegistry.TYPE_DEV_VIN,
                                 leFloat(12.5f)), 12.5, true, 3,
-                        Map.of("getLimitCurrent", new byte[]{(byte) 0xF1, (byte) 0xA1,
-                                FnirsiDps150CommandRegistry.TYPE_VOUT_LIMIT}),
+                        Map.of(),
                         new PortParams(DataBitsList.B8, ParityList.P_NO, BaudRatesList.B115200,
                                 StopBitsList.S1, StringEndianList.CR, 3000L, 250L)),
                 new Case("TT5166", TT5166::new, TT5166::new,
@@ -193,10 +192,10 @@ class BinaryDeviceShellCharacterizationTest {
                         (device, raw) -> ((NonAscii) device).setRawCommand(raw),
                         (device, answer) -> ((TT5166) device).setReceived(answer),
                         List.of("getData", "getFault", "start", "stop", "setConstTemp 23.5",
-                                "setConstHum 50"),
-                        List.of("getState", "getProgramTime", "getAdditionalChannels",
+                                "setConstHum 50", "getState", "getProgramTime", "getAdditionalChannels",
                                 "setTempGradient 1", "setHumGradient 1"),
-                        List.of("setConstTemp", "setConstHum", "setConstTemp bad"),
+                        List.of(),
+                        List.of("setConstTemp", "setConstHum", "setConstTemp bad", "setTempGradient", "setHumGradient"),
                         "getData", modbusResponse(new byte[]{
                                 0x0B, (byte) 0xDE, 0x02, (byte) 0x94, 0x03, (byte) 0xE8,
                                 0x01, (byte) 0xF4, 0x02, 0x58, 0x02, (byte) 0xBC}),
@@ -210,7 +209,7 @@ class BinaryDeviceShellCharacterizationTest {
                         List.of("getAllData", "getSimpleData", "setZero", "setConc 2.5"),
                         List.of(), List.of("setConc"),
                         "getSimpleData", beleadResponse(beleadPayload()), 12.5, false, 3,
-                        Map.of("getAllData", new byte[]{(byte) 0xA5, 0x13, 0x13}),
+                        Map.of(),
                         new PortParams(DataBitsList.B8, ParityList.P_NO, BaudRatesList.B57600,
                                 StopBitsList.S1, StringEndianList.CR, 3000L, 250L)),
                 new Case("Dynament", Dynament::new, Dynament::new,
@@ -220,7 +219,7 @@ class BinaryDeviceShellCharacterizationTest {
                         List.of("getConc", "getVersion", "setZero", "setConc 2.5"),
                         List.of(), List.of("setConc"),
                         "getConc", dynamentResponse(dynamentPayload()), 1.2, true, 3,
-                        Map.of("getVersion", new byte[]{0x10, 0x13, 0x00}),
+                        Map.of(),
                         new PortParams(DataBitsList.B8, ParityList.P_NO, BaudRatesList.B38400,
                                 StopBitsList.S1, StringEndianList.NO, 600L, 800L)),
                 new Case("Cubic", Cubic::new, Cubic::new,
@@ -385,13 +384,16 @@ class BinaryDeviceShellCharacterizationTest {
     }
 
     @Test
-    @DisplayName("FNIRSI: ветка getLimitCurrent для TYPE_IOUT_LIMIT недостижима (дубль условия)")
+    @DisplayName("FNIRSI: getLimitVout/getLimitCurrent диспетчеризуются на корректные типы (баг №32 исправлен)")
     void fnirsiDuplicateGetLimitCurrentBranch() {
         FNIRSI_DPS150 device = new FNIRSI_DPS150();
 
-        device.setCmdToSend("getLimitCurrent");
+        device.setCmdToSend("getLimitVout");
+        byte[] vout = device.getBytesToSend().get(0);
+        assertEquals(FnirsiDps150CommandRegistry.TYPE_VOUT_LIMIT, vout[2]);
 
-        byte[] frame = device.getBytesToSend().get(0);
-        assertEquals(FnirsiDps150CommandRegistry.TYPE_VOUT_LIMIT, frame[2]);
+        device.setCmdToSend("getLimitCurrent");
+        byte[] iout = device.getBytesToSend().get(0);
+        assertEquals(FnirsiDps150CommandRegistry.TYPE_IOUT_LIMIT, iout[2]);
     }
 }

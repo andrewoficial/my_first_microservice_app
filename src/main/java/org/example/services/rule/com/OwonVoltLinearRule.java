@@ -55,14 +55,12 @@ public class OwonVoltLinearRule implements ComRule {
         sb.append("VOLT ");
         log.info("current voltage " + currentVoltage);
         sb.append(String.format("%.2f", currentVoltage));
-        byte [] strEnd = getTargetDevice().getStrEndian();
+        byte[] strEnd = getTargetDevice().getStrEndian();
         for (byte b : strEnd) {
-            sb.append(b);
+            sb.append((char) (b & 0xFF));
         }
         currentVoltage += step;
         if (currentVoltage > endVoltage) currentVoltage = startVoltage;
-        //sb.replace(sb.indexOf(","), sb.indexOf(",") + 1, ".");
-
 
         return sb.toString().replace(",", ".");
     }

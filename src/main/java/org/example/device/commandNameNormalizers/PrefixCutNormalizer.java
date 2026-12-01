@@ -12,31 +12,29 @@ public class PrefixCutNormalizer implements DeviceCommandNameNormalizer {
     @Override
     public String normalize(String commandName) {
 
-        if(commandName == null){
+        if (commandName == null) {
             return null;
         }
 
+        String trimmed = commandName.trim();
 
-        if(commandName.length() > 5 && commandName.contains("CRDG")){
-            commandName = commandName.substring(0, 6);
-        }else{
-            commandName = commandName.trim();
+        if (trimmed.length() == 5 && trimmed.contains("M^")) {
+            return trimmed.substring(3);
         }
 
-
-        if(commandName.length() == 5 && commandName.contains("M^")){
-            commandName = commandName.substring(3);
+        if (trimmed.length() == 13 && trimmed.contains("V0091")) {
+            return trimmed.substring(6);
         }
 
-        if(commandName.length() == 13 && commandName.contains("V0091")){
-            commandName = commandName.substring(6);
-            //System.out.println("Remove prefix and got " + name);
+        if (prefix != null && !prefix.isEmpty() && trimmed.contains(prefix)) {
+            int idx = trimmed.indexOf(prefix);
+            int end = Math.min(trimmed.length(), idx + keepLength);
+            // Keep exact cut (including trailing space for "CRDG? " style keys) - no trim,
+            // so direct-command keys remain reachable (bug #11).
+            return trimmed.substring(idx, end);
         }
-
-        if (prefix != null && !prefix.isEmpty() && commandName.contains(prefix)) {
-            //return commandName.substring(0, keepLength);
-            return commandName.trim();
-        }
+        // Preserve incoming value when this normalizer doesn't apply; an earlier
+        // PrefixCutNormalizer may have produced a key with a significant trailing space.
         return commandName;
     }
 }

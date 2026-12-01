@@ -126,7 +126,7 @@ public class MguUsbAdc10CommandRegistry extends DeviceCommandRegistry {
             byte[] reserved = new byte[8];
             buffer.get(reserved);
 
-            AnswerValues answerValues = new AnswerValues(12);
+            AnswerValues answerValues = new AnswerValues(13);
             answerValues.addValue(1.0, manufacturer);
             answerValues.addValue(1.0, productName);
             answerValues.addValue(1.0, controllerName);

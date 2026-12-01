@@ -17,12 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Characterization-тесты конкретных реализаций {@code ComRule} из этого пакета. */
 class ComRuleImplementationsTest {
 
-    /**
-     * getStrEndian() возвращает байты {13, 10}, но в правилах используется
-     * {@code StringBuilder.append(byte)} — он разрешается в append(int) и
-     * дописывает десятичные числа "13" и "10", а не CR/LF. Не исправляем.
-     */
-    private static final String END = "1310";
+    private static final String END = "\r\n";
 
     @Test
     @DisplayName("MipexZeroingRule: константные заглушки всех методов интерфейса")

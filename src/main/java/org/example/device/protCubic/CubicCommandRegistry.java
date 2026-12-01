@@ -282,8 +282,10 @@ public class CubicCommandRegistry extends DeviceCommandRegistry {
                 // Добавляем только первую точку для мажорной и минорной версии
                 numericPart.append(c);
                 foundDot = true;
-            } else if (foundDigit && !Character.isDigit(c) && c != '.') {
-                // Прерываемся при первом нецифровом символе после начала числовой последовательности
+            } else if (foundDigit && (c == '.' || !Character.isDigit(c))) {
+                // Вторая точка или нецифровой символ — конец числовой последовательности
+                // (раньше вторая точка пропускалась и цифры за ней приклеивались:
+                // "V2.1.5" давал 2.15 вместо 2.1, баг №8)
                 break;
             }
         }

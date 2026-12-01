@@ -154,7 +154,10 @@ public final class BinderCommandRegistry {
         if ((reply[0] & 0xFF) != slaveId || (reply[1] & 0xFF) != funcCode) {
             return false;
         }
-        if ((reply[2] & 0xFF) != (register >> 8) || (reply[3] & 0xFF) != register) {
+        // Младший байт регистра сравнивается с (register & 0xFF), а не с полным номером:
+        // 0x1581 = 5505 > 255, без маски проверка эха была всегда false (баг №10)
+        if ((reply[2] & 0xFF) != ((register >> 8) & 0xFF)
+                || (reply[3] & 0xFF) != (register & 0xFF)) {
             return false;
         }
         return checkCrc(reply, byteLen - 2);

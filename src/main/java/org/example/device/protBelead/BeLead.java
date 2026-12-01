@@ -96,7 +96,7 @@ public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
         List<byte[]> bytesList = new ArrayList<>();
 
         if ("getAllData".equals(cmdName)) {
-            bytesList.add(commandRegistry.buildReadCommand((byte) 0x13, null));
+            bytesList.add(commandRegistry.buildReadCommand((byte) 0x01, null));
         } else if ("getSimpleData".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand((byte) 0x06, null));
         } else if ("setZero".equals(cmdName)) {

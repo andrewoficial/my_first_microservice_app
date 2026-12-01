@@ -63,16 +63,14 @@ public class OwonVoltSinusRule implements ComRule {
         sb.append("VOLT ");
         log.info("current voltage " + currentVoltage);
         sb.append(String.format("%.2f", currentVoltage));
-        byte [] strEnd = getTargetDevice().getStrEndian();
+        byte[] strEnd = getTargetDevice().getStrEndian();
         for (byte b : strEnd) {
-            sb.append(b);
+            sb.append((char) (b & 0xFF));
         }
         if (amplitude != 0) {
             phase += (double) step / amplitude;
             currentVoltage = average + amplitude * (float) Math.sin(phase);
         }
-        //sb.replace(sb.indexOf(","), sb.indexOf(",") + 1, ".");
-
 
         return sb.toString().replace(",", ".");
     }

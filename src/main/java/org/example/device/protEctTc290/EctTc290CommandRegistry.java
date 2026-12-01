@@ -248,6 +248,9 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                 }else{
                     //throw new ParseException("Exception message", "Exception message");
                     answerValues = null;
+                    // Битое поле в середине ответа — выходим из цикла: после answerValues = null
+                    // следующий addValue кидал NullPointerException (баг №6, исправлено 2026-12-01)
+                    break;
                 }
             }
         }else {
@@ -299,6 +302,7 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                 }else{
                     //throw new ParseException("Exception message", "Exception message");
                     answerValues = null;
+                    break; // см. баг №6: не продолжать цикл с null-значением
                 }
             }
         }else {
@@ -351,6 +355,7 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                 }else{
                     //throw new ParseException("Exception message", "Exception message");
                     answerValues = null;
+                    break; // см. баг №6: не продолжать цикл с null-значением
                 }
             }
         }else {

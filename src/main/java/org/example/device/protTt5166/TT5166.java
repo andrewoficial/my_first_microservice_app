@@ -125,6 +125,36 @@ public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
             }
             short sval = (short) (value * 10);
             bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0027, sval));
+        } else if ("getState".equals(cmdName)) {
+            bytesList.add(commandRegistry.buildReadRegisters((byte) 0x01, 0x0018, 2));
+        } else if ("getProgramTime".equals(cmdName)) {
+            bytesList.add(commandRegistry.buildReadRegisters((byte) 0x01, 0x0006, 3));
+        } else if ("getAdditionalChannels".equals(cmdName)) {
+            bytesList.add(commandRegistry.buildReadRegisters((byte) 0x01, 0x0024, 3));
+        } else if ("setTempGradient".equals(cmdName)) {
+            if (parts.length < 2) {
+                throw new IllegalArgumentException("Value required for setTempGradient");
+            }
+            float value;
+            try {
+                value = Float.parseFloat(parts[1]);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Invalid value for setTempGradient");
+            }
+            short sval = (short) (value * 10);
+            bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0064, sval));
+        } else if ("setHumGradient".equals(cmdName)) {
+            if (parts.length < 2) {
+                throw new IllegalArgumentException("Value required for setHumGradient");
+            }
+            float value;
+            try {
+                value = Float.parseFloat(parts[1]);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Invalid value for setHumGradient");
+            }
+            short sval = (short) (value * 10);
+            bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0065, sval));
         } else if ("searchBaudrate".equals(cmdName)) {
             searchBaudrate();
             return new ArrayList<>();

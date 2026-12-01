@@ -77,7 +77,7 @@ public class Dvk4rdCommandRegistryTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("F: валидный фрейм с CRC — 10 значений, поле 6 вычисляется, но в ответ не попадает")
+    @DisplayName("F: валидный фрейм с CRC — 11 значений, поле [37..41) больше не теряется (баг №4)")
     public void parseFValidFrame() {
         byte[] frame = fFrame("00275", "00123", "00045", "01000", "02000",
                 "01234", "00456", "00567", "00789", "00007", "12345678");
@@ -85,7 +85,7 @@ public class Dvk4rdCommandRegistryTest {
         AnswerValues av = f().parse(frame);
 
         assertNotNull(av);
-        assertEquals(10, av.getCounter());
+        assertEquals(11, av.getCounter());
         // term=275: 275^2 * (-6e-7) - 275 * 0.0249 + 122.08
         assertEquals(275 * 275 * -0.0000006 - 275 * 0.0249 + 122.08, av.getValues()[0], 1e-9);
         assertEquals(" °C", av.getUnits()[0]);
@@ -94,14 +94,16 @@ public class Dvk4rdCommandRegistryTest {
         assertEquals(1000.0, av.getValues()[3]);
         assertEquals(2000.0, av.getValues()[4]);
         assertEquals(1234.0, av.getValues()[5]);
-        // Поле [37..41) (00456) вычисляется, но addValue для него нет — в ответе поле 7 ([43..47))
-        assertEquals(567.0, av.getValues()[6]);
-        assertEquals(789.0, av.getValues()[7]);
-        assertEquals(" C0", av.getUnits()[7]);
-        assertEquals(7.0, av.getValues()[8]);
-        assertEquals(" C1", av.getUnits()[8]);
-        assertEquals(1.2345678E7, av.getValues()[9]);
-        assertEquals(" SN", av.getUnits()[9]);
+        // Баг №4 исправлен: поле [37..41) ("00456") теперь попадает в ответ
+        assertEquals(456.0, av.getValues()[6]);
+        assertEquals(" Units", av.getUnits()[6]);
+        assertEquals(567.0, av.getValues()[7]);
+        assertEquals(789.0, av.getValues()[8]);
+        assertEquals(" C0", av.getUnits()[8]);
+        assertEquals(7.0, av.getValues()[9]);
+        assertEquals(" C1", av.getUnits()[9]);
+        assertEquals(1.2345678E7, av.getValues()[10]);
+        assertEquals(" SN", av.getUnits()[10]);
     }
 
     @Test
@@ -113,7 +115,7 @@ public class Dvk4rdCommandRegistryTest {
         AnswerValues av = f().parse(frame);
 
         assertNotNull(av);
-        assertEquals(-123.0, av.getValues()[6]);
+        assertEquals(-123.0, av.getValues()[7]);
     }
 
     // ------------------------------------------------------------------
@@ -137,21 +139,30 @@ public class Dvk4rdCommandRegistryTest {
     }
 
     @Test
-    @DisplayName("F: не-цифра в поле температуры — null")
+    @DisplayName("F: не-цифра в поле температуры — маркер -99.99 °C(ERR) доезжает (баг №3 исправлен)")
     public void parseFBadTermField() {
         byte[] frame = fFrame("00X75", "00123", "00045", "01000", "02000",
                 "01234", "00456", "00567", "00789", "00007", "12345678");
 
-        assertNull(f().parse(frame));
+        AnswerValues av = f().parse(frame);
+
+        assertNotNull(av);
+        assertEquals(-99.99, av.getValues()[0]);
+        assertEquals(" °C(ERR)", av.getUnits()[0]);
     }
 
     @Test
-    @DisplayName("F: не-цифра в поле 1 — null")
+    @DisplayName("F: не-цифра в поле 1 — маркер 1(ERR), температура разобрана (баг №3 исправлен)")
     public void parseFBadField1() {
         byte[] frame = fFrame("00275", "0X123", "00045", "01000", "02000",
                 "01234", "00456", "00567", "00789", "00007", "12345678");
 
-        assertNull(f().parse(frame));
+        AnswerValues av = f().parse(frame);
+
+        assertNotNull(av);
+        assertEquals(275 * 275 * -0.0000006 - 275 * 0.0249 + 122.08, av.getValues()[0], 1e-9);
+        assertEquals(-99.99, av.getValues()[1]);
+        assertEquals(" 1(ERR)", av.getUnits()[1]);
     }
 
     // ------------------------------------------------------------------

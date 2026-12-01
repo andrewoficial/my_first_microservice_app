@@ -23,6 +23,8 @@ public class DeviceCommandListClass {
         // Добавляем стандартные нормализаторы
         normalizers.add(new TrimNormalizer());
         normalizers.add(new PrefixCutNormalizer("CRDG", 6));
+        normalizers.add(new PrefixCutNormalizer("KRDG", 6));
+        normalizers.add(new PrefixCutNormalizer("SRDG", 6));
         normalizers.add(new PrefixCutNormalizer("M^", 3));
         normalizers.add(new PrefixCutNormalizer("V0091", 6));
     }
@@ -33,7 +35,14 @@ public class DeviceCommandListClass {
         if (originalName == null) {
             return null;
         }
-        SingleCommand command = commandPool.get(normalize(originalName));
+        // Точный ключ раньше нормализации: direct-команды зарегистрированы с хвостовым
+        // пробелом ("CRDG? "), а TrimNormalizer подрезал поиск до broadcast — direct
+        // был недостижим (баги №5/№11, исправлено 2026-12-01)
+        SingleCommand command = commandPool.get(originalName);
+        if (command != null) {
+            return command;
+        }
+        command = commandPool.get(normalize(originalName));
         if (command != null) {
             return command;
         }

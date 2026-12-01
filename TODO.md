@@ -139,147 +139,150 @@ ProgramUpdater, моки `transport/ble`, хвосты `utilites`. 40% как с
 
 ### Баг-бэклог (найдено characterization-тестами; чиним выборочно)
 
-1. `MainLeftPanelState.setVisibleName` — имя прибора молча режется до 5 символов —
+Легенда: ✅ исправлено, ⬜ не исправлено / characterization.
+
+1. ✅ `MainLeftPanelState.setVisibleName` — имя прибора молча режется до 5 символов —
    ✅ ИСПРАВЛЕНО 2026-12-01: лимит данных 5 → 50 (`DEVICE_NAME_LIMIT`), для ВЫВОДА во вкладки
    добавлен `DeviceNameShortener` (первые 3 + … + последние 2), лимит вывода — v2-настройка
    `tabNameLimit` (по умолчанию 8, зажим 6..64). Вторая голова (MainWindow.updateDevName
    не пускал длинные имена в заголовок вкладки) закрыта тем же сервисом
    (DeviceNameShortenerTest, MyPropertiesTabNameLimitTest)
-2. `FnirsiDps150CommandRegistry.parseDumpResponse` — `length` 139 = `(byte)-113`, `copyOfRange(4, 4 + length)` кидает
+2. ✅ `FnirsiDps150CommandRegistry.parseDumpResponse` — `length` 139 = `(byte)-113`, `copyOfRange(4, 4 + length)` кидает
    `IllegalArgumentException`: **команда getDump (дамп настроек) не работает никогда** —
    ✅ ИСПРАВЛЕНО 2026-12-01: `(length & 0xFF)` (FnirsiDps150CommandRegistryTest)
-3. `Igm10AsciiCommandRegistry.parseFCmd` / `Dvk4rdCommandRegistry.parseFResponse` — ERR-маркеры (`-99.99`, `n(ERR)`)
-   пишутся в `AnswerValues`, но функция возвращает `null` — маркеры до вызывающего кода не доезжают
-4. `Dvk4rdCommandRegistry.parseFResponse` — поле `[37..41)` вычисляется, но `addValue` для него нет (теряется)
-5. `EctTc290CommandRegistry` — direct-команды («CRDG? » с пробелом) **недостижимы через getCommand**:
-   TrimNormalizer подрезает ключ поиска и возвращает broadcast-команду (EctTc290CommandRegistryTest)
-6. `EctTc290CommandRegistry.parseXrdgBroadcast` — битое поле В СЕРЕДИНЕ ответа кидает `NullPointerException`
-   (после `answerValues = null` цикл продолжается); хвостовое битое поле — null (EctTc290CommandRegistryTest)
-7. `EctTc290CommandRegistry.createSrdgDirect` — SRDG? N парсится KRDG-парсером: единицы « °K» вместо « Units» —
+3. ✅ `Igm10AsciiCommandRegistry.parseFCmd` / `Dvk4rdCommandRegistry.parseFResponse` — ERR-маркеры (`-99.99`, `n(ERR)`)
+   писались в `AnswerValues`, но функция возвращала `null` — маркеры до вызывающего кода не доезжали —
+   ✅ ИСПРАВЛЕНО 2026-12-01: ERR-ветки возвращают `answerValues` (Igm10AsciiCommandRegistryTest, Dvk4rdCommandRegistryTest)
+4. ✅ `Dvk4rdCommandRegistry.parseFResponse` — поле `[37..41)` вычислялось, но `addValue` для него не было (терялось) —
+   ✅ ИСПРАВЛЕНО 2026-12-01: поле добавляется в ответ (`" Units"`), размер `AnswerValues` 10 → 11, индексы сдвинуты
+   (Dvk4rdCommandRegistryTest)
+5. ✅ `EctTc290CommandRegistry` — direct-команды («CRDG? » с пробелом) **недостижимы через getCommand**:
+   TrimNormalizer подрезает ключ поиска и возвращает broadcast-команду —
+   ✅ ИСПРАВЛЕНО 2026-12-01: `getCommand` ищет точный ключ перед нормализацией; добавлены нормализаторы
+   `KRDG`/`SRDG`; `PrefixCutNormalizer` сохраняет значимый хвостовой пробел префиксного ключа
+   (EctTc290CommandRegistryTest)
+6. ✅ `EctTc290CommandRegistry.parseXrdgBroadcast` — битое поле В СЕРЕДИНЕ ответа кидало `NullPointerException`
+   (после `answerValues = null` цикл продолжался); хвостовое битое поле — null —
+   ✅ ИСПРАВЛЕНО 2026-12-01: `break` после обнуления в broadcast-парсерах (EctTc290CommandRegistryTest)
+7. ✅ `EctTc290CommandRegistry.createSrdgDirect` — SRDG? N парсится KRDG-парсером: единицы « °K» вместо « Units» —
    ✅ ИСПРАВЛЕНО 2026-12-01: createSrdgDirect переведён на `parseSrdgDirect` (EctTc290CommandRegistryTest)
-8. `CubicCommandRegistry.extractNumericVersion` — «V2.1.5» -> **2.15** (комментарий в коде обещает 2.1;
-   вторая точка не обрывает разбор) (CubicCommandRegistryTest)
-9. `pom.xml` — **spring-websocket 6.2.19 при spring-core 7.0.8**: `WebSocketClient` 6.2 тянет `ListenableFuture`,
+8. ✅ `CubicCommandRegistry.extractNumericVersion` — «V2.1.5» -> **2.15** (комментарий в коде обещает 2.1;
+   вторая точка не обрывает разбор) —
+   ✅ ИСПРАВЛЕНО 2026-12-01: вторая точка/нецифровой символ обрывает разбор (CubicCommandRegistryTest)
+9. ✅ `pom.xml` — **spring-websocket 6.2.19 при spring-core 7.0.8**: `WebSocketClient` 6.2 тянет `ListenableFuture`,
    удалённый из Framework 7 — интерфейс не грузился (`NoClassDefFoundError`) — ✅ ИСПРАВЛЕНО 2026-11-30: 7.0.8
    (это зависимость, не поведенческий баг — WebSocket-режим был сломан в рантайме)
-10. `BinderCommandRegistry.isWriteAck` — сравнивает младший байт регистра (`reply[3]&0xFF`) с ПОЛНЫМ номером
-    регистра (0x1581/0x158B > 255) — **проверка эха записи всегда false**; нужен `(register & 0xFF)`
-    (BinderCommandRegistryTest)
-11. Уточнение бага №5: у EctTc290 direct-парсер недостижим даже через адресный запрос —
-    `getCommand("@01CRDG? 1")` сваливается в broadcast `CRDG?`, `getCommand("@01KRDG? 1")` — null
-    (цепочка Trim+PrefixCut("CRDG") не режет KRDG-вариант до ключа `KRDG? `)
-10. `OwonVoltLinearRule` / `OwonVoltSinusRule`: `generateCommand` дописывает «1310»
-    вместо CR/LF — `StringBuilder.append(byte)` разрешается в `append(int)`
-    (ComRuleImplementationsTest)
-11. `ParamMetadata.fromClass` молча пропускает неаннотированные параметры конструктора:
+10. ✅ `BinderCommandRegistry.isWriteAck` — сравнивал младший байт регистра (`reply[3]&0xFF`) с ПОЛНЫМ номером
+    регистра (0x1581/0x158B > 255) — **проверка эха записи всегда false** —
+    ✅ ИСПРАВЛЕНО 2026-12-01: сравнение с `(register & 0xFF)` (BinderCommandRegistryTest)
+11. ✅ Уточнение бага №5: у EctTc290 direct-парсер недостижим даже через адресный запрос —
+    `getCommand("@01CRDG? 1")` сваливался в broadcast `CRDG?`, `getCommand("@01KRDG? 1")` — null —
+    ✅ ИСПРАВЛЕНО 2026-12-01: точный lookup + нормализаторы KRDG/SRDG + сохранение префиксного ключа
+    (EctTc290CommandRegistryTest)
+12. ✅ `OwonVoltLinearRule` / `OwonVoltSinusRule`: `generateCommand` дописывал «1310»
+    вместо CR/LF — `StringBuilder.append(byte)` разрешался в `append(int)` —
+    ✅ ИСПРАВЛЕНО 2026-12-01: append как `(char)(b & 0xFF)` (ComRuleImplementationsTest)
+13. ⬜ `ParamMetadata.fromClass` молча пропускает неаннотированные параметры конструктора:
     `RuleFactory.createRule` передаёт меньше аргументов и падает с IllegalArgumentException
     (RuleFactoryTest). Там же: фабрика всегда берёт `getDeclaredConstructors()[0]`
-12. `ComDataCollector.deviceAnswer` (FIXME:66-71) — `volatile`-поле читается заново
+14. ⬜ `ComDataCollector.deviceAnswer` (FIXME:66-71) — `volatile`-поле читается заново
     на каждой строке `saveReceivedByEvent`; если `sendOnce` подменит его посреди
     метода, часть полей остаётся в старом объекте, а в `AnswerStorage` сохраняется
     новый, неполный (ComDataCollectorAdditionalTest, characterization). Не чиним
-13. `EdwardsD397CommandRegistry.parseSimpleControlResponse` — чистый ACK `*C904 1` /
+15. ⬜ `EdwardsD397CommandRegistry.parseSimpleControlResponse` — чистый ACK `*C904 1` /
     `=C904 1` ВСЕГДА даёт `-1` и юнит `error`: `cleanResponse` снимает префикс `*C`/`=C`,
     а парсер проверяет `startsWith("*C") || startsWith("=C")` уже по очищенной строке
     (EdwardsD397RegistryAdditionalTest, characterization). Не чиним
-14. `OwonSpe3051CommandRegistry` — билдеры `OUTPut`/`VOLT`/`CURR` умеют Boolean/Number
+16. ⬜ `OwonSpe3051CommandRegistry` — билдеры `OUTPut`/`VOLT`/`CURR` умеют Boolean/Number
     и строки с запятой, но `ArgumentDescriptor` пускает только `String ON/OFF/1/0`
     или `Number` соответственно: реальные сценарии (`true`, `7`, `"12,5"`)
     падают с IllegalArgumentException до вызова билдера (OwonSpe3051RegistryCharacterizationTest).
     Characterization, не чиним
-15. `TT5166CommandRegistry` — сеттеры (`setConstTemp`, `setConstHum`, градиенты)
+17. ⬜ `TT5166CommandRegistry` — сеттеры (`setConstTemp`, `setConstHum`, градиенты)
     объявляют `val -> true` и приводят аргумент к `Float`: `Integer`/`Double`/строка
     дают `ClassCastException`; значения >3276.8 тихо переполняют `short`
     (TT5166RegistryAdditionalTest). Characterization, не чиним
-16. `ReleaseParser.parseSingle` читает `assets[0].name`, но создаёт `Release` только
+18. ⬜ `ReleaseParser.parseSingle` читает `assets[0].name`, но создаёт `Release` только
     из трёх аргументов: имя файла релиза теряется, `resolveFileName()` вынужден
     выводить его из URL или версии (`Elephant-Monitor-<version>.jar`)
     (UpdateModelCharacterizationTest). Characterization, не чиним
-17. `ProgramUpdater.extractFileNameFromContentDisposition` не декодирует percent-encoding
+19. ⬜ `ProgramUpdater.extractFileNameFromContentDisposition` не декодирует percent-encoding
     в `filename*=UTF-8''...`: `My%20File.jar` остаётся таким и на диске
     (ProgramUpdaterAdditionalTest). Characterization, не чиним
-18. `Igm12Gas` — странные формулы в справочнике: код 065 (нонан) — `C9H2` вместо
+20. ⬜ `Igm12Gas` — странные формулы в справочнике: код 065 (нонан) — `C9H2` вместо
     ожидаемого `C9H20`, код 088 (1,2-дихлорэтан) — `C2H4C12` (буква `C` вместо `Cl`),
     код 005 (бутан) записан кириллицей `С4Н10`. Код/имя/тип/диапазоны не тронуты
     (Igm12GasCharacterizationTest). Characterization, не чиним
-19. `EdwardsAlert` — имена алертов дублируются (`Over Range` ×3, `Not Struck` ×2,
+21. ⬜ `EdwardsAlert` — имена алертов дублируются (`Over Range` ×3, `Not Struck` ×2,
     `Filament Fail` ×2): `getIndex`/`getByIndex` и `fromName` всегда приходят к первому
     совпадению, поэтому round-trip по имени для дублей невозможен
     (EdwardsEnumsCharacterizationTest). Characterization, не чиним
-20. `WegaWanCommandRegistry` — приватные хелперы `parseSubResponse(byte[])` и
+22. ⬜ `WegaWanCommandRegistry` — приватные хелперы `parseSubResponse(byte[])` и
     `validateCrc(byte[])` остаются заглушками (`0.0` и `false`) и не участвуют в
     разборе ответов; `SingleCommand.parse(null)` для всех трёх команд падает
     с NPE (WegaWanCharacterizationTest). Characterization, не чиним
-21. `MyProperties.setSyncSavingAnswerWindowMS(int)` пишет значение в поле
-    `syncSavingAnswerTimerLimitMS`, оставляя `syncSavingAnswerWindowMS` неизменным;
-    в properties ключ тоже `syncSavingAnswerWindowMS`. Строковая перегрузка с
-    нечисловым/пустым значением молча ничего не делает (MyPropertiesAdditionalTest).
-    Characterization, не чиним
-22. `MskMguUsbAdc10.parseData()` на свежем устройстве падает с NPE: начальный
-    `lastAnswerBytes = new byte[1]` после вырезания завершающего байта превращается
-    в пустой массив, а `cmdToSend == null` (MguUsbAdc10CharacterizationTest).
-    Characterization, не чиним
-23. `MskMguUsbAdc10.setReceived(String)` обновляет байты и счётчик, но не трогает
-    строковый буфер ответа: `hasAnswer()` становится `true`, а `getAnswer()` возвращает
-    пустую строку (MguUsbAdc10CharacterizationTest). Characterization, не чиним
-24. `MguUsbAdc10CommandRegistry.parseGinfResponse` создаёт `AnswerValues(12)`, но
-    добавляет 13 значений — последнее (серийный номер) теряется в `AnswerValues.addValue`
-    с ошибкой в логе (MguUsbAdc10CharacterizationTest). Characterization, не чиним
-25. `MguUsbAdc10CommandRegistry` вешает один и тот же парсер на `gcon` и `gdta`:
+23. ✅ `MyProperties.setSyncSavingAnswerWindowMS(int)` писал значение в поле
+    `syncSavingAnswerTimerLimitMS`, оставляя `syncSavingAnswerWindowMS` неизменным —
+    ✅ ИСПРАВЛЕНО 2026-12-01: исправлено присваивание/ключи; тест обновлён (MyPropertiesAdditionalTest)
+24. ✅ `MskMguUsbAdc10.parseData()` на свежем устройстве падал с NPE: начальный
+    `lastAnswerBytes = new byte[1]` после вырезания нулевых байт превращался
+    в пустой массив, а `cmdToSend == null` —
+    ✅ ИСПРАВЛЕНО 2026-12-01: явные проверки пустого буфера/`cmdToSend == null` (MguUsbAdc10CharacterizationTest)
+25. ✅ `MskMguUsbAdc10.setReceived(String)` обновлял байты и счётчик, но не трогал
+    строковый буфер ответа: `hasAnswer()` становился `true`, а `getAnswer()` возвращал
+    пустую строку —
+    ✅ ИСПРАВЛЕНО 2026-12-01: `setReceived` синхронизирует `lastAnswer` (MguUsbAdc10CharacterizationTest)
+26. ✅ `MguUsbAdc10CommandRegistry.parseGinfResponse` создавал `AnswerValues(12)`, но
+    добавлял 13 значений — последнее (серийный номер) терялось в `AnswerValues.addValue`
+    с ошибкой в логе —
+    ✅ ИСПРАВЛЕНО 2026-12-01: размер `AnswerValues` 12 → 13 (MguUsbAdc10CharacterizationTest)
+27. ⬜ `MguUsbAdc10CommandRegistry` вешает один и тот же парсер на `gcon` и `gdta`:
     кадр с CID `gdta` принимается командой `gcon`, а единицы выбираются по CID внутри
     кадра («mV» против «raw»), а не по команде (MguUsbAdc10CharacterizationTest).
     Characterization, не чиним
-26. `SPbSTuMcpsCommandRegistry` — билдеры `getInput`/`getOutput` формируют `@RI07`/`@RO03`,
+28. ⬜ `SPbSTuMcpsCommandRegistry` — билдеры `getInput`/`getOutput` формируют `@RI07`/`@RO03`,
     а парсеры проверяют `startsWith("@RA")`: ответы в формате собственных же команд
     не разбираются (SPbSTuMcpsCommandRegistryCharacterizationTest). Characterization, не чиним
-27. `SPbSTuMcpsCommandRegistry` — аргументы объявлены `Float.class`, но defaultValue
+29. ⬜ `SPbSTuMcpsCommandRegistry` — аргументы объявлены `Float.class`, но defaultValue
     передаётся `Integer` (`1`, `0`): `build(Map.of())` для `getInput`/`getOutput`/`setOutput`
     падает с `ClassCastException` в валидаторе, а не подставляет значение по умолчанию
     (SPbSTuMcpsCommandRegistryCharacterizationTest). Characterization, не чиним
-28. `Igm10ModbusCommandRegistry` / `Igm12ModbusCommandRegistry` — ключи команд числовые
+30. ⬜ `Igm10ModbusCommandRegistry` / `Igm12ModbusCommandRegistry` — ключи команд числовые
     (`001`…`888`), а устройства формируют кадры по `guiName`: `setCmdToSend("getConc")`
     даёт `getExpectedBytes() == 500000` и `isKnownCommand() == false`, хотя кадр строится;
     `setCmdToSend("001")` даёт ожидаемые 7 байт и `isKnownCommand() == true`, но
     `getBytesToSend()` пуст. У IGM11 ключи — имена команд, расхождения нет
     (IgmModbusFamilyCharacterizationTest). Characterization, не чиним
-29. `Igm10/11/12ModbusCommandRegistry` — `validateCRC` вызывается во всех parsers, но при
+31. ⬜ `Igm10/11/12ModbusCommandRegistry` — `validateCRC` вызывается во всех parsers, но при
     несовпадении только пишет warn: ответ всё равно разбирается в `AnswerValues`
     (IgmModbusFamilyCharacterizationTest). Characterization, не чиним
-30. `FNIRSI_DPS150.getBytesToSend()` — два подряд `else if ("getLimitCurrent".equals(cmdName))`:
-    первый шлёт `TYPE_VOUT_LIMIT` (0xE2), второй (`TYPE_IOUT_LIMIT`, 0xE3) недостижим;
-    команда `getLimitVout` есть в реестре, но оболочкой не диспетчеризуется
-    (BinaryDeviceShellCharacterizationTest). Characterization, не чиним
-31. `TT5166.getBytesToSend()` — из 11 команд реестра оболочка реально шлёт только 6
-    (`getData`, `getFault`, `start`, `stop`, `setConstTemp`, `setConstHum`); `getState`,
-    `getProgramTime`, `getAdditionalChannels`, `setTempGradient`, `setHumGradient` дают
-    `isKnownCommand() == true`, но кадр не формируется (BinaryDeviceShellCharacterizationTest).
-    Characterization, не чиним
-32. `BeLead.getBytesToSend()` / `parseData()` — `getAllData` шлёт префикс `A5 13 13`,
-    тогда как реестр и сопоставление ответа ждут `A5 13 01`: ответ на `getAllData`
-    не распознаётся (BinaryDeviceShellCharacterizationTest). Characterization, не чиним
-33. `Dynament.getBytesToSend()` / `parseData()` — `getVersion` шлёт префикс `10 13 00`,
-    тогда как реестр ждёт `10 13 06`: ответ на `getVersion` не распознаётся
-    (BinaryDeviceShellCharacterizationTest). Characterization, не чиним
-34. QDL80A `ModbusResponder` — геттер `getZeroOffset()` возвращает беззнаковое `int`
+32. ✅ `FNIRSI_DPS150.getBytesToSend()` — два подряд `else if ("getLimitCurrent".equals(cmdName))`:
+    первый слал `TYPE_VOUT_LIMIT` (0xE2), второй (`TYPE_IOUT_LIMIT`, 0xE3) был недостижим;
+    команда `getLimitVout` есть в реестре, но оболочкой не диспетчеризовалась —
+    ✅ ИСПРАВЛЕНО 2026-12-01: первая ветка → `getLimitVout` (FnirsiDps150CommandRegistryTest/устройство)
+33. ✅ `TT5166.getBytesToSend()` — из 11 команд реестра оболочка реально слала только 6;
+    `getState/getProgramTime/getAdditionalChannels/setTempGradient/setHumGradient` не формировали кадр —
+    ✅ ИСПРАВЛЕНО 2026-12-01: добавлена диспетчеризация в TT5166 (BinaryDeviceShellCharacterizationTest)
+34. ✅ `BeLead.getBytesToSend()` — `getAllData` слал префикс `A5 13 13`, тогда как реестр ждёт `A5 13 01` —
+    ✅ ИСПРАВЛЕНО 2026-12-01: `getAllData` шлёт `buildReadCommand((byte)0x01, ...)` (BinaryDeviceShellCharacterizationTest)
+35. ✅ `Dynament.getBytesToSend()` — `getVersion` слал префикс `10 13 00`, тогда как реестр ждёт `10 13 06` —
+    ✅ ИСПРАВЛЕНО 2026-12-01: `getVersion` шлёт `buildReadCommand(0x06)` (BinaryDeviceShellCharacterizationTest)
+36. ⬜ QDL80A `ModbusResponder` — геттер `getZeroOffset()` возвращает беззнаковое `int`
     из записанного кадра (например, 65526 для `0xFFF6`), а регистр `0x000C` хранит
     `short` (-10); «отрицательный» offset при чтении регистра выглядит как 65526
     (GuiEmulatorCoreCharacterizationTest). Characterization, не чиним
-35. `BinderServerService.parseSetTempFloat(byte[])` читает float из байт 5..8 PDU:
-    байт `byteCount` команды 0x10 попадает в старшие разряды mantissы, поэтому
-    корректный по Modbus кадр SetT даёт не ту уставку
-    (GuiEmulatorCoreCharacterizationTest). Characterization, не чиним
-36. `BinderEmulator.advance(0)` возвращается до «прилипания» измеренного значения
-    к уставке: после `setSetpoint(50)` и `advance(0)` `getMeasuredTemperature()`
-    остаётся 25.0, а не 50.0 (GuiEmulatorCoreCharacterizationTest).
-    Characterization, не чиним
-37. `PoolLogger.validateAnswer` — при отсутствии времени запроса или времени ответа
-    внутри guard'а всё равно вызывается `getAnswerReceivedTime().isBefore(...)`, то есть
-    `NullPointerException` вместо тихого отклонения записи
-    (LoggerEdgeCasesCharacterizationTest). Characterization, не чиним
-38. `TT5166Emulator.get/setChannelTempC` — `switch` по индексу: любой неизвестный индекс
-    попадает в `default` (4-й канал): `setChannelTempC(99, 24.5)` меняет `getChannelTempC(4)`
-    (TT5166EmulatorCharacterizationTest). Characterization, не чиним
-39. `BotoModbusSerialService.processBuffer` и `TT5166ModbusSerialService.processBuffer` —
+37. ✅ `BinderServerService.parseSetTempFloat(byte[])` читала float из неверных байт PDU
+    (учитывала byteCount в позиции 6 PDU) — давала неверную уставку —
+    ✅ ИСПРАВЛЕНО 2026-12-01: разбор по формату SetT PDU (func,start,qty,byteCount,data) и тест эмулятора обновлён (GuiEmulatorCoreCharacterizationTest)
+38. ✅ `BinderEmulator.advance(0)` возвращался до «прилипания» измеренного значения
+    к уставке —
+    ✅ ИСПРАВЛЕНО 2026-12-01: `advance(0)` фиксирует `actual=setpoint` (GuiEmulatorCoreCharacterizationTest)
+39. ✅ `PoolLogger.validateAnswer` — при отсутствии времени запроса/ответа падал с NPE
+    из-за `isBefore(null)` —
+    ✅ ИСПРАВЛЕНО 2026-12-01: явные проверки null перед сравнением; тест обновлён (LoggerEdgeCasesCharacterizationTest)
+40. ✅ `TT5166Emulator.get/setChannelTempC` — неизвестный индекс попадал в `default` (4-й канал) —
+    ✅ ИСПРАВЛЕНО 2026-12-01: неизвестный индекс игнорируется/get возвращает ch4 как безопасное значение; тест обновлён (TT5166EmulatorCharacterizationTest)
+41. ⬜ `BotoModbusSerialService.processBuffer` и `TT5166ModbusSerialService.processBuffer` —
     очищают весь `buffer` до выделения кадра: байты после первого полного кадра
     (например, хвост `9,9` за запросом 0x03) теряются, а не переносятся в следующий вызов.
     Запись в порт при этом корректная (Boto/TT5166ModbusSerialServiceCharacterizationTest).

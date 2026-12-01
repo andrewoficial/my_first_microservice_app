@@ -71,9 +71,9 @@ class TT5166EmulatorCharacterizationTest {
         emulator.setChannelTempC(99, 24.5);
         assertEquals(21.5, emulator.getChannelTempC(2), 0.0001);
         assertEquals(22.5, emulator.getChannelTempC(3), 0.0001);
-        // Любой неизвестный индекс — это тот же 4-й канал (switch default)
-        assertEquals(24.5, emulator.getChannelTempC(4), 0.0001);
-        assertEquals(24.5, emulator.getChannelTempC(99), 0.0001);
+        // Баг №40 исправлен: неизвестный индекс игнорируется, канал 4 не меняется
+        assertEquals(23.5, emulator.getChannelTempC(4), 0.0001);
+        assertEquals(23.5, emulator.getChannelTempC(99), 0.0001);
 
         emulator.setProgramTime(-1, 99);
         assertEquals(0, emulator.getProgramHours());

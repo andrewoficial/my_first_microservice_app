@@ -103,7 +103,7 @@ public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_HW_VERSION));
         } else if ("getVin".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_DEV_VIN));
-        } else if ("getLimitCurrent".equals(cmdName)) {
+        } else if ("getLimitVout".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_VOUT_LIMIT));
         } else if ("getLimitCurrent".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_IOUT_LIMIT));

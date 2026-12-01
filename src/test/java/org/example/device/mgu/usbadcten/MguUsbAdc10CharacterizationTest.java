@@ -105,14 +105,14 @@ class MguUsbAdc10CharacterizationTest {
     }
 
     @Test
-    @DisplayName("ginf: валидный кадр разбирается; 13-е значение теряется из-за размера AnswerValues(12)")
+    @DisplayName("ginf: валидный кадр разбирается; серийный номер доезжает (баг №24 исправлен)")
     void parseGinf() {
         MguUsbAdc10CommandRegistry registry = new MguUsbAdc10CommandRegistry();
         AnswerValues values = registry.getCommandList().getCommand("ginf")
                 .getResult(frame("ginf", ginfData()));
 
         assertNotNull(values);
-        assertEquals(12, values.getValues().length);
+        assertEquals(13, values.getValues().length);
         assertEquals("ACME", values.getUnits()[0]);
         assertArrayEquals(new String[]{"ACME", "ADC-10", "CTRL"},
                 Arrays.copyOfRange(values.getUnits(), 0, 3));
@@ -122,7 +122,9 @@ class MguUsbAdc10CharacterizationTest {
         assertEquals(4.0, values.getValues()[6]);
         assertEquals(9.0, values.getValues()[11]);
         assertEquals("FirmwareBugfix", values.getUnits()[11]);
-        assertEquals(12, values.getCounter());
+        assertEquals(0x12345678L, values.getValues()[12]);
+        assertEquals("SerialNumber", values.getUnits()[12]);
+        assertEquals(13, values.getCounter());
     }
 
     @Test
@@ -252,12 +254,12 @@ class MguUsbAdc10CharacterizationTest {
         assertEquals("Error: Response too short", device.getAnswer());
         assertFalse(device.hasValue());
 
-        // Начальный lastAnswerBytes = new byte[1] не пуст: нулевой байт вырезается,
-        // после чего parseData падает на cmdToSend == null (текущее поведение).
+        // Баг №22 исправлен: начальный/нулевой буфер не должен приводить к NPE
         MskMguUsbAdc10 empty = new MskMguUsbAdc10();
-        assertThrows(NullPointerException.class, empty::parseData);
+        empty.parseData();
         assertFalse(empty.hasAnswer());
         assertNull(empty.getAnswer());
+        assertFalse(empty.hasValue());
     }
 
     @Test
@@ -279,15 +281,14 @@ class MguUsbAdc10CharacterizationTest {
     }
 
     @Test
-    @DisplayName("setReceived: обновляет байты и счётчик, но не строковый буфер ответа")
+    @DisplayName("setReceived: обновляет байты, счётчик и строковый буфер ответа (баг №23 исправлен)")
     void setReceived() {
         MskMguUsbAdc10 device = new MskMguUsbAdc10();
         device.setReceived("raw-answer");
 
         assertEquals(10, device.getReceivedCounter());
         assertTrue(device.hasAnswer());
-        // setReceived не трогает lastAnswer — getAnswer возвращает пустую строку
-        assertEquals("", device.getAnswer());
+        assertEquals("raw-answer", device.getAnswer());
         assertEquals(0, device.getReceivedCounter());
         assertFalse(device.hasAnswer());
     }

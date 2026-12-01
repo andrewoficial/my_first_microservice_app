@@ -96,12 +96,14 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     //System.out.println(termBM);
                 } else {
                     answerValues.addValue(-88.88, " °C(ERR)");
-                    return null;
+                    // Баг №3 (исправлено 2026-12-01): маркер ошибки доезжает до вызывающего кода
+                    return answerValues;
                 }
             } else {
                 System.out.println("Wrong isCorrectNumberF position (0)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " °C(ERR)");
-                return null;
+                // Баг №3 (исправлено 2026-12-01): маркер ошибки доезжает до вызывающего кода
+                return answerValues;
             }
             value = 0.0;
 
@@ -125,12 +127,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     answerValues.addValue(value, " Units");
                 } else {
                     answerValues.addValue(-88.88, " 1(ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("Wrong isCorrectNumberF position (1)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 1(ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 
@@ -150,12 +152,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     answerValues.addValue(value, " Units");
                 } else {
                     answerValues.addValue(-88.88, " 2(ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("isCorrectNumberF found error in position (2)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 2(ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 
@@ -175,12 +177,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     answerValues.addValue(value, " Units");
                 } else {
                     answerValues.addValue(-88.88, " 3(ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("isCorrectNumberF found error in position (3)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 3(ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 
@@ -200,12 +202,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     answerValues.addValue(value, " Units");
                 } else {
                     answerValues.addValue(-88.88, " 4(ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("isCorrectNumberF found error in position (4)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 4(ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 
@@ -237,12 +239,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     answerValues.addValue(value, " Units");
                 } else {
                     answerValues.addValue(-88.88, " 5(ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("isCorrectNumberF found error in position (5)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 5(ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 
@@ -274,12 +276,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     answerValues.addValue(value, " Units");
                 } else {
                     answerValues.addValue(-88.88, " 6(ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("isCorrectNumberF found error in position (6)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 6(ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 
@@ -304,12 +306,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     answerValues.addValue(value, " Units");
                 } else {
                     answerValues.addValue(-88.88, " 7(ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("isCorrectNumberF found error in position (7)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 7(ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 
@@ -326,12 +328,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     answerValues.addValue(value, " C0");
                 } else {
                     answerValues.addValue(-88.88, " 8(ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("isCorrectNumberF found error in position (8)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 8(ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 
@@ -351,12 +353,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     answerValues.addValue(value, " C1");
                 } else {
                     answerValues.addValue(-88.88, " 9(ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("isCorrectNumberF found error in position (9)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 9(ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 
@@ -398,12 +400,12 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     //System.out.println(termBM);
                 } else {
                     answerValues.addValue(-88.88, " SN (ERR)");
-                    return null;
+                    return answerValues;
                 }
             } else {
                 System.out.println("Wrong isCorrectNumberF position (serialNumber) 61, 69 " + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " SN (ERR)");
-                return null;
+                return answerValues;
             }
             value = 0.0;
 

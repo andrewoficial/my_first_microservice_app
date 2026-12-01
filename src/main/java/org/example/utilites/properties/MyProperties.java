@@ -367,7 +367,7 @@ public class MyProperties {
             log.warn("Передано значение меньше 100 и  больше 99999999");
             return;
         }
-        this.syncSavingAnswerTimerLimitMS = value;
+        this.syncSavingAnswerWindowMS = value;
         settingsLoader.setInt("syncSavingAnswerWindowMS", value);
     }
 

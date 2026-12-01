@@ -362,11 +362,20 @@ public class BinderServerService {
     }
 
     private float parseSetTempFloat(byte[] pdu) {
-        if (pdu.length < 11) {
+        // 0x10 PDU: func, regHi, regLo, qtyHi, qtyLo, byteCount, data...
+        if (pdu.length < 10) {
             return 0f;
         }
-        int bits = (pdu[6] & 0xFF) | ((pdu[5] & 0xFF) << 8)
-                | ((pdu[8] & 0xFF) << 16) | ((pdu[7] & 0xFF) << 24);
+        int byteCount = pdu[5] & 0xFF;
+        int dataOffset = 6;
+        if (byteCount < 4 || pdu.length < dataOffset + 4) {
+            return 0f;
+        }
+        // Binder SetT float payload: [b1, b0, b3, b2] of IEEE-754 bits
+        int bits = (pdu[dataOffset + 1] & 0xFF)
+                | ((pdu[dataOffset] & 0xFF) << 8)
+                | ((pdu[dataOffset + 3] & 0xFF) << 16)
+                | ((pdu[dataOffset + 2] & 0xFF) << 24);
         return Float.intBitsToFloat(bits);
     }
 

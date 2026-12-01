@@ -116,24 +116,25 @@ class LoggerEdgeCasesCharacterizationTest {
     }
 
     @Test
-    @DisplayName("PoolLogger: ответы без времени запроса/ответа отклоняются")
-    void poolLoggerRejectsMissingTimestamps() {
+    @DisplayName("PoolLogger: ответы без времени запроса/ответа отклоняются (баг №39 исправлен)")
+    void poolLoggerRejectsMissingTimestamps() throws Exception {
         PoolLogger logger = new PoolLogger(CLOCK, tempDir.toString(), time -> "timestamps.log", 100L, 5);
 
         DeviceAnswer noRequestTime = mock(DeviceAnswer.class);
         when(noRequestTime.getClientId()).thenReturn(1);
         when(noRequestTime.getAnswerReceivedTime()).thenReturn(TIME);
         when(noRequestTime.getAnswerReceivedString()).thenReturn("answer");
-        // Оба «missing timestamp» пути внутри validateAnswer всё равно падают на isBefore(null)
-        assertThrows(NullPointerException.class, () -> logger.writeLine(noRequestTime));
+        logger.writeLine(noRequestTime);
 
         DeviceAnswer noReceiveTime = mock(DeviceAnswer.class);
         when(noReceiveTime.getClientId()).thenReturn(1);
         when(noReceiveTime.getRequestSendTime()).thenReturn(TIME.minusSeconds(1));
         when(noReceiveTime.getAnswerReceivedString()).thenReturn("answer");
-        assertThrows(NullPointerException.class, () -> logger.writeLine(noReceiveTime));
+        logger.writeLine(noReceiveTime);
 
         assertEquals(0, logger.getBufferSize());
+        logger.flush();
+        assertEquals(0, Files.size(logger.getLogFile()));
     }
 
     @Test

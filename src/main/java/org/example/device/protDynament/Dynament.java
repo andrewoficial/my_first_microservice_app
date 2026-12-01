@@ -103,7 +103,7 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
         if ("getConc".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(0x01));
         } else if ("getVersion".equals(cmdName)) {
-            bytesList.add(commandRegistry.buildReadCommand(0x00));
+            bytesList.add(commandRegistry.buildReadCommand(0x06));
         } else if ("setZero".equals(cmdName)) {
             bytesList.add(commandRegistry.buildWriteCommand(0x02, true));
             bytesList.add(commandRegistry.buildDataFrame(new byte[0]));

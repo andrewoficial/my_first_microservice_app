@@ -112,7 +112,15 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
     }
 
     public void setReceived(String answer) {
+        if (answer == null) {
+            lastAnswerBytes = null;
+            lastAnswer.setLength(0);
+            this.received = 0;
+            return;
+        }
         lastAnswerBytes = answer.getBytes();
+        lastAnswer.setLength(0);
+        lastAnswer.append(answer);
         this.received = lastAnswerBytes.length;
     }
 
@@ -148,6 +156,7 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
     @Override
     public void parseData() {
         if (lastAnswerBytes != null && lastAnswerBytes.length > 0) {
+            lastAnswer.setLength(0);
             // Игнорировать начальные нулевые байты
             int start = 0;
             while (start < lastAnswerBytes.length && lastAnswerBytes[start] == 0) {
@@ -157,11 +166,20 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
                 lastAnswerBytes = Arrays.copyOfRange(lastAnswerBytes, start, lastAnswerBytes.length);
             }
 
+            if (lastAnswerBytes.length == 0) {
+                log.info("MguUsbAdc10 empty received");
+                return;
+            }
+
+            if (cmdToSend == null) {
+                log.warn("MguUsbAdc10 cmdToSend is null");
+                lastAnswer.append("Error: cmdToSend is null");
+                return;
+            }
+
             log.info("Command: " + MyUtilities.bytesToHexString(cmdToSend.getBytes()));
             log.info("Answer: " + MyUtilities.bytesToHexString(lastAnswerBytes));
             log.info("AnswerLength: " + lastAnswerBytes.length);
-
-            lastAnswer.setLength(0); // Очистка строкового представления ответа
 
             if (lastAnswerBytes.length < 4) {
                 log.warn("Response too short");
