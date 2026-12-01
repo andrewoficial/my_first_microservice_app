@@ -1,6 +1,7 @@
 package org.example.plugins;
 
 import java.nio.file.Path;
+import org.example.plugins.api.PluginCard;
 
 /**
  * Одна строка отчёта сканера: найденный плагин либо причина, почему папка ничего не дала.
@@ -25,9 +26,10 @@ public final class PluginListing {
     private final String minHostVersion;
     private final String hostVersion;
     private final String detail;
+    private final PluginCard card;
 
     private PluginListing(Status status, String fileName, String title, String version, String date,
-                          String minHostVersion, String hostVersion, String detail) {
+                          String minHostVersion, String hostVersion, String detail, PluginCard card) {
         this.status = status;
         this.fileName = fileName;
         this.title = title;
@@ -36,6 +38,7 @@ public final class PluginListing {
         this.minHostVersion = minHostVersion;
         this.hostVersion = hostVersion;
         this.detail = detail;
+        this.card = card;
     }
 
     public Status status() {
@@ -52,6 +55,11 @@ public final class PluginListing {
 
     public String version() {
         return version;
+    }
+
+    /** Карточка плагина доступна только для совместимых jar; загрузчик проверяет её дальше. */
+    public PluginCard card() {
+        return card;
     }
 
     public String logLine() {
@@ -80,35 +88,36 @@ public final class PluginListing {
     }
 
     static PluginListing compatible(String fileName, String title, String version, String date,
-                                    String minHostVersion, String hostVersion) {
+                                    String minHostVersion, String hostVersion, PluginCard card) {
         return new PluginListing(Status.COMPATIBLE, fileName, title, version, date,
-                minHostVersion, hostVersion, "");
+                minHostVersion, hostVersion, "", card);
     }
 
     static PluginListing incompatible(String fileName, String title, String version, String date,
                                       String minHostVersion, String hostVersion, String detail) {
         return new PluginListing(Status.INCOMPATIBLE, fileName, title, version, date,
-                minHostVersion, hostVersion, detail);
+                minHostVersion, hostVersion, detail, null);
     }
 
     static PluginListing notAPlugin(String fileName) {
-        return new PluginListing(Status.NOT_A_PLUGIN, fileName, "", "", "", "", "", "");
+        return new PluginListing(Status.NOT_A_PLUGIN, fileName, "", "", "", "", "", "", null);
     }
 
     static PluginListing broken(String fileName, String detail) {
-        return new PluginListing(Status.BROKEN, fileName, "", "", "", "", "", detail);
+        return new PluginListing(Status.BROKEN, fileName, "", "", "", "", "", detail, null);
     }
 
     static PluginListing missingFolder(Path folder) {
         return new PluginListing(Status.NO_FOLDER, folder == null ? null : folder.toString(),
-                "", "", "", "", "", "");
+                "", "", "", "", "", "", null);
     }
 
     static PluginListing emptyFolder(Path folder) {
-        return new PluginListing(Status.EMPTY_FOLDER, folder.toString(), "", "", "", "", "", "");
+        return new PluginListing(Status.EMPTY_FOLDER, folder.toString(), "", "", "", "", "", "", null);
     }
 
     static PluginListing unreadableFolder(Path folder, String detail) {
-        return new PluginListing(Status.UNREADABLE_FOLDER, folder.toString(), "", "", "", "", "", detail);
+        return new PluginListing(Status.UNREADABLE_FOLDER, folder.toString(), "", "", "", "", "",
+                detail, null);
     }
 }

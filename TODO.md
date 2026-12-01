@@ -95,20 +95,21 @@
       и корректно закрылись, без исключений. CI run #3 на коммите `f69f272`
       завершился `success` (подтверждено автором 2026-12-01).
 
-- [ ] **5. SPI-каркас + `spi-arch.md`** (день; реалистично 2–3 дня с загрузчиком
-      и документом) — текущий шаг после закрытия DI-шва 2
-      `org.example.plugins.api`: `PluginCard` (`id`, `title`, `version`, `apiVersion`,
-      `mainClass`, `channels`), `DeviceCatalog`, `Codec`, `Session`, `Transport`.
-      Каркас `org.example.plugins.api` **уже существует** (7 файлов, никем не
-      используется) — пересобрать по этому списку, а не писать с нуля; аннотация
-      `@DeviceProtocol` + `META-INF/services` из Решения 5 roadmap **не вводится**
-      (иначе два реестра — синхронизация 2026-12-01). В `plugin-samples/arduino-diy`
-      пока только карточка — собираемый jar-семпл появляется в этом пункте.
-      Загрузчик: отдельный `URLClassLoader` на jar, проверка `apiVersion`, сбой одного jar
-      не роняет старт. `spi-arch.md`: 4 запрета (Swing, Spring, порт/сокет, файл) и
-      правило «ядро не импортирует классы протокола».
-      **Готово, когда:** `plugin-samples/` грузится и отдаёт каталог, битый/чужой jar
-      попадает в лог и не мешает остальным.
+- [x] **5. SPI-каркас + `spi-arch.md`** ✅ закрыт 2026-12-01; локальный
+      `mvn -B verify`: 1160 тестов, 0 failures/errors, CI ожидается.
+      Следующий шаг — пилот Cubic.
+      Контракт `org.example.plugins.api`: `PluginCard` (`id`, `title`, `version`,
+      `apiVersion`, `mainClass`, `channels`), `DeviceCatalog`, `Codec`, `Session`,
+      `Transport`, `CommandSpec`, `ChannelSpec`, `PluginApiVersion`. Существующие
+      7 файлов пересобраны на месте; `@DeviceProtocol` + `META-INF/services`
+      из Решения 5 roadmap **не введены** (один реестр — синхронизация 2026-12-01).
+      `PluginLoader` для каждого jar создаёт отдельный `PluginClassLoader`,
+      проверяет `apiVersion`/`minHostVersion` и не роняет старт из-за битых jar.
+      `spi-arch.md` фиксирует 4 запрета (Swing, Spring, порт/сокет, файл) и правило
+      «ядро не импортирует классы протокола».
+      **Проверено:** семпл `plugin-samples/arduino-diy` собран в
+      `plugins/arduino-diy-1.0.3.jar` и через `PluginLoader` отдаёт каталог
+      `ARDUINO_DIY` (1 команда, 2 канала); тесты на битых/чужих jar — зелёные.
 
 - [ ] **6. Пилот Cubic через SPI** (1–2 дня)
       Только один протокол; старый путь остаётся для сравнения. Плагин не импортирует

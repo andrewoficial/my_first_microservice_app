@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -13,6 +14,7 @@ import java.util.Properties;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
+import org.example.plugins.api.PluginCard;
 
 /**
  * Читает jar из папки плагинов и сверяет карточку с версией слона.
@@ -69,13 +71,18 @@ public final class PluginFolderScanner {
         String title = properties.getProperty("title", "").trim();
         String version = properties.getProperty("version", "").trim();
         String date = properties.getProperty("date", "").trim();
+        String apiVersion = properties.getProperty("apiVersion", "").trim();
         String minHostVersion = properties.getProperty("minHostVersion", "").trim();
+        String mainClass = properties.getProperty("mainClass", "").trim();
+        List<String> channels = parseChannels(properties.getProperty("channels", ""));
         if (id.isEmpty() || version.isEmpty() || minHostVersion.isEmpty()) {
             return PluginListing.broken(fileName, "в карточке нет id, version или minHostVersion");
         }
         if (title.isEmpty()) {
             title = id;
         }
+        PluginCard card = new PluginCard(id, title, version, date, apiVersion,
+                minHostVersion, mainClass, channels);
         String shownHost = hostVersion == null || hostVersion.isBlank() ? "не задана" : hostVersion.trim();
         if (!HostVersion.parsable(minHostVersion)) {
             return PluginListing.incompatible(fileName, title, version, date, minHostVersion, shownHost,
@@ -86,9 +93,20 @@ public final class PluginFolderScanner {
                     "версия слона не разобрана: " + shownHost);
         }
         if (HostVersion.atLeast(shownHost, minHostVersion)) {
-            return PluginListing.compatible(fileName, title, version, date, minHostVersion, shownHost);
+            return PluginListing.compatible(fileName, title, version, date, minHostVersion, shownHost, card);
         }
         return PluginListing.incompatible(fileName, title, version, date, minHostVersion, shownHost,
                 "нужна версия " + minHostVersion + " и выше");
+    }
+
+    private static List<String> parseChannels(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .distinct()
+                .toList();
     }
 }
