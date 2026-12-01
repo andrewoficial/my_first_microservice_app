@@ -2,15 +2,14 @@ package org.example.gui;
 
 import blecore.Adapter;
 import blecore.ScanDevice;
+import org.example.gui.components.StyledTableFactory;
 import org.example.services.transport.ble.BleLink;
 import org.example.services.transport.ble.BleTransportService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -33,9 +32,6 @@ public class BlueScanWindow extends JFrame {
 
     private static final Logger log = LoggerFactory.getLogger(BlueScanWindow.class);
 
-    private static final Color STRIPE = new Color(0xF4F7FB);
-    private static final Color HEADER_BG = new Color(0x2F4050);
-    private static final Color BORDER = new Color(0xD5DCE5);
     private static final Color MUTED = new Color(0x5A6472);
     private static final Color ERROR = new Color(0x8A2F2F);
     private static final Color OK = new Color(0x2F6F4E);
@@ -123,43 +119,18 @@ public class BlueScanWindow extends JFrame {
 
     private JComponent buildTablePanel() {
         String[] columns = {"Тип", "Адрес", "Имя", "RSSI"};
-        tableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        deviceTable = new JTable(tableModel) {
-            @Override
-            public String getToolTipText(MouseEvent event) {
-                ScanDevice device = deviceForViewRow(rowAtPoint(event.getPoint()));
-                if (device == null) {
-                    return null;
-                }
-                return "id: " + device.id() + " · " + (device.meta().connectable()
-                        ? "подключаемое" : "не подключаемое");
-            }
-        };
-        deviceTable.setAutoCreateRowSorter(true);
-        deviceTable.setFillsViewportHeight(true);
-        deviceTable.setRowHeight(28);
-        deviceTable.setShowGrid(false);
-        deviceTable.setIntercellSpacing(new Dimension(0, 0));
-        deviceTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        deviceTable.setSelectionBackground(new Color(0xDCEBFF));
-        deviceTable.setSelectionForeground(Color.BLACK);
-        deviceTable.setForeground(Color.BLACK);
-        deviceTable.setDefaultRenderer(Object.class, new DeviceCellRenderer());
-
-        JTableHeader header = deviceTable.getTableHeader();
-        header.setReorderingAllowed(false);
-        header.setDefaultRenderer(new HeaderRenderer());
-
-        int[] widths = {110, 150, 420, 90};
-        for (int i = 0; i < widths.length; i++) {
-            deviceTable.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        }
+        tableModel = StyledTableFactory.model(columns);
+        deviceTable = StyledTableFactory.create(tableModel,
+                column -> column == 0 || column == 3,
+                (event, table) -> {
+                    ScanDevice device = deviceForViewRow(table.rowAtPoint(event.getPoint()));
+                    if (device == null) {
+                        return null;
+                    }
+                    return "id: " + device.id() + " · " + (device.meta().connectable()
+                            ? "подключаемое" : "не подключаемое");
+                });
+        StyledTableFactory.setWidths(deviceTable, 110, 150, 420, 90);
 
         deviceTable.addMouseListener(new MouseAdapter() {
             @Override
@@ -185,14 +156,15 @@ public class BlueScanWindow extends JFrame {
         });
 
         JScrollPane scroll = new JScrollPane(deviceTable);
-        scroll.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder(BORDER),
-                "Устройства"));
+        scroll.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(StyledTableFactory.BORDER), "Устройства"));
         return scroll;
     }
 
     private JComponent buildTerminalPanel() {
         JPanel panel = new JPanel(new BorderLayout(6, 4));
-        panel.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder(BORDER),
+        panel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(StyledTableFactory.BORDER),
                 "NUS-терминал (стандартные RX/TX 6E400002/3)"));
 
         terminalArea = new JTextArea();
@@ -620,43 +592,4 @@ public class BlueScanWindow extends JFrame {
         SwingUtilities.invokeLater(() -> new BlueScanWindow().setVisible(true));
     }
 
-    /** Полосатые строки в духе HidDevWindow. */
-    private static final class DeviceCellRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            JLabel label = (JLabel) super.getTableCellRendererComponent(
-                    table, value, isSelected, hasFocus, row, column);
-            label.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-            label.setFont(table.getFont());
-            label.setForeground(Color.BLACK);
-            if (!isSelected) {
-                label.setBackground(row % 2 == 0 ? table.getBackground() : STRIPE);
-            }
-            if (column == 0) {
-                label.setFont(label.getFont().deriveFont(Font.BOLD));
-            }
-            label.setHorizontalAlignment(column == 0 || column == 3
-                    ? SwingConstants.CENTER : SwingConstants.LEFT);
-            return label;
-        }
-    }
-
-    /** Тёмный заголовок таблицы в духе HidDevWindow. */
-    private static final class HeaderRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            JLabel label = (JLabel) super.getTableCellRendererComponent(
-                    table, value, isSelected, hasFocus, row, column);
-            label.setOpaque(true);
-            label.setBackground(HEADER_BG);
-            label.setForeground(Color.WHITE);
-            label.setFont(table.getFont().deriveFont(Font.BOLD));
-            label.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
-            label.setHorizontalAlignment(column == 0 || column == 3
-                    ? SwingConstants.CENTER : SwingConstants.LEFT);
-            return label;
-        }
-    }
 }

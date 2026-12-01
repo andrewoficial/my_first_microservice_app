@@ -1,13 +1,12 @@
 package org.example.gui;
 
+import org.example.gui.components.StyledTableFactory;
 import org.example.services.transport.hid.HidDeviceEntry;
 import org.example.services.transport.hid.HidDeviceScanner;
 import org.hid4java.HidDevice;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.MouseAdapter;
@@ -24,9 +23,6 @@ import java.util.Locale;
  */
 public class HidDevWindow extends JFrame implements Rendeble {
 
-    private static final Color STRIPE = new Color(0xF4F7FB);
-    private static final Color HEADER_BG = new Color(0x2F4050);
-    private static final Color BORDER = new Color(0xD5DCE5);
     private static final Color MUTED = new Color(0x5A6472);
     private static final Color ERROR = new Color(0x8A2F2F);
     private static final Color OK = new Color(0x2F6F4E);
@@ -104,45 +100,19 @@ public class HidDevWindow extends JFrame implements Rendeble {
 
     private JComponent buildTablePanel() {
         String[] columns = {"Тип", "VID", "PID", "Производитель", "Устройство", "Серийный номер"};
-        tableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        deviceTable = new JTable(tableModel) {
-            @Override
-            public String getToolTipText(MouseEvent event) {
-                int viewRow = rowAtPoint(event.getPoint());
-                HidDevice device = deviceForViewRow(viewRow);
-                if (device == null) {
-                    return null;
-                }
-                return "Путь: " + safe(device.getPath())
-                        + " · " + typeLabel(device) + " · состояние: "
-                        + (device.isOpen() ? "открыто" : "закрыто");
-            }
-        };
-        deviceTable.setAutoCreateRowSorter(true);
-        deviceTable.setFillsViewportHeight(true);
-        deviceTable.setRowHeight(28);
-        deviceTable.setShowGrid(false);
-        deviceTable.setIntercellSpacing(new Dimension(0, 0));
-        deviceTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        deviceTable.setSelectionBackground(new Color(0xDCEBFF));
-        deviceTable.setSelectionForeground(Color.BLACK);
-        deviceTable.setForeground(Color.BLACK);
-        deviceTable.setDefaultRenderer(Object.class, new DeviceCellRenderer());
-
-        JTableHeader header = deviceTable.getTableHeader();
-        header.setReorderingAllowed(false);
-        header.setDefaultRenderer(new HeaderRenderer());
-
-        int[] widths = {80, 70, 70, 190, 260, 170};
-        for (int i = 0; i < widths.length; i++) {
-            deviceTable.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        }
+        tableModel = StyledTableFactory.model(columns);
+        deviceTable = StyledTableFactory.create(tableModel,
+                column -> column == 1 || column == 2,
+                (event, table) -> {
+                    HidDevice device = deviceForViewRow(table.rowAtPoint(event.getPoint()));
+                    if (device == null) {
+                        return null;
+                    }
+                    return "Путь: " + safe(device.getPath())
+                            + " · " + typeLabel(device) + " · состояние: "
+                            + (device.isOpen() ? "открыто" : "закрыто");
+                });
+        StyledTableFactory.setWidths(deviceTable, 80, 70, 70, 190, 260, 170);
 
         deviceTable.addMouseListener(new MouseAdapter() {
             @Override
@@ -167,10 +137,7 @@ public class HidDevWindow extends JFrame implements Rendeble {
             }
         });
 
-        JScrollPane scrollPane = new JScrollPane(deviceTable);
-        scrollPane.setBorder(BorderFactory.createLineBorder(BORDER));
-        scrollPane.getViewport().setBackground(Color.WHITE);
-        return scrollPane;
+        return StyledTableFactory.wrap(deviceTable);
     }
 
     private JPanel buildStatusBar() {
@@ -386,41 +353,4 @@ public class HidDevWindow extends JFrame implements Rendeble {
         return value == null || value.isBlank() ? "—" : value;
     }
 
-    private static final class DeviceCellRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            JLabel label = (JLabel) super.getTableCellRendererComponent(
-                    table, value, isSelected, hasFocus, row, column);
-            label.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-            label.setFont(table.getFont());
-            label.setForeground(Color.BLACK);
-            if (!isSelected) {
-                label.setBackground(row % 2 == 0 ? table.getBackground() : STRIPE);
-            }
-            if (column == 0) {
-                label.setFont(label.getFont().deriveFont(Font.BOLD));
-            }
-            label.setHorizontalAlignment(column == 1 || column == 2
-                    ? SwingConstants.CENTER : SwingConstants.LEFT);
-            return label;
-        }
-    }
-
-    private static final class HeaderRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            JLabel label = (JLabel) super.getTableCellRendererComponent(
-                    table, value, isSelected, hasFocus, row, column);
-            label.setOpaque(true);
-            label.setBackground(HEADER_BG);
-            label.setForeground(Color.WHITE);
-            label.setFont(table.getFont().deriveFont(Font.BOLD));
-            label.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
-            label.setHorizontalAlignment(column == 1 || column == 2
-                    ? SwingConstants.CENTER : SwingConstants.LEFT);
-            return label;
-        }
-    }
 }

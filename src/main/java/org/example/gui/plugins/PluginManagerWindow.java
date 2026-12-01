@@ -14,9 +14,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.ListSelectionModel;
 import javax.swing.UIManager;
-import javax.swing.table.AbstractTableModel;
+import javax.swing.table.DefaultTableModel;
+import org.example.gui.components.StyledTableFactory;
 import org.example.plugins.PluginListing;
 import org.example.plugins.PluginManager;
 
@@ -30,9 +30,11 @@ public final class PluginManagerWindow extends JDialog {
     private static final Color HINT_COLOR = new Color(0xB2, 0x6B, 0x00);
 
     private final PluginManager manager;
-    private final PluginTableModel model = new PluginTableModel();
-    private final JTable table = new JTable(model);
+    private final DefaultTableModel model = StyledTableFactory.model(COLUMNS);
+    private final JTable table = StyledTableFactory.create(model,
+            column -> column == 1 || column == 3);
     private final JLabel summary = new JLabel();
+    private List<PluginListing> rows = List.of();
     private final JButton enableButton = new JButton("Включить");
     private final JButton disableButton = new JButton("Отключить");
 
@@ -67,16 +69,9 @@ public final class PluginManagerWindow extends JDialog {
     }
 
     private JScrollPane buildTable() {
-        table.setAutoCreateRowSorter(true);
-        table.setRowHeight(24);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.getTableHeader().setReorderingAllowed(false);
-        table.getColumnModel().getColumn(0).setPreferredWidth(200);
-        table.getColumnModel().getColumn(1).setPreferredWidth(80);
-        table.getColumnModel().getColumn(2).setPreferredWidth(480);
-        table.getColumnModel().getColumn(3).setPreferredWidth(180);
+        StyledTableFactory.setWidths(table, 200, 80, 480, 180);
         table.getSelectionModel().addListSelectionListener(event -> updateButtons());
-        return new JScrollPane(table);
+        return StyledTableFactory.wrap(table);
     }
 
     private JPanel buildFooter() {
@@ -103,7 +98,16 @@ public final class PluginManagerWindow extends JDialog {
 
     private void refresh() {
         List<PluginListing> listings = manager.listings();
-        model.setRows(listings);
+        rows = List.copyOf(listings);
+        model.setRowCount(0);
+        for (PluginListing listing : listings) {
+            model.addRow(new Object[]{
+                    listing.title().isBlank() ? listing.fileName() : listing.title(),
+                    listing.version().isBlank() ? "—" : listing.version(),
+                    listing.description().isBlank() ? "—" : listing.description(),
+                    stateText(listing)
+            });
+        }
         summary.setText(summaryText(listings));
         updateButtons();
     }
@@ -129,7 +133,8 @@ public final class PluginManagerWindow extends JDialog {
         if (viewRow < 0) {
             return null;
         }
-        return model.rowAt(table.convertRowIndexToModel(viewRow));
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        return modelRow >= 0 && modelRow < rows.size() ? rows.get(modelRow) : null;
     }
 
     private void updateButtons() {
@@ -183,47 +188,6 @@ public final class PluginManagerWindow extends JDialog {
     private static Color secondaryColor() {
         Color color = UIManager.getColor("Label.disabledForeground");
         return color == null ? Color.GRAY : color;
-    }
-
-    private static final class PluginTableModel extends AbstractTableModel {
-
-        private List<PluginListing> rows = List.of();
-
-        void setRows(List<PluginListing> rows) {
-            this.rows = List.copyOf(rows);
-            fireTableDataChanged();
-        }
-
-        PluginListing rowAt(int index) {
-            return rows.get(index);
-        }
-
-        @Override
-        public int getRowCount() {
-            return rows.size();
-        }
-
-        @Override
-        public int getColumnCount() {
-            return COLUMNS.length;
-        }
-
-        @Override
-        public String getColumnName(int column) {
-            return COLUMNS[column];
-        }
-
-        @Override
-        public Object getValueAt(int rowIndex, int columnIndex) {
-            PluginListing listing = rows.get(rowIndex);
-            return switch (columnIndex) {
-                case 0 -> listing.title().isBlank() ? listing.fileName() : listing.title();
-                case 1 -> listing.version().isBlank() ? "—" : listing.version();
-                case 2 -> listing.description().isBlank() ? "—" : listing.description();
-                case 3 -> stateText(listing);
-                default -> "";
-            };
-        }
     }
 
 }
