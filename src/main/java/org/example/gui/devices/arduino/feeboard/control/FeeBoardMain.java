@@ -6,7 +6,7 @@ import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.command.SingleCommand;
-import org.example.device.protArdFeeBrdMeter.ArdFeeBrdMeterCommandRegistry;
+import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.services.AnswerValues;
 
 import javax.swing.*;

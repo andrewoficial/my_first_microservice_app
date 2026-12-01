@@ -1,4 +1,4 @@
-package org.example.device.protArdMipexEmu;
+package org.example.protocols.arduino;
 
 import org.example.device.command.SingleCommand;
 import org.example.services.AnswerStorage;

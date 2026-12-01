@@ -1,7 +1,7 @@
 package parsers.com.ard;
 
-import org.example.device.protArdCurrLoopMeter.ArdCurrLoopMeterCommandRegistry;
-import org.example.device.protArdFeeBrdMeter.ArdFeeBrdMeterCommandRegistry;
+import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
+import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

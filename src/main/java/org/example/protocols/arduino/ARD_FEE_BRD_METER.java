@@ -1,4 +1,4 @@
-package org.example.device.protArdFeeBrdMeter;
+package org.example.protocols.arduino;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;

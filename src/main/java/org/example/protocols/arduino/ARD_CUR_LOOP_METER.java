@@ -1,4 +1,4 @@
-package org.example.device.protArdCurrLoopMeter;
+package org.example.protocols.arduino;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
