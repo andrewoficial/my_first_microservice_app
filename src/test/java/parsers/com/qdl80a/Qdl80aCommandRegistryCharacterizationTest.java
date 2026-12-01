@@ -1,6 +1,6 @@
 package parsers.com.qdl80a;
 
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.protQdl80a.Qdl80aCommandRegistry;
 import org.example.device.protQdl80a.Qdl80aDevice;
 import org.example.services.AnswerValues;

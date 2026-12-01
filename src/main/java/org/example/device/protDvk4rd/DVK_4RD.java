@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import org.example.device.DeviceCommandListClass;
 import org.example.device.SomeDevice;
-import org.example.device.connectParameters.ComConnectParameters;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 

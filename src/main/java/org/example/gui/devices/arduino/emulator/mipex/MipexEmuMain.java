@@ -5,7 +5,7 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
 import org.example.services.AnswerValues;
 

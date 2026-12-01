@@ -1,6 +1,6 @@
 package parsers.com.mipex;
 
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.protMipex2.Mipex2;
 import org.example.device.TemplatedAscii;
 import org.example.gui.mainWindowUtilites.CommandFieldFormatter;

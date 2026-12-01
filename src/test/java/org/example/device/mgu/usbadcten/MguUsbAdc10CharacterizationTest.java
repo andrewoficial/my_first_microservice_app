@@ -1,7 +1,7 @@
 package org.example.device.mgu.usbadcten;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerValues;
 import org.example.services.transport.serial.BaudRatesList;
 import org.example.services.transport.serial.DataBitsList;

@@ -1,6 +1,6 @@
 package parsers.com.edwardsD397;
 
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.protEdwardsD397.EdwardsD397CommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;

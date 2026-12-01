@@ -1,7 +1,7 @@
 package org.example.device;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.protBelead.BeLead;
 import org.example.device.protBelead.BeLeadCommandRegistry;
 import org.example.device.protCubic.Cubic;

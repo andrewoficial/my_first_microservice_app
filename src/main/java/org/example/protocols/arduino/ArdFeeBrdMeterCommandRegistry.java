@@ -2,9 +2,9 @@ package org.example.protocols.arduino;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.DeviceCommandRegistry;
-import org.example.device.command.ArgumentDescriptor;
-import org.example.device.command.CommandType;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 

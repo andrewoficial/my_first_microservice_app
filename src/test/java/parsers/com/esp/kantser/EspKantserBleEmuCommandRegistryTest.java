@@ -1,6 +1,6 @@
 package parsers.com.esp.kantser;
 
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.protEspKantserBleEmu.ESP_KANTSER_BLE_EMU;
 import org.example.device.protEspKantserBleEmu.EspKantserBleEmuCommandRegistry;
 import org.example.services.AnswerValues;

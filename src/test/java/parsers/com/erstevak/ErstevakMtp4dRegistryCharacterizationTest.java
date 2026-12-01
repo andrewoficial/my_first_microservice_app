@@ -1,6 +1,6 @@
 package parsers.com.erstevak;
 
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.protErstevakMtp4d.ErstevakMtp4dCommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;

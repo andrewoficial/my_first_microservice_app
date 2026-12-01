@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import org.example.device.DeviceCommandRegistry;
 import org.example.device.ProtocolsList;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;

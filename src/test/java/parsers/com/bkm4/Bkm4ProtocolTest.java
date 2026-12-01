@@ -1,6 +1,6 @@
 package parsers.com.bkm4;
 
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.protocols.bkm4.BKM4_DEVICE;
 import org.example.protocols.bkm4.Bkm4CommandRegistry;
 import org.example.gui.devices.bkm4.emulation.Bkm4Emulator;

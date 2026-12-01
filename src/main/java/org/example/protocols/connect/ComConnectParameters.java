@@ -1,4 +1,4 @@
-package org.example.device.connectParameters;
+package org.example.protocols.connect;
 
 import lombok.Getter;
 import lombok.Setter;

@@ -1,6 +1,6 @@
 package org.example.gui.devices.fnirsi.dps150.control;
 
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.protFnirsiDps150.FnirsiDps150CommandRegistry;
 import org.example.gui.utilites.GuiUtilities;
 import org.example.services.AnswerValues;

@@ -1,7 +1,7 @@
 package parsers.com.cubic;
 
 import org.example.device.protCubic.CubicCommandRegistry;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

@@ -1,6 +1,6 @@
 package parsers.com.owon;
 
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
@@ -206,7 +206,7 @@ class OwonSpe3051RegistryCharacterizationTest {
             assertEquals("value", command.getArguments().get(0).getName(), name);
             assertTrue(new String(command.getBaseBody(), StandardCharsets.US_ASCII).endsWith(" "), name);
             assertEquals(16, command.getExpectedBytes(), name);
-            assertEquals(org.example.device.command.CommandType.ASCII, command.getType(), name);
+            assertEquals(org.example.protocols.command.CommandType.ASCII, command.getType(), name);
         }
         assertEquals(Object.class, cmd("VOLT").getArguments().get(0).getType());
         assertEquals(Object.class, cmd("OUTPut").getArguments().get(0).getType());

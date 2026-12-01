@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.example.device.DeviceCommandRegistry;
-import org.example.device.command.ArgumentDescriptor;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.SingleCommand;
 import org.example.plugins.api.Codec;
 import org.example.services.AnswerValues;
 

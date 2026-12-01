@@ -1,7 +1,7 @@
 package org.example.device.protDvk4rd;
 
 import org.example.device.DeviceCommandRegistry;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 import java.util.Arrays;

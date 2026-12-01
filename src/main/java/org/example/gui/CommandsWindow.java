@@ -5,7 +5,10 @@ import com.intellij.uiDesigner.core.GridLayoutManager;
 import org.example.device.SomeDevice;
 import org.example.device.DeviceCommandListClass;
 import org.example.device.ProtocolsList;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
+import org.example.plugins.api.CommandSpec;
+import org.example.plugins.api.DeviceCatalog;
+import org.example.protocols.BuiltInCatalogFactory;
 import org.example.services.AnswerStorage;
 
 import javax.swing.*;
@@ -48,6 +51,12 @@ public class CommandsWindow extends JDialog {
                         if (protocolsList.getValue().equals(CB_Protocol.getSelectedItem().toString())) {
                             System.out.println("Found protocol" + protocolsList.getValue());
 
+                            DeviceCatalog catalog = BuiltInCatalogFactory.catalog(protocolsList);
+                            if (catalog != null) {
+                                showCatalogCommands(catalog);
+                                return;
+                            }
+
                             SomeDevice someDevice = createDeviceByProtocol(protocolsList, answerStorage);
                             DeviceCommandListClass deviceCommandListClass = someDevice.getCommandListClass();
                             if (someDevice.getCommandListClass() == null) {
@@ -74,6 +83,21 @@ public class CommandsWindow extends JDialog {
                 }
             }
         });
+    }
+
+    private void showCatalogCommands(DeviceCatalog catalog) {
+        if (catalog.commands().isEmpty()) {
+            TP_Field.setText("В каталоге протокола " + catalog.id() + " список команд пуст");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (CommandSpec command : catalog.commands()) {
+            sb.append(command.id());
+            sb.append(" - \t - ");
+            sb.append(command.title());
+            sb.append("\r\n");
+        }
+        TP_Field.setText(sb.toString());
     }
 
     {

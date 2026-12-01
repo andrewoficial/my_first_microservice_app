@@ -2,9 +2,9 @@ package org.example.device.protIgm12.modbus;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.DeviceCommandRegistry;
-import org.example.device.command.ArgumentDescriptor;
-import org.example.device.command.CommandType;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.gas.Igm12Gas;
 import org.example.services.AnswerValues;
 import org.example.utilites.MyUtilities;

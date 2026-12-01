@@ -1,10 +1,10 @@
 package org.example.device;
 
 import lombok.Getter;
-import org.example.device.command.SingleCommand;
-import org.example.device.commandNameNormalizers.DeviceCommandNameNormalizer;
-import org.example.device.commandNameNormalizers.PrefixCutNormalizer;
-import org.example.device.commandNameNormalizers.TrimNormalizer;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.command.normalizers.DeviceCommandNameNormalizer;
+import org.example.protocols.command.normalizers.PrefixCutNormalizer;
+import org.example.protocols.command.normalizers.TrimNormalizer;
 
 import java.util.ArrayList;
 import java.util.HashMap;

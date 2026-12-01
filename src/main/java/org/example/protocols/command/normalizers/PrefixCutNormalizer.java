@@ -1,4 +1,4 @@
-package org.example.device.commandNameNormalizers;
+package org.example.protocols.command.normalizers;
 
 public class PrefixCutNormalizer implements DeviceCommandNameNormalizer {
     private final String prefix;

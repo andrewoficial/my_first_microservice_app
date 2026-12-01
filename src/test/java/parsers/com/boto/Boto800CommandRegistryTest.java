@@ -3,7 +3,7 @@ package parsers.com.boto;
 import org.example.device.protBoto.Boto800CommandRegistry;
 import org.example.device.protBoto.BotoModbusUtil;
 import org.example.device.protBoto.BotoProtocol;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

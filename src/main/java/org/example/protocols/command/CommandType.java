@@ -1,4 +1,4 @@
-package org.example.device.command;
+package org.example.protocols.command;
 
 // Enum для типа команды (data format)
 public enum CommandType {

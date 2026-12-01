@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.example.device.DeviceCommandRegistry;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.Codec;
 import org.example.plugins.api.CommandSpec;

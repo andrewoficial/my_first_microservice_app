@@ -1,4 +1,4 @@
-package org.example.device.command;
+package org.example.protocols.command;
 
 import lombok.Getter;
 

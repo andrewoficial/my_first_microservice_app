@@ -1,6 +1,6 @@
 package parsers.com.tt5166;
 
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.protTt5166.TT5166CommandRegistry;
 import org.example.services.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +50,7 @@ class TT5166RegistryAdditionalTest {
         for (int i = 0; i < names.length; i++) {
             assertTrue(registry.getCommandList().isKnownCommand(names[i]), names[i]);
             assertEquals(lengths[i], cmd(names[i]).getExpectedBytes(), names[i]);
-            assertEquals(org.example.device.command.CommandType.BINARY, cmd(names[i]).getType(), names[i]);
+            assertEquals(org.example.protocols.command.CommandType.BINARY, cmd(names[i]).getType(), names[i]);
         }
         assertEquals(11, registry.getCommandList().getCommandPool().size());
         assertNull(registry.getCommandList().getCommand("bogus"));

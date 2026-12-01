@@ -5,7 +5,7 @@ import org.example.device.NonAscii;
 import org.example.device.ProtocolComPort;
 import org.example.device.SlaveAddressable;
 import org.example.device.SomeDevice;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.device.protIgm11.modbus.Igm11Modbus;
 import org.example.device.protIgm11.modbus.Igm11ModbusCommandRegistry;
 import org.example.device.protIgm12.modbus.Igm12Modbus;

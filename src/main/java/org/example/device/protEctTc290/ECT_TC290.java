@@ -9,7 +9,7 @@ import org.example.device.ProtocolComPort;
 import org.example.device.SlaveAddressable;
 import org.example.device.SomeDevice;
 import org.example.device.TemplatedAscii;
-import org.example.device.connectParameters.ComConnectParameters;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.AnswerValues;
 import org.example.services.transport.serial.*;
 

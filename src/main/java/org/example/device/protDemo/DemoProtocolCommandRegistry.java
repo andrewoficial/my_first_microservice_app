@@ -2,7 +2,7 @@ package org.example.device.protDemo;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.DeviceCommandRegistry;
-import org.example.device.command.SingleCommand;
+import org.example.protocols.command.SingleCommand;
 import org.example.services.AnswerValues;
 import java.util.Arrays;
 
