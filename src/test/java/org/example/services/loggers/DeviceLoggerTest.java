@@ -6,6 +6,8 @@ import org.example.services.DeviceAnswer;
 import org.example.services.loggers.DeviceLogger;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -456,8 +458,13 @@ class DeviceLoggerTest {
         // Настройка свойств
         when(properties.isDbgLogState()).thenReturn(true);
 
-        // Создаем логгер с невалидным путем
-        Path invalidPath = Path.of("/invalid/path");
+        // Невалидный путь, одинаковый для обеих ОС: родитель — обычный файл,
+        // createDirectories падает и на Windows, и на Linux.
+        // (Прежний Path.of("/invalid/path") на Windows резолвился в C:\invalid\path,
+        // каталог реально создавался в корне диска — тест ничего не проверял.)
+        Path blocker = Files.createFile(tempDir.resolve("blocker"));
+        Path invalidPath = blocker.resolve("sub");
+
         DeviceLogger logger = new DeviceLogger(
                 "test", properties, FIXED_CLOCK.withZone(ZoneId.of(UTC_ZONE)), invalidPath.toString(), Object::toString
         );
@@ -476,6 +483,7 @@ class DeviceLoggerTest {
     }
 
     @Test
+    @EnabledOnOs(OS.WINDOWS) // обязательная блокировка файла — семантика Windows («открыт в Excel»); POSIX-лок писателю не мешает
     @DisplayName("DBG logger when file is busy")
     void writeLineWhenFileIsLocked() throws IOException {
         // Настройка свойств
@@ -520,6 +528,7 @@ class DeviceLoggerTest {
     }
 
     @Test
+    @EnabledOnOs(OS.WINDOWS) // обязательная блокировка файла — семантика Windows; POSIX-лок писателю не мешает
     @DisplayName("CSV logger when file is busy")
     void writeCSVWhenFileIsLocked() throws IOException {
         when(properties.isCsvLogState()).thenReturn(true);

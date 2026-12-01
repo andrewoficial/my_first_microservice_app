@@ -188,13 +188,15 @@ public class DeviceLogger {
             return;
         }
 
-        if(buffer.isEmpty()){
-            log.info("For " + file.getAbsolutePath() + " is empty");
+        // null/exists проверяем ДО разыменования: буфер пуст + файл не создан
+        // раньше давали NPE на file.getAbsolutePath() (баг вскрыл Linux-CI)
+        if(file == null || !file.exists()){
+            log.info("For FILE is null or does not exist");
             return;
         }
 
-        if(file == null || !file.exists()){
-            log.info("For FILE is null or does not exist");
+        if(buffer.isEmpty()){
+            log.info("For " + file.getAbsolutePath() + " is empty");
             return;
         }
 

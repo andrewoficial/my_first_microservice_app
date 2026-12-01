@@ -7,6 +7,8 @@ import org.example.services.DeviceAnswer;
 import org.example.services.loggers.PoolLogger;
 import org.example.utilites.MyUtilities;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -216,6 +218,7 @@ class PoolLoggerTest {
     }
 
     @Test
+    @EnabledOnOs(OS.WINDOWS) // обязательная блокировка файла — семантика Windows; POSIX-лок писателю не мешает
     @DisplayName("работа с заблокированным файлом")
     void writeLine_handlesLockedFile() throws IOException {
         try (FileLock lock = java.nio.channels.FileChannel
