@@ -1,0 +1,40 @@
+name: CI
+
+# Полная сборка + checkstyle + тесты + JaCoCo на каждый push/PR в master.
+# local-mvn/ (io.blecore:ble-core) закоммичен в репозиторий — сборка работает
+# без внешних репозиториев и секретов. BLE smoke-тест требует настоящего
+# железа и по умолчанию выключен (-Dble.smoke=true).
+# Если появятся платформенно-зависимые тесты — переключить runs-on на windows-latest.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build, checkstyle & tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B verify
+
+      - name: Upload JaCoCo report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+          retention-days: 14
