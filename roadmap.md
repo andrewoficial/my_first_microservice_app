@@ -2,6 +2,10 @@
 
 ## Текущее состояние
 
+> Срез **до** «Решений по архитектуре» (следующий раздел): частично снят ими —
+> DI-шов 1 (`ApplicationGraph`/`RestartCoordinator`), настройки v2, BLE-транспорт
+> elephant-ble. Канон актуального статуса — [TODO.md](TODO.md).
+
 - Spring Boot 4.0.7 для DI
 - Swing GUI + WebUI (REST контроллеры)
 - H2 in-memory база (для будущего серверного режима)
@@ -52,10 +56,18 @@ native-компиляция). Плагины протоколов — отдел
 - Legacy-файл — только семя миграции.
 
 ### Решение 5. Протоколы — аннотация + ServiceLoader вместо ручной фабрики
-- `@DeviceProtocol(id, name, transport, ...)` на каждом `SomeDevice`.
-- `ProtocolRegistry` = `Map<id, Supplier<SomeDevice>>` (новый экземпляр на порт,
-  не синглтон).
-- Регистрация через `META-INF/services` — одинаково для встроенных и плагинных jar.
+> **Уточнение 2026-12-01 (синхронизация с Фазой 4 TODO):** единый контракт регистрации —
+> plugin-api (`PluginCard` + `DeviceCatalog`/`Codec`/`Session`/`Transport`,
+> карточка `META-INF/elephant-plugin.properties`). Отдельный механизм
+> `@DeviceProtocol` + `META-INF/services` **не вводится** — иначе два реестра
+> и две точки входа. Итог Решения 5 сохраняется (убрать `switch` и `ProtocolsList`),
+> форма другая: встроенные протоколы после пилотов получают адаптеры к тому же
+> контракту plugin-api, что и внешние jar.
+
+- ~~`@DeviceProtocol(id, name, transport, ...)` на каждом `SomeDevice`.~~
+- ~~`ProtocolRegistry` = `Map<id, Supplier<SomeDevice>>` (новый экземпляр на порт,
+  не синглтон).~~
+- ~~Регистрация через `META-INF/services` — одинаково для встроенных и плагинных jar.~~
 - Удаляются `switch` в `MyUtilities.createDeviceByProtocol` и закрытый
   `ProtocolsList` (снимает боль со сдвигом ordinal).
 
@@ -67,11 +79,21 @@ native-компиляция). Плагины протоколов — отдел
 
 ### Решение 7. Чистая архитектура — усечённый вариант
 - Полный onion (entity/use-case/adapter на каждый протокол) избыточен.
-- Достаточно однонаправленного разреза пакетов и портов на границах:
-  `view/gui`, `view/web`, `core/services`, `core/protocols`,
-  `core/transport/{serial,hid,ble,tcp}`.
-- Правило: `core/*` не импортирует `view/*`, Spring, Swing, `MyProperties`.
+- Достаточно однонаправленного разреза пакетов и портов на границах. Дерево —
+  **как в Фазе 3 TODO (единый источник, синхронизация 2026-12-01)**:
+  `gui/`, `web/` (отображение) → `services/` (сценарии) → `core/` (домен),
+  плюс `protocols/`, `transport/{serial,hid,ble,tcp}`, `plugin-api/`.
+  (Прежние `view/gui`, `view/web`, `core/services`, `core/transport` — то же
+  словами раньше; расхождение устранено в пользу Фазы 3.)
+- Правило: `core/`, `protocols/`, `transport/` не импортируют `gui`/`web`,
+  Spring, Swing, `MyProperties`.
 - Конкретный маппинг пакетов — в разделе «План реорганизации пакетов (`protocols.*`)» ниже.
+
+### Решение 8. BLE — только Windows
+- Единый стек — elephant-ble (JNA → WinRT, DLL внутри jar, `local-mvn/`).
+  Linux-стек bluez-dbus/dbus-java удалён 2026-12-01 (импортов в коде не было).
+- Linux-BLE **вне планов** (осознанное решение, а не дыра): при необходимости позже —
+  отдельный провайдер того же контракта `services.transport.ble`.
 
 ### Следствие для native-компиляции
 - Ядро без Spring и с минимумом рефлексии/прокси можно будет собирать в GraalVM
@@ -84,8 +106,11 @@ native-компиляция). Плагины протоколов — отдел
 
 > Цель: убрать кашу `protXxx` / `protArdCurrLoopMeter` / `mgu` / `spbstu` и привести
 > протоколы к предсказуемому виду `org.example.protocols.<vendor>.<Device>`.
-> Это **чистый рефакторинг (move/rename)**, делается ДО DI-шва и ДО Spring,
-> маленькими шагами с зелёными тестами на каждом.
+> Это **чистый рефакторинг (move/rename)**, маленькими шагами с зелёными тестами на каждом.
+> Порядок (синхронизация 2026-12-01): изначально планировалось «до DI-шва», но
+> DI-шов 1 уже закрыт 2026-11-30 — переезд идёт **после DI-шва 2** (горячая очередь
+> TODO), параллельно с Фазой 3 и до массового перевода приборов на plugin API;
+> пилоту Cubic не мешает.
 
 ### Принципы именования
 
@@ -225,6 +250,10 @@ org.example.protocols
 ---
 
 ## Осталось
+
+> Название условное: статусы внутри раздела, часть этапов уже закрыта (3, 5, 7;
+> 4 — частично). Порядок «что делать сейчас» канонизирован в TODO.md (горячая
+> очередь 2.0.0) — см. конец этого файла.
 
 ### Этап 3: AnswerStorage → Spring-бин ✅
 
@@ -520,7 +549,7 @@ vs `2026-07-16 12:12:58.740 INFO …` (уже Spring/logback).
 ### Этап 5: HID inventory + transport foundation ✅
 
 **Цель (достигнутая граница):** HID как тип соединения в MainWindow + список/фильтр устройств (как COM ports).  
-**Полный poll/send multi-step HID** — **не** в core: см. [spi-arch.md](spi-arch.md) и этап 8 (плагины). Решение 2026-07-16: остановиться на inventory.
+**Полный poll/send multi-step HID** — **не** в core: см. Фазу 4 в [TODO.md](TODO.md) и этап 11 (плагины; раньше ссылался на несуществующий spi-arch.md). Решение 2026-07-16: остановиться на inventory.
 
 #### Архитектура transport
 
@@ -531,12 +560,14 @@ vs `2026-07-16 12:12:58.740 INFO …` (уже Spring/logback).
 | Демон опроса | `ComDataCollector` ✅ | отложено → plugin session (этап 8) |
 | UI тип соединения | — | `ConnectionType` + CardLayout + `hidParamForm` ✅ |
 
-**Фильтр product id** (из Multigassens `DeviceRepository`, не cradle-cmd):
+**Фильтр product id** (константы живут в `utilites.Constants.HidCommunication`; исторически из Multigassens):
 
 - `MULTIGASSENSE_TARGET_PRODUCT_ID = 53456`, `MIKROSENSE_TARGET_PRODUCT_ID = 22356`
 - `HidDeviceEntry` / `HidDeviceTypeFilter` / MainWindow «Обновить» + «Только известные»
 
-**Сделано:** connection type UI, `HidPort` scan/list/filter, HID panel combos, roadmap + spi-arch зафиксированы.
+**Сделано:** connection type UI, `HidPort` scan/list/filter, HID panel combos; roadmap
+зафиксирован (spi-arch.md, существовавший на момент этапа, позже удалён — дизайн
+живёт в Фазе 4 TODO, будет восстановлен как `spi-arch.md` вместе с SPI-каркасом).
 
 ### Этап 6: WebSocket-команды из основного окна
 
@@ -544,11 +575,16 @@ vs `2026-07-16 12:12:58.740 INFO …` (уже Spring/logback).
 
 **Текущее состояние**: `WebSocketDataCollector` и `WebSocketWindow` существуют как отдельная утилита. Протокол — JSON over WS (`auth_req/resp`, `get_devices_req/resp`). Интеграции с основным `AnyPoolService` нет.
 
-**Решение**: опереться на протокол MGS MKRS для скорости.
+> План написан **до** удаления mgstest (Фаза 2.1 TODO): упомянутые ниже
+> `CradleCommunicationHelper` и `DeviceRepository` из Multigassens удалены,
+> ссылки вычищены 2026-12-01. Перед реализацией заново решить, какой WS-шлюз/протокол
+> является источником команд (мкрс-сервер MGS или другой).
+
+**Решение**: опереться на существующий WS-протокол из `WebSocketDataCollector` для скорости.
 - Добавить тип `WebSocket` в `jcbConnectionType`
 - Панель настроек WebSocket (адрес, логин, пароль, кнопка «Подключить»)
 - `WebSocketDataCollector` — интегрировать в `AnyPoolService` (или создать `WsDataCollector` по аналогии с `ComDataCollector`)
-- Протокол MGS MKRS: команды отправляются как байтовые массивы (как в `CradleCommunicationHelper`), ответы парсятся теми же `DeviceCommandRegistry`
+- Команды отправляются как байтовые массивы, ответы парсятся теми же `DeviceCommandRegistry`
 - `AnyPoolService` — методы `createWsDataCollector`, `removeWsDataCollector`
 - `ConnectionSettingsService` — хранить WS-настройки (url, login, password) в `MainLeftPanelState`
 
@@ -560,25 +596,18 @@ vs `2026-07-16 12:12:58.740 INFO …` (уже Spring/logback).
 - `ConnectionSettingsService.java` — добавить WS-методы
 - GUI-форма — панель настроек WebSocket
 
-### Этап 7: Покрытие тестами и анализ покрытия
+### Этап 7: Покрытие тестами и анализ покрытия ✅ ЗАКРЫТ (Фаза 1 TODO, 2026-12-01)
 
-**Цель**: разобраться с Run with Coverage, обеспечить покрытие тестами для всех сервисов.
+JaCoCo подключён (surefire `@{argLine}` — не трогать), полный прогон 1164 теста /
+0 падений, покрытие ~31–33% строк (35,2% веток), сервисный слой ~82%. Всё «под
+лежачий камень» из старого списка закрыто: TabService, AnswerStorage,
+ConnectionSettingsService, PortLifecycleService, PollingService, AnswerSaverSync,
+GraphDataRepository.
 
-**Проблема**: нет системного понимания какие классы покрыты тестами, какие нет. Существующие тесты — в основном на парсеры протоколов. Сервисы (`ConnectionSettingsService`, `PortLifecycleService`, `PollingService`, `TabService`) без тестов.
-
-**Решение**:
-- Настроить JaCoCo (`jacoco-maven-plugin`) для генерации отчётов покрытия
-- Запустить `mvn test jacoco:report`, проанализировать `target/site/jacoco/index.html`
-- Определить классы с нулевым/минимальным покрытием
-- Дописать тесты по приоритету:
-  1. `TabService` — жизненный цикл вкладок (добавление/удаление/маппинги)
-  2. `AnswerStorage` — CRUD операции с ответами, очистка, queueOffset
-  3. `ConnectionSettingsService` — управление настройками подключения
-  4. `PortLifecycleService` — открытие/закрытие портов (с моками)
-  5. `PollingService` — управление опросом
-  6. `AnswerSaverSync` — логика синхронизации ответов
-  7. `GraphDataRepository` — хранение и чтение данных графиков
-  8. `SpringContextHolder` — fallback null-безопасность
+Пункт «тесты `SpringContextHolder` fallback null-безопасность» **аннулирован**:
+класс удаляется в DI-шве 2 (горячая очередь TODO, п.4) — тестировать код под
+удаление не нужно (доктрина Фазы 1). Дальнейшее повышение покрытия — по
+потребности, не как самоцель (пределы разобраны в Фазе 1).
 
 ### Этап 8: WebUI — графики данных
 
@@ -632,15 +661,17 @@ vs `2026-07-16 12:12:58.740 INFO …` (уже Spring/logback).
 
 ---
 
-### Этап 11: Система плагинов для протоколов (отложено)
+### Этап 11: Система плагинов для протоколов (актуализировано 2026-12-01)
 
-**Статус:** обсуждено, реализация **не сейчас** (вернуться ~через месяц).  
-**Полный дизайн:** [spi-arch.md](spi-arch.md)
+**Статус:** это и есть горячая очередь 2.0.0 в [TODO.md](TODO.md):
+DI-шов 2 → SPI-каркас → пилот Cubic → выделение plugin-api.  
+**Черновое ТЗ:** Фаза 4 в TODO.md; `spi-arch.md` создаётся вместе с SPI-каркасом
+(п.5 очереди) — файла пока нет, ссылки на него здесь были битыми.
 
 **Суть:** host (слон) + SPI jar + внешние `plugins/*.jar` (в т.ч. closed-source myDevice с N× HID R/W за один exchange).  
 Не расширять `ProtocolsList` enum / `SomeDevice` под каждый новый прибор.
 
-**Когда браться:** после 8–10 или когда понадобится private HID-протокол вне monorepo. SPI — **после** WebUI/представлений в приоритете roadmap, если нет срочного myDevice.
+**Когда браться:** уже началось — очередь 2.0.0 (см. статус выше); полный перевод всех приборов — после пилотов, «своё окно» плагина — второй контракт позже.
 
 ---
 
@@ -656,11 +687,15 @@ vs `2026-07-16 12:12:58.740 INFO …` (уже Spring/logback).
 | 4.3 Чистка WARN / splash / classpath | Низкая | Средний | Низкий |
 | ~~5. HID inventory + transport~~ | ~~Средняя~~ | ~~Высокий~~ | ~~Низкий~~ |
 | 6. WebSocket-команды (полный wire) | Средняя | Высокий | Низкий |
-| 7. Покрытие тестами | Высокая | Высокий | Низкий |
+| ~~7. Покрытие тестами~~ | ~~Высокая~~ | ~~Высокий~~ | ~~Низкий~~ |
 | **8. WebUI — графики** | Средняя | Высокий | Низкий |
 | **9. Представления (карта / план / схема)** | Высокая | Очень высокий | Средний |
 | **10. О программе + сайт + GitHub** | Низкая | Средний | Низкий |
 | **11. Protocol plugins (SPI)** | Высокая | Очень высокий | Средний |
 
-Рекомендуемый порядок **сейчас:** **8 → 9 → 10**, затем **7** / **6** по желанию; **11** — [spi-arch.md](spi-arch.md), позже.  
+Рекомендуемый порядок **сейчас** (синхронизация 2026-12-01): канон — **горячая очередь 2.0.0
+в [TODO.md](TODO.md)**: DI-шов 2 → SPI-каркас + `spi-arch.md` → пилот Cubic →
+выделение `plugin-api` (после стабилизации контракта). Этапы **8–10** — параллельно
+по желанию (потребители стабильных слоёв); **7** закрыт (Фаза 1 TODO); **6** —
+переписать план перед реализацией (см. шапку этапа); **11** = очередь TODO.  
 Этап 5 inventory ✅; per-tab `connectionType` в state/config ✅.
