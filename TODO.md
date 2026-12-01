@@ -68,15 +68,18 @@
       падения (Binder 2, EctTc290 1), 3 skipped; покрытие **13 350/40 984 = 32,57% строк**.
       Новые тесты: `ApplicationGraphTest`, `RestartCoordinatorTest` (сохранение/регистрация
       бинов и статики), helper-тест переехал на `RestartCoordinator`.
-      **Осталось:** вручную проверить смену профиля из настроек сервера (перезапуск
-      контекста) — автотестом это не покрыто.
+      **Осталось:** ✅ закрыто 2026-12-01 — ручная проверка пройдена автором:
+      gui-only → srv-offline (RestartCoordinator снял бины, Tomcat 8075 +
+      Hibernate/Hikari поднялись, 4.76 с) и обратно в gui-only (EPP снова
+      исключил JPA, 0.18 с); MainWindow жив после двойного рестарта.
+      Наблюдение (не блокер): рестарт идёт на EDT, UI замирает на ~5 с.
 
 - [ ] **4. DI-шов 2: убрать `SpringContextHolder`** (1–2 дня)
       Сейчас ~15 вызовов `getBean` из `device`/`gui` и столько же `MyProperties.getInstance()`.
       Начать с `AnswerStorage` в реестрах команд и GUI-окнах: передавать конструктором.
       `MainLeftPanelStateCollection` и `MyProperties` пока остаются статическими мостами.
-      **До старта:** вручную проверить смену профиля из `ServerSettingsWindow`
-      (restart контекста) — незакрытый хвост п.3; шов 2 трогает тот же путь.
+      **До старта:** ✅ выполнено 2026-12-01 — ручной цикл рестарта профиля
+      пройден (см. п.3), путь проверен.
       **Готово, когда:** в `device`/`gui` ноль `SpringContextHolder.getBean`, холдер удалён.
 
 - [ ] **5. SPI-каркас + `spi-arch.md`** (день, после DI-шва 2; реалистично 2–3 дня
@@ -334,6 +337,16 @@ ProgramUpdater, моки `transport/ble`, хвосты `utilites`. 40% как с
     (например, хвост `9,9` за запросом 0x03) терялись, а не переносились в следующий вызов.
     ✅ ИСПРАВЛЕНО 2026-12-01: остаток после кадра возвращается в буфер
     (Boto/TT5166ModbusSerialServiceCharacterizationTest)
+42. ✅ `DeviceLogger.writeBuffer` — `file.getAbsolutePath()` разыменовывался **до**
+     null-проверки: пустой буфер + несозданный файл = NPE. Вскрыл Linux-CI (прогон 1,
+     `writeLine_handlesIOException`). Заодно: тест с `"/invalid/path"` на Windows резолвился
+     в `C:\invalid\path` — каталог молча создавался в корне диска, тест ничего не проверял
+     (мусор удалён).
+     ✅ ИСПРАВЛЕНО 2026-12-01: null/exists-проверка переставлена в начало `writeBuffer`;
+     тест переведён на честно невалидный путь (родитель — обычный файл, невалиден
+     на обеих ОС); locked-file-тесты помечены `@EnabledOnOs(OS.WINDOWS)`
+     (POSIX-лок писателю не мешает — «файл открыт в Excel» — семантика только Windows)
+     (DeviceLoggerTest, PoolLoggerTest)
 
 ---
 
