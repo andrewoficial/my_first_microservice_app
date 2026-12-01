@@ -108,9 +108,9 @@ native-компиляция). Сначала встроенные протоко
 > Цель: убрать кашу `protXxx` / `protArdCurrLoopMeter` / `mgu` / `spbstu` и привести
 > протоколы к предсказуемому виду `org.example.protocols.<vendor>.<Device>`.
 > Это **чистый рефакторинг (move/rename)**, маленькими шагами с зелёными тестами на каждом.
-> Порядок (синхронизация 2026-12-01): переезд — **текущий приоритет 2.0.0**, после
-> DI-шва 2 и SPI-каркаса. Начинаем с инфраструктуры и встроенных Arduino/OWON/БКМ-4,
-> не с Cubic; внешние jar этого переезда не ждут.
+> **Статус 2026-12-01:** все `device.prot*` уже перенесены в `org.example.protocols.*`
+> (включая `command`/`normalizers`/`connect`); `switch` в `MyUtilities` удалён.
+> Дальше — `core/transport/services/gui/web` и отвязка `MainWindow` от `ProtocolsList`.
 
 ### Принципы именования
 
@@ -676,9 +676,9 @@ UX/логики карты; desktop-only MVP возможен, но цель —
 **Статус:** каркас готов, но 2.0.0 — не про внешние jar:
 DI-шов 2 ✅ → SPI-каркас ✅ (CI run #5) → окно «Плагины» ✅ (CI run #6) →
 `BuiltInProtocolFactory` ✅ + `BuiltInCatalogFactory` ✅ (5 протоколов, команды,
-каналы, `Codec`; parity с legacy) → пакеты Arduino/OWON/БКМ и
-`protocols.command/normalizers/connect` ✅ → **проверка на железе + остальные
-пакеты** →
+каналы, `Codec`; parity с legacy) → все `device.prot*` в `org.example.protocols.*`,
+`switch` в `MyUtilities` удалён ✅ → **отвязка `MainWindow` от `ProtocolsList` +
+проверка на железе** →
 проверка на железе → отвязка GUI от логики → удаление `ProtocolsList`/`switch` →
 WebUI → GPS и личные задачи → внешние jar/`plugin-api`.
 **Архитектура:** [spi-arch.md](spi-arch.md) описывает контракт; черновое ТЗ —

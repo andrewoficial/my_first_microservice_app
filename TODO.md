@@ -145,12 +145,14 @@
       Сначала инфраструктура (`command`, `command.normalizers`, `connect`, `api`),
       затем вендоры по одному: Arduino, OWON, БКМ-4, дальше остальные.
       `ProtocolsList` временно остаётся мостом; удаляется после перевода вызовов.
-      **Срез 2026-12-01:** Arduino → `org.example.protocols.arduino`,
-      OWON → `org.example.protocols.owon`, БКМ-4 → `org.example.protocols.bkm4`;
-      `command`/`normalizers`/`connect` → `org.example.protocols.*`.
-      `CommandsWindow` для этих пяти читает `DeviceCatalog`, остальные пока legacy.
-      **Готово, когда:** для переведённых приборов нет каши `device.protXxx`;
-      тесты переехали зеркально; сборка зелёная после каждого коммита.
+      **Срез 2026-12-01:** все `device.prot*` перенесены в `org.example.protocols.*`
+      (Arduino/OWON/БКМ, IGM, Boto, Edwards, TT5166, GPS и остальные);
+      `command`/`normalizers`/`connect` — в `org.example.protocols.*`.
+      `MyUtilities.createDeviceByProtocol` больше не содержит `switch`: все
+      протоколы идут через `BuiltInProtocolFactory`. `ProtocolsList` пока остаётся
+      мостом для конфигурации/GUI. `CommandsWindow` для пяти читает `DeviceCatalog`.
+      **Готово, когда:** остаются только `core/transport/services/gui/web`
+      и `ProtocolsList` удаляется после отвязки GUI.
 
 - [ ] **8. Проверка на железе** (1–2 дня, после 6–7)
       Arduino, OWON и БКМ-4 на реальных портах: выбор прибора, опрос, команды,
@@ -168,8 +170,9 @@
       новый протокол подключается без правки окна.
 
 - [ ] **10. Удалить старый реестр** (после 6–9)
-      Удаляются `ProtocolsList`, `switch` в `MyUtilities.createDeviceByProtocol`
-      и ручные обвязки, которые заменил каталог. Это финал 2.0.0.
+      `switch` в `MyUtilities.createDeviceByProtocol` уже удалён: все протоколы
+      идут через `BuiltInProtocolFactory`. Осталось убрать `ProtocolsList` из
+      конфигурации/GUI и ручные обвязки. Это финал 2.0.0.
       **Готово, когда:** версия поднята на 2.0.0, тесты и проверка на железе зелёные.
 
 **После 2.0.0, по порядку:**
