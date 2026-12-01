@@ -4,11 +4,12 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import org.example.device.SomeDevice;
 import org.example.device.DeviceCommandListClass;
-import org.example.device.ProtocolsList;
 import org.example.protocols.command.SingleCommand;
 import org.example.plugins.api.CommandSpec;
 import org.example.plugins.api.DeviceCatalog;
 import org.example.protocols.BuiltInCatalogFactory;
+import org.example.protocols.BuiltInProtocolFactory;
+import org.example.protocols.ProtocolEntry;
 import org.example.services.AnswerStorage;
 
 import javax.swing.*;
@@ -37,50 +38,42 @@ public class CommandsWindow extends JDialog {
         setModal(false);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(mainPanel);
-        ProtocolsList[] protocolsLists = ProtocolsList.values();
-        for (int i = 0; i < protocolsLists.length; i++) {
-            CB_Protocol.addItem(protocolsLists[i].getValue());
+        for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
+            CB_Protocol.addItem(entry.id());
         }
 
         CB_Protocol.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (ProtocolsList.getLikeArrayEnum(CB_Protocol.getSelectedIndex()) != null) {
-
-                    for (ProtocolsList protocolsList : protocolsLists) {
-                        if (protocolsList.getValue().equals(CB_Protocol.getSelectedItem().toString())) {
-                            System.out.println("Found protocol" + protocolsList.getValue());
-
-                            DeviceCatalog catalog = BuiltInCatalogFactory.catalog(protocolsList);
-                            if (catalog != null) {
-                                showCatalogCommands(catalog);
-                                return;
-                            }
-
-                            SomeDevice someDevice = createDeviceByProtocol(protocolsList, answerStorage);
-                            DeviceCommandListClass deviceCommandListClass = someDevice.getCommandListClass();
-                            if (someDevice.getCommandListClass() == null) {
-                                TP_Field.setText("Класс с командами не определен для протокола " + protocolsList.getValue());
-                                return;
-                            }
-                            HashMap<String, SingleCommand> commandHashMap = deviceCommandListClass.getCommandPool();
-                            if (commandHashMap == null || commandHashMap.isEmpty()) {
-                                TP_Field.setText("В классе с командами для протокола " + protocolsList.getValue() + " список команд пуст");
-                                System.out.println("В классе с командами для протокола " + protocolsList.getValue() + " список команд пуст");
-                                return;
-                            }
-                            StringBuilder sb = new StringBuilder();
-                            for (SingleCommand value : commandHashMap.values()) {
-                                sb.append(value.getMapKey());
-                                sb.append(" - \t - ");
-                                sb.append(value.getDescription());
-                                sb.append("\r\n");
-                            }
-                            TP_Field.setText(sb.toString());
-                        }
-                    }
-
+                String protocolId = BuiltInProtocolFactory.idAt(CB_Protocol.getSelectedIndex());
+                if (protocolId.isBlank()) {
+                    return;
                 }
+                DeviceCatalog catalog = BuiltInCatalogFactory.catalog(protocolId);
+                if (catalog != null) {
+                    showCatalogCommands(catalog);
+                    return;
+                }
+
+                SomeDevice someDevice = createDeviceByProtocol(protocolId, answerStorage);
+                DeviceCommandListClass deviceCommandListClass = someDevice.getCommandListClass();
+                if (deviceCommandListClass == null) {
+                    TP_Field.setText("Класс с командами не определен для протокола " + protocolId);
+                    return;
+                }
+                HashMap<String, SingleCommand> commandHashMap = deviceCommandListClass.getCommandPool();
+                if (commandHashMap == null || commandHashMap.isEmpty()) {
+                    TP_Field.setText("В классе с командами для протокола " + protocolId + " список команд пуст");
+                    return;
+                }
+                StringBuilder sb = new StringBuilder();
+                for (SingleCommand value : commandHashMap.values()) {
+                    sb.append(value.getMapKey());
+                    sb.append(" - \t - ");
+                    sb.append(value.getDescription());
+                    sb.append("\r\n");
+                }
+                TP_Field.setText(sb.toString());
             }
         });
     }
@@ -136,12 +129,3 @@ public class CommandsWindow extends JDialog {
 }
 
 
-/*
-        ProtocolsList[] protocolsLists = ProtocolsList.values();
-        for (int i = 0; i < protocolsLists.length; i++) {
-            CB_Protocol.addItem(protocolsLists[i].getValue());
-            if (prop.getLastProtocol().equalsIgnoreCase(protocolsLists[i].getValue())) {
-                CB_Protocol.setSelectedIndex(i);
-            }
-        }
- */

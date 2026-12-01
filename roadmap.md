@@ -69,8 +69,9 @@ native-компиляция). Сначала встроенные протоко
 - ~~`ProtocolRegistry` = `Map<id, Supplier<SomeDevice>>` (новый экземпляр на порт,
   не синглтон).~~
 - ~~Регистрация через `META-INF/services` — одинаково для встроенных и плагинных jar.~~
-- Удаляются `switch` в `MyUtilities.createDeviceByProtocol` и закрытый
-  `ProtocolsList` (снимает боль со сдвигом ordinal).
+- ✅ Удалены `switch` в `MyUtilities.createDeviceByProtocol` и закрытый
+  `ProtocolsList` (снимает боль со сдвигом ordinal); остался один
+  `BuiltInProtocolFactory`.
 
 ### Решение 6. AnswerStorage → порт
 - `AnswerRepository` (интерфейс) в core, in-memory реализация рядом.
@@ -110,7 +111,7 @@ native-компиляция). Сначала встроенные протоко
 > Это **чистый рефакторинг (move/rename)**, маленькими шагами с зелёными тестами на каждом.
 > **Статус 2026-12-01:** все `device.prot*` уже перенесены в `org.example.protocols.*`
 > (включая `command`/`normalizers`/`connect`); `switch` в `MyUtilities` удалён.
-> Дальше — `core/transport/services/gui/web` и отвязка `MainWindow` от `ProtocolsList`.
+> Дальше — `core/transport/services/gui/web` и отвязка `MainWindow` от `SomeDevice`.
 
 ### Принципы именования
 
@@ -126,8 +127,7 @@ native-компиляция). Сначала встроенные протоко
 ```
 org.example.protocols
 ├── api              SomeDevice, Answerable, NonAscii, SlaveAddressable,
-│                    ProtocolComPort, DeviceCommandRegistry, DeviceCommandListClass,
-│                    ProtocolsList
+│                    ProtocolComPort, DeviceCommandRegistry, DeviceCommandListClass
 ├── command          SingleCommand, CommandBuilder/Parser, ArgumentDescriptor, CommandType
 │   └── normalizers  DeviceCommandNameNormalizer, TrimNormalizer, PrefixCutNormalizer
 ├── connect          ComConnectParameters
@@ -184,19 +184,17 @@ org.example.protocols
 | `protTt5166` | `protocols.tt5166` | TT5166 |
 | `protVega` | `protocols.vega` | VegaWan (был VEGA_WAN) |
 | `spbstu` | `protocols.spbstu` | mcps/, counter/ |
-| корневые файлы | `protocols.api` | SomeDevice, ProtocolsList и др. |
+| корневые файлы | `protocols.api` | SomeDevice и др. |
 
 ### Порядок миграции
 
-1. **Инфраструктура** (`command`, `commandNameNormalizers`, `connectParameters`, `api`) —
-   только `git mv`, без переименования классов. Компиляция ловит все ссылки.
-2. **По одному вендору**: первыми Arduino, OWON и БКМ-4, затем остальные. Move пакета +
-   обновить imports + ссылки в `ProtocolsList` + переехать зеркальный тест.
-   Один вендор = один коммит (`git mv` сохранит историю).
+1. **Инфраструктура** (`command`, `normalizers`, `connect`, `api`) — ✅ перенесена.
+2. **Все вендоры** — ✅ перенесены в `org.example.protocols.*`; один вендор = один
+   коммит, зеркальные тесты переехали.
 3. **Переименование классов-приборов** (`ARD_*`, `VEGA_WAN`, `MskMguUsbAdc10`, `DVK_4RD`)
-   — отдельным проходом после move, чтобы не мешать rename и move.
-4. **Замена `MyUtilities.createDeviceByProtocol`** → общий реестр по Решению 5;
-   `ProtocolsList` остаётся временным мостом до перевода всех вызовов.
+   — отдельным проходом, чтобы не мешать rename и move.
+4. **Замена `MyUtilities.createDeviceByProtocol`** → `BuiltInProtocolFactory` — ✅
+   switch и `ProtocolsList` удалены, реестр стал единственным источником.
 5. **`gui/devices/*` и `services.transport/*`** — отдельный план, не смешивать с п.1–4;
    GUI отвязывается от конкретных протоколов после проверки на железе.
 
@@ -204,7 +202,6 @@ org.example.protocols
 
 - Чистый move компилируется → ошибки импортов видны сразу; пакеты тестов
   `parsers.com.*` / `org.example.device.*` переезжают зеркально.
-- `ProtocolsList` ссылается на классы напрямую — правится в том же коммите.
 - Строковые FQCN в конфигах (`spring.factories`, `@Import`, `GuiOnlyEnvironmentPostProcessor`,
   логи) — проверить `grep` перед коммитом.
 - Отражение в тестах (по имени класса/метода) — переехать вместе с пакетом.
@@ -677,17 +674,17 @@ UX/логики карты; desktop-only MVP возможен, но цель —
 DI-шов 2 ✅ → SPI-каркас ✅ (CI run #5) → окно «Плагины» ✅ (CI run #6) →
 `BuiltInProtocolFactory` ✅ + `BuiltInCatalogFactory` ✅ (5 протоколов, команды,
 каналы, `Codec`; parity с legacy) → все `device.prot*` в `org.example.protocols.*`,
-`switch` в `MyUtilities` удалён ✅ → **отвязка `MainWindow` от `ProtocolsList` +
-проверка на железе** →
-проверка на железе → отвязка GUI от логики → удаление `ProtocolsList`/`switch` →
-WebUI → GPS и личные задачи → внешние jar/`plugin-api`.
+`switch` в `MyUtilities` и enum `ProtocolsList` удалены ✅ → **отвязка `MainWindow`
+от `SomeDevice` + проверка на железе** → WebUI → GPS и личные задачи →
+внешние jar/`plugin-api`.
 **Архитектура:** [spi-arch.md](spi-arch.md) описывает контракт; черновое ТЗ —
 Фаза 4 в TODO.md. Внешний jar и Cubic — **не** первый шаг.
 
 **Суть:** встроенные Arduino/OWON/БКМ-4 и будущие внешние `plugins/*.jar` используют
 один `DeviceCatalog`/`Codec`/`Session`; транспорт и потоки принадлежат ядру. Внешние
 jar (в т.ч. closed-source myDevice с N× HID R/W за один exchange) — позже.
-Не расширять `ProtocolsList` enum / `SomeDevice` под каждый новый прибор.
+Новый прибор регистрируется одной записью в `BuiltInProtocolFactory`; отдельный
+ручной enum не ведём.
 
 **Когда браться:** 2.0.0 уже началось; встроенные протоколы и пакеты — сейчас,
 внешние jar — после стабилизации контракта и WebUI. «Своё окно» плагина — второй
@@ -728,12 +725,12 @@ jar (в т.ч. closed-source myDevice с N× HID R/W за один exchange) —
 | **11. Встроенные протоколы + SPI** | Высокая | Очень высокий | Средний |
 | **12. GPS и личные протоколы** (после WebUI) | Средняя | Высокий | Средний |
 
-Рекомендуемый порядок **сейчас** (синхронизация 2026-12-01): канон — **горячая очередь
+Рекомендуемый порядок **сейчас** (синхронизация 2026-12-02): канон — **горячая очередь
 2.0.0 в [TODO.md](TODO.md)**: ~~DI-шов 2~~ → ~~SPI-каркас~~ → ~~окно «Плагины»~~ →
-**встроенные Arduino/OWON/БКМ-4 через новый контракт** → нормальные пакеты →
-проверка на железе → отвязка GUI от логики → удаление `ProtocolsList`/`switch` и
-версия 2.0.0. После этого **WebUI** (этап 8), затем **GPS и личные протоколы**,
-затем внешние jar/`plugin-api`. Этап **9** — после WebUI; **10** — окно About
-готово, сайт по желанию; **7** закрыт (Фаза 1 TODO); **6** — переписать план
-перед реализацией; **11** = встроенные протоколы сейчас, внешние jar позже.
+~~все протоколы в `protocols.*`~~ → ~~`ProtocolsList`/`switch` удалены~~ →
+**отвязка `MainWindow` от `SomeDevice` + проверка на железе** → версия 2.0.0.
+После этого **WebUI** (этап 8), затем **GPS и личные протоколы**, затем внешние
+jar/`plugin-api`. Этап **9** — после WebUI; **10** — окно About готово, сайт по
+желанию; **7** закрыт (Фаза 1 TODO); **6** — переписать план перед реализацией;
+**11** = встроенные протоколы и реестр сейчас, внешние jar позже.
 Этап 5 inventory ✅; per-tab `connectionType` в state/config ✅.

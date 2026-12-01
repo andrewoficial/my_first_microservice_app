@@ -3,7 +3,6 @@ package org.example.protocols;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.example.device.ProtocolsList;
 import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
@@ -19,30 +18,30 @@ import org.example.plugins.api.DeviceCatalog;
  */
 public final class BuiltInCatalogFactory {
 
-    private static final Map<ProtocolsList, DeviceCatalog> CATALOGS = Map.of(
-            ProtocolsList.ARD_CUR_LOOP_METER, arduinoCurrentLoop(),
-            ProtocolsList.ARD_FEE_BRD_METER, arduinoFeeBoard(),
-            ProtocolsList.ARD_MIPEX_EMU, arduinoMipex(),
-            ProtocolsList.OWON_SPE3051, owon(),
-            ProtocolsList.BKM4_DEVICE, bkm4()
+    private static final Map<String, DeviceCatalog> CATALOGS = Map.of(
+            "ARD_CUR_LOOP_METER", arduinoCurrentLoop(),
+            "ARD_FEE_BRD_METER", arduinoFeeBoard(),
+            "ARD_MIPEX_EMU", arduinoMipex(),
+            "OWON_SPE3051", owon(),
+            "BKM4_DEVICE", bkm4()
     );
 
     private BuiltInCatalogFactory() {
     }
 
     /** {@code null}, если протокол ещё не получил каталог. */
-    public static DeviceCatalog catalog(ProtocolsList protocol) {
-        if (protocol == null) {
+    public static DeviceCatalog catalog(String protocolId) {
+        if (protocolId == null) {
             return null;
         }
-        return CATALOGS.get(protocol);
+        return CATALOGS.get(protocolId);
     }
 
-    public static boolean supports(ProtocolsList protocol) {
-        return protocol != null && CATALOGS.containsKey(protocol);
+    public static boolean supports(String protocolId) {
+        return protocolId != null && CATALOGS.containsKey(protocolId);
     }
 
-    public static Set<ProtocolsList> supported() {
+    public static Set<String> supported() {
         return CATALOGS.keySet();
     }
 
@@ -61,7 +60,7 @@ public final class BuiltInCatalogFactory {
                 num("g_raw", "Сырое значение", ""),
                 num("value", "Значение", "")
         );
-        return new LegacyDeviceCatalog(ProtocolsList.ARD_CUR_LOOP_METER.getValue(),
+        return new LegacyDeviceCatalog("ARD_CUR_LOOP_METER",
                 new ArdCurrLoopMeterCommandRegistry(), 1200, channels,
                 Map.of("G", List.of("g_term", "g_pres", "g_hydm", "g_thre_v",
                         "g_cur_one", "g_cur_two", "g_c_one_poly", "g_c_two_poly",
@@ -93,7 +92,7 @@ public final class BuiltInCatalogFactory {
                 num("address", "Адрес", ""),
                 num("value", "Значение", "")
         );
-        return new LegacyDeviceCatalog(ProtocolsList.ARD_FEE_BRD_METER.getValue(),
+        return new LegacyDeviceCatalog("ARD_FEE_BRD_METER",
                 new ArdFeeBrdMeterCommandRegistry(), 450, channels,
                 Map.of(
                         "F", List.of("f_term", "f_pres", "f_hydm", "f_thre_v",
@@ -124,7 +123,7 @@ public final class BuiltInCatalogFactory {
                 num("m_serial", "Серийный номер", "SN"),
                 num("value", "Значение", "")
         );
-        return new LegacyDeviceCatalog(ProtocolsList.ARD_MIPEX_EMU.getValue(),
+        return new LegacyDeviceCatalog("ARD_MIPEX_EMU",
                 new ArdMipexEmuCommandRegistry(), 450, channels,
                 Map.of("F", List.of("m_term", "m_st", "m_us", "m_uref", "m_stz0",
                         "m_stz", "m_stzkt", "m_c0", "m_c1", "m_status", "m_serial")));
@@ -143,7 +142,7 @@ public final class BuiltInCatalogFactory {
                 text("idn", "Идентификатор прибора", ""),
                 num("value", "Значение", "")
         );
-        return new LegacyDeviceCatalog(ProtocolsList.OWON_SPE3051.getValue(),
+        return new LegacyDeviceCatalog("OWON_SPE3051",
                 new OwonSpe3051CommandRegistry(), 1000, channels,
                 Map.of(
                         "MEAS:VOLT?", List.of("meas_volt"),
@@ -167,7 +166,7 @@ public final class BuiltInCatalogFactory {
                 num("generation", "Генерация потока", ""),
                 num("value", "Значение", "")
         );
-        return new LegacyDeviceCatalog(ProtocolsList.BKM4_DEVICE.getValue(),
+        return new LegacyDeviceCatalog("BKM4_DEVICE",
                 new Bkm4CommandRegistry(), 450, channels,
                 Map.of(
                         "A", List.of("mode"),

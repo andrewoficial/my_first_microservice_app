@@ -2,7 +2,7 @@ package org.example.services.connectionPool;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.ProtocolsList;
+import org.example.protocols.BuiltInProtocolFactory;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.AnswerSaverSync;
 import org.example.services.AnswerStorage;
@@ -114,9 +114,9 @@ public class AnyPoolService {
 
         ComPort avaComPorts = new ComPort();
         avaComPorts.setPort(comPortNumber);
-        ProtocolsList protocol = ProtocolsList.getLikeArrayEnum(protocolIndex);
+        String protocolId = BuiltInProtocolFactory.idAt(protocolIndex);
         try {
-            ComDataCollector toAdd = new ComDataCollector(state, protocol, state.getPrefix(clientId), state.getCommand(clientId), avaComPorts.activePort, poolDelay, false, clientId, this, answerStorage);
+            ComDataCollector toAdd = new ComDataCollector(state, protocolId, state.getPrefix(clientId), state.getCommand(clientId), avaComPorts.activePort, poolDelay, false, clientId, this, answerStorage);
             toAdd.setLogFileStartedListener(logFileStartedListener);
             this.addComDataCollector(toAdd);
             setupNewCollector(clientId, pool, isBtn, state);

@@ -3,7 +3,7 @@ package org.example.services.connectionPool;
 import jakarta.annotation.PreDestroy;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.ProtocolsList;
+import org.example.protocols.BuiltInProtocolFactory;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.AnswerSaverSync;
 import org.example.services.AnswerStorage;
@@ -114,7 +114,7 @@ public class BlePoolService {
     /** Асинхронное подключение и создание потока опроса. */
     private void connectAsync(int clientId, String deviceAddress, int protocolIndex,
                               boolean pool, boolean isBtn, int poolDelay) {
-        ProtocolsList protocol = ProtocolsList.getLikeArrayEnum(protocolIndex);
+        String protocolId = BuiltInProtocolFactory.idAt(protocolIndex);
         notify("BLE: подключение к " + deviceAddress + "…");
         thPool.submit(() -> {
             try {
@@ -130,7 +130,7 @@ public class BlePoolService {
                 }
                 String prefix = stateCollection.getPrefix(clientId);
                 String command = stateCollection.getCommand(clientId);
-                BleDataCollector collector = new BleDataCollector(stateCollection, protocol,
+                BleDataCollector collector = new BleDataCollector(stateCollection, protocolId,
                         prefix, command, link, poolDelay > 0 ? poolDelay : 3000, false,
                         clientId, this, answerStorage);
                 collector.setLogFileStartedListener(logFileStartedListener);
@@ -142,7 +142,7 @@ public class BlePoolService {
                 notify("BLE: подключено " + deviceAddress
                         + (link.getDeviceName().isEmpty() ? "" : " (" + link.getDeviceName() + ")"));
                 log.info("BLE-поток создан для клиента {} ({}), протокол {}", clientId,
-                        deviceAddress, protocol);
+                        deviceAddress, protocolId);
             } catch (Exception e) {
                 log.error("Ошибка подключения BLE для клиента {}: {}", clientId, e.getMessage());
                 notify("BLE: ошибка подключения: " + e.getMessage());

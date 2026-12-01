@@ -12,7 +12,6 @@ import org.example.services.AnswerValues;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
-import org.example.device.ProtocolsList;
 import org.example.device.*;
 import org.example.services.rule.RuleStorage;
 import org.example.services.rule.com.ComRule;
@@ -89,17 +88,17 @@ public class ComDataCollector implements Runnable{
         }
     }
 
-    public ComDataCollector(MainLeftPanelStateCollection state, ProtocolsList protocol, String prefix, String command, SerialPort comPort, int poolDelay, boolean needLog, Integer clientId, AnyPoolService parentService, AnswerStorage answerStorage) throws ConnectException {
+    public ComDataCollector(MainLeftPanelStateCollection state, String protocolId, String prefix, String command, SerialPort comPort, int poolDelay, boolean needLog, Integer clientId, AnyPoolService parentService, AnswerStorage answerStorage) throws ConnectException {
         super();
         this.parentService = parentService;
         this.answerStorage = answerStorage;
-        if(protocol == null || command == null || prefix == null || comPort == null || clientId  == null || state == null){
+        if(protocolId == null || protocolId.isBlank() || command == null || prefix == null || comPort == null || clientId  == null || state == null){
             log.error("Один из параметров конструктора передан как null");
             return;
         }
 
         try {
-            device = createDeviceByProtocol(protocol, comPort, answerStorage);
+            device = createDeviceByProtocol(protocolId, comPort, answerStorage);
             if (device == null) {
                 throw new IllegalArgumentException("Не удалось создать устройство");
             }

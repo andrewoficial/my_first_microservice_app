@@ -4,7 +4,7 @@ import jakarta.annotation.PreDestroy;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.ProtocolsList;
+import org.example.protocols.BuiltInProtocolFactory;
 import org.example.gui.MainLeftPanelState;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
@@ -758,14 +758,14 @@ public class MyProperties {
         }
         String[] names = splitStoredList(properties.getProperty("protocol"));
         String[] legacyCodes = splitStoredList(properties.getProperty("protocolCode"));
-        int known = ProtocolsList.getValues().size();
+        int known = BuiltInProtocolFactory.size();
         for (int i = 0; i < tabNumber.length; i++) {
             int clientId = leftPanelStateCollection.findClientIdByTabNumber(tabNumber[i]);
             if (clientId == -1) {
                 continue;
             }
             String name = i < names.length ? names[i] : "";
-            int byName = ProtocolsList.indexOfStoredName(name);
+            int byName = BuiltInProtocolFactory.indexOfStoredName(name);
             if (byName >= 0) {
                 leftPanelStateCollection.setProtocol(clientId, byName);
                 continue;
@@ -874,7 +874,7 @@ public class MyProperties {
         for (MainLeftPanelState state : leftPanStateInp.getIdTabStateAsList()) {
             propertyValues.get("clientId").add(String.valueOf(state.getClientId()));
             propertyValues.get("tabNumber").add(String.valueOf(state.getTabNumber()));
-            propertyValues.get("protocol").add(String.valueOf(ProtocolsList.getLikeArray(state.getProtocol())));
+            propertyValues.get("protocol").add(BuiltInProtocolFactory.idAt(state.getProtocol()));
 
             propertyValues.get("baudRate").add(String.valueOf(BaudRatesList.getNameLikeArray(state.getBaudRate())));
             propertyValues.get("baudRateCode").add(String.valueOf(state.getBaudRate()));

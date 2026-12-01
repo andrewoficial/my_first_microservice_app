@@ -2,7 +2,6 @@ package org.example.services.connectionPool;
 
 import com.fazecast.jSerialComm.SerialPort;
 import com.fazecast.jSerialComm.SerialPortEvent;
-import org.example.device.ProtocolsList;
 import org.example.gui.MainLeftPanelState;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
@@ -85,7 +84,7 @@ public class ComDataCollectorResilienceTest {
         when(port.getVendorID()).thenReturn(0);
         when(port.writeBytes(any(byte[].class), anyInt())).thenAnswer(inv -> writeCount.incrementAndGet());
 
-        collector = new ComDataCollector(state, ProtocolsList.DEMO_PROTOCOL, "", "getTemp",
+        collector = new ComDataCollector(state, "DEMO_PROTOCOL", "", "getTemp",
                 port, POOL_DELAY_MS, false, CLIENT_ID, mock(AnyPoolService.class), storage);
         collector.setTextToSendString("", "getTemp", CLIENT_ID);
     }
@@ -230,7 +229,7 @@ public class ComDataCollectorResilienceTest {
         int otherClient = CLIENT_ID + 1;
         state.addPairClientIdTabNumber(otherClient, 1);
         state.addOrUpdateIdState(otherClient, new MainLeftPanelState());
-        ComDataCollector collector2 = new ComDataCollector(state, ProtocolsList.DEMO_PROTOCOL, "", "getTemp",
+        ComDataCollector collector2 = new ComDataCollector(state, "DEMO_PROTOCOL", "", "getTemp",
                 port, POOL_DELAY_MS, false, otherClient, mock(AnyPoolService.class), throwingStorage);
         collector2.setTextToSendString("", "getTemp", otherClient);
 

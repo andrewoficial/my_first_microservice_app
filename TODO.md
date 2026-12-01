@@ -128,13 +128,11 @@
       OWON (`OWON_SPE3051`) и БКМ-4 (`BKM4`). Cubic **не** в первой очереди.
       Каждый прибор получает адаптер к `DeviceCatalog`/`Codec` (или `Session`, если
       такт многошаговый), но остаётся встроенным: внешний jar не обязателен.
-      Старый путь (`ProtocolsList` + `MyUtilities`) остаётся для сравнения.
-      **Срез 2026-12-01:** `org.example.protocols.BuiltInProtocolFactory` уже
-      создаёт все пять приборов без порога и с портом; `MyUtilities` сначала
-      спрашивает реестр, старый `switch` для них стал fallback.
-      `BuiltInCatalogFactory` отдаёт для них `DeviceCatalog` (команды, каналы,
-      `Codec.encode/decode`) поверх существующих registry; parity-тесты с legacy
-      зелёные. Рабочий опрос и GUI пока намеренно не переключены: сначала
+      **Срез 2026-12-01:** `org.example.protocols.BuiltInProtocolFactory` создаёт
+      все 27 встроенных протоколов; отдельного ручного enum больше нет.
+      `BuiltInCatalogFactory` отдаёт `DeviceCatalog` (команды, каналы,
+      `Codec.encode/decode`) для Arduino/OWON/БКМ-4 поверх их registry;
+      parity-тесты с legacy зелёные. Рабочий опрос пока не переключён: сначала
       проверка на железе.
       **Готово, когда:** запрос/ответ на N командах совпадает со старым реестром;
       прибор выбирается в GUI без нового `case`; старый путь можно включить флагом
@@ -144,15 +142,14 @@
       `core/`, `transport/`, `protocols/`, `services/`, `gui/`, `web/`.
       Сначала инфраструктура (`command`, `command.normalizers`, `connect`, `api`),
       затем вендоры по одному: Arduino, OWON, БКМ-4, дальше остальные.
-      `ProtocolsList` временно остаётся мостом; удаляется после перевода вызовов.
       **Срез 2026-12-01:** все `device.prot*` перенесены в `org.example.protocols.*`
       (Arduino/OWON/БКМ, IGM, Boto, Edwards, TT5166, GPS и остальные);
       `command`/`normalizers`/`connect` — в `org.example.protocols.*`.
       `MyUtilities.createDeviceByProtocol` больше не содержит `switch`: все
-      протоколы идут через `BuiltInProtocolFactory`. `ProtocolsList` пока остаётся
-      мостом для конфигурации/GUI. `CommandsWindow` для пяти читает `DeviceCatalog`.
-      **Готово, когда:** остаются только `core/transport/services/gui/web`
-      и `ProtocolsList` удаляется после отвязки GUI.
+      протоколы идут через `BuiltInProtocolFactory`. Ручной enum `ProtocolsList`
+      удалён; список и индексы теперь берутся из реестра.
+      **Готово, когда:** остаются только `core/transport/services/gui/web`.
+      Это следующий большой шаг.
 
 - [ ] **8. Проверка на железе** (1–2 дня, после 6–7)
       Arduino, OWON и БКМ-4 на реальных портах: выбор прибора, опрос, команды,
@@ -169,11 +166,11 @@
       **Готово, когда:** поиск по `gui/` не находит конкретных классов протоколов;
       новый протокол подключается без правки окна.
 
-- [ ] **10. Удалить старый реестр** (после 6–9)
-      `switch` в `MyUtilities.createDeviceByProtocol` уже удалён: все протоколы
-      идут через `BuiltInProtocolFactory`. Осталось убрать `ProtocolsList` из
-      конфигурации/GUI и ручные обвязки. Это финал 2.0.0.
-      **Готово, когда:** версия поднята на 2.0.0, тесты и проверка на железе зелёные.
+- [x] **10. Удалить старый реестр** ✅ 2026-12-02
+      `switch` в `MyUtilities.createDeviceByProtocol` и enum `ProtocolsList`
+      удалены. Все протоколы идут через `BuiltInProtocolFactory`; GUI и
+      конфигурация получают список/индексы из реестра. Осталось поднять версию
+      на 2.0.0 после проверки на железе.
 
 **После 2.0.0, по порядку:**
 1. **WebUI** (этап 8 roadmap): графики, команды, состояние — на стабильных сервисах.

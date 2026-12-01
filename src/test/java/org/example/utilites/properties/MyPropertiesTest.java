@@ -1,6 +1,6 @@
 package org.example.utilites.properties;
 
-import org.example.device.ProtocolsList;
+import org.example.protocols.BuiltInProtocolFactory;
 import org.example.gui.MainLeftPanelState;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.connection.ConnectionType;
@@ -139,7 +139,7 @@ public class MyPropertiesTest {
         assertEquals(String.valueOf(DataBitsList.getNameLikeArray(1)), properties.getProperty("dataBits"));
         assertEquals("2", properties.getProperty("parityBitCode"));
         assertEquals(String.valueOf(ParityList.getNameLikeArray(2)), properties.getProperty("parityBit"));
-        assertEquals(ProtocolsList.getLikeArray(0), properties.getProperty("protocol"));
+        assertEquals(BuiltInProtocolFactory.idAt(0), properties.getProperty("protocol"));
         assertNull(properties.getProperty("protocolCode"));
         assertEquals("getTemp", properties.getProperty("command"));
         assertEquals("/", properties.getProperty("prefix"));
@@ -254,8 +254,8 @@ public class MyPropertiesTest {
     @Test
     @DisplayName("Протокол хранится именем: устаревший protocolCode не перебивает имя")
     public void protocolRoundTripUsesNameNotStaleCode() throws Exception {
-        int cubic = ProtocolsList.getNumber(ProtocolsList.Sens_Cubic);
-        int tt = ProtocolsList.getNumber(ProtocolsList.TT5166);
+        int cubic = BuiltInProtocolFactory.indexOf("Sens_Cubic");
+        int tt = BuiltInProtocolFactory.indexOf("TT5166");
         addTab(500001, 0, 8, "getConc");
         addTab(500002, 1, 9, "getTemp");
         stateCollection.setProtocol(500001, cubic);

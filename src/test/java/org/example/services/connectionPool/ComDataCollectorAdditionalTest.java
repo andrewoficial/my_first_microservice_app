@@ -3,7 +3,6 @@ package org.example.services.connectionPool;
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.device.Answerable;
 import org.example.device.NonAscii;
-import org.example.device.ProtocolsList;
 import org.example.device.SomeDevice;
 import org.example.gui.MainLeftPanelState;
 import org.example.gui.MainLeftPanelStateCollection;
@@ -79,7 +78,7 @@ class ComDataCollectorAdditionalTest {
         poolLoggerMock = mockStatic(PoolLogger.class);
         poolLoggerMock.when(PoolLogger::getInstance).thenReturn(poolLogger);
 
-        collector = new ComDataCollector(state, ProtocolsList.DEMO_PROTOCOL, "", "getTemp",
+        collector = new ComDataCollector(state, "DEMO_PROTOCOL", "", "getTemp",
                 port, 200, false, CLIENT_ID, parent, storage);
     }
 
@@ -110,7 +109,7 @@ class ComDataCollectorAdditionalTest {
     @Test
     @DisplayName("Null-параметр конструктора оставляет коллектор неинициализированным")
     void constructorWithNullLeavesCollectorUninitialized() throws Exception {
-        ComDataCollector broken = new ComDataCollector(null, ProtocolsList.DEMO_PROTOCOL, "", "getTemp",
+        ComDataCollector broken = new ComDataCollector(null, "DEMO_PROTOCOL", "", "getTemp",
                 port, 200, false, CLIENT_ID, parent, storage);
         assertNull(broken.getComPort());
         assertEquals(0, broken.getClientsCount());
@@ -154,7 +153,7 @@ class ComDataCollectorAdditionalTest {
     @DisplayName("Для не-ASCII протокола отправляется raw-команда из состояния")
     void sendOnceUsesRawCommandForNonAsciiDevice() throws Exception {
         state.setRawCommand(CLIENT_ID, new byte[]{0x01, 0x03, 0x00, 0x02});
-        ComDataCollector hexCollector = new ComDataCollector(state, ProtocolsList.SIMPLE_HEX, "", "RAW",
+        ComDataCollector hexCollector = new ComDataCollector(state, "SIMPLE_HEX", "", "RAW",
                 port, 200, false, CLIENT_ID, parent, storage);
 
         hexCollector.sendOnce("", "RAW", CLIENT_ID, false);

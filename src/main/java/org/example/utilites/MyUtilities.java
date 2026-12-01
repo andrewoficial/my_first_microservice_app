@@ -1,7 +1,6 @@
 package org.example.utilites;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.device.ProtocolsList;
 import org.example.device.SomeDevice;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.protocols.demo.DEMO_PROTOCOL;
@@ -61,29 +60,29 @@ public class MyUtilities {
     // === VERY SIMILAR: Two createDeviceByProtocol methods ===
     // answerStorage — привязка «серийник → вкладка» для парсеров (DI-шов 2);
     // null допустим: каталог команд/типовые параметры работают без хранилища.
-    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, SerialPort comPort,
+    public static SomeDevice createDeviceByProtocol(String protocolId, SerialPort comPort,
                                                      AnswerStorage answerStorage) {
-        SomeDevice device = BuiltInProtocolFactory.create(protocol, comPort, answerStorage);
+        SomeDevice device = BuiltInProtocolFactory.create(protocolId, comPort, answerStorage);
         return device == null ? new DEMO_PROTOCOL(comPort) : device;
     }
 
     /** Legacy-вызов без хранилища: привязка «серийник → вкладка» не пишется. */
-    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, SerialPort comPort) {
-        return createDeviceByProtocol(protocol, comPort, null);
+    public static SomeDevice createDeviceByProtocol(String protocolId, SerialPort comPort) {
+        return createDeviceByProtocol(protocolId, comPort, null);
     }
 
-    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol,
+    public static SomeDevice createDeviceByProtocol(String protocolId,
                                                      AnswerStorage answerStorage) {
-        if (protocol == null) {
+        if (protocolId == null || protocolId.isBlank()) {
             return new DEMO_PROTOCOL();
         }
-        SomeDevice device = BuiltInProtocolFactory.create(protocol, null, answerStorage);
+        SomeDevice device = BuiltInProtocolFactory.create(protocolId, null, answerStorage);
         return device == null ? new DEMO_PROTOCOL() : device;
     }
 
     /** Legacy-вызов без порта и хранилища: каталог команд работает без привязки вкладок. */
-    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol) {
-        return createDeviceByProtocol(protocol, (AnswerStorage) null);
+    public static SomeDevice createDeviceByProtocol(String protocolId) {
+        return createDeviceByProtocol(protocolId, (AnswerStorage) null);
     }
 
     // === BYTE COMPARISON ===

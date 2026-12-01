@@ -1,8 +1,9 @@
 package org.example.utilites;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.device.ProtocolsList;
 import org.example.device.SomeDevice;
+import org.example.protocols.BuiltInProtocolFactory;
+import org.example.protocols.ProtocolEntry;
 import org.example.protocols.demo.DEMO_PROTOCOL;
 import org.example.utilites.MyUtilities;
 import org.junit.jupiter.api.*;
@@ -24,14 +25,14 @@ class MyUtilitiesTest {
         @Test
         @DisplayName("Should return correct device for each known protocol")
         void shouldReturnCorrectDeviceForEachProtocol() {
-            for (ProtocolsList protocol : ProtocolsList.values()) {
-                SomeDevice device = MyUtilities.createDeviceByProtocol(protocol, (SerialPort) null);
+            for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
+                SomeDevice device = MyUtilities.createDeviceByProtocol(entry.id(), (SerialPort) null);
                 assertThat(device).isNotNull();
 
                 String className = device.getClass().getSimpleName().toUpperCase();
-                String protocolWithoutSens = protocol.name().replace("Sens_", "");
+                String protocolWithoutSens = entry.id().replace("Sens_", "");
                 //ToDo ужесточать
-                String protocolWithoutSensUpper = protocol.name().replace("Sens_", "").toUpperCase();
+                String protocolWithoutSensUpper = entry.id().replace("Sens_", "").toUpperCase();
                 String protocolNoUnderscores = protocolWithoutSens.replace("_", "");
                 String protocolNoUnderscoresUpper = protocolWithoutSens.replace("_", "").toUpperCase();
 
@@ -56,8 +57,8 @@ class MyUtilitiesTest {
         @DisplayName("Should handle all enum constants without exception")
         void shouldNotThrowForAllEnumConstants() {
             assertThatCode(() -> {
-                for (ProtocolsList p : ProtocolsList.values()) {
-                    MyUtilities.createDeviceByProtocol(p, (SerialPort) null);
+                for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
+                    MyUtilities.createDeviceByProtocol(entry.id(), (SerialPort) null);
                 }
             }).doesNotThrowAnyException();
         }
@@ -71,8 +72,8 @@ class MyUtilitiesTest {
         @Test
         @DisplayName("Should return correct device for each protocol")
         void shouldReturnCorrectDevice() {
-            for (ProtocolsList protocol : ProtocolsList.values()) {
-                SomeDevice device = MyUtilities.createDeviceByProtocol(protocol);
+            for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
+                SomeDevice device = MyUtilities.createDeviceByProtocol(entry.id());
                 assertThat(device).isNotNull();
             }
         }

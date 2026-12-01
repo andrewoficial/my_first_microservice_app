@@ -12,7 +12,8 @@ import com.jgoodies.forms.layout.FormLayout;
 import lombok.extern.slf4j.Slf4j;
 import org.example.Main;
 import org.example.device.ProtocolComPort;
-import org.example.device.ProtocolsList;
+import org.example.protocols.BuiltInProtocolFactory;
+import org.example.protocols.ProtocolEntry;
 import org.example.protocols.erstevak.ERSTEVAK_MTP4D;
 import org.example.protocols.ecttc290.ECT_TC290;
 import org.example.device.SlaveAddressable;
@@ -361,8 +362,8 @@ public class MainWindow extends JFrame implements Rendeble {
         wsParamForm.getAuthTypeCombo().setSelectedIndex(0);
 
         DefaultComboBoxModel<String> protocolModel = new DefaultComboBoxModel<>();
-        for (String name : ProtocolsList.getValues()) {
-            protocolModel.addElement(name);
+        for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
+            protocolModel.addElement(entry.id());
         }
         wsParamForm.getProtocolCombo().setModel(protocolModel);
 
@@ -791,9 +792,15 @@ public class MainWindow extends JFrame implements Rendeble {
                 i -> String.valueOf(ParityList.getNameLikeArray(i)),
                 () -> leftPanState.getParityBits(currentActiveClientId.get()));
 
-        initComboBox(jcbProtocol, ProtocolsList.values(),
-                i -> ProtocolsList.getLikeArrayEnum(i).getValue(),
-                () -> leftPanState.getProtocol(currentActiveClientId.get()));
+        jcbProtocol.removeAllItems();
+        int selectedProtocol = leftPanState.getProtocol(currentActiveClientId.get());
+        List<ProtocolEntry> protocols = BuiltInProtocolFactory.entries();
+        for (int i = 0; i < protocols.size(); i++) {
+            jcbProtocol.addItem(protocols.get(i).id());
+            if (i == selectedProtocol) {
+                jcbProtocol.setSelectedIndex(i);
+            }
+        }
 
         initComboBox(jcbStopBit, StopBitsList.values(),
                 StopBitsList::getNameLikeArray,
@@ -897,7 +904,8 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void setTypicalParameters() {
-        SomeDevice device = createDeviceByProtocol(ProtocolsList.getLikeArrayEnum(jcbProtocol.getSelectedIndex()), answerStorage);
+        SomeDevice device = createDeviceByProtocol(
+                BuiltInProtocolFactory.idAt(jcbProtocol.getSelectedIndex()), answerStorage);
         if (device instanceof ProtocolComPort) {
             ProtocolComPort castedDevice = (ProtocolComPort) device;
 
@@ -1117,15 +1125,16 @@ public class MainWindow extends JFrame implements Rendeble {
             jpSendInput.setLayout(new BorderLayout());
         }
 
-        if (ProtocolsList.getLikeArrayEnum(jcbProtocol.getSelectedIndex()) != null) {
-            ProtocolsList protocol = ProtocolsList.getLikeArrayEnum(jcbProtocol.getSelectedIndex());
+        String protocolId = BuiltInProtocolFactory.idAt(jcbProtocol.getSelectedIndex());
+        if (!protocolId.isBlank()) {
             SomeDevice device = getCurrentProtocolDevice();
             if (device == null) {
                 currentPanelDevice = null;
                 return;
             }
             currentPanelDevice = device;
-            jbComSearch.setEnabled(protocol == ProtocolsList.ERSTEVAK_MTP4D || device instanceof SlaveAddressable);
+            jbComSearch.setEnabled("ERSTEVAK_MTP4D".equals(protocolId)
+                    || device instanceof SlaveAddressable);
 
             if (device instanceof TemplatedAscii) {
                 showTemplatedAsciiPanel(device);
@@ -1391,7 +1400,8 @@ public class MainWindow extends JFrame implements Rendeble {
         if (protocolIndex != cachedProtocolIndex) {
             cachedProtocolIndex = protocolIndex;
             try {
-                cachedProtocolDevice = createDeviceByProtocol(ProtocolsList.getLikeArrayEnum(protocolIndex), answerStorage);
+                cachedProtocolDevice = createDeviceByProtocol(
+                        BuiltInProtocolFactory.idAt(protocolIndex), answerStorage);
             } catch (RuntimeException e) {
                 log.warn("Не удалось определить устройство протокола по индексу " + protocolIndex + ": " + e.getMessage());
                 cachedProtocolDevice = null;

@@ -3,7 +3,6 @@ package org.example.services.connectionPool;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.ProtocolsList;
 import org.example.device.SomeDevice;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
@@ -80,12 +79,12 @@ public class BleDataCollector implements Runnable {
         }
     }
 
-    public BleDataCollector(MainLeftPanelStateCollection state, ProtocolsList protocol,
+    public BleDataCollector(MainLeftPanelStateCollection state, String protocolId,
                             String prefix, String command, BleLink link, int poolDelay,
                             boolean needLog, Integer clientId, BlePoolService parentService,
                             AnswerStorage answerStorage) throws ConnectException {
-        if (protocol == null || command == null || prefix == null || link == null
-                || clientId == null || state == null) {
+        if (protocolId == null || protocolId.isBlank() || command == null || prefix == null
+                || link == null || clientId == null || state == null) {
             throw new ConnectException("Один из параметров BleDataCollector передан как null");
         }
         if (!link.isConnected()) {
@@ -99,9 +98,9 @@ public class BleDataCollector implements Runnable {
         this.poolDelay = poolDelay;
 
         try {
-            device = createDeviceByProtocol(protocol, answerStorage);
+            device = createDeviceByProtocol(protocolId, answerStorage);
             if (device == null) {
-                throw new IllegalArgumentException("Не удалось создать устройство по протоколу " + protocol);
+                throw new IllegalArgumentException("Не удалось создать устройство по протоколу " + protocolId);
             }
         } catch (RuntimeException e) {
             throw new ConnectException("Ошибка создания устройства BLE: " + e.getMessage());

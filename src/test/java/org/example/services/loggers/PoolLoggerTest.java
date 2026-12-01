@@ -1,7 +1,6 @@
 package org.example.services.loggers;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.ProtocolsList;
 import org.example.device.SomeDevice;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.PoolLogger;
@@ -67,7 +66,7 @@ class PoolLoggerTest {
         when(deviceAnswer.getRequestSendTime()).thenReturn(FIXED_TIME.minusSeconds(1));
         when(deviceAnswer.getAnswerReceivedTime()).thenReturn(FIXED_TIME);
         when(deviceAnswer.getAnswerReceivedString()).thenReturn("test response");
-        SomeDevice testDevice = MyUtilities.createDeviceByProtocol(ProtocolsList.DEMO_PROTOCOL);
+        SomeDevice testDevice = MyUtilities.createDeviceByProtocol("DEMO_PROTOCOL");
         when(deviceAnswer.getDeviceType()).thenReturn(testDevice);
     }
 

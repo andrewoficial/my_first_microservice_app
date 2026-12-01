@@ -14,7 +14,6 @@ import org.mockito.MockedStatic;
 import org.example.gui.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
 import org.example.services.DeviceAnswer;
-import org.example.device.ProtocolsList;
 import org.example.services.connectionPool.AnyPoolService;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -61,7 +60,7 @@ public class ComDataCollectorTest {
         mockAnswerStorage = mock(AnswerStorage.class);
         collector = new ComDataCollector(
                 mockState,
-                ProtocolsList.DEMO_PROTOCOL,
+                "DEMO_PROTOCOL",
                 "",
                 "TEST",
                 mockPort,
