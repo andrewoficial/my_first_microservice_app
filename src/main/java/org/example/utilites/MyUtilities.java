@@ -3,10 +3,6 @@ package org.example.utilites;
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.device.*;
 import org.example.device.mgu.usbadcten.MskMguUsbAdc10;
-import org.example.device.protArdCurrLoopMeter.ARD_CUR_LOOP_METER;
-import org.example.device.protArdFeeBrdMeter.ARD_FEE_BRD_METER;
-import org.example.device.protArdMipexEmu.ARD_MIPEX_EMU;
-import org.example.device.protBkm4.BKM4_DEVICE;
 import org.example.device.protBoto.BOTO800_DEVICE;
 import org.example.device.protBelead.BeLead;
 import org.example.device.protCubic.Cubic;
@@ -24,11 +20,11 @@ import org.example.device.protIgm10.modbus.Igm10Modbus;
 import org.example.device.protIgm11.modbus.Igm11Modbus;
 import org.example.device.protIgm12.modbus.Igm12Modbus;
 import org.example.device.protMipex2.Mipex2;
-import org.example.device.protOwonSpe3051.OWON_SPE3051;
 import org.example.device.protQdl80a.Qdl80aDevice;
 import org.example.device.protSimpleHex.SimpleHexDevice;
 import org.example.device.protTt5166.TT5166;
 import org.example.device.spbstu.mcps.SPbSTuMcps;
+import org.example.protocols.BuiltInProtocolFactory;
 import org.example.services.AnswerStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -86,6 +82,10 @@ public class MyUtilities {
     // answerStorage — привязка «серийник → вкладка» для парсеров (DI-шов 2);
     // null допустим: каталог команд/типовые параметры работают без хранилища.
     public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, SerialPort comPort, AnswerStorage answerStorage){
+        SomeDevice registered = BuiltInProtocolFactory.create(protocol, comPort, answerStorage);
+        if (registered != null) {
+            return registered;
+        }
         SomeDevice device;
 
         switch (protocol) {
@@ -93,9 +93,6 @@ public class MyUtilities {
             case IGM10MODBUS -> device = new Igm10Modbus(comPort);
             case IGM11MODBUS -> device = new Igm11Modbus(comPort);
             case IGM12MODBUS -> device = new Igm12Modbus(comPort);
-            case ARD_FEE_BRD_METER -> device = new ARD_FEE_BRD_METER(comPort, answerStorage);
-            case ARD_MIPEX_EMU -> device = new ARD_MIPEX_EMU(comPort, answerStorage);
-            case ARD_CUR_LOOP_METER -> device = new ARD_CUR_LOOP_METER(comPort);
             case SPB_STU_MCPS -> device = new SPbSTuMcps(comPort);
             case MSK_MGU_UsbAdc10 -> device = new MskMguUsbAdc10(comPort);
             case ERSTEVAK_MTP4D -> device = new ERSTEVAK_MTP4D(comPort);
@@ -104,7 +101,6 @@ public class MyUtilities {
             case Sens_DVK_4RD -> device = new DVK_4RD(comPort, answerStorage);
             case DEMO_PROTOCOL -> device = new DEMO_PROTOCOL(comPort);
             case GPS_Test -> device = new GPS_Test(comPort);
-            case OWON_SPE3051 -> device = new OWON_SPE3051(comPort);
             case Sens_Dynament -> device = new Dynament(comPort);
             case Sens_Cubic -> device = new Cubic(comPort);
             case Sens_Belead -> device = new BeLead(comPort);
@@ -114,7 +110,6 @@ public class MyUtilities {
             case QDL80A -> device = new Qdl80aDevice(comPort);
             case SIMPLE_HEX -> device = new SimpleHexDevice(comPort);
             case ESP_KANTSER_BLE_EMU -> device = new ESP_KANTSER_BLE_EMU(comPort);
-            case BKM4_DEVICE -> device = new BKM4_DEVICE(comPort);
             case BOTO800_DEVICE -> device = new BOTO800_DEVICE(comPort);
             default -> device = new DEMO_PROTOCOL(comPort);
         }
@@ -130,22 +125,22 @@ public class MyUtilities {
         SomeDevice device;
         if(protocol == null)
             return new DEMO_PROTOCOL();
+        SomeDevice registered = BuiltInProtocolFactory.create(protocol, null, answerStorage);
+        if (registered != null) {
+            return registered;
+        }
 
         switch (protocol) {
             case IGM10ASCII -> device = new Igm10Ascii(answerStorage);
             case IGM10MODBUS -> device = new Igm10Modbus();
             case IGM11MODBUS -> device = new Igm11Modbus();
             case IGM12MODBUS -> device = new Igm12Modbus();
-            case ARD_FEE_BRD_METER -> device = new ARD_FEE_BRD_METER(answerStorage);
-            case ARD_MIPEX_EMU -> device = new ARD_MIPEX_EMU(answerStorage);
-            case ARD_CUR_LOOP_METER -> device = new ARD_CUR_LOOP_METER();
             case SPB_STU_MCPS -> device = new SPbSTuMcps();
             case MSK_MGU_UsbAdc10 -> device = new MskMguUsbAdc10();
             case ERSTEVAK_MTP4D -> device = new ERSTEVAK_MTP4D();
             case EDWARDS_D397_00_000 -> device = new EDWARDS_D397_00_000();
             case ECT_TC290 -> device = new ECT_TC290();
             case DEMO_PROTOCOL -> device = new DEMO_PROTOCOL();
-            case OWON_SPE3051 -> device = new OWON_SPE3051();
             case GPS_Test -> device = new GPS_Test();
             case Sens_DVK_4RD -> device = new DVK_4RD();
             case Sens_Dynament -> device = new Dynament();
@@ -157,7 +152,6 @@ public class MyUtilities {
             case QDL80A -> device = new Qdl80aDevice();
             case SIMPLE_HEX -> device = new SimpleHexDevice();
             case ESP_KANTSER_BLE_EMU -> device = new ESP_KANTSER_BLE_EMU();
-            case BKM4_DEVICE -> device = new BKM4_DEVICE();
             case BOTO800_DEVICE -> device = new BOTO800_DEVICE();
             default -> device = new DEMO_PROTOCOL();
         }
