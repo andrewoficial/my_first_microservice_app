@@ -6,6 +6,7 @@ import org.example.device.SomeDevice;
 import org.example.device.DeviceCommandListClass;
 import org.example.device.ProtocolsList;
 import org.example.device.command.SingleCommand;
+import org.example.services.AnswerStorage;
 
 import javax.swing.*;
 import java.awt.*;
@@ -21,8 +22,15 @@ public class CommandsWindow extends JDialog {
     private JScrollPane SP_Field;
     private JPanel mainPanel;
     private JTextPane TP_Field;
+    private final AnswerStorage answerStorage;
 
     public CommandsWindow() {
+        this(null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — каталог команд без привязки */
+    public CommandsWindow(AnswerStorage answerStorage) {
+        this.answerStorage = answerStorage;
         setModal(false);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(mainPanel);
@@ -40,7 +48,7 @@ public class CommandsWindow extends JDialog {
                         if (protocolsList.getValue().equals(CB_Protocol.getSelectedItem().toString())) {
                             System.out.println("Found protocol" + protocolsList.getValue());
 
-                            SomeDevice someDevice = createDeviceByProtocol(protocolsList);
+                            SomeDevice someDevice = createDeviceByProtocol(protocolsList, answerStorage);
                             DeviceCommandListClass deviceCommandListClass = someDevice.getCommandListClass();
                             if (someDevice.getCommandListClass() == null) {
                                 TP_Field.setText("Класс с командами не определен для протокола " + protocolsList.getValue());

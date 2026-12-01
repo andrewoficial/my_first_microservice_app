@@ -29,6 +29,7 @@ import org.example.device.protQdl80a.Qdl80aDevice;
 import org.example.device.protSimpleHex.SimpleHexDevice;
 import org.example.device.protTt5166.TT5166;
 import org.example.device.spbstu.mcps.SPbSTuMcps;
+import org.example.services.AnswerStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -82,30 +83,32 @@ public class MyUtilities {
     };
 
     // === VERY SIMILAR: Two createDeviceByProtocol methods ===
-    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, SerialPort comPort){
+    // answerStorage — привязка «серийник → вкладка» для парсеров (DI-шов 2);
+    // null допустим: каталог команд/типовые параметры работают без хранилища.
+    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, SerialPort comPort, AnswerStorage answerStorage){
         SomeDevice device;
 
         switch (protocol) {
-            case IGM10ASCII -> device = new Igm10Ascii(comPort);
+            case IGM10ASCII -> device = new Igm10Ascii(comPort, answerStorage);
             case IGM10MODBUS -> device = new Igm10Modbus(comPort);
             case IGM11MODBUS -> device = new Igm11Modbus(comPort);
             case IGM12MODBUS -> device = new Igm12Modbus(comPort);
-            case ARD_FEE_BRD_METER -> device = new ARD_FEE_BRD_METER(comPort);
-            case ARD_MIPEX_EMU -> device = new ARD_MIPEX_EMU(comPort);
+            case ARD_FEE_BRD_METER -> device = new ARD_FEE_BRD_METER(comPort, answerStorage);
+            case ARD_MIPEX_EMU -> device = new ARD_MIPEX_EMU(comPort, answerStorage);
             case ARD_CUR_LOOP_METER -> device = new ARD_CUR_LOOP_METER(comPort);
             case SPB_STU_MCPS -> device = new SPbSTuMcps(comPort);
             case MSK_MGU_UsbAdc10 -> device = new MskMguUsbAdc10(comPort);
             case ERSTEVAK_MTP4D -> device = new ERSTEVAK_MTP4D(comPort);
             case EDWARDS_D397_00_000 -> device = new EDWARDS_D397_00_000(comPort);
             case ECT_TC290 -> device = new ECT_TC290(comPort);
-            case Sens_DVK_4RD -> device = new DVK_4RD(comPort);
+            case Sens_DVK_4RD -> device = new DVK_4RD(comPort, answerStorage);
             case DEMO_PROTOCOL -> device = new DEMO_PROTOCOL(comPort);
             case GPS_Test -> device = new GPS_Test(comPort);
             case OWON_SPE3051 -> device = new OWON_SPE3051(comPort);
             case Sens_Dynament -> device = new Dynament(comPort);
             case Sens_Cubic -> device = new Cubic(comPort);
             case Sens_Belead -> device = new BeLead(comPort);
-            case Sens_Mipex2 -> device = new Mipex2(comPort);
+            case Sens_Mipex2 -> device = new Mipex2(comPort, answerStorage);
             case TT5166 -> device = new TT5166(comPort);
             case DPS150 -> device = new FNIRSI_DPS150(comPort);
             case QDL80A -> device = new Qdl80aDevice(comPort);
@@ -118,18 +121,23 @@ public class MyUtilities {
         return device;
     }
 
-    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol){
+    /** Legacy-вызов без хранилища: привязка «серийник → вкладка» не пишется. */
+    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, SerialPort comPort) {
+        return createDeviceByProtocol(protocol, comPort, null);
+    }
+
+    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol, AnswerStorage answerStorage){
         SomeDevice device;
         if(protocol == null)
             return new DEMO_PROTOCOL();
 
         switch (protocol) {
-            case IGM10ASCII -> device = new Igm10Ascii();
+            case IGM10ASCII -> device = new Igm10Ascii(answerStorage);
             case IGM10MODBUS -> device = new Igm10Modbus();
             case IGM11MODBUS -> device = new Igm11Modbus();
             case IGM12MODBUS -> device = new Igm12Modbus();
-            case ARD_FEE_BRD_METER -> device = new ARD_FEE_BRD_METER();
-            case ARD_MIPEX_EMU -> device = new ARD_MIPEX_EMU();
+            case ARD_FEE_BRD_METER -> device = new ARD_FEE_BRD_METER(answerStorage);
+            case ARD_MIPEX_EMU -> device = new ARD_MIPEX_EMU(answerStorage);
             case ARD_CUR_LOOP_METER -> device = new ARD_CUR_LOOP_METER();
             case SPB_STU_MCPS -> device = new SPbSTuMcps();
             case MSK_MGU_UsbAdc10 -> device = new MskMguUsbAdc10();
@@ -154,6 +162,11 @@ public class MyUtilities {
             default -> device = new DEMO_PROTOCOL();
         }
         return device;
+    }
+
+    /** Legacy-вызов без порта и хранилища: каталог команд работает без привязки вкладок. */
+    public static SomeDevice createDeviceByProtocol(ProtocolsList protocol) {
+        return createDeviceByProtocol(protocol, (AnswerStorage) null);
     }
 
     // === BYTE COMPARISON ===

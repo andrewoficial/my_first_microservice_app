@@ -2,7 +2,6 @@ package org.example.device.protDvk4rd.parsers;
 
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
-import org.example.services.SpringContextHolder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -14,6 +13,17 @@ import static org.example.utilites.MyUtilities.parseAsciiField;
 
 public class FULSParser {
     private static final Logger log = LoggerFactory.getLogger(FULSParser.class);
+
+    /** Привязка «серийник → вкладка»; null — не пишется (тесты, эмуляция). */
+    private final AnswerStorage answerStorage;
+
+    public FULSParser() {
+        this(null);
+    }
+
+    public FULSParser(AnswerStorage answerStorage) {
+        this.answerStorage = answerStorage;
+    }
 
     public AnswerValues parseFULSResponse(byte[] response) {
         AnswerValues answerValues = null;
@@ -83,9 +93,8 @@ public class FULSParser {
                 if (success) {
                 serialNumber = isNegative ? -serialNumber : serialNumber;
                 answerValues.addValue(serialNumber, " SN");
-                AnswerStorage as = SpringContextHolder.getBean(AnswerStorage.class);
-                if (as != null && as.getTabByIdent(String.valueOf(serialNumber)) != null) {
-                    answerValues.setDirection(as.getTabByIdent(String.valueOf(serialNumber)));
+                if (answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null) {
+                    answerValues.setDirection(answerStorage.getTabByIdent(String.valueOf(serialNumber)));
                 }
             } else {
                 log.warn("FULS parsing: Invalid serial number format: {}", serialField);

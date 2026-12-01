@@ -1,5 +1,6 @@
 package org.example.utilites;
 
+import com.fazecast.jSerialComm.SerialPort;
 import org.example.device.ProtocolsList;
 import org.example.device.SomeDevice;
 import org.example.device.protDemo.DEMO_PROTOCOL;
@@ -24,7 +25,7 @@ class MyUtilitiesTest {
         @DisplayName("Should return correct device for each known protocol")
         void shouldReturnCorrectDeviceForEachProtocol() {
             for (ProtocolsList protocol : ProtocolsList.values()) {
-                SomeDevice device = MyUtilities.createDeviceByProtocol(protocol, null);
+                SomeDevice device = MyUtilities.createDeviceByProtocol(protocol, (SerialPort) null);
                 assertThat(device).isNotNull();
 
                 String className = device.getClass().getSimpleName().toUpperCase();
@@ -47,7 +48,7 @@ class MyUtilitiesTest {
         @Test
         @DisplayName("Should return DEMO_PROTOCOL for null protocol")
         void shouldReturnDemoForNullProtocol() {
-            assertThatThrownBy(() -> MyUtilities.createDeviceByProtocol(null, null))
+            assertThatThrownBy(() -> MyUtilities.createDeviceByProtocol(null, (SerialPort) null))
                     .isInstanceOf(NullPointerException.class);
         }
 
@@ -56,7 +57,7 @@ class MyUtilitiesTest {
         void shouldNotThrowForAllEnumConstants() {
             assertThatCode(() -> {
                 for (ProtocolsList p : ProtocolsList.values()) {
-                    MyUtilities.createDeviceByProtocol(p, null);
+                    MyUtilities.createDeviceByProtocol(p, (SerialPort) null);
                 }
             }).doesNotThrowAnyException();
         }

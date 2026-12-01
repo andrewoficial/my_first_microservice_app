@@ -36,6 +36,7 @@ import org.example.gui.mainWindowUtilites.TabManager;
 import org.example.gui.theme.ThemeManager;
 import org.example.services.AnswerStorage;
 import org.example.services.ConnectionSettingsService;
+import org.example.services.GraphDataRepository;
 import org.example.services.LauncherUpdateCheckService;
 import org.example.services.PollingService;
 import org.example.services.PortLifecycleService;
@@ -92,7 +93,9 @@ public class MainWindow extends JFrame implements Rendeble {
     private PortLifecycleService portLifecycleService;
     private PollingService pollingService;
     private TabService tabService;
-    private final AnswerStorage answerStorage;
+    private AnswerStorage answerStorage;
+    private GraphDataRepository graphDataRepository;
+    private JmenuFile menu;
     private final UpdateCheckService updateCheckService;
     private final LauncherUpdateCheckService launcherUpdateCheckService;
     private final GuiStateManager guiStateManager;
@@ -215,7 +218,7 @@ public class MainWindow extends JFrame implements Rendeble {
         }
 
         JMenuBar menuBar = new JMenuBar();
-        JmenuFile menu = new JmenuFile(prop, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService);
+        menu = new JmenuFile(prop, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, graphDataRepository);
         menuBar.add(menu.createFileMenu());
         menuBar.add(menu.createSettingsMenu());
         menuBar.add(menu.createViewMenu(uiThPool));
@@ -743,7 +746,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return selected instanceof ConnectionType ct ? ct : ConnectionType.COM;
     }
 
-    public MainWindow(MyProperties myProperties, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, PortLifecycleService portLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService, BleTransportService bleTransportService, BlePoolService blePoolService) {
+    public MainWindow(MyProperties myProperties, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, PortLifecycleService portLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService, BleTransportService bleTransportService, BlePoolService blePoolService) {
         if (leftPanelStateCollection == null) {
             log.warn("В конструктор MainWindow передан null leftPanelStateCollection");
         }
@@ -765,6 +768,7 @@ public class MainWindow extends JFrame implements Rendeble {
         this.pollingService = pollingService;
         this.tabService = tabService;
         this.answerStorage = answerStorage;
+        this.graphDataRepository = graphDataRepository;
         this.updateCheckService = updateCheckService;
         this.launcherUpdateCheckService = launcherUpdateCheckService;
         this.bleTransportService = bleTransportService;
@@ -893,7 +897,7 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void setTypicalParameters() {
-        SomeDevice device = createDeviceByProtocol(ProtocolsList.getLikeArrayEnum(jcbProtocol.getSelectedIndex()));
+        SomeDevice device = createDeviceByProtocol(ProtocolsList.getLikeArrayEnum(jcbProtocol.getSelectedIndex()), answerStorage);
         if (device instanceof ProtocolComPort) {
             ProtocolComPort castedDevice = (ProtocolComPort) device;
 
@@ -1387,7 +1391,7 @@ public class MainWindow extends JFrame implements Rendeble {
         if (protocolIndex != cachedProtocolIndex) {
             cachedProtocolIndex = protocolIndex;
             try {
-                cachedProtocolDevice = createDeviceByProtocol(ProtocolsList.getLikeArrayEnum(protocolIndex));
+                cachedProtocolDevice = createDeviceByProtocol(ProtocolsList.getLikeArrayEnum(protocolIndex), answerStorage);
             } catch (RuntimeException e) {
                 log.warn("Не удалось определить устройство протокола по индексу " + protocolIndex + ": " + e.getMessage());
                 cachedProtocolDevice = null;
@@ -1686,10 +1690,15 @@ public class MainWindow extends JFrame implements Rendeble {
         return true;
     }
 
-    public void updateServices(MyProperties newProps, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, BleTransportService newBleTransportService, BlePoolService newBlePoolService) {
+    public void updateServices(MyProperties newProps, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, BleTransportService newBleTransportService, BlePoolService newBlePoolService) {
         this.prop = newProps;
         this.anyPoolService = newService;
         this.leftPanState = leftPanelStateCollection;
+        this.answerStorage = newAnswerStorage;
+        this.graphDataRepository = newGraphDataRepository;
+        if (menu != null) {
+            menu.updateServices(newAnswerStorage, newGraphDataRepository);
+        }
         this.bleTransportService = newBleTransportService;
         this.blePoolService = newBlePoolService;
         if (blePoolService != null) {

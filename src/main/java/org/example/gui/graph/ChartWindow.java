@@ -10,7 +10,6 @@ import org.example.gui.graph.data.AnswerValidator;
 import org.example.gui.graph.ui.SeriesModel;
 import org.example.services.AnswerStorage;
 import org.example.services.GraphDataRepository;
-import org.example.services.SpringContextHolder;
 import org.jfree.chart.*;
 import org.jfree.chart.axis.LogarithmicAxis;
 import org.jfree.chart.axis.NumberAxis;
@@ -67,8 +66,10 @@ public class ChartWindow extends JFrame implements Rendeble {
     private int currWidth = 400;
     private final Dimension dimension = new Dimension(currWidth, currHeight);
     private final SeriesModel seriesVisibility = new SeriesModel();
-    private final AnswerLoader ansLoader = new AnswerLoader();
-    private final AnswerValidator ansValidator = new AnswerValidator();
+    private final AnswerLoader ansLoader;
+    private final AnswerValidator ansValidator;
+    private AnswerStorage answerStorage;
+    private GraphDataRepository graphDataRepository;
     private final Map<Integer, Long> lastProcessedTime = new ConcurrentHashMap<>();
 
     // Command-based series tracking
@@ -80,8 +81,17 @@ public class ChartWindow extends JFrame implements Rendeble {
     private final Map<Integer, Map<String, TimeSeries[]>> cachedSeriesRefs = new HashMap<>();
 
 
-    public ChartWindow() {
+    /**
+     * DI-шов 2: хранилище ответов и репозиторий истории приходят конструктором.
+     * Принимаются и null (автономные/тестовые окна): в этом случае график просто
+     * не получает точек вместо обращения к статическому Spring-контексту.
+     */
+    public ChartWindow(AnswerStorage answerStorage, GraphDataRepository graphDataRepository) {
         super();
+        this.answerStorage = answerStorage;
+        this.graphDataRepository = graphDataRepository;
+        this.ansLoader = new AnswerLoader(answerStorage);
+        this.ansValidator = new AnswerValidator(ansLoader);
         this.addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent componentEvent) {
@@ -98,9 +108,20 @@ public class ChartWindow extends JFrame implements Rendeble {
         initUI();
     }
 
-    public ChartWindow(int num) {
+    public ChartWindow(int num, AnswerStorage answerStorage, GraphDataRepository graphDataRepository) {
         super();
+        this.answerStorage = answerStorage;
+        this.graphDataRepository = graphDataRepository;
+        this.ansLoader = new AnswerLoader(answerStorage);
+        this.ansValidator = new AnswerValidator(ansLoader);
         initUI();
+    }
+
+    /** Перезапуск профиля создаёт новые бины; live-окна получают их здесь. */
+    public void updateServices(AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository) {
+        this.answerStorage = newAnswerStorage;
+        this.graphDataRepository = newGraphDataRepository;
+        ansLoader.setAnswerStorage(newAnswerStorage);
     }
 
     private void initUI() {
@@ -305,7 +326,7 @@ public class ChartWindow extends JFrame implements Rendeble {
     }
 
     private void detectStabilityChanges() {
-        AnswerStorage answerStorage = SpringContextHolder.getBean(AnswerStorage.class);
+        if (answerStorage == null) return;
         for (Integer tab : answerStorage.getTabsInStorage()) {
             String currentStable = answerStorage.getStableCommand(tab);
             String prevStable = lastStableCommand.get(tab);
@@ -323,7 +344,7 @@ public class ChartWindow extends JFrame implements Rendeble {
     }
 
     private void updateCB() {
-        AnswerStorage answerStorage = SpringContextHolder.getBean(AnswerStorage.class);
+        if (answerStorage == null) return;
         boolean newCheckboxesAdded = false;
         for (Integer tab : answerStorage.getTabsInStorage()) {
             String stableCmd = answerStorage.getStableCommand(tab);
@@ -402,7 +423,7 @@ public class ChartWindow extends JFrame implements Rendeble {
     }
 
     private void ensureAllSeriesExist() {
-        AnswerStorage answerStorage = SpringContextHolder.getBean(AnswerStorage.class);
+        if (answerStorage == null) return;
         int maxItems = limitDataCheckBox.isSelected() ? range : Integer.MAX_VALUE;
         for (Integer tab : answerStorage.getTabsInStorage()) {
             String stableCmd = answerStorage.getStableCommand(tab);
@@ -429,7 +450,7 @@ public class ChartWindow extends JFrame implements Rendeble {
     }
 
     private void addNewPointsToSeries() {
-        AnswerStorage answerStorage = SpringContextHolder.getBean(AnswerStorage.class);
+        if (answerStorage == null || graphDataRepository == null) return;
         for (Integer tab : answerStorage.getTabsInStorage()) {
             String stableCmd = answerStorage.getStableCommand(tab);
             if (stableCmd == null) continue;
@@ -441,7 +462,7 @@ public class ChartWindow extends JFrame implements Rendeble {
             if (seriesRefs == null) continue;
             int fieldCount = seriesRefs.length;
 
-            SpringContextHolder.getBean(GraphDataRepository.class).forEachHistoryPoint(tab, stableCmd, point -> {
+            graphDataRepository.forEachHistoryPoint(tab, stableCmd, point -> {
                 if (point.getEpochMilli() > fromTime) {
                     Millisecond ms = point.toJFreeMillisecond();
                     for (int j = 0; j < point.getFieldCount() && j < fieldCount; j++) {
@@ -490,7 +511,7 @@ public class ChartWindow extends JFrame implements Rendeble {
     }
 
     private void applySeriesVisibility() {
-        AnswerStorage answerStorage = SpringContextHolder.getBean(AnswerStorage.class);
+        if (answerStorage == null) return;
         JFreeChart chart = chartPanel.getChart();
         if (chart == null) return;
         XYPlot plot = chart.getXYPlot();
@@ -523,7 +544,7 @@ public class ChartWindow extends JFrame implements Rendeble {
     }
 
     private void updateLastReceivedValue() {
-        AnswerStorage answerStorage = SpringContextHolder.getBean(AnswerStorage.class);
+        if (answerStorage == null) return;
         StringBuilder sb = new StringBuilder(256);
         for (Integer tab : answerStorage.getTabsInStorage()) {
             String stableCmd = answerStorage.getStableCommand(tab);

@@ -71,6 +71,7 @@ public class Main {
                 startupGraph.pollingService(),
                 startupGraph.tabService(),
                 startupGraph.answerStorage(),
+                startupGraph.graphDataRepository(),
                 startupGraph.updateCheckService(),
                 startupGraph.launcherUpdateCheckService(),
                 startupGraph.bleTransportService(),
@@ -91,6 +92,8 @@ public class Main {
                     restartedGraph.properties(),
                     restartedGraph.anyPoolService(),
                     restartedGraph.leftPanelStateCollection(),
+                    restartedGraph.answerStorage(),
+                    restartedGraph.graphDataRepository(),
                     restartedGraph.bleTransportService(),
                     restartedGraph.blePoolService()
             ));

@@ -9,6 +9,7 @@ import org.example.device.SomeDevice;
 import org.example.device.TemplatedAscii;
 import org.example.device.command.SingleCommand;
 import org.example.device.connectParameters.ComConnectParameters;
+import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 import org.example.services.transport.serial.*;
 
@@ -41,16 +42,26 @@ public class ARD_FEE_BRD_METER implements SomeDevice, ProtocolComPort, Templated
     private String devIdent = "ARD_FEE_BRD_METER";
 
     public ARD_FEE_BRD_METER(){
+        this((AnswerStorage) null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public ARD_FEE_BRD_METER(AnswerStorage answerStorage){
         log.info("Создан объект протокола ARD_FEE_BRD_METER эмуляция");
         this.comPort = null;
-        this.commandRegistry = new ArdFeeBrdMeterCommandRegistry();
+        this.commandRegistry = new ArdFeeBrdMeterCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
     }
 
     public ARD_FEE_BRD_METER(SerialPort port){
+        this(port, null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public ARD_FEE_BRD_METER(SerialPort port, AnswerStorage answerStorage){
         log.info("Создан объект протокола ARD_FEE_BRD_METER");
         this.comPort = port;
-        this.commandRegistry = new ArdFeeBrdMeterCommandRegistry();
+        this.commandRegistry = new ArdFeeBrdMeterCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
         comParameters.setDataBits(DataBitsList.B8);
         comParameters.setParity(ParityList.P_NO);

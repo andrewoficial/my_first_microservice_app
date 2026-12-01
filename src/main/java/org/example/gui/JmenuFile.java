@@ -45,6 +45,7 @@ import org.example.gui.settings.updates.UpdateSettingsWindow;
 import org.example.gui.system.logs.ViewLogsWindow;
 import org.example.gui.system.resources.DebugWindow;
 import org.example.services.AnswerStorage;
+import org.example.services.GraphDataRepository;
 import org.example.services.LauncherUpdateCheckService;
 import org.example.services.UpdateCheckService;
 import org.example.services.connectionPool.AnyPoolService;
@@ -55,31 +56,52 @@ import org.example.utilites.properties.MyProperties;
 public class JmenuFile {
     private MyProperties prop;
     private final AnyPoolService anyPoolService;
-    private final AnswerLoader answerLoader = new AnswerLoader();
-    private final AnswerStorage answerStorage;
+    private AnswerLoader answerLoader;
+    private AnswerStorage answerStorage;
+    private GraphDataRepository graphDataRepository;
+    private final java.util.List<ChartWindow> chartWindows = new ArrayList<>();
     private final UpdateCheckService updateCheckService;
     private final LauncherUpdateCheckService launcherUpdateCheckService;
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage){
-        this(extProp, anyPoolService, answerStorage, null, null);
+        this(extProp, anyPoolService, answerStorage, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
                       UpdateCheckService updateCheckService){
-        this(extProp, anyPoolService, answerStorage, updateCheckService, null);
+        this(extProp, anyPoolService, answerStorage, updateCheckService, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
                       UpdateCheckService updateCheckService,
                       LauncherUpdateCheckService launcherUpdateCheckService){
+        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, null);
+    }
+
+    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
+                      UpdateCheckService updateCheckService,
+                      LauncherUpdateCheckService launcherUpdateCheckService,
+                      GraphDataRepository graphDataRepository){
         super();
         this.prop = extProp;
         this.anyPoolService = anyPoolService;
         this.answerStorage = answerStorage;
+        this.answerLoader = new AnswerLoader(answerStorage);
+        this.graphDataRepository = graphDataRepository;
         this.updateCheckService = updateCheckService;
         this.launcherUpdateCheckService = launcherUpdateCheckService;
         if(anyPoolService == null){
             log.warn("В конструктор JmenuFile передан null anyPoolService");
+        }
+    }
+
+    /** Перезапуск профиля: подменяем зависимости и в уже открытых графиках. */
+    public void updateServices(AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository) {
+        this.answerStorage = newAnswerStorage;
+        this.answerLoader = new AnswerLoader(newAnswerStorage);
+        this.graphDataRepository = newGraphDataRepository;
+        for (ChartWindow chartWindow : chartWindows) {
+            chartWindow.updateServices(newAnswerStorage, newGraphDataRepository);
         }
     }
 
@@ -426,7 +448,14 @@ public class JmenuFile {
             @Override
             public void actionPerformed(ActionEvent arg0) {
                 System.out.println("Graph");
-                ChartWindow chartWindow = new ChartWindow();
+                ChartWindow chartWindow = new ChartWindow(answerStorage, graphDataRepository);
+                chartWindows.add(chartWindow);
+                chartWindow.addWindowListener(new java.awt.event.WindowAdapter() {
+                    @Override
+                    public void windowClosed(java.awt.event.WindowEvent e) {
+                        chartWindows.remove(chartWindow);
+                    }
+                });
                 chartWindow.setName("График");
                 chartWindow.setTitle("График");
                 chartWindow.pack();
@@ -457,7 +486,14 @@ public class JmenuFile {
                 }
 
                 for (int i = 0; i < tabsFieldCapacity.size(); i++) {
-                    ChartWindow chartWindow = new ChartWindow(i);
+                    ChartWindow chartWindow = new ChartWindow(i, answerStorage, graphDataRepository);
+                    chartWindows.add(chartWindow);
+                    chartWindow.addWindowListener(new java.awt.event.WindowAdapter() {
+                        @Override
+                        public void windowClosed(java.awt.event.WindowEvent e) {
+                            chartWindows.remove(chartWindow);
+                        }
+                    });
                     chartWindow.setName("График");
                     chartWindow.setTitle("График");
                     chartWindow.pack();
@@ -555,7 +591,7 @@ public class JmenuFile {
             @Override
             public void actionPerformed(ActionEvent arg0) {
                 System.out.println("Command List Window");
-                CommandsWindow commandsWindow = new CommandsWindow();
+                CommandsWindow commandsWindow = new CommandsWindow(answerStorage);
                 commandsWindow.setName("Command List Window");
                 commandsWindow.setTitle("Command List Window");
                 commandsWindow.pack();

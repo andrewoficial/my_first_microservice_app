@@ -99,7 +99,7 @@ public class ComDataCollector implements Runnable{
         }
 
         try {
-            device = createDeviceByProtocol(protocol, comPort);
+            device = createDeviceByProtocol(protocol, comPort, answerStorage);
             if (device == null) {
                 throw new IllegalArgumentException("Не удалось создать устройство");
             }

@@ -7,6 +7,7 @@ import org.example.device.DeviceCommandListClass;
 import org.example.device.SomeDevice;
 import org.example.device.TemplatedAscii;
 import org.example.device.connectParameters.ComConnectParameters;
+import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 import org.example.services.transport.serial.*;
 
@@ -30,16 +31,26 @@ public class Mipex2  implements SomeDevice, TemplatedAscii {
     private String devIdent = "Mipex2";
 
     public Mipex2(){
+        this((AnswerStorage) null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public Mipex2(AnswerStorage answerStorage){
         log.info("Создан объект протокола Mipex2 эмуляция");
         this.comPort = null;
-        this.commandRegistry = new Mipex2CommandRegistry();
+        this.commandRegistry = new Mipex2CommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
     }
 
     public Mipex2(SerialPort port){
+        this(port, null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public Mipex2(SerialPort port, AnswerStorage answerStorage){
         log.info("Создан объект протокола Mipex2");
         this.comPort = port;
-        this.commandRegistry = new Mipex2CommandRegistry();
+        this.commandRegistry = new Mipex2CommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
         comParameters.setDataBits(DataBitsList.B8);
         comParameters.setParity(ParityList.P_EV);

@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.device.DeviceCommandListClass;
 import org.example.device.SomeDevice;
 import org.example.device.connectParameters.ComConnectParameters;
+import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 import org.example.services.transport.serial.*;
 
@@ -30,16 +31,26 @@ public class Igm10Ascii implements SomeDevice {
     private String devIdent = "IGM_10";
 
     public Igm10Ascii(){
+        this((AnswerStorage) null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public Igm10Ascii(AnswerStorage answerStorage){
         log.info("Создан объект протокола IGM_10 эмуляция");
         this.comPort = null;
-        this.commandRegistry = new Igm10AsciiCommandRegistry();
+        this.commandRegistry = new Igm10AsciiCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
     }
 
     public Igm10Ascii(SerialPort port){
+        this(port, null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public Igm10Ascii(SerialPort port, AnswerStorage answerStorage){
         log.info("Создан объект протокола IGM_10");
         this.comPort = port;
-        this.commandRegistry = new Igm10AsciiCommandRegistry();
+        this.commandRegistry = new Igm10AsciiCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
         comParameters.setDataBits(DataBitsList.B8);
         comParameters.setParity(ParityList.P_EV);

@@ -3,13 +3,9 @@ package org.example.device.protArdMipexEmu;
 import org.example.device.command.SingleCommand;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
-import org.example.services.SpringContextHolder;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationContext;
 
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Map;
@@ -29,13 +25,6 @@ import static org.mockito.Mockito.when;
 class ArdMipexEmuCommandRegistryCharacterizationTest {
 
     private final ArdMipexEmuCommandRegistry registry = new ArdMipexEmuCommandRegistry();
-
-    @AfterEach
-    void resetSpringContext() throws Exception {
-        Field field = SpringContextHolder.class.getDeclaredField("applicationContext");
-        field.setAccessible(true);
-        field.set(null, null);
-    }
 
     private SingleCommand cmd(String name) {
         SingleCommand command = registry.getCommandList().getCommand(name);
@@ -121,17 +110,13 @@ class ArdMipexEmuCommandRegistryCharacterizationTest {
     }
 
     @Test
-    @DisplayName("F: направление берётся из AnswerStorage, если Spring-контекст доступен")
-    void parseFSetsDirectionFromStorage() throws Exception {
+    @DisplayName("F: направление берётся из AnswerStorage, переданной в конструктор")
+    void parseFSetsDirectionFromStorage() {
         AnswerStorage storage = mock(AnswerStorage.class);
         when(storage.getTabByIdent("1234")).thenReturn(3);
-        ApplicationContext context = mock(ApplicationContext.class);
-        when(context.getBean(AnswerStorage.class)).thenReturn(storage);
-        Field field = SpringContextHolder.class.getDeclaredField("applicationContext");
-        field.setAccessible(true);
-        field.set(null, context);
+        ArdMipexEmuCommandRegistry registryWithStorage = new ArdMipexEmuCommandRegistry(storage);
 
-        AnswerValues values = cmd("F").parse(validF());
+        AnswerValues values = registryWithStorage.getCommandList().getCommand("F").parse(validF());
 
         assertNotNull(values);
         assertEquals(3, values.getDirection());

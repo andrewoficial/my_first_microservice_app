@@ -5,7 +5,13 @@ import org.example.services.DeviceAnswer;
 
 @Slf4j
 public class AnswerValidator {
-    private final AnswerLoader al = new AnswerLoader();
+    private final AnswerLoader al;
+
+    /** DI-шов 2: загрузчик уже содержит инъекцированное AnswerStorage. */
+    public AnswerValidator(AnswerLoader al) {
+        this.al = al;
+    }
+
     public boolean isCorrectAnswerValue(DeviceAnswer answer, int tab, int typicalFieldCapacity, int currentFieldCapacity) {
         if (answer == null) {
             log.debug("Answer is null");

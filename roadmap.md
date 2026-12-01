@@ -27,8 +27,8 @@ native-компиляция). Плагины протоколов — отдел
 
 ### Решение 1. Spring — только на границе (web), ядро без Spring
 - Composition root собирает core вручную (`ApplicationGraph` — единая точка).
-- Статика в `core/*` стремится к нулю: `SpringContextHolder` и
-  `MyProperties.getInstance()` убираются из протоколов и сервисов.
+- Статика в `core/*` стремится к нулю: `SpringContextHolder` удалён в DI-шве 2
+  (2026-12-01), `MyProperties.getInstance()` пока остаётся отдельным legacy-мостом.
 - Spring остаётся адаптером `view/web` (REST/WebSocket) и не владеет ядром.
 
 ### Решение 2. Spring не нужен при запуске
@@ -263,7 +263,7 @@ org.example.protocols
 
 - `AnswerStorage.java` — `@Service`, все методы и поля — экземплярные, внедряется через конструктор `GraphDataRepository`
 - `GraphDataRepository.java` — `@Service` (singleton-паттерн заменён на Spring-бин)
-- `SpringContextHolder.java` — `@Component` implementing `ApplicationContextAware` для доступа из не-Spring кода
+- `SpringContextHolder.java` — `@Component` implementing `ApplicationContextAware` для доступа из не-Spring кода (позже удалён в DI-шве 2, 2026-12-01)
 - `AnyPoolService.java` — `AnswerStorage` и `AnswerSaverSync` через конструктор (исправлена двойная инстанциализация `AnswerSaverSync`)
 - `ComDataCollector.java` — `AnswerStorage` через конструктор
 - `MainWindow.java` — `AnswerStorage` через конструктор
@@ -272,8 +272,8 @@ org.example.protocols
 - `MyProperties.java` — `AnswerStorage` через конструктор
 - `MyPropertiesSpringCreatingConfiguration.java` — передаёт `AnswerStorage` в `MyProperties`
 - `Main.java` — передаёт `AnswerStorage` в `MainWindow`
-- Non-Spring GUI классы (`JmenuFile`, `TabMarkersSettings`, `RuleManagmentDialog`, `ChartWindow`, `AnswerLoader`, `WebSocketWindow`) — `AnswerStorage` через конструктор или `SpringContextHolder`
-- Protocol parsers (`Mipex2CommandRegistry`, `ArdFeeBrdMeterCommandRegistry`, `Igm10AsciiCommandRegistry`, `Dvk4rdCommandRegistry`, `FULUParser`, `FULSParser`) — `SpringContextHolder.getBean(AnswerStorage.class)` с null-check для тестов
+- Non-Spring GUI классы (`JmenuFile`, `TabMarkersSettings`, `RuleManagmentDialog`, `ChartWindow`, `AnswerLoader`, `WebSocketWindow`) — `AnswerStorage` через конструктор; `SpringContextHolder` удалён в DI-шве 2
+- Protocol parsers (`Mipex2CommandRegistry`, `ArdFeeBrdMeterCommandRegistry`, `Igm10AsciiCommandRegistry`, `Dvk4rdCommandRegistry`, `FULUParser`, `FULSParser`) — `AnswerStorage` через конструктор с null-check для тестов (DI-шов 2)
 - `GPS_Loger` — удалён неиспользуемый import
 
 ### Этап 4: Ускорение запуска (частично ✅)
@@ -605,8 +605,8 @@ ConnectionSettingsService, PortLifecycleService, PollingService, AnswerSaverSync
 GraphDataRepository.
 
 Пункт «тесты `SpringContextHolder` fallback null-безопасность» **аннулирован**:
-класс удаляется в DI-шве 2 (горячая очередь TODO, п.4) — тестировать код под
-удаление не нужно (доктрина Фазы 1). Дальнейшее повышение покрытия — по
+класс удалён в DI-шве 2 2026-12-01 (горячая очередь TODO, п.4) — тестировать код
+под удаление не нужно (доктрина Фазы 1). Дальнейшее повышение покрытия — по
 потребности, не как самоцель (пределы разобраны в Фазе 1).
 
 ### Этап 8: WebUI — графики данных
@@ -664,7 +664,8 @@ GraphDataRepository.
 ### Этап 11: Система плагинов для протоколов (актуализировано 2026-12-01)
 
 **Статус:** это и есть горячая очередь 2.0.0 в [TODO.md](TODO.md):
-DI-шов 2 → SPI-каркас → пилот Cubic → выделение plugin-api.  
+DI-шов 2 ✅ закрыт 2026-12-01 → **SPI-каркас (текущий шаг)** → пилот Cubic →
+выделение plugin-api.
 **Черновое ТЗ:** Фаза 4 в TODO.md; `spi-arch.md` создаётся вместе с SPI-каркасом
 (п.5 очереди) — файла пока нет, ссылки на него здесь были битыми.
 
@@ -694,8 +695,8 @@ DI-шов 2 → SPI-каркас → пилот Cubic → выделение plu
 | **11. Protocol plugins (SPI)** | Высокая | Очень высокий | Средний |
 
 Рекомендуемый порядок **сейчас** (синхронизация 2026-12-01): канон — **горячая очередь 2.0.0
-в [TODO.md](TODO.md)**: DI-шов 2 → SPI-каркас + `spi-arch.md` → пилот Cubic →
-выделение `plugin-api` (после стабилизации контракта). Этапы **8–10** — параллельно
-по желанию (потребители стабильных слоёв); **7** закрыт (Фаза 1 TODO); **6** —
-переписать план перед реализацией (см. шапку этапа); **11** = очередь TODO.  
+в [TODO.md](TODO.md)**: ~~DI-шов 2~~ (закрыт) → SPI-каркас + `spi-arch.md` →
+пилот Cubic → выделение `plugin-api` (после стабилизации контракта). Этапы **8–10** —
+параллельно по желанию (потребители стабильных слоёв); **7** закрыт (Фаза 1 TODO);
+**6** — переписать план перед реализацией (см. шапку этапа); **11** = очередь TODO.
 Этап 5 inventory ✅; per-tab `connectionType` в state/config ✅.

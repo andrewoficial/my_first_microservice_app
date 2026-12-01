@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.example.device.DeviceCommandListClass;
 import org.example.device.SomeDevice;
 import org.example.device.connectParameters.ComConnectParameters;
+import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 
 
@@ -32,16 +33,26 @@ public class DVK_4RD  implements SomeDevice {
     private String devIdent = "DVK_4RD";
 
     public DVK_4RD(){
+        this((AnswerStorage) null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public DVK_4RD(AnswerStorage answerStorage){
         log.info("Создан объект протокола DVK_4RD эмуляция");
         this.comPort = null;
-        this.commandRegistry = new Dvk4rdCommandRegistry();
+        this.commandRegistry = new Dvk4rdCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
     }
 
     public DVK_4RD(SerialPort port){
+        this(port, null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public DVK_4RD(SerialPort port, AnswerStorage answerStorage){
         log.info("Создан объект протокола DVK_4RD");
         this.comPort = port;
-        this.commandRegistry = new Dvk4rdCommandRegistry();
+        this.commandRegistry = new Dvk4rdCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
         comParameters.setDataBits(DataBitsList.B8);
         comParameters.setParity(ParityList.P_EV);

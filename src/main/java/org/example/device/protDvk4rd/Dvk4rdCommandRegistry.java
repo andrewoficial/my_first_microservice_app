@@ -4,7 +4,6 @@ import org.example.device.DeviceCommandRegistry;
 import org.example.device.command.SingleCommand;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
-import org.example.services.SpringContextHolder;
 import java.util.Arrays;
 import static org.example.utilites.MyUtilities.*;
 import static org.example.utilites.MyUtilities.isCorrectNumberF;
@@ -15,8 +14,24 @@ import org.slf4j.LoggerFactory;
 
 public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
     private static final Logger log = LoggerFactory.getLogger(Dvk4rdCommandRegistry.class);
-    private final FULUParser fuluParser = new FULUParser();
-    private final FULSParser fulsParser = new FULSParser();
+    private final FULUParser fuluParser;
+    private final FULSParser fulsParser;
+
+    /**
+     * @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты)
+     */
+    public Dvk4rdCommandRegistry(AnswerStorage answerStorage) {
+        super(answerStorage);
+        fuluParser = new FULUParser(answerStorage);
+        fulsParser = new FULSParser(answerStorage);
+    }
+
+    public Dvk4rdCommandRegistry() {
+        super();
+        fuluParser = new FULUParser();
+        fulsParser = new FULSParser();
+    }
+
     @Override
     protected void initCommands() {
         commandList.addCommand(createFCommand());
@@ -372,9 +387,8 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
 
                     serialNumber = isNegative ? - serialNumber : serialNumber; // Применяем знак
                     answerValues.addValue(serialNumber, " SN");
-                    AnswerStorage as = SpringContextHolder.getBean(AnswerStorage.class);
-                    if(as != null && as.getTabByIdent(String.valueOf(serialNumber)) != null){
-                        answerValues.setDirection(as.getTabByIdent(String.valueOf(serialNumber)));
+                    if(answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null){
+                        answerValues.setDirection(answerStorage.getTabByIdent(String.valueOf(serialNumber)));
                     }
                     //System.out.println(termBM);
                 } else {

@@ -6,7 +6,6 @@ import org.example.device.DeviceCommandRegistry;
 import org.example.device.command.SingleCommand;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
-import org.example.services.SpringContextHolder;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
@@ -21,6 +20,17 @@ import static org.example.utilites.MyUtilities.isCorrectNumberFExceptMinus;
 public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
     private final static Charset charset = Charset.forName("Cp1251");
     private static final CharsetDecoder decoder = charset.newDecoder();
+
+    public Igm10AsciiCommandRegistry() {
+        this(null);
+    }
+
+    /**
+     * @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты)
+     */
+    public Igm10AsciiCommandRegistry(AnswerStorage answerStorage) {
+        super(answerStorage);
+    }
 
     @Override
     protected void initCommands() {
@@ -388,9 +398,8 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                 // Применяем десятичный порядок для получения числа в формате 123.45
                 if (success) {
                     //stat /= 1000.0; // Сдвигаем запятую на два знака влево
-                    AnswerStorage as = SpringContextHolder.getBean(AnswerStorage.class);
-                    if(as != null && as.getTabByIdent(String.valueOf(serialNumber)) != null){
-                        answerValues.setDirection(as.getTabByIdent(String.valueOf(serialNumber)));
+                    if(answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null){
+                        answerValues.setDirection(answerStorage.getTabByIdent(String.valueOf(serialNumber)));
                     }
 
 

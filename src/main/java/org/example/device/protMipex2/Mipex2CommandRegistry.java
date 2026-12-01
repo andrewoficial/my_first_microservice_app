@@ -8,13 +8,24 @@ import org.example.device.command.SingleCommand;
 import org.example.device.protMipex2.parsers.ZERO2Parser;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
-import org.example.services.SpringContextHolder;
 import java.util.Arrays;
 import static org.example.utilites.MyUtilities.*;
 
 @Slf4j
 public class Mipex2CommandRegistry extends DeviceCommandRegistry {
     private final ZERO2Parser fuluParser = new ZERO2Parser();
+
+    public Mipex2CommandRegistry() {
+        this(null);
+    }
+
+    /**
+     * @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты)
+     */
+    public Mipex2CommandRegistry(AnswerStorage answerStorage) {
+        super(answerStorage);
+    }
+
     @Override
     protected void initCommands() {
         commandList.addCommand(createFCommand());
@@ -380,9 +391,8 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
 
                     serialNumber = isNegative ? - serialNumber : serialNumber; // Применяем знак
                     answerValues.addValue(serialNumber, " SN");
-                    AnswerStorage as = SpringContextHolder.getBean(AnswerStorage.class);
-                    if(as != null && as.getTabByIdent(String.valueOf(serialNumber)) != null){
-                        answerValues.setDirection(as.getTabByIdent(String.valueOf(serialNumber)));
+                    if(answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null){
+                        answerValues.setDirection(answerStorage.getTabByIdent(String.valueOf(serialNumber)));
                     }
                     //System.out.println(termBM);
                 } else {

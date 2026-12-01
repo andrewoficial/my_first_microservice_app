@@ -74,16 +74,28 @@
       исключил JPA, 0.18 с); MainWindow жив после двойного рестарта.
       Наблюдение (не блокер): рестарт идёт на EDT, UI замирает на ~5 с.
 
-- [ ] **4. DI-шов 2: убрать `SpringContextHolder`** (1–2 дня)
-      Сейчас ~15 вызовов `getBean` из `device`/`gui` и столько же `MyProperties.getInstance()`.
-      Начать с `AnswerStorage` в реестрах команд и GUI-окнах: передавать конструктором.
+- [x] **4. DI-шов 2: убрать `SpringContextHolder`** ✅ ЗАКРЫТ 2026-12-01 (1–2 дня)
+      Было ~15 вызовов `getBean` из `device`/`gui` и столько же `MyProperties.getInstance()`.
+      Начинали с `AnswerStorage` в реестрах команд и GUI-окнах: передавать конструктором.
       `MainLeftPanelStateCollection` и `MyProperties` пока остаются статическими мостами.
       **До старта:** ✅ выполнено 2026-12-01 — ручной цикл рестарта профиля
       пройден (см. п.3), путь проверен.
       **Готово, когда:** в `device`/`gui` ноль `SpringContextHolder.getBean`, холдер удалён.
+      **Готово:** все 16 вызовов заменены инъекцией; `SpringContextHolder.java` удалён,
+      поиск по `src/` пуст. `AnswerStorage` и `GraphDataRepository` приходят конструкторами
+      (`DeviceCommandRegistry`, реестры/парсеры протоколов, `MyUtilities`, коллекторы,
+      `MainWindow`, `JmenuFile`, `ChartWindow`, `AnswerLoader`, `AnswerValidator`,
+      `CommandsWindow`). При рестарте живые окна графиков получают новые бины через
+      `JmenuFile.updateServices(...)`. No-arg перегрузки сохранены; `null` означает
+      «без привязки серийник → вкладка». `MyProperties.getInstance()` остаётся
+      отдельным legacy-мостом и сознательно не входит в этот шов.
+      **Проверено:** targeted 85 тестов зелёные; `mvn -B verify` — 1155 тестов,
+      0 failures/errors, 4 skipped; пробный цикл `gui-only → srv-offline → gui-only`
+      на собранном билде — 3.9 с / 0.5 с, Tomcat 8075 и Hikari/Hibernate поднялись
+      и корректно закрылись, без исключений.
 
-- [ ] **5. SPI-каркас + `spi-arch.md`** (день, после DI-шва 2; реалистично 2–3 дня
-      с загрузчиком и документом)
+- [ ] **5. SPI-каркас + `spi-arch.md`** (день; реалистично 2–3 дня с загрузчиком
+      и документом) — текущий шаг после закрытия DI-шва 2
       `org.example.plugins.api`: `PluginCard` (`id`, `title`, `version`, `apiVersion`,
       `mainClass`, `channels`), `DeviceCatalog`, `Codec`, `Session`, `Transport`.
       Каркас `org.example.plugins.api` **уже существует** (7 файлов, никем не

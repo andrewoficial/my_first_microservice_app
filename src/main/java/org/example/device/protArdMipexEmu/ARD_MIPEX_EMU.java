@@ -9,6 +9,7 @@ import org.example.device.SomeDevice;
 import org.example.device.TemplatedAscii;
 import org.example.device.command.SingleCommand;
 import org.example.device.connectParameters.ComConnectParameters;
+import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 import org.example.services.transport.serial.*;
 
@@ -45,16 +46,26 @@ public class ARD_MIPEX_EMU implements SomeDevice, ProtocolComPort, TemplatedAsci
     private String devIdent = "ARD_MIPEX_EMU";
 
     public ARD_MIPEX_EMU() {
+        this((AnswerStorage) null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public ARD_MIPEX_EMU(AnswerStorage answerStorage) {
         log.info("Создан объект протокола ARD_MIPEX_EMU эмуляция");
         this.comPort = null;
-        this.commandRegistry = new ArdMipexEmuCommandRegistry();
+        this.commandRegistry = new ArdMipexEmuCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
     }
 
     public ARD_MIPEX_EMU(SerialPort port) {
+        this(port, null);
+    }
+
+    /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
+    public ARD_MIPEX_EMU(SerialPort port, AnswerStorage answerStorage) {
         log.info("Создан объект протокола ARD_MIPEX_EMU");
         this.comPort = port;
-        this.commandRegistry = new ArdMipexEmuCommandRegistry();
+        this.commandRegistry = new ArdMipexEmuCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
         comParameters.setDataBits(DataBitsList.B8);
         comParameters.setParity(ParityList.P_NO);

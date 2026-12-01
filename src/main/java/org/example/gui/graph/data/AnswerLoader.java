@@ -3,7 +3,6 @@ package org.example.gui.graph.data;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 import org.example.services.DeviceAnswer;
-import org.example.services.SpringContextHolder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,13 +12,21 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AnswerLoader {
 
     private final ConcurrentHashMap<Integer, ArrayList<String>> cache = new ConcurrentHashMap<>();
+    private AnswerStorage answerStorage;
+
+    /** DI-шов 2: хранилище приходит конструктором, а не из статического доступа к контексту. */
+    public AnswerLoader(AnswerStorage answerStorage) {
+        this.answerStorage = answerStorage;
+    }
 
     public ArrayList<String> getUnitsArrayForSelectedClientOrTab(int tab) {
         return cache.computeIfAbsent(tab, this::loadUnitsForTab);
     }
 
     private ArrayList<String> loadUnitsForTab(int tab) {
-        AnswerStorage answerStorage = SpringContextHolder.getBean(AnswerStorage.class);
+        if (answerStorage == null) {
+            return new ArrayList<>();
+        }
         DeviceAnswer selectedAnswer = answerStorage.getLastAnswerForTab(tab);
         if (selectedAnswer == null) {
             return new ArrayList<>();
@@ -40,6 +47,12 @@ public class AnswerLoader {
         }
 
         return unitsInAnswer;
+    }
+
+    /** Смена контекста при перезапуске профиля: старый кэш единиц измерения недействителен. */
+    public void setAnswerStorage(AnswerStorage answerStorage) {
+        this.answerStorage = answerStorage;
+        invalidateAll();
     }
 
     public void invalidateCache(int tab) {

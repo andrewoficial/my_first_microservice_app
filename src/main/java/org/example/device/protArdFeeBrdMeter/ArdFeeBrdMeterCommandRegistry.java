@@ -7,7 +7,6 @@ import org.example.device.command.CommandType;
 import org.example.device.command.SingleCommand;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
-import org.example.services.SpringContextHolder;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -51,6 +50,17 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
 
     private static final Pattern FPWR_PATTERN = Pattern.compile(
             "feePWR:\\s*(ON|OFF)", Pattern.CASE_INSENSITIVE);
+
+    public ArdFeeBrdMeterCommandRegistry() {
+        this(null);
+    }
+
+    /**
+     * @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты)
+     */
+    public ArdFeeBrdMeterCommandRegistry(AnswerStorage answerStorage) {
+        super(answerStorage);
+    }
 
     @Override
     protected void initCommands() {
@@ -177,8 +187,7 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
 
         double serialNumber = answerValues.getValues()[SERIAL_NUMBER_INDEX];
         String snStr = String.valueOf((long) serialNumber);
-        AnswerStorage as = SpringContextHolder.getBean(AnswerStorage.class);
-        Integer tab = as != null ? as.getTabByIdent(snStr) : null;
+        Integer tab = answerStorage != null ? answerStorage.getTabByIdent(snStr) : null;
         if (tab != null) {
             answerValues.setDirection(tab);
         }

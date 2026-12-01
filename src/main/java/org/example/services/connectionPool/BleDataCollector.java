@@ -99,7 +99,7 @@ public class BleDataCollector implements Runnable {
         this.poolDelay = poolDelay;
 
         try {
-            device = createDeviceByProtocol(protocol);
+            device = createDeviceByProtocol(protocol, answerStorage);
             if (device == null) {
                 throw new IllegalArgumentException("Не удалось создать устройство по протоколу " + protocol);
             }

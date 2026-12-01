@@ -7,7 +7,6 @@ import org.example.device.command.CommandType;
 import org.example.device.command.SingleCommand;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
-import org.example.services.SpringContextHolder;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -27,6 +26,17 @@ import static org.example.utilites.MyUtilities.*;
 public class ArdMipexEmuCommandRegistry extends DeviceCommandRegistry {
 
     private static final int F_RESPONSE_MIN_LENGTH = 71;
+
+    public ArdMipexEmuCommandRegistry() {
+        this(null);
+    }
+
+    /**
+     * @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты)
+     */
+    public ArdMipexEmuCommandRegistry(AnswerStorage answerStorage) {
+        super(answerStorage);
+    }
 
     /** Fixed-width F fields (Mipex II layout, mode FMOD 0002). */
     private static final int[][] F_FIELDS = {
@@ -251,8 +261,7 @@ public class ArdMipexEmuCommandRegistry extends DeviceCommandRegistry {
 
         double serialNumber = answerValues.getValues()[SERIAL_NUMBER_INDEX];
         String snStr = String.valueOf((long) serialNumber);
-        AnswerStorage as = SpringContextHolder.getBean(AnswerStorage.class);
-        Integer tab = as != null ? as.getTabByIdent(snStr) : null;
+        Integer tab = answerStorage != null ? answerStorage.getTabByIdent(snStr) : null;
         if (tab != null) {
             answerValues.setDirection(tab);
         }
