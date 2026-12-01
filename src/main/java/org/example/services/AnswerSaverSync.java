@@ -1,15 +1,22 @@
 package org.example.services;
 
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
 import org.example.utilites.properties.MyProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 @Service
@@ -23,6 +30,17 @@ public class AnswerSaverSync {
 
 
     private long currentSyncStart = System.currentTimeMillis(); // Начало текущего окна
+
+    /** Задача записи: ответ + целевые логеры. */
+    private record LogTask(DeviceAnswer answer, PoolLogger poolLogger, DeviceLogger devLogger) {
+    }
+
+    /** Очередь на поток-писатель: опрашивающие потоки не ждут файловый I/O. */
+    private final LinkedBlockingQueue<LogTask> logQueue = new LinkedBlockingQueue<>();
+    private static final long WRITE_THROTTLE_MS = 100;
+    private final AtomicBoolean writerStarted = new AtomicBoolean(false);
+    private volatile boolean writerRunning = true;
+    private volatile Thread writerThread;
 
     @Autowired
     public AnswerSaverSync(MyProperties properties, AnswerStorage answerStorage) {
@@ -68,22 +86,90 @@ public class AnswerSaverSync {
         }
     }
 
-    // FIXME: doLog блокирует все опрашивающие потоки из-за synchronized + файловый I/O внутри монитора.
-    //  ПЛАН РЕФАКТОРИНГА:
-    //  1. Создать отдельный поток-слушатель (BlockingQueue<DeviceAnswer>), накапливающий данные для записи.
-    //  2. Синхронизация ТОЛЬКО по передаче сообщения в логер (queue.put()).
-    //  3. Логер работает в отдельном потоке, читает из очереди и пишет в файл.
-    //  4. Тротлинг на 100ms — не писать в файл чаще раза в 100ms, чтобы файловую систему не убивать.
+    // Рефакторинг по плану из FIXME (Фаза 3, 2026-12-01): файловый I/O вынесен из-под
+    // synchronized монитора в отдельный поток-писатель. Опрашивающие потоки только
+    // кладут задачу в очередь; писатель батчит и пишет не чаще раза в 100 мс.
+    // doLog использует переданный poolLogger (раньше параметр игнорировался —
+    // использовался синглтон; вызывающие передают тот же getInstance()).
     public synchronized void doLog(DeviceAnswer answer, int threadId, PoolLogger poolLogger, DeviceLogger devLogger) {
         //log.info("Было принято к рассмотрению логирование ответа от threadId: " + threadId);
         if (shouldSaveAnswer(answer, threadId)) {
             log.info("Ответ принят для логирования от threadId: " + threadId);
-            PoolLogger.getInstance().writeLine(answer);
-            if (devLogger != null) {
-                devLogger.writeLine(answer);
+            startWriterIfNeeded();
+            try {
+                logQueue.put(new LogTask(answer, poolLogger, devLogger));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                log.warn("Не удалось поставить ответ в очередь логирования: поток прерван");
             }
         } else {
             //log.info("Ответ от threadId " + threadId + " отклонен для логирования.");
         }
+    }
+
+    private void startWriterIfNeeded() {
+        if (writerStarted.compareAndSet(false, true)) {
+            writerThread = new Thread(this::writeLoop, "answer-saver-log-writer");
+            writerThread.setDaemon(true);
+            writerThread.start();
+        }
+    }
+
+    private void writeLoop() {
+        try {
+            while (writerRunning) {
+                LogTask first = logQueue.poll(WRITE_THROTTLE_MS, TimeUnit.MILLISECONDS);
+                if (first == null) {
+                    continue;
+                }
+                List<LogTask> batch = new ArrayList<>();
+                batch.add(first);
+                logQueue.drainTo(batch);
+                for (LogTask task : batch) {
+                    writeTask(task);
+                }
+                // Троттлинг: партия записана — пауза, чтобы не долбить файловую систему
+                Thread.sleep(WRITE_THROTTLE_MS);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt(); // shutdown — остаток допишет flushRemaining
+        }
+        flushRemaining();
+    }
+
+    private void writeTask(LogTask task) {
+        try {
+            if (task.poolLogger() != null) {
+                task.poolLogger().writeLine(task.answer());
+            }
+            if (task.devLogger() != null) {
+                task.devLogger().writeLine(task.answer());
+            }
+        } catch (Exception e) {
+            // Писатель не должен умирать от исключения одного логера
+            log.warn("Ошибка записи ответа в лог: {}", e.getMessage());
+        }
+    }
+
+    private void flushRemaining() {
+        List<LogTask> rest = new ArrayList<>();
+        logQueue.drainTo(rest);
+        for (LogTask task : rest) {
+            writeTask(task);
+        }
+    }
+
+    @PreDestroy
+    public void shutdownLogWriter() {
+        writerRunning = false;
+        if (writerThread != null) {
+            writerThread.interrupt();
+            try {
+                writerThread.join(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        flushRemaining();
     }
 }

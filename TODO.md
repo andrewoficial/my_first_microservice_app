@@ -855,9 +855,13 @@ plugin-api/  SPI-интерфейсы для Фазы 4
 
 ### Точечные рефакторинги (из инвентаризации ниже)
 
-- [ ] **`AnswerSaverSync.doLog`** — файловый I/O из-под `synchronized` вынести в поток
-      с `BlockingQueue` + троттлинг 100 мс. Готовый 4-шаговый план уже написан
-      в FIXME на месте (AnswerSaverSync.java:83). После Фазы 1.2 №1 тесты лягут сюда
+- [x] **`AnswerSaverSync.doLog`** — ✅ 2026-12-01 (Фаза 3, план из FIXME реализован):
+      файловый I/O вынесен из-под `synchronized` в поток-писатель
+      `answer-saver-log-writer` (очередь `LinkedBlockingQueue`, батч-дрейн, троттлинг
+      100 мс, `@PreDestroy`-shutdown с дописыванием остатка, переживает исключения
+      логера). doLog использует переданный `poolLogger` (раньше игнорировался).
+      Тесты: `AnswerSaverSyncAsyncLogTest` (7) — асинхронность, троттлинг, батчинг,
+      отказ-не-пишется, shutdown-flush
 - [ ] **`ComDataCollector.deviceAnswer`** — гонка `volatile` read-modify-write:
       передавать как параметр или `AtomicReference` (ComDataCollector.java:66).
       Поведение зафиксировано Characterization-тестом 2026-11-30 (см. п.1.2/5) —
