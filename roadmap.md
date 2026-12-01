@@ -39,9 +39,17 @@ native-компиляция). Плагины протоколов — отдел
   Spring возможен позже без переписывания ядра.
 
 ### Решение 4. Настройки
-- `MyProperties`/v2 остаётся Spring-бином для web/config; в ядро отдаётся
-  неизменяемый `Settings`-объект через конструктор, а не статический `getInstance()`.
-- Хранение уже v2 (`configAccess.v2.properties`); legacy — только семя миграции.
+- Хранилище v2 (`configAccess.v2.properties` + `MyPropertiesFileHandler` +
+  `MyPropertiesSettingsLoader`) — чистый Java, работает **без Spring** и поднимается
+  composition root'ом на старте.
+- `MyProperties` перестаёт быть `@Component`: это обычный объект, собираемый на
+  старте. В web-контекст (когда он лениво поднят) передаётся **уже готовый инстанс**,
+  а не создаётся Spring'ом.
+- Значения, которые сейчас приходят из Spring (`@Value`: version/title/профиль),
+  читаются из v2 или передаются явно.
+- В ядро отдаётся неизменяемый `Settings`/сам `MyProperties` через конструктор,
+  а не статический `getInstance()`.
+- Legacy-файл — только семя миграции.
 
 ### Решение 5. Протоколы — аннотация + ServiceLoader вместо ручной фабрики
 - `@DeviceProtocol(id, name, transport, ...)` на каждом `SomeDevice`.
