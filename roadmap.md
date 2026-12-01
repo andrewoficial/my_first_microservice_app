@@ -676,7 +676,9 @@ UX/логики карты; desktop-only MVP возможен, но цель —
 **Статус:** каркас готов, но 2.0.0 — не про внешние jar:
 DI-шов 2 ✅ → SPI-каркас ✅ (CI run #5) → окно «Плагины» ✅ (CI run #6) →
 `BuiltInProtocolFactory` ✅ + `BuiltInCatalogFactory` ✅ (5 протоколов, команды,
-каналы, `Codec`; parity с legacy) → **пакеты + проверка на железе** →
+каналы, `Codec`; parity с legacy) → пакеты Arduino/OWON/БКМ и
+`protocols.command/normalizers/connect` ✅ → **проверка на железе + остальные
+пакеты** →
 проверка на железе → отвязка GUI от логики → удаление `ProtocolsList`/`switch` →
 WebUI → GPS и личные задачи → внешние jar/`plugin-api`.
 **Архитектура:** [spi-arch.md](spi-arch.md) описывает контракт; черновое ТЗ —

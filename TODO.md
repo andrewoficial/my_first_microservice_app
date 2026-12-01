@@ -145,6 +145,10 @@
       Сначала инфраструктура (`command`, `command.normalizers`, `connect`, `api`),
       затем вендоры по одному: Arduino, OWON, БКМ-4, дальше остальные.
       `ProtocolsList` временно остаётся мостом; удаляется после перевода вызовов.
+      **Срез 2026-12-01:** Arduino → `org.example.protocols.arduino`,
+      OWON → `org.example.protocols.owon`, БКМ-4 → `org.example.protocols.bkm4`;
+      `command`/`normalizers`/`connect` → `org.example.protocols.*`.
+      `CommandsWindow` для этих пяти читает `DeviceCatalog`, остальные пока legacy.
       **Готово, когда:** для переведённых приборов нет каши `device.protXxx`;
       тесты переехали зеркально; сборка зелёная после каждого коммита.
 
