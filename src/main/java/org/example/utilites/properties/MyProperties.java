@@ -127,6 +127,7 @@ public class MyProperties {
     private String githubRepo = "";
     private String giteaRepo = "";
 
+
     private String [] clientAssociationMarkers = new String[2];//Получается в результате атомизации полученных сообщений (например ответ содержит информацию о двух независимых параметрах)
     private Integer [] clientAssociationID = new Integer[2];//Он же Гоша, он же Гоги, он же Жора, он же TabDev, tabN, номер вкладки
     private Integer [] tabNumber = new Integer[2];//Массив ( в той же последоватльности что и все массивы MainLeftPane) номеров вкладок
@@ -162,6 +163,9 @@ public class MyProperties {
 
     @Getter
     private boolean csvLogInputParsed = false;
+
+    @Getter
+    private String guiLanguage = "";
 
     // TXT Logging
     @Getter
@@ -309,6 +313,7 @@ public class MyProperties {
         // Load CSV settings
         csvLogState = settingsLoader.getBoolean("csvLogState", true);
         csvLogSeparator = settingsLoader.getString("csvLogSeparator", ";");
+        guiLanguage = settingsLoader.getString("guiLanguage", "0");
         csvLogOutputASCII = settingsLoader.getBoolean("csvLogOutputASCII", false);
         csvLogInputASCII = settingsLoader.getBoolean("csvLogInputASCII", true);
         csvLogInputParsed = settingsLoader.getBoolean("csvLogInputParsed", false);
@@ -941,4 +946,14 @@ public class MyProperties {
         //log.info("Успешно загружены пары идентификаторов устройств и вкладок: " + AnswerStorage.deviceTabPairs);
 
     }
+
+    public void setGuiLanguage(String code) {
+        if (code == null || code.isEmpty()) {
+            log.warn("в setGuiLanguage не передан параметр языка интерфейса");
+            return;
+        }
+        this.guiLanguage = code;
+        settingsLoader.setString("guiLanguage", code);
+    }
+
 }
