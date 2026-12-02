@@ -1,4 +1,4 @@
-package org.example.gui.curve.file;
+package org.example.core.curve.file;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;

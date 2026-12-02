@@ -1,4 +1,4 @@
-package org.example.gui.curve;
+package org.example.core.curve;
 
 import com.fazecast.jSerialComm.SerialPort;
 import com.intellij.uiDesigner.core.GridConstraints;
@@ -6,13 +6,13 @@ import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.extern.slf4j.Slf4j;
 import org.example.gui.Rendeble;
-import org.example.gui.curve.file.CurveFileAccessException;
-import org.example.gui.curve.file.CurveFileSerializationException;
-import org.example.gui.curve.file.FileHandler;
-import org.example.gui.curve.file.Serialization;
-import org.example.gui.curve.math.CalculatedCurveData;
-import org.example.gui.curve.math.Calculator;
-import org.example.gui.curve.math.CurveCalculationException;
+import org.example.core.curve.file.CurveFileAccessException;
+import org.example.core.curve.file.CurveFileSerializationException;
+import org.example.core.curve.file.FileHandler;
+import org.example.core.curve.file.Serialization;
+import org.example.core.curve.math.CalculatedCurveData;
+import org.example.core.curve.math.Calculator;
+import org.example.core.curve.math.CurveCalculationException;
 import org.example.services.transport.serial.BaudRatesList;
 import org.example.services.transport.serial.ParityList;
 import org.example.utilites.ListenerUtils;

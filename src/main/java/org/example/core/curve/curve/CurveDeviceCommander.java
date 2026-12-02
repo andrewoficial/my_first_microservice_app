@@ -1,4 +1,4 @@
-package org.example.gui.curve;
+package org.example.core.curve;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;

@@ -1,7 +1,7 @@
-package org.example.gui.curve.math;
+package org.example.core.curve.math;
 
-import org.example.gui.curve.CurveData;
-import org.example.gui.curve.CurveMetaData;
+import org.example.core.curve.CurveData;
+import org.example.core.curve.CurveMetaData;
 
 import java.awt.event.ActionEvent;
 import java.util.AbstractMap;

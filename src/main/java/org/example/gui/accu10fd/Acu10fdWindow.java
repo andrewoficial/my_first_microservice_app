@@ -10,7 +10,7 @@ import org.example.gui.accu10fd.table.AcuTableCreator;
 import org.example.gui.accu10fd.table.AcuTableFileHandler;
 import org.example.gui.accu10fd.table.GasData;
 import org.example.gui.components.DecimalSpinner;
-import org.example.gui.curve.file.Serialization;
+import org.example.core.curve.file.Serialization;
 import org.example.services.transport.serial.BaudRatesList;
 import org.example.services.transport.serial.ParityList;
 import org.example.utilites.MyUtilities;

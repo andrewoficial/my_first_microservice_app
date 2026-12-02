@@ -1,8 +1,8 @@
-package org.example.gui.curve.math;
+package org.example.core.curve.math;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.example.gui.curve.CurveData;
+import org.example.core.curve.CurveData;
 
 public class CalculatedCurveData {
     @Getter @Setter

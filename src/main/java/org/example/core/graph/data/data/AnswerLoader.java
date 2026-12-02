@@ -1,4 +1,4 @@
-package org.example.gui.graph.data;
+package org.example.core.graph.data;
 
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;

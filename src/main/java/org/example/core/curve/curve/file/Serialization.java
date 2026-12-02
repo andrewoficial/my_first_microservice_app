@@ -1,9 +1,9 @@
-package org.example.gui.curve.file;
+package org.example.core.curve.file;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.gui.curve.CurveData;
-import org.example.gui.curve.CurveDataTypes;
-import org.example.gui.curve.CurveMetaData;
+import org.example.core.curve.CurveData;
+import org.example.core.curve.CurveDataTypes;
+import org.example.core.curve.CurveMetaData;
 import javax.swing.*;
 import java.io.BufferedReader;
 import java.io.File;
