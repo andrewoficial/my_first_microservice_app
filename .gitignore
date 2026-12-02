@@ -43,7 +43,10 @@ build/
 /rules/
 .idea/
 logs/
-installer/
+# Инсталлятор: в git храним только сценарий Inno Setup.
+# launcher.exe и MSI слишком большие — CI скачивает их перед сборкой.
+/installer/*
+!/installer/script.iss
 /config/
 *~
 *.sync-conflict-*

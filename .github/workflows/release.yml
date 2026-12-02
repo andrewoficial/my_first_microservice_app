@@ -41,6 +41,23 @@ jobs:
           Invoke-WebRequest -Uri $downloadUrl -OutFile $msiPath
         }
      
+    - name: Download launcher
+      run: |
+        $dirPath = "installer/sources"
+        if (!(Test-Path $dirPath)) {
+          Write-Host "Directory $dirPath does not exist. Creating it."
+          mkdir $dirPath
+        }
+        $launcherPath = "$dirPath/launcher.exe"
+        $downloadUrl = "https://github.com/andrewoficial/elephant-monitor-launcher/releases/latest/download/launcher.exe"
+        Write-Host "Downloading launcher.exe from $downloadUrl"
+        Invoke-WebRequest -Uri $downloadUrl -OutFile $launcherPath
+        $fileSize = (Get-Item $launcherPath).Length
+        if ($fileSize -lt 1000000) {
+          throw "launcher.exe is too small ($fileSize bytes) — download failed"
+        }
+        Write-Host "launcher.exe downloaded: $fileSize bytes"
+
     - name: Set up JDK 21
       uses: actions/setup-java@v4
       with:
