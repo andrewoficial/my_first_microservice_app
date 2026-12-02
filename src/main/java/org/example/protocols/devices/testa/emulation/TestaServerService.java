@@ -2,7 +2,7 @@ package org.example.protocols.devices.testa.emulation;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.ethernet.testa.TestaCommands;
-import org.example.gui.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
 
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;

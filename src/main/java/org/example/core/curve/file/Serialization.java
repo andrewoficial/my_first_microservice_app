@@ -16,7 +16,7 @@ public class Serialization {
 
     public CurveMetaData fileHeaderToCurveMetaData(String fileHeader) { //updateCurveMetaDara
         log.info("Начинаю разбор метаданных");
-        CurveMetaData curveMetaData = new CurveMetaData();
+        CurveMetaData CurveMetaData = new CurveMetaData();
         if (fileHeader == null || fileHeader.isEmpty()) {
             log.warn("fileHeader == null || fileHeader.isEmpty()");
             return null;
@@ -32,9 +32,9 @@ public class Serialization {
 
             if (fileString.startsWith("Sensor Model:")) {
                 String value = fileString.replace("Sensor Model:", "").trim();
-                curveMetaData.setSensorModel(value);
+                CurveMetaData.setSensorModel(value);
             } else if (fileString.startsWith("Serial Number:")) {
-                curveMetaData.setSerialNumber(fileString.replace("Serial Number:", "").trim());
+                CurveMetaData.setSerialNumber(fileString.replace("Serial Number:", "").trim());
             } else if (fileString.startsWith("Data Format:")) {
                 String dataFormat = fileString.replace("Data Format:", "");
                 if (dataFormat.contains("\t")) { //curve
@@ -44,7 +44,7 @@ public class Serialization {
                     try {
                         Integer foundedNumber = Integer.parseInt(dataFormat.split("\t")[0]);
                         System.out.println("foundedNumber in Curve: " + foundedNumber);
-                        curveMetaData.setDataFormat(CurveDataTypes.getByValue(foundedNumber));
+                        CurveMetaData.setDataFormat(CurveDataTypes.getByValue(foundedNumber));
                     } catch (NumberFormatException ex) {
                         log.warn(ex.getMessage());
                     }
@@ -62,17 +62,17 @@ public class Serialization {
                         String numberPart = parts[1].trim();
                         Integer num = Integer.parseInt(numberPart);
                         log.info("  Разобрано число " + num);
-                        curveMetaData.setDataFormat(CurveDataTypes.getByValue(num));
-                        log.info("Установлен параметр " + curveMetaData.getDataFormat());
+                        CurveMetaData.setDataFormat(CurveDataTypes.getByValue(num));
+                        log.info("Установлен параметр " + CurveMetaData.getDataFormat());
 
                     } catch (Exception e) {
                         // Если что-то пошло не так (например, число не парсится)
                         log.error(e.getMessage());
                     }
                 }
-                if (curveMetaData.getDataFormat() == null) {
+                if (CurveMetaData.getDataFormat() == null) {
                     // Если число не удалось распарсить, устанавливаем значение по умолчанию
-                    curveMetaData.setDataFormat(CurveDataTypes.getByValue(2));
+                    CurveMetaData.setDataFormat(CurveDataTypes.getByValue(2));
                     log.error("Был установлен тип данных по умолчанию!");
                 }
             } else if (fileString.startsWith("SetPoint Limit:")) {
@@ -80,7 +80,7 @@ public class Serialization {
                 Integer setPointLimit = 800;
                 if (setPointsLimitString.isEmpty()) {
                     log.warn("Set points limit is empty");
-                    curveMetaData.setSetPointLimit(setPointLimit);
+                    CurveMetaData.setSetPointLimit(setPointLimit);
                     continue;
                 }
 
@@ -92,13 +92,13 @@ public class Serialization {
                     setPointLimit = Integer.parseInt(setPointsLimitString);
                 } catch (NumberFormatException ex) {
                     log.warn(ex.getMessage());
-                    curveMetaData.setSetPointLimit(setPointLimit);
+                    CurveMetaData.setSetPointLimit(setPointLimit);
                     continue;
                 }
-                curveMetaData.setSetPointLimit(setPointLimit);
+                CurveMetaData.setSetPointLimit(setPointLimit);
             } else if (fileString.startsWith("Temperature coefficient:")) {
                 String temperatureCoefficient = fileString.replace("Temperature coefficient:", "").trim();
-                curveMetaData.setTemperatureCoefficient(temperatureCoefficient);
+                CurveMetaData.setTemperatureCoefficient(temperatureCoefficient);
             } else if (fileString.startsWith("Number of Breakpoints:")) {
                 String numberOfBreakpoints = fileString.replace("Number of Breakpoints:", "").trim();
                 Integer numberOfBreakpointsInt = 99999;
@@ -106,13 +106,13 @@ public class Serialization {
                     numberOfBreakpointsInt = Integer.parseInt(numberOfBreakpoints);
                 } catch (NumberFormatException ex) {
                     log.warn(ex.getMessage());
-                    curveMetaData.setNumberOfBreakpoints(numberOfBreakpointsInt);
+                    CurveMetaData.setNumberOfBreakpoints(numberOfBreakpointsInt);
                     continue;
                 }
-                curveMetaData.setNumberOfBreakpoints(numberOfBreakpointsInt);
+                CurveMetaData.setNumberOfBreakpoints(numberOfBreakpointsInt);
             }
         }
-        return curveMetaData;
+        return CurveMetaData;
     }
 
     public CurveData deserializeCurveData(File file) throws CurveFileSerializationException {

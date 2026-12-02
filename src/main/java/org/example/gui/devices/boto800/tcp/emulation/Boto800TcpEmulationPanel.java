@@ -1,6 +1,6 @@
 package org.example.gui.devices.boto800.tcp.emulation;
 
-import org.example.gui.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
 import org.example.gui.utilites.GuiUtilities;
 
 import javax.swing.BorderFactory;

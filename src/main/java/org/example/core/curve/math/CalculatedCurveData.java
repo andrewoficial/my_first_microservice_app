@@ -6,7 +6,7 @@ import org.example.core.curve.CurveData;
 
 public class CalculatedCurveData {
     @Getter @Setter
-    CurveData curveData;
+    CurveData CurveData;
     @Getter @Setter
     Double nearestPoint;
     @Getter @Setter

@@ -39,8 +39,8 @@ public class Calculator {
 
         // 2.Создание заготовки кривой на снове переаднной (deep copy)
         CurveData calculatedCurve = new CurveData();
-        CurveMetaData curveMetaData = selectedCurve.getCurveMetaData().clone();
-        calculatedCurve.setCurveMetaData(curveMetaData);
+        CurveMetaData CurveMetaData = selectedCurve.getCurveMetaData().clone();
+        calculatedCurve.setCurveMetaData(CurveMetaData);
         List<Map.Entry<Double, Double>> selectedPoints = new ArrayList<>();
         for (Map.Entry<Double, Double> curvePoint : selectedCurve.getCurvePoints()) {
             Map.Entry<Double, Double> selectedPoint = new AbstractMap.SimpleEntry<>(curvePoint.getKey(), curvePoint.getValue());

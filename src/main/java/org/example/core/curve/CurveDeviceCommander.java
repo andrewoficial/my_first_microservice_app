@@ -16,7 +16,7 @@ public class CurveDeviceCommander {
     @Getter
     private volatile int percent = 0;
 
-    CurveDeviceCommander (SerialPort port){
+    public CurveDeviceCommander (SerialPort port){
         comPort = port;
     }
 
@@ -136,28 +136,28 @@ public class CurveDeviceCommander {
 
             // Парсим числовые параметры с обработкой ошибок
             try {
-                CurveMetaData curveMetaData = new CurveMetaData();
+                CurveMetaData CurveMetaData = new CurveMetaData();
 
-                curveMetaData.setSensorModel(sensorModel);
-                curveMetaData.setSerialNumber(serialNumber);
+                CurveMetaData.setSensorModel(sensorModel);
+                CurveMetaData.setSerialNumber(serialNumber);
 
                 // Преобразуем формат данных в enum
                 int formatCode = Integer.parseInt(dataFormatStr);
-                curveMetaData.setDataFormat(CurveDataTypes.getByValue(formatCode));
+                CurveMetaData.setDataFormat(CurveDataTypes.getByValue(formatCode));
 
                 // Преобразуем температуру (дробь -> целое)
                 double setPointValue = Double.parseDouble(setPointStr);
-                curveMetaData.setSetPointLimit((int) setPointValue);
+                CurveMetaData.setSetPointLimit((int) setPointValue);
 
-                curveMetaData.setTemperatureCoefficient(tempCoeff);
+                CurveMetaData.setTemperatureCoefficient(tempCoeff);
 
-                curveMetaData.setNumberInDeviceMemory(i);
+                CurveMetaData.setNumberInDeviceMemory(i);
                 if(i > 20){
-                    curveMetaData.setIsUserCurve(true);
+                    CurveMetaData.setIsUserCurve(true);
                 }else{
-                    curveMetaData.setIsUserCurve(false);
+                    CurveMetaData.setIsUserCurve(false);
                 }
-                list.add(curveMetaData);
+                list.add(CurveMetaData);
                 percentOfAsking = (int) ((i + 1) * 100.0 / READ_LIMIT);
                 progressConsumer.accept(percentOfAsking);
             } catch (IllegalArgumentException e) {

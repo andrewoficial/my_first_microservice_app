@@ -13,7 +13,7 @@ import java.util.Map;
 @Slf4j
 public class CurveData {
     @Getter @Setter
-    private CurveMetaData curveMetaData = new CurveMetaData();
+    private CurveMetaData CurveMetaData = new CurveMetaData();
     List<Map.Entry<Double, Double>> curvePoints = new ArrayList<>();
 
     public void addCurvePoint(Double measurement, Double temperature) {
@@ -83,8 +83,8 @@ public class CurveData {
         return null;
     }
     public boolean isTemperatureIncorrect(Double measurement, Double temperature){
-        if(curveMetaData.getSetPointLimit() < temperature){
-            log.warn("Переданное значение температуры выше допустимого" + curveMetaData.getSetPointLimit());
+        if(CurveMetaData.getSetPointLimit() < temperature){
+            log.warn("Переданное значение температуры выше допустимого" + CurveMetaData.getSetPointLimit());
             log.error("ПРОВЕРКА ОТКЛЮЧЕНА НА УРОВНЕ ПРОГРАММЫ");
             return false;//ToDO обсудить с илъёй
         }
@@ -92,19 +92,19 @@ public class CurveData {
     }
 
     public boolean isAddingDenied(){
-        if(curveMetaData.getNumberOfBreakpoints() != null &&   curvePoints.size() > curveMetaData.getNumberOfBreakpoints()){
-            log.error("Превышен лимит точек для кривой" + curveMetaData.getSensorModel() + " ограничение: " + curveMetaData.getNumberOfBreakpoints());
+        if(CurveMetaData.getNumberOfBreakpoints() != null &&   curvePoints.size() > CurveMetaData.getNumberOfBreakpoints()){
+            log.error("Превышен лимит точек для кривой" + CurveMetaData.getSensorModel() + " ограничение: " + CurveMetaData.getNumberOfBreakpoints());
             return true;
         }
         return false;
     }
 
     public boolean isConsistent(){
-        if(curveMetaData == null) return false;
-        if(curveMetaData.getNumberOfBreakpoints() != null &&  curveMetaData.getNumberOfBreakpoints().equals(0)) return false;
-        if(curveMetaData.getSetPointLimit() == null || curveMetaData.getSetPointLimit().equals(0)) return false;
-        if(curveMetaData.getDataFormat() == null) return false;
-        if(curveMetaData.getSerialNumber() == null || curveMetaData.getSerialNumber().isEmpty()) return false;
+        if(CurveMetaData == null) return false;
+        if(CurveMetaData.getNumberOfBreakpoints() != null &&  CurveMetaData.getNumberOfBreakpoints().equals(0)) return false;
+        if(CurveMetaData.getSetPointLimit() == null || CurveMetaData.getSetPointLimit().equals(0)) return false;
+        if(CurveMetaData.getDataFormat() == null) return false;
+        if(CurveMetaData.getSerialNumber() == null || CurveMetaData.getSerialNumber().isEmpty()) return false;
         if(curvePoints == null || curvePoints.isEmpty()) return false;
         return true;
     }

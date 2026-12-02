@@ -3,12 +3,10 @@ package org.example.gui.settings.updates;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import lombok.extern.slf4j.Slf4j;
 import org.example.utilites.properties.MyProperties;
-import org.springframework.stereotype.Component;
 
 import javax.swing.*;
 import java.awt.*;
 
-@Component
 @Slf4j
 public class UpdateSettingsWindow extends JDialog {
     private final UpdateSettingsPanel panel = new UpdateSettingsPanel();

@@ -2,7 +2,7 @@ package org.example.core;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.example.services.connection.ConnectionType;
+import org.example.core.ConnectionType;
 
 import static org.example.utilites.Constants.Gui.Windows.DEVICE_NAME_LIMIT;
 

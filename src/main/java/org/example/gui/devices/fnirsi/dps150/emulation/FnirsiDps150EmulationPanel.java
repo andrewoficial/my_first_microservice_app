@@ -2,7 +2,7 @@ package org.example.gui.devices.fnirsi.dps150.emulation;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.extern.slf4j.Slf4j;
-import org.example.gui.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
 import org.example.protocols.devices.fnirsi.dps150.control.FnirsiDps150CommunicationService;
 import org.example.gui.utilites.GuiUtilities;
 import ru.kantser.gui.buttons.Buttons;

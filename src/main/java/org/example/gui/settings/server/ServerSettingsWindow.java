@@ -10,10 +10,8 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-import org.springframework.stereotype.Component;
 
 
-@Component
 public class ServerSettingsWindow extends JDialog {
     private MyProperties myProperties = MyProperties.getInstance();
     private String driver;

@@ -2,7 +2,7 @@ package org.example.protocols.devices.boto800.serial.emulation;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.boto.BotoModbusUtil;
-import org.example.gui.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
 
 /**
  * Modbus RTU-отклик термокамеры BOTO.

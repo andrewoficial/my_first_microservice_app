@@ -1,7 +1,7 @@
 package org.example.protocols.devices.tt5166.emulation;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.gui.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

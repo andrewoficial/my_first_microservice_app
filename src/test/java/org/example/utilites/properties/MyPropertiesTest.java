@@ -3,7 +3,7 @@ package org.example.utilites.properties;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.connection.ConnectionType;
+import org.example.core.ConnectionType;
 import org.example.services.transport.serial.DataBitsList;
 import org.example.services.transport.serial.ParityList;
 import org.example.services.transport.serial.StopBitsList;

@@ -2,7 +2,7 @@ package org.example.core;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.services.connection.ConnectionType;
+import org.example.core.ConnectionType;
 import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Map;

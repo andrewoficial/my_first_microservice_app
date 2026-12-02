@@ -3,7 +3,7 @@ package org.example.gui.devices.testa.emulation;
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import org.example.protocols.ethernet.testa.TestaCommands;
-import org.example.gui.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
 import org.example.gui.utilites.GuiUtilities;
 
 import java.awt.*;

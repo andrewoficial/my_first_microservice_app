@@ -45,7 +45,7 @@ import org.example.services.PollingService;
 import org.example.services.PortLifecycleService;
 import org.example.services.TabService;
 import org.example.services.UpdateCheckService;
-import org.example.services.connection.ConnectionType;
+import org.example.core.ConnectionType;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.BlePoolService;
 import org.example.services.transport.ble.BleDeviceEntry;

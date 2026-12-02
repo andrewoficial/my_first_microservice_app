@@ -1,4 +1,4 @@
-package org.example.gui.devices.emulation;
+package org.example.protocols.devices.emulation;
 
 import javax.swing.*;
 import java.awt.*;

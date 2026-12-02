@@ -1,4 +1,4 @@
-package org.example.services.connection;
+package org.example.core;
 
 import java.util.Arrays;
 

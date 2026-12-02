@@ -8,7 +8,7 @@ import org.example.protocols.BuiltInProtocolFactory;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
-import org.example.services.connection.ConnectionType;
+import org.example.core.ConnectionType;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;

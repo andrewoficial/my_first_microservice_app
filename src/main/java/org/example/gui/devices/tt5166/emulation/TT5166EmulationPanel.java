@@ -1,7 +1,7 @@
 package org.example.gui.devices.tt5166.emulation;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.gui.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
 import org.example.gui.utilites.GuiUtilities;
 
 import javax.swing.*;
