@@ -44,6 +44,60 @@
             display: block; /* Показать активный контент */
         }
 
+        /* Левая панель: выбор протокола, порта, управление соединением */
+        .left-panel {
+            float: left;
+            width: 320px;
+            margin: 20px;
+            padding: 12px;
+            border: 1px solid #7ac1e7;
+            background-color: #fafafa;
+        }
+
+        .left-panel select,
+        .left-panel input[type="number"] {
+            width: 100%;
+            margin: 4px 0 10px 0;
+            padding: 6px;
+            border: 1px solid #ccc;
+        }
+
+        .left-panel button {
+            padding: 6px 12px;
+            margin: 2px;
+            border: none;
+            cursor: pointer;
+            color: white;
+            background-color: #4CAF50;
+        }
+
+        .left-panel button.secondary {
+            background-color: #f1a12c;
+        }
+
+        .left-panel button.danger {
+            background-color: #d9534f;
+        }
+
+        .left-panel button:hover {
+            opacity: 0.9;
+        }
+
+        .lp-tab-row {
+            border-top: 1px solid #ccc;
+            padding-top: 8px;
+            margin-top: 8px;
+        }
+
+        .lp-tab-row.connected {
+            color: #0277bd;
+            font-weight: bold;
+        }
+
+        .lp-main {
+            overflow: hidden; /* обтекание сайдбара */
+        }
+
         /* Стили для поля ввода и кнопки */
         .input-area {
             margin: 20px;
@@ -71,6 +125,140 @@
             background-color: #45a049;
         }
     </style>
+
+    <script>
+        var lpProtocols = [];
+        var lpPorts = [];
+        var lpBauds = [];
+        var canSend = [[${canSend}]];
+
+        function lpLoadCatalogs() {
+            $.getJSON("/api/v1/leftpanel/protocols", function (data) {
+                lpProtocols = data;
+            });
+            $.getJSON("/api/v1/leftpanel/ports", function (data) {
+                lpPorts = data;
+            });
+            $.getJSON("/api/v1/leftpanel/baudrates", function (data) {
+                lpBauds = data;
+            });
+        }
+
+        function lpFillSelect(select, items, valueKey, labelFn, selected) {
+            select.empty();
+            $.each(items, function (i, item) {
+                var value = valueKey !== undefined ? item[valueKey] : item;
+                select.append($("<option>", {
+                    value: value,
+                    text: labelFn ? labelFn(item) : String(item),
+                    selected: selected !== undefined && value === selected
+                }));
+            });
+        }
+
+        function lpRefreshTabs() {
+            $.getJSON("/api/v1/leftpanel/tabs", function (tabs) {
+                var host = $("#lp-tabs");
+                host.empty();
+                $.each(tabs, function (i, tab) {
+                    var row = $("<div>", {"class": "lp-tab-row" + (tab.connected ? " connected" : "")});
+                    row.append($("<div>", {text: "dev" + (tab.tabNumber + 1)
+                        + (tab.connected ? " — подключено" : " — отключено")
+                        + (tab.deviceName ? " (" + tab.deviceName + ")" : "")}));
+
+                    var protocolSelect = $("<select>", {"class": "lp-protocol"});
+                    lpFillSelect(protocolSelect, lpProtocols, "index",
+                        function (p) { return p.id; }, tab.protocolIndex);
+                    row.append(protocolSelect);
+
+                    var portSelect = $("<select>", {"class": "lp-port"});
+                    lpFillSelect(portSelect, lpPorts, "index",
+                        function (p) { return p.systemName + (p.description ? " (" + p.description + ")" : ""); },
+                        tab.portIndex);
+                    row.append(portSelect);
+
+                    var baudSelect = $("<select>", {"class": "lp-baud"});
+                    lpFillSelect(baudSelect, lpBauds, undefined,
+                        function (b) { return String(b); }, tab.baudIndex);
+                    row.append(baudSelect);
+
+                    if (canSend) {
+                        var saveBtn = $("<button>", {text: "Сохранить", "class": "secondary"});
+                        saveBtn.click(function () {
+                            var settings = {
+                                protocolIndex: parseInt(protocolSelect.val()),
+                                portIndex: parseInt(portSelect.val()),
+                                baudIndex: parseInt(baudSelect.val())
+                            };
+                            $.ajax({
+                                url: "/api/v1/leftpanel/tabs/" + tab.tabNumber + "/settings",
+                                type: "POST",
+                                contentType: "application/json",
+                                data: JSON.stringify(settings),
+                                success: function () { lpRefreshTabs(); }
+                            });
+                        });
+                        row.append(saveBtn);
+
+                        var connectBtn = $("<button>", {text: tab.connected ? "Переподключить" : "Подключить"});
+                        connectBtn.click(function () {
+                            var settings = {
+                                protocolIndex: parseInt(protocolSelect.val()),
+                                portIndex: parseInt(portSelect.val()),
+                                baudIndex: parseInt(baudSelect.val())
+                            };
+                            $.ajax({
+                                url: "/api/v1/leftpanel/tabs/" + tab.tabNumber + "/settings",
+                                type: "POST",
+                                contentType: "application/json",
+                                data: JSON.stringify(settings),
+                                complete: function () {
+                                    $.post("/api/v1/leftpanel/tabs/" + tab.tabNumber + "/connect",
+                                        function () { lpRefreshTabs(); });
+                                }
+                            });
+                        });
+                        row.append(connectBtn);
+
+                        var disconnectBtn = $("<button>", {text: "Отключить", "class": "secondary"});
+                        disconnectBtn.click(function () {
+                            $.post("/api/v1/leftpanel/tabs/" + tab.tabNumber + "/disconnect",
+                                function () { lpRefreshTabs(); });
+                        });
+                        row.append(disconnectBtn);
+
+                        var deleteBtn = $("<button>", {text: "Удалить вкладку", "class": "danger"});
+                        deleteBtn.click(function () {
+                            $.ajax({
+                                url: "/api/v1/leftpanel/tabs/" + tab.tabNumber,
+                                type: "DELETE",
+                                success: function () { lpRefreshTabs(); }
+                            });
+                        });
+                        row.append(deleteBtn);
+                    } else {
+                        row.append($("<div>", {text: "Управление доступно только ADMIN"}));
+                    }
+                    host.append(row);
+                });
+            });
+        }
+
+        $(document).ready(function () {
+            lpLoadCatalogs();
+            lpRefreshTabs();
+            $("#lp-refresh").click(lpRefreshTabs);
+
+            $("#lp-create").click(function () {
+                var tabNumber = parseInt($("#lp-new-tab").val());
+                if (isNaN(tabNumber) || tabNumber < 0) {
+                    return;
+                }
+                $.post("/api/v1/leftpanel/tabs?tabNumber=" + tabNumber,
+                    function () { lpRefreshTabs(); });
+            });
+        });
+    </script>
 
     <script>
         $(document).ready(function() {
@@ -145,6 +333,21 @@
 <div>
     <h1>Terminal</h1>
 
+    <!-- Левая панель: управление вкладками и соединениями -->
+    <div class="left-panel" id="lp-panel">
+        <h3>Устройства</h3>
+
+        <div>
+            <label>Номер вкладки (0…):</label><br>
+            <input type="number" id="lp-new-tab" min="0" value="0">
+            <button type="button" id="lp-create" class="secondary">Создать</button>
+            <button type="button" id="lp-refresh" class="secondary">Обновить</button>
+        </div>
+
+        <div id="lp-tabs"></div>
+    </div>
+
+    <div class="lp-main">
     <!-- Вкладки в виде прямоугольников -->
     <div class="tab-buttons">
         <div th:each="i : ${#numbers.sequence(0, tabCount - 1)}"
@@ -171,6 +374,7 @@
         <!-- Контент каждой вкладки будет обновляться через AJAX -->
 
 
+    </div>
     </div>
 </div>
 

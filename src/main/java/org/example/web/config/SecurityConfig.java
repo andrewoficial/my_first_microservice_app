@@ -50,6 +50,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/apps/welcome", "/api/v1/apps/new-user").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/apps/state/send/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/leftpanel/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/leftpanel/**").hasRole("ADMIN")
                         .requestMatchers("/**").authenticated())
                 .formLogin(AbstractAuthenticationFilterConfigurer::permitAll)
                 .formLogin(formLogin -> formLogin.loginProcessingUrl("/login")

@@ -3,13 +3,17 @@ package org.example.services;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.fazecast.jSerialComm.SerialPort;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
+import org.example.utilites.MyUtilities;
 import org.example.utilites.properties.MyProperties;
 import org.springframework.stereotype.Service;
 
 import java.net.ConnectException;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @Slf4j
@@ -20,6 +24,24 @@ public class PortLifecycleService {
     private final MyProperties properties;
     private final ConnectionSettingsService connectionSettingsService;
     private final MainLeftPanelStateCollection stateCollection;
+
+    /** Пункт списка портов: index совпадает с comIndex для {@link #openPort(int, int, int)}. */
+    public record PortInfo(int index, String systemName, String description) {
+    }
+
+    /**
+     * Список доступных COM-портов в том же порядке, что и в Swing-комбобоксе
+     * (SerialPort.getCommPorts()), чтобы индексы web-клиента совпадали с comIndex.
+     */
+    public List<PortInfo> listPorts() {
+        SerialPort[] ports = SerialPort.getCommPorts();
+        List<PortInfo> result = new ArrayList<>();
+        for (int i = 0; i < ports.length; i++) {
+            result.add(new PortInfo(i, ports[i].getSystemPortName(),
+                    MyUtilities.removeComWord(ports[i].getPortDescription())));
+        }
+        return result;
+    }
 
     @Data
     public static class PortOpenResult {
