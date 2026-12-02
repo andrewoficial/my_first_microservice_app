@@ -1,8 +1,8 @@
 package org.example.services.connectionPool;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.gui.MainLeftPanelState;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelState;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.AnswerSaverSync;
 import org.example.services.AnswerStorage;
 import org.example.services.transport.serial.ComPort;

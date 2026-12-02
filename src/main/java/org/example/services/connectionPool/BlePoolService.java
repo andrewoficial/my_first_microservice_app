@@ -4,7 +4,7 @@ import jakarta.annotation.PreDestroy;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.BuiltInProtocolFactory;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.AnswerSaverSync;
 import org.example.services.AnswerStorage;
 import org.example.services.transport.ble.BleLink;

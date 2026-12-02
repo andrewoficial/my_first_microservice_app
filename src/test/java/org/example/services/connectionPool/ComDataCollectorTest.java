@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
 import org.example.services.DeviceAnswer;
 import org.example.services.connectionPool.AnyPoolService;

@@ -1,7 +1,7 @@
 package org.example.gui.mainWindowUtilites;
 
 import org.example.services.TabService;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelStateCollection;
 
 import javax.swing.*;
 import java.awt.*;

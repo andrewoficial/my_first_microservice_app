@@ -1,6 +1,6 @@
 package org.example.utilites.properties;
 
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -3,8 +3,8 @@ package org.example.services;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.gui.MainLeftPanelState;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelState;
+import org.example.core.MainLeftPanelStateCollection;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;

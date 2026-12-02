@@ -1,8 +1,8 @@
 package org.example.utilites.properties;
 
 import org.example.protocols.BuiltInProtocolFactory;
-import org.example.gui.MainLeftPanelState;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelState;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connection.ConnectionType;
 import org.example.services.transport.serial.DataBitsList;
 import org.example.services.transport.serial.ParityList;

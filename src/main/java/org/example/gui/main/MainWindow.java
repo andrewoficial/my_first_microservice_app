@@ -21,6 +21,8 @@ import org.example.device.SomeDevice;
 import org.example.device.TemplatedAscii;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.SingleCommand;
+import org.example.core.MainLeftPanelState;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.gui.*;
 import org.example.gui.components.*;
 import org.example.gui.main.left.bleParamForm;

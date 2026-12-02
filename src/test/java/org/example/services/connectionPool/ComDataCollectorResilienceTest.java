@@ -2,8 +2,8 @@ package org.example.services.connectionPool;
 
 import com.fazecast.jSerialComm.SerialPort;
 import com.fazecast.jSerialComm.SerialPortEvent;
-import org.example.gui.MainLeftPanelState;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelState;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
 import org.example.services.DeviceAnswer;
 import org.example.services.GraphDataRepository;

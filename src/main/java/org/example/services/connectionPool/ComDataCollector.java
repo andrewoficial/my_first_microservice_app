@@ -6,7 +6,7 @@ import com.fazecast.jSerialComm.SerialPortEvent;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
 import org.example.services.AnswerValues;
 import org.example.services.DeviceAnswer;

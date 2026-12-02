@@ -1,8 +1,8 @@
 package org.example.core.curve.math;
 
-import org.example.core.curveData;
-import org.example.core.curveDataTypes;
-import org.example.core.curveMetaData;
+import org.example.core.curve.CurveData;
+import org.example.core.curve.CurveDataTypes;
+import org.example.core.curve.CurveMetaData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

@@ -1,6 +1,6 @@
 package org.example.services;
 
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
 import org.example.utilites.properties.MyProperties;

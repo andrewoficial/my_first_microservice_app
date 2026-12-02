@@ -1,6 +1,6 @@
 package org.example.bootstrap;
 
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.AnswerStorage;
 import org.example.services.GraphDataRepository;
 import org.example.services.connectionPool.AnyPoolService;

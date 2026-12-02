@@ -102,7 +102,7 @@ public class MyPropertiesTabNameLimitTest {
         setField(myProperties, "answerStorage",
                 org.mockito.Mockito.mock(org.example.services.AnswerStorage.class));
         setField(myProperties, "leftPanelStateCollection",
-                org.example.gui.MainLeftPanelStateCollection.getInstance());
+                org.example.core.MainLeftPanelStateCollection.getInstance());
 
         java.lang.reflect.Method init = MyProperties.class.getDeclaredMethod("initializeProperties");
         init.setAccessible(true);
@@ -112,6 +112,6 @@ public class MyPropertiesTabNameLimitTest {
         assertTrue(properties.containsKey("tabNameLimit"));
 
         // initializeProperties через processParameters регистрирует вкладку в глобальном синглтоне
-        org.example.gui.MainLeftPanelStateCollection.getInstance().clearCollection();
+        org.example.core.MainLeftPanelStateCollection.getInstance().clearCollection();
     }
 }

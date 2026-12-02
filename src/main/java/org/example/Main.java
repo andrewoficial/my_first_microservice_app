@@ -3,7 +3,7 @@ package org.example;
 import lombok.extern.slf4j.Slf4j;
 import org.example.bootstrap.ApplicationGraph;
 import org.example.bootstrap.RestartCoordinator;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.gui.main.MainWindow;
 import org.example.gui.theme.AppTheme;
 import org.example.gui.theme.ThemeManager;

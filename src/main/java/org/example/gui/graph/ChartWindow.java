@@ -3,7 +3,7 @@ package org.example.gui.graph;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import lombok.extern.slf4j.Slf4j;
-import org.example.gui.MainLeftPanelStateCollection;
+import org.example.core.MainLeftPanelStateCollection;
 import org.example.gui.Rendeble;
 import org.example.core.graph.data.AnswerLoader;
 import org.example.core.graph.data.AnswerValidator;
