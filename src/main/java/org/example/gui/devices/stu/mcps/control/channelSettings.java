@@ -3,7 +3,7 @@ package org.example.gui.devices.stu.mcps.control;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
-import org.example.gui.devices.stu.mcps.AsyncLogger;
+import org.example.protocols.devices.stu.mcps.AsyncLogger;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -14,7 +14,9 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
-public class channelSettings {
+import org.example.protocols.devices.stu.mcps.control.ChannelPulseCoordinator;
+
+import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;public class channelSettings {
     private JPanel rootPanel;
     private JButton toggleBtn;
     private JTextField durationField;

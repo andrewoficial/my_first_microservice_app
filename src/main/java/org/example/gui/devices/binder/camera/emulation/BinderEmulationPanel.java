@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
+import org.example.protocols.devices.binder.camera.emulation.BinderEmulator;
+
+import org.example.protocols.devices.binder.camera.emulation.BinderServerService;/**
  * Панель эмулятора климатической камеры Binder (TCP).
  * «Экран задано» / «Экран текущая», настройки выхода на режим, график и hex-лог.
  */

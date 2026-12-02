@@ -10,7 +10,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
+import org.example.protocols.devices.bkm4.emulation.Bkm4EmulationService;
+
+import org.example.protocols.devices.bkm4.emulation.Bkm4Emulator;
+
+import org.example.protocols.devices.bkm4.emulation.Bkm4Responder;/**
  * Панель эмулятора блока коммутации БКМ-4 (RS-232C, 9600 8N1, ASCII/CR).
  * Управление состоянием (режим, клапан, уставка, генерация) и лог ASCII.
  */

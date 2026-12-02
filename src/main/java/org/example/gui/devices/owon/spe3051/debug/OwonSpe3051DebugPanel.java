@@ -1,6 +1,6 @@
 package org.example.gui.devices.owon.spe3051.debug;
 
-import org.example.gui.devices.owon.spe3051.control.OwonSpe3051CommunicationService;
+import org.example.protocols.devices.owon.spe3051.control.OwonSpe3051CommunicationService;
 import org.example.gui.utilites.GuiUtilities;
 import ru.kantser.gui.buttons.Buttons;
 import ru.kantser.gui.buttons.SkewButton;

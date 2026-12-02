@@ -20,7 +20,7 @@ import java.util.prefs.Preferences;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
+import org.example.protocols.devices.arduino.feeboard.control.FeeBoardCommunicationService;/**
  * Панель управления ARD_FEE_BRD_METER (CCM Fee Board).
  * Кнопки команд + ответ рядом; блок «Состояние» из F/MMESU.
  */

@@ -3,7 +3,7 @@ package org.example.gui.devices.fnirsi.dps150.emulation;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.extern.slf4j.Slf4j;
 import org.example.gui.devices.emulation.EmulatorCommandLog;
-import org.example.gui.devices.fnirsi.dps150.control.FnirsiDps150CommunicationService;
+import org.example.protocols.devices.fnirsi.dps150.control.FnirsiDps150CommunicationService;
 import org.example.gui.utilites.GuiUtilities;
 import ru.kantser.gui.buttons.Buttons;
 import ru.kantser.gui.buttons.SkewButton;
@@ -32,7 +32,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 import java.util.prefs.Preferences;
 
-/**
+import org.example.protocols.devices.fnirsi.dps150.emulation.FnirsiDps150Emulator;/**
  * Панель-эмулятор прибора <b>FNIRSI DPS150</b>.
  *
  * <p>Без реального прибора: открывает COM-порт и отвечает на бинарные

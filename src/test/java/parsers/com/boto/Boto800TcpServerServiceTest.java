@@ -1,10 +1,10 @@
 package parsers.com.boto;
 
 import org.example.protocols.boto.BotoModbusUtil;
-import org.example.gui.devices.boto800.tcp.emulation.Boto800TcpEmulator;
-import org.example.gui.devices.boto800.tcp.emulation.Boto800TcpServerService;
-import org.example.gui.devices.emulation.EmulatorTrace;
-import org.example.gui.devices.emulation.ModbusFrameGuesser;
+import org.example.protocols.devices.boto800.tcp.emulation.Boto800TcpEmulator;
+import org.example.protocols.devices.boto800.tcp.emulation.Boto800TcpServerService;
+import org.example.protocols.devices.emulation.EmulatorTrace;
+import org.example.protocols.devices.emulation.ModbusFrameGuesser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
+import org.example.protocols.devices.bkm4.control.Bkm4CommunicationService;/**
  * Панель управления блоком коммутации БКМ-4 (RS-232C, 9600 8N1, ASCII/CR).
  * Протокол: {@code bkm4.md}.
  */

@@ -31,7 +31,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.prefs.Preferences;
 
-/**
+import org.example.protocols.devices.fnirsi.dps150.control.FnirsiDps150CommunicationService;/**
  * Панель управления реальным прибором <b>FNIRSI DPS150</b>.
  *
  * <p>Собрана из виджетов библиотеки {@code ru.kantser.gui}. Обмен идёт

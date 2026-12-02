@@ -5,7 +5,9 @@ import java.awt.*;
 import java.util.List;
 import java.util.concurrent.*;
 
-public class EdwardsTicTestResponderPanel extends JPanel {
+import org.example.protocols.devices.edvards.d39730880.emulation.EdwardsResponder;
+
+import org.example.protocols.devices.edvards.d39730880.emulation.EdwardsSerialService;public class EdwardsTicTestResponderPanel extends JPanel {
 
     private final EdwardsResponder responder = new EdwardsResponder();
     private final EdwardsSerialService serialService;

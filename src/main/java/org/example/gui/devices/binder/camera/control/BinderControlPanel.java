@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
+import org.example.protocols.devices.binder.camera.control.BinderCommunicationService;/**
  * Панель управления климатической камерой Binder (TCP-клиент).
  * Подключение к host:port, задание уставки (SetT), периодический опрос текущей
  * температуры (GetT) с влажностной авто-логикой (SetHC). «Экран задано/текущая»,

@@ -1,7 +1,7 @@
 package org.example.gui.devices.boto120.serial.control;
 
 import org.example.protocols.boto.BotoModbusUtil;
-import org.example.gui.devices.boto800.serial.control.BotoModbusCommunicationService;
+import org.example.protocols.devices.boto800.serial.control.BotoModbusCommunicationService;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;

@@ -1,6 +1,6 @@
 package org.example.gui.devices.qidian.qdl80a.emulation;
 
-import org.example.gui.devices.stu.mcps.AsyncLogger;
+import org.example.protocols.devices.stu.mcps.AsyncLogger;
 
 import javax.swing.*;
 import javax.swing.event.ChangeEvent;
@@ -11,7 +11,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.*;
 
-public class Qdl80aTestResponderPanel extends JPanel {
+import org.example.protocols.devices.qidian.qdl80a.emulation.ModbusResponder;
+
+import org.example.protocols.devices.qidian.qdl80a.emulation.ModbusSerialService;public class Qdl80aTestResponderPanel extends JPanel {
 
     private final AsyncLogger logger;
     private final ModbusSerialService serialService;

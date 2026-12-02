@@ -11,7 +11,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
+import org.example.protocols.devices.tt5166.emulation.TT5166Emulator;
+
+import org.example.protocols.devices.tt5166.emulation.TT5166ModbusResponder;
+
+import org.example.protocols.devices.tt5166.emulation.TT5166ModbusSerialService;/**
  * Панель эмулятора климатической камеры TT5166 (Modbus RTU, 38400 8E1).
  */
 public class TT5166EmulationPanel extends JPanel {

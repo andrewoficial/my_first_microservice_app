@@ -22,7 +22,7 @@ import java.util.prefs.Preferences;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
+import org.example.protocols.devices.arduino.emulator.mipex.MipexEmuCommunicationService;/**
  * Панель управления ARD_MIPEX_EMU (Arduino Mipex / multi-mode emulator).
  * Протокол: {@code mip_emu.md}.
  */

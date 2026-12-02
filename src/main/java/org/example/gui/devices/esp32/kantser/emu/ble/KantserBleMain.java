@@ -21,7 +21,7 @@ import java.util.prefs.Preferences;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
+import org.example.protocols.devices.esp32.kantser.emu.ble.KantserBleCommunicationService;/**
  * Панель управления ESP_KANTSER_BLE_EMU (ESP32 Kantser BLE simulator).
  * Транспорт на выбор: COM (USB-serial, 115200 8N1, CR) или BLE по воздуху (NUS).
  */

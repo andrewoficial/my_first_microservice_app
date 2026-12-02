@@ -1,6 +1,6 @@
 package org.example.gui.devices.stu.mcps.control;
 
-import org.example.gui.devices.stu.mcps.AsyncLogger;
+import org.example.protocols.devices.stu.mcps.AsyncLogger;
 
 import javax.swing.*;
 import java.awt.*;
@@ -11,7 +11,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-public class McpsChannelsPanel extends JPanel implements ChannelPulseCoordinator {
+import org.example.protocols.devices.stu.mcps.control.ChannelPulseCoordinator;
+
+import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;public class McpsChannelsPanel extends JPanel implements ChannelPulseCoordinator {
 
     private static final int CHANNEL_COUNT = 8;
     private static final int POLL_INTERVAL_MS = 800;

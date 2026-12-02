@@ -1,6 +1,6 @@
 package org.example.gui.devices.qidian.qdl80a.emulation;
 
-import org.example.gui.devices.stu.mcps.AsyncLogger;
+import org.example.protocols.devices.stu.mcps.AsyncLogger;
 
 import javax.swing.*;
 

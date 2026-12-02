@@ -12,7 +12,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
+import org.example.protocols.devices.testa.emulation.TestaEmulator;
+
+import org.example.protocols.devices.testa.emulation.TestaServerService;
+
+import org.example.protocols.devices.testa.emulation.TestaUdpSniffer;/**
  * Панель эмулятора климатической камеры Testa (UDP-сервер на порту 1300).
  * Модель (температура к уставке) тикает таймером; статусные датаграммы рассылаются сервером.
  */

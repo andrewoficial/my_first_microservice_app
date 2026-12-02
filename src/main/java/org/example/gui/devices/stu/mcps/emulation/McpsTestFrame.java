@@ -1,6 +1,6 @@
 package org.example.gui.devices.stu.mcps.emulation;
 
-import org.example.gui.devices.stu.mcps.AsyncLogger;
+import org.example.protocols.devices.stu.mcps.AsyncLogger;
 
 import javax.swing.*;
 

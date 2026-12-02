@@ -1,7 +1,7 @@
 package org.example.gui.devices.stu.mcps.emulation;
 
-import org.example.gui.devices.stu.mcps.AsyncLogger;
-import org.example.gui.devices.stu.mcps.control.McpsCommunicationService;
+import org.example.protocols.devices.stu.mcps.AsyncLogger;
+import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;
 
 import javax.swing.*;
 import java.awt.*;

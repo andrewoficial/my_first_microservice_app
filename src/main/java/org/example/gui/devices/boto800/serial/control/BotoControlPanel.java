@@ -14,7 +14,9 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.prefs.Preferences;
 
-/**
+import org.example.protocols.devices.boto800.serial.control.BotoModbusCommunicationService;
+
+import org.example.protocols.devices.boto800.serial.emulation.BotoModbusResponder;/**
  * Панель управления термокамерой BOTO (Modbus RTU, 9600 8N1).
  * Параметризуется: регистры, масштаб, наименование устройства.
  */

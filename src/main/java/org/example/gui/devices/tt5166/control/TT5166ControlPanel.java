@@ -10,7 +10,7 @@ import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.util.Locale;
 
-/**
+import org.example.protocols.devices.tt5166.control.TT5166ModbusCommunicationService;/**
  * Панель управления климатической камерой TT5166 (Modbus RTU, 38400 8E1).
  */
 @Slf4j

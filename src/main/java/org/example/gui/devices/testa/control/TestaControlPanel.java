@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
+import org.example.protocols.devices.testa.control.TestaCommunicationService;/**
  * Панель управления климатической камерой Testa (UDP).
  * Работает с настоящей камерой (host:1300) и с эмулятором. Полный разбор статуса
  * (температура, влажность, свет, аварии) + команды: уставка, запуск/стоп, свет.

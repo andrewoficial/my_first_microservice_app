@@ -1,8 +1,8 @@
 package parsers.com.tt5166;
 
-import org.example.gui.devices.tt5166.emulation.TT5166Emulator;
-import org.example.gui.devices.tt5166.emulation.TT5166ModbusResponder;
-import org.example.gui.devices.tt5166.emulation.TT5166ModbusUtil;
+import org.example.protocols.devices.tt5166.emulation.TT5166Emulator;
+import org.example.protocols.devices.tt5166.emulation.TT5166ModbusResponder;
+import org.example.protocols.devices.tt5166.emulation.TT5166ModbusUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

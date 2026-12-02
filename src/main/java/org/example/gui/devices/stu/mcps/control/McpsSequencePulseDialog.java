@@ -3,7 +3,7 @@ package org.example.gui.devices.stu.mcps.control;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
-import org.example.gui.devices.stu.mcps.AsyncLogger;
+import org.example.protocols.devices.stu.mcps.AsyncLogger;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -19,7 +19,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 
-public class McpsSequencePulseDialog extends JDialog {
+import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;public class McpsSequencePulseDialog extends JDialog {
     private JPanel rootPanel;
     private JTextField sequenceField;
     private JTextField durationField;

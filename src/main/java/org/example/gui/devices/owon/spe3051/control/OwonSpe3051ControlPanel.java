@@ -35,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.prefs.Preferences;
 
-/**
+import org.example.protocols.devices.owon.spe3051.control.OwonSpe3051CommunicationService;/**
  * Панель управления реальным прибором <b>OWON SPE3051</b>.
  *
  * <p>Собрана из виджетов библиотеки {@code ru.kantser.gui}. Обмен идёт

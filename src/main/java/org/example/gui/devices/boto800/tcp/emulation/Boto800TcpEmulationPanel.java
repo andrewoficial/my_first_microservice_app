@@ -32,7 +32,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
+import org.example.protocols.devices.boto800.tcp.emulation.Boto800TcpEmulator;
+
+import org.example.protocols.devices.boto800.tcp.emulation.Boto800TcpServerService;
+
+import org.example.protocols.devices.emulation.EmulatorTrace;/**
  * Панель эмулятора BOTO-800 по TCP/IP — перехват («сниффер») протокола камеры.
  *
  * <p>Слева — настройки сервера и отладки, справа — экраны «текущая температура» /
@@ -40,7 +44,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * (hex + ASCII + расшифровка кадра).
  *
  * <p>Отладка выведена в консоль, терминал и файл {@code logs/Boto800-TCP_wire_*.log} —
- * см. {@link org.example.gui.devices.emulation.EmulatorTrace}. Все галочки дублируются
+ * см. {@link org.example.protocols.devices.emulation.EmulatorTrace}. Все галочки дублируются
  * в панели, чтобы можно было включать/выключать их на лету во время перехвата.
  */
 public class Boto800TcpEmulationPanel extends JPanel {

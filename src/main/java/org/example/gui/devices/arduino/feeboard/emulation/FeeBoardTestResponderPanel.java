@@ -8,7 +8,9 @@ import java.awt.*;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
+import org.example.protocols.devices.arduino.feeboard.emulation.FeeBoardResponder;
+
+import org.example.protocols.devices.arduino.feeboard.emulation.FeeBoardSerialService;/**
  * Панель тестов: COM-слушатель + слайдеры температуры/тока/и т.д.
  */
 public class FeeBoardTestResponderPanel extends JPanel {

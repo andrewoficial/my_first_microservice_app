@@ -4,7 +4,7 @@ import com.fazecast.jSerialComm.SerialPort;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
-import org.example.gui.devices.stu.mcps.AsyncLogger;
+import org.example.protocols.devices.stu.mcps.AsyncLogger;
 import org.example.services.transport.serial.BaudRatesList;
 
 import javax.swing.*;
@@ -17,7 +17,7 @@ import java.io.IOException;
 import java.util.function.Consumer;
 import java.util.prefs.Preferences;
 
-public class spbStuMcpsMain {
+import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;public class spbStuMcpsMain {
     private static final String PREFS_NODE = "org/example/gui/sbpStuMcps";
     private static final String LAST_PORT = "lastPort";
 

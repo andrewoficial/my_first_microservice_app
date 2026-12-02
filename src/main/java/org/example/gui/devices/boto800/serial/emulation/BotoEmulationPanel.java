@@ -13,7 +13,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.prefs.Preferences;
 
-/**
+import org.example.protocols.devices.boto800.serial.emulation.BotoEmulator;
+
+import org.example.protocols.devices.boto800.serial.emulation.BotoModbusResponder;
+
+import org.example.protocols.devices.boto800.serial.emulation.BotoModbusSerialService;/**
  * Панель эмулятора термокамеры BOTO (Modbus RTU, 9600 8N1).
  * Параметризуется через конструктор: регистры и масштаб.
  */

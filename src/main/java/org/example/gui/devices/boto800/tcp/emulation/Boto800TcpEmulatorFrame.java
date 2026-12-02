@@ -5,7 +5,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
 
-/**
+import org.example.protocols.devices.boto800.tcp.emulation.Boto800TcpServerService;/**
  * Окно эмулятора BOTO-800 по TCP/IP — перехват протокола камеры.
  *
  * <p>Запуск: порт по умолчанию {@value Boto800TcpServerService#DEFAULT_PORT}, слушает все
