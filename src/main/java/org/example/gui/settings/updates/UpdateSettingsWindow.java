@@ -17,7 +17,7 @@ public class UpdateSettingsWindow extends JDialog {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         JPanel content = new JPanel(new BorderLayout());
-        JPanel root = panel.getSubContainer();
+        JPanel root = panel.getProgrammUpdateCheckContainer();
         if (root != null) {
             content.add(root, BorderLayout.CENTER);
         }

@@ -41,6 +41,7 @@ import org.example.gui.devices.testa.emulation.TestaEmulatorFrame;
 import org.example.gui.devices.tt5166.control.TT5166Main;
 import org.example.gui.devices.tt5166.emulation.TT5166EmulatorFrame;
 import org.example.gui.graph.ChartWindow;
+import org.example.gui.settings.logging.LogSettingWindows;
 import org.example.services.AnswerLoader;
 import org.example.gui.plugins.PluginManagerWindow;
 import org.example.gui.settings.SettingsTabbedWindow;

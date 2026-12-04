@@ -3,8 +3,10 @@ package org.example.gui.settings;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import lombok.Getter;
+import org.example.gui.settings.logging.logSettingsPanel;
 import org.example.gui.settings.pool.PoolSettingsPanel;
 import org.example.gui.settings.server.ServerSettingsPanel;
+import org.example.gui.settings.updates.UpdateSettingsPanel;
 import org.example.utilites.properties.MyProperties;
 
 import javax.swing.*;
@@ -19,6 +21,8 @@ public class SettingsTabbedWindow extends JDialog {
 
     private static final String SERVER_TAB_TITLE = "Управление сервером";
     private static final String POLLING_TAB_TITLE = "Опрос";
+    private static final String LOG_TAB_TITLE = "Лог данных";
+    private static final String UPDATE_TAB_TITLE = "Обновление программы";
 
     @Getter
     private JPanel panel1;
@@ -34,6 +38,16 @@ public class SettingsTabbedWindow extends JDialog {
 
         PoolSettingsPanel poolSettingsPanel = new PoolSettingsPanel(properties);
         tabbedPane.addTab(POLLING_TAB_TITLE, poolSettingsPanel.getPanel1());
+
+        logSettingsPanel logSettingsPanel = new logSettingsPanel(properties);
+        tabbedPane.addTab(LOG_TAB_TITLE, logSettingsPanel.getRoot());
+
+        UpdateSettingsPanel updateSettingsPanel = new UpdateSettingsPanel(properties);
+        JScrollPane updateScroll = new JScrollPane(updateSettingsPanel.getRoot());
+        updateScroll.setBorder(BorderFactory.createEmptyBorder());
+        updateScroll.getVerticalScrollBar().setUnitIncrement(16);
+        updateScroll.setPreferredSize(new Dimension(720, 520));
+        tabbedPane.addTab(UPDATE_TAB_TITLE, updateScroll);
 
         pack();
         setSize(Math.max(getWidth(), 720), Math.max(getHeight(), 480));
