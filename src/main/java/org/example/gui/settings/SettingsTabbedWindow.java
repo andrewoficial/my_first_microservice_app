@@ -3,6 +3,9 @@ package org.example.gui.settings;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import lombok.Getter;
+import org.example.gui.settings.appearance.AppearanceSettingsPanel;
+import org.example.gui.settings.connections.ConnectionsSettingsPanel;
+import org.example.gui.settings.debug.DebugSettingsPanel;
 import org.example.gui.settings.logging.logSettingsPanel;
 import org.example.gui.settings.pool.PoolSettingsPanel;
 import org.example.gui.settings.server.ServerSettingsPanel;
@@ -16,12 +19,21 @@ import java.awt.*;
  * Таббед-окно настроек. Вкладки собираются в коде, чтобы новую панель можно
  * было добавить одним вызовом без правки .form; сам контейнер описан в
  * {@code SettingsTabbedWindow.form}.
+ *
+ * <p>Окно создаётся в единственном экземпляре: повторное открытие из меню
+ * поднимает уже существующее окно. Это {@link JFrame}, поэтому оно видно в
+ * Alt+Tab и на панели задач Windows как самостоятельное окно.</p>
  */
-public class SettingsTabbedWindow extends JDialog {
+public class SettingsTabbedWindow extends JFrame {
+
+    private static SettingsTabbedWindow instance;
 
     private static final String SERVER_TAB_TITLE = "Управление сервером";
+    private static final String CONNECTIONS_TAB_TITLE = "Соединения";
     private static final String POLLING_TAB_TITLE = "Опрос";
     private static final String LOG_TAB_TITLE = "Лог данных";
+    private static final String DEBUG_TAB_TITLE = "Отладка приложения";
+    private static final String APPEARANCE_TAB_TITLE = "Внешний вид";
     private static final String UPDATE_TAB_TITLE = "Обновление программы";
 
     @Getter
@@ -29,18 +41,27 @@ public class SettingsTabbedWindow extends JDialog {
     private JTabbedPane tabbedPane;
 
     public SettingsTabbedWindow(MyProperties properties) {
-        super((Frame) null, "Настройки", true);
+        super("Настройки приложения");
         setContentPane(panel1);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         ServerSettingsPanel serverSettingsPanel = new ServerSettingsPanel(properties);
         tabbedPane.addTab(SERVER_TAB_TITLE, serverSettingsPanel.getPanel1());
 
+        ConnectionsSettingsPanel connectionsSettingsPanel = new ConnectionsSettingsPanel(properties);
+        tabbedPane.addTab(CONNECTIONS_TAB_TITLE, connectionsSettingsPanel.getRoot());
+
         PoolSettingsPanel poolSettingsPanel = new PoolSettingsPanel(properties);
         tabbedPane.addTab(POLLING_TAB_TITLE, poolSettingsPanel.getPanel1());
 
         logSettingsPanel logSettingsPanel = new logSettingsPanel(properties);
         tabbedPane.addTab(LOG_TAB_TITLE, logSettingsPanel.getRoot());
+
+        DebugSettingsPanel debugSettingsPanel = new DebugSettingsPanel(properties);
+        tabbedPane.addTab(DEBUG_TAB_TITLE, debugSettingsPanel.getRoot());
+
+        AppearanceSettingsPanel appearanceSettingsPanel = new AppearanceSettingsPanel(properties);
+        tabbedPane.addTab(APPEARANCE_TAB_TITLE, appearanceSettingsPanel.getRoot());
 
         UpdateSettingsPanel updateSettingsPanel = new UpdateSettingsPanel(properties);
         JScrollPane updateScroll = new JScrollPane(updateSettingsPanel.getRoot());
@@ -52,6 +73,31 @@ public class SettingsTabbedWindow extends JDialog {
         pack();
         setSize(Math.max(getWidth(), 720), Math.max(getHeight(), 480));
         setLocationRelativeTo(null);
+    }
+
+    /**
+     * Открывает единственный экземпляр окна настроек: повторный вызов поднимает
+     * уже открытое окно, а после закрытия создаёт новое.
+     */
+    public static void showWindow(MyProperties properties) {
+        if (instance == null || !instance.isDisplayable()) {
+            instance = new SettingsTabbedWindow(properties);
+            instance.setName("Settings");
+        }
+        if (instance.getExtendedState() == Frame.ICONIFIED) {
+            instance.setExtendedState(Frame.NORMAL);
+        }
+        instance.setVisible(true);
+        instance.toFront();
+        instance.requestFocus();
+    }
+
+    @Override
+    public void dispose() {
+        if (instance == this) {
+            instance = null;
+        }
+        super.dispose();
     }
 
     {

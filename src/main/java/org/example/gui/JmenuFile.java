@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.concurrent.ExecutorService;
-import ch.qos.logback.classic.Level;
 import lombok.extern.slf4j.Slf4j;
 import org.example.gui.accu10fd.Acu10fdWindow;
 import org.example.gui.curve.CurveHandlerWindow;
@@ -41,12 +40,10 @@ import org.example.gui.devices.testa.emulation.TestaEmulatorFrame;
 import org.example.gui.devices.tt5166.control.TT5166Main;
 import org.example.gui.devices.tt5166.emulation.TT5166EmulatorFrame;
 import org.example.gui.graph.ChartWindow;
-import org.example.gui.settings.logging.LogSettingWindows;
 import org.example.services.AnswerLoader;
 import org.example.gui.plugins.PluginManagerWindow;
+import org.example.gui.settings.ExperementalSettingsTabbedWindow;
 import org.example.gui.settings.SettingsTabbedWindow;
-import org.example.gui.settings.appearance.AppearanceSettingsWindow;
-import org.example.gui.settings.updates.UpdateSettingsWindow;
 import org.example.gui.system.logs.ViewLogsWindow;
 import org.example.gui.system.resources.DebugWindow;
 import org.example.services.AnswerStorage;
@@ -316,113 +313,27 @@ public class JmenuFile {
      */
     public JMenu createSettingsMenu()
     {
-        // создадим выпадающее меню
+        // В меню остаются только три пункта: основные и экспериментальные
+        // настройки приложения, а также плагины.
         JMenu viewMenu = new JMenu("Настройки");
-        // меню-флажки
-        JMenuItem logging  = new JMenuItem("Ведение лога");
-        JMenuItem server  = new JMenuItem("Сервер");
-        JMenuItem updates  = new JMenuItem("Обновления");
-        JMenuItem debugging = new JMenuItem("Отладка");
-        JMenuItem appearance = new JMenuItem("Внешний вид");
+
+        JMenuItem appSettings = new JMenuItem("Настройки приложения");
+        appSettings.setToolTipText("Сервер, соединения, опрос, логи, отладка, внешний вид и обновления");
+        JMenuItem experimental = new JMenuItem("Экспериментальные настройки приложения");
+        experimental.setToolTipText("Экспериментальные параметры и функции приложения");
         JMenuItem plugins = new JMenuItem("Плагины");
         plugins.setToolTipText("Подключённые плагины: версия, описание, включение и отключение");
-        JCheckBoxMenuItem showAllHid = new JCheckBoxMenuItem("Показывать все HID-устройства");
-        showAllHid.setSelected(prop != null && prop.isShowAllHidDevices());
-        showAllHid.setToolTipText("Полное перечисление HID (включая мышь/клавиатуру). "
-                + "Выключено — сканируются только известные приборы.");
-        // меню-переключатели уровня логирования
-        JRadioButtonMenuItem heavyModeItem = new JRadioButtonMenuItem("Работа в нагруженном режиме");
-        JRadioButtonMenuItem normalModeItem = new JRadioButtonMenuItem("Работа в обычном режиме");
-        JRadioButtonMenuItem debugModeItem = new JRadioButtonMenuItem("Работа в режиме отладки");
-        // организуем переключатели в логическую группу
-        ButtonGroup bg = new ButtonGroup();
-        bg.add(heavyModeItem);
-        bg.add(normalModeItem);
-        bg.add(debugModeItem);
-        // добавим все в меню
-        viewMenu.add(logging);
-        viewMenu.add(server);
-        viewMenu.add(updates);
-        viewMenu.add(debugging);
-        viewMenu.add(appearance);
+
+        viewMenu.add(appSettings);
+        viewMenu.add(experimental);
         viewMenu.add(plugins);
-        viewMenu.add(showAllHid);
-        // разделитель можно создать и явно
-        viewMenu.add( new JSeparator());
-        viewMenu.add(heavyModeItem);
-        viewMenu.add(normalModeItem);
-        viewMenu.add(debugModeItem);
 
-        heavyModeItem.addActionListener(new ActionListener(){
-           @Override
-           public void actionPerformed(ActionEvent arg0) {
-               setLogLevelForAllLoggers(Level.ERROR);
-           }
-        });
-        normalModeItem.addActionListener(new ActionListener(){
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                setLogLevelForAllLoggers(Level.INFO);
-            }
-        });
-        debugModeItem.addActionListener(new ActionListener(){
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                setLogLevelForAllLoggers(Level.DEBUG);
-            }
-        });
-
-        showAllHid.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                if (prop != null) {
-                    prop.setShowAllHidDevices(showAllHid.isSelected());
-                }
-                log.info("showAllHidDevices = {}", showAllHid.isSelected());
-            }
-        });
-
-
-        logging.addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                System.out.println("LogWindows");
-                LogSettingWindows logWindows = new LogSettingWindows(prop);
-                logWindows.setName("Log settings");
-                logWindows.setTitle("Log settings");
-                logWindows.pack();
-                logWindows.setVisible(true);
-            }
-        });
-        server.addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                SettingsTabbedWindow settingsWindow =
-                        new SettingsTabbedWindow(MyProperties.getInstance());
-                settingsWindow.setName("Settings");
-                settingsWindow.setTitle("Настройки");
-                settingsWindow.setVisible(true);
-            }
-        });
-        updates.addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                System.out.println("Update Settings Window");
-                UpdateSettingsWindow win = new UpdateSettingsWindow();
-                win.setTitle("Настройки обновлений");
-                win.setVisible(true);
-            }
-        });
-        appearance.addActionListener(new ActionListener()
-        {
-            @Override
-            public void actionPerformed(ActionEvent arg0) {
-                AppearanceSettingsWindow win = new AppearanceSettingsWindow();
-                win.setVisible(true);
-            }
+        appSettings.addActionListener(event ->
+                SettingsTabbedWindow.showWindow(MyProperties.getInstance()));
+        experimental.addActionListener(event -> {
+            ExperementalSettingsTabbedWindow window = new ExperementalSettingsTabbedWindow();
+            window.setName("Experimental settings");
+            window.setVisible(true);
         });
         plugins.addActionListener(event -> openPluginManager());
         return viewMenu;
@@ -438,13 +349,6 @@ public class JmenuFile {
                 Path.of(PluginFolderScanner.PLUGINS_DIR_NAME), hostVersion, stateStore);
         Window owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
         new PluginManagerWindow(owner, manager).setVisible(true);
-    }
-
-    private void setLogLevelForAllLoggers(ch.qos.logback.classic.Level level) {
-        ch.qos.logback.classic.Logger rootLogger = (ch.qos.logback.classic.Logger)
-                org.slf4j.LoggerFactory.getLogger( org.slf4j.Logger.ROOT_LOGGER_NAME);
-        rootLogger.setLevel(level);
-        prop.setLogLevel(rootLogger.getLevel());
     }
 
     /**
