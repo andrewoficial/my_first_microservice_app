@@ -1,9 +1,11 @@
 package org.example.web.controller;
 
-import org.example.protocols.BuiltInProtocolFactory;
-import org.example.services.ConnectionSettingsService;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import lombok.RequiredArgsConstructor;
+import org.example.services.LeftPanelService;
 import org.example.services.PortLifecycleService;
-import org.example.services.TabService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,169 +17,87 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 /**
- * Web-аналог левой панели Swing: список протоколов и COM-портов, создание вкладок,
- * настройка соединения, подключение/отключение, отправка команд (последняя —
- * через существующий {@code /api/v1/apps/state/send}).
- *
- * Потребляет только сервисные слои (TabService/ConnectionSettingsService/
- * PortLifecycleService) — ArchUnit гарантирует отсутствие зависимостей от Swing.
+ * Web-аналог левой панели Swing. Контроллер только транслирует HTTP;
+ * весь сценарий вкладок/настроек/соединений живёт в {@link LeftPanelService}.
  */
 @org.springframework.context.annotation.Profile({ "srv-offline", "srv-online" })
 @RestController
 @RequestMapping("/api/v1/leftpanel")
-@lombok.RequiredArgsConstructor
+@RequiredArgsConstructor
 public class LeftPanelController {
 
-    private final TabService tabService;
-    private final ConnectionSettingsService connectionSettingsService;
-    private final PortLifecycleService portLifecycleService;
+    private final LeftPanelService leftPanelService;
 
     /** Список протоколов: index совпадает с protocolIndex при открытии порта. */
     @GetMapping("/protocols")
-    public List<Map<String, Object>> protocols() {
-        List<Map<String, Object>> result = new ArrayList<>();
-        var entries = BuiltInProtocolFactory.entries();
-        for (int i = 0; i < entries.size(); i++) {
-            Map<String, Object> item = new HashMap<>();
-            item.put("index", i);
-            item.put("id", entries.get(i).id());
-            item.put("title", entries.get(i).title());
-            result.add(item);
-        }
-        return result;
+    public List<LeftPanelService.ProtocolOption> protocols() {
+        return leftPanelService.protocols();
     }
 
     /** Список COM-портов в порядке combo-индексов. */
     @GetMapping("/ports")
     public List<PortLifecycleService.PortInfo> ports() {
-        return portLifecycleService.listPorts();
+        return leftPanelService.ports();
     }
 
     /** Список скоростей в порядке индексов (BaudRatesList). */
     @GetMapping("/baudrates")
     public List<Integer> baudRates() {
-        return org.example.services.transport.serial.BaudRatesList.getValues();
+        return leftPanelService.baudRates();
     }
 
     /** Текущие вкладки с настройками соединения и признаком занятого порта. */
     @GetMapping("/tabs")
-    public List<Map<String, Object>> tabs() {
-        List<Map<String, Object>> result = new ArrayList<>();
-        int size = tabService.getStateSize();
-        for (int tab = 0; tab < size; tab++) {
-            Integer clientId = tabService.getClientIdByTab(tab);
-            if (clientId == null || clientId < 0) {
-                continue;
-            }
-            int protocolIndex = connectionSettingsService.getProtocol(clientId);
-            int portIndex = connectionSettingsService.getComPortComboNumber(clientId);
-            Map<String, Object> item = new HashMap<>();
-            item.put("tabNumber", tab);
-            item.put("clientId", clientId);
-            item.put("protocolIndex", protocolIndex);
-            item.put("protocolId", BuiltInProtocolFactory.idAt(protocolIndex));
-            item.put("deviceName", connectionSettingsService.getDeviceName(clientId));
-            item.put("baudIndex", connectionSettingsService.getBaudRate(clientId));
-            item.put("portIndex", portIndex);
-            boolean connected = false;
-            String portWarning = null;
-            if (portIndex >= 0) {
-                PortLifecycleService.PortStatus status = portLifecycleService.checkPortStatus(portIndex, tab);
-                connected = status.isOwnedByCurrentTab();
-                portWarning = status.getWarningMessage();
-            }
-            item.put("connected", connected);
-            item.put("portWarning", portWarning);
-            result.add(item);
-        }
-        return result;
+    public List<LeftPanelService.TabSettings> tabs() {
+        return leftPanelService.tabs();
+    }
+
+    /** Настройки одной вкладки — для окна настроек. */
+    @GetMapping("/tabs/{tabNumber}/settings")
+    public LeftPanelService.TabSettings settings(@PathVariable int tabNumber) {
+        return webCall(() -> leftPanelService.tabSettings(tabNumber));
     }
 
     /** Создаёт вкладку (если ещё не создана) и возвращает её clientId. */
     @PostMapping("/tabs")
-    public Map<String, Object> addTab(@RequestParam int tabNumber) {
-        tabService.addTab(tabNumber);
-        int clientId = connectionSettingsService.ensureClientId(tabNumber);
-        Map<String, Object> response = new HashMap<>();
-        response.put("tabNumber", tabNumber);
-        response.put("clientId", clientId);
-        return response;
+    public LeftPanelService.TabCreated addTab(@RequestParam int tabNumber) {
+        return webCall(() -> leftPanelService.addTab(tabNumber));
     }
 
     /** Закрывает порт (если открыт) и удаляет вкладку. */
     @DeleteMapping("/tabs/{tabNumber}")
     public Map<String, Object> removeTab(@PathVariable int tabNumber) {
-        Integer clientId = tabService.getClientIdByTab(tabNumber);
-        if (clientId != null && clientId >= 0) {
-            portLifecycleService.closePort(clientId);
-        }
-        tabService.removeTab(tabNumber);
-        Map<String, Object> response = new HashMap<>();
-        response.put("removed", tabNumber);
-        return response;
+        return webCall(() -> Map.of("removed", leftPanelService.removeTab(tabNumber)));
     }
 
-    /** Настройки соединения вкладки: протокол, порт (combo-индексы), скорость. */
+    /** Настройки соединения вкладки; применяются только переданные поля. */
     @PostMapping("/tabs/{tabNumber}/settings")
-    public Map<String, Object> updateSettings(@PathVariable int tabNumber,
-                                              @RequestBody ConnectionSettings settings) {
-        int clientId = requireClientId(tabNumber);
-        if (settings.protocolIndex() != null) {
-            connectionSettingsService.updateProtocol(clientId, settings.protocolIndex());
-        }
-        if (settings.portIndex() != null) {
-            connectionSettingsService.setComPortComboNumber(clientId, settings.portIndex());
-        }
-        if (settings.baudIndex() != null) {
-            connectionSettingsService.updateBaudRate(clientId, settings.baudIndex());
-        }
-        Map<String, Object> response = new HashMap<>();
-        response.put("tabNumber", tabNumber);
-        response.put("clientId", clientId);
-        response.put("protocolIndex", connectionSettingsService.getProtocol(clientId));
-        response.put("portIndex", connectionSettingsService.getComPortComboNumber(clientId));
-        response.put("baudIndex", connectionSettingsService.getBaudRate(clientId));
-        return response;
+    public LeftPanelService.TabSettings updateSettings(
+            @PathVariable int tabNumber,
+            @RequestBody LeftPanelService.ConnectionSettingsUpdate settings) {
+        return webCall(() -> leftPanelService.updateSettings(tabNumber, settings));
     }
 
     /** Открывает COM-порт с сохранёнными настройками вкладки. */
     @PostMapping("/tabs/{tabNumber}/connect")
     public PortLifecycleService.PortOpenResult connect(@PathVariable int tabNumber) {
-        int clientId = requireClientId(tabNumber);
-        int protocolIndex = connectionSettingsService.getProtocol(clientId);
-        int comIndex = connectionSettingsService.getComPortComboNumber(clientId);
-        if (comIndex < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Для вкладки " + tabNumber + " не выбран COM-порт");
-        }
-        return portLifecycleService.openPort(clientId, comIndex, protocolIndex);
+        return webCall(() -> leftPanelService.connect(tabNumber));
     }
 
     /** Закрывает COM-порт вкладки. */
     @PostMapping("/tabs/{tabNumber}/disconnect")
     public Map<String, Object> disconnect(@PathVariable int tabNumber) {
-        int clientId = requireClientId(tabNumber);
-        Map<String, Object> response = new HashMap<>();
-        response.put("message", portLifecycleService.closePort(clientId));
-        return response;
+        return webCall(() -> Map.of("message", leftPanelService.disconnect(tabNumber)));
     }
 
-    private int requireClientId(int tabNumber) {
-        Integer clientId = tabService.getClientIdByTab(tabNumber);
-        if (clientId == null || clientId < 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    "Вкладка " + tabNumber + " не создана");
+    private <T> T webCall(java.util.function.Supplier<T> action) {
+        try {
+            return action.get();
+        } catch (NoSuchElementException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
-        return clientId;
-    }
-
-    /** Тело запроса настроек: все поля опциональны, применяется только переданное. */
-    public record ConnectionSettings(Integer protocolIndex, Integer portIndex, Integer baudIndex) {
     }
 }

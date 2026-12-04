@@ -561,6 +561,11 @@ plugin-api/  SPI-интерфейсы для Фазы 4
 - [x] **`MyProperties`** — ✅ 2026-12-01: класс помечен `@Deprecated` как legacy
       singleton-мост; фактическое хранение уже v2 (`MyPropertiesFileHandler`),
       новый код должен получать настройки через DI
+- [x] **`LeftPanelService`** — ✅ 2026-12-04: сценарий вкладок/настроек/соединений
+      вынесен в `services`; `LeftPanelController` стал тонким HTTP-адаптером.
+      Полный snapshot настроек (protocol, port, baud, data/parity/stop, prefix,
+      command, connected/portWarning) и `GET/POST /tabs/{tab}/settings` — база
+      для нового окна настроек и WebUI. Протоколов пока не трогаем.
 - [ ] `gui.devices.*` — при переносе в `protocols/` сразу оформлять каждый прибор
       как кандидата на общий контракт (изолированный, без обратных ссылок в gui)
 

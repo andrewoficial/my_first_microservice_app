@@ -1,207 +1,115 @@
 package org.example.web.controller;
 
-import org.example.services.ConnectionSettingsService;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import org.example.services.LeftPanelService;
 import org.example.services.PortLifecycleService;
-import org.example.services.TabService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
-import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Characterization тестов контроллера левой панели: тот же стиль, что и
- * {@link WebControllersCharacterizationTest} — без Spring-контекста, сервисы мокаются.
+ * Контроллер левой панели — тонкий HTTP-адаптер: сервисы мокаются,
+ * проверяются только коды ошибок и проброс вызовов.
  */
 class LeftPanelControllerTest {
 
-    private final TabService tabService = mock(TabService.class);
-    private final ConnectionSettingsService connectionSettingsService = mock(ConnectionSettingsService.class);
-    private final PortLifecycleService portLifecycleService = mock(PortLifecycleService.class);
-
+    private final LeftPanelService service = mock(LeftPanelService.class);
     private LeftPanelController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new LeftPanelController(tabService, connectionSettingsService, portLifecycleService);
-    }
-
-    // ------------------------------------------------------------------
-    // Справочники
-    // ------------------------------------------------------------------
-
-    @Test
-    @DisplayName("protocols: индексы совпадают с порядком реестра, id/title из ProtocolEntry")
-    void protocolsList() {
-        List<Map<String, Object>> list = controller.protocols();
-
-        assertFalse(list.isEmpty());
-        for (int i = 0; i < list.size(); i++) {
-            assertEquals(i, list.get(i).get("index"));
-        }
-        assertTrue(list.get(0).containsKey("id"));
-        assertTrue(list.get(0).containsKey("title"));
+        controller = new LeftPanelController(service);
     }
 
     @Test
-    @DisplayName("ports: отдаёт PortInfo из PortLifecycleService как есть")
-    void portsList() {
-        when(portLifecycleService.listPorts()).thenReturn(List.of(
-                new PortLifecycleService.PortInfo(0, "COM3", "USB-SERIAL"),
-                new PortLifecycleService.PortInfo(1, "COM7", "Arduino")));
+    @DisplayName("Справочники и вкладки просто пробрасываются из сервиса")
+    void queriesDelegateToService() {
+        List<LeftPanelService.ProtocolOption> protocols = List.of(
+                new LeftPanelService.ProtocolOption(0, "DEMO_PROTOCOL", "DEMO_PROTOCOL"));
+        List<PortLifecycleService.PortInfo> ports = List.of(
+                new PortLifecycleService.PortInfo(0, "COM3", "USB-SERIAL"));
+        List<LeftPanelService.TabSettings> tabs = List.of(new LeftPanelService.TabSettings(
+                0, 10, 4, "OWON_SPE3051", "ДМ-1", 2, 1, 1, 0, 1, "/", "getTemp", true, null));
 
-        List<PortLifecycleService.PortInfo> ports = controller.ports();
+        when(service.protocols()).thenReturn(protocols);
+        when(service.ports()).thenReturn(ports);
+        when(service.baudRates()).thenReturn(List.of(9600, 115200));
+        when(service.tabs()).thenReturn(tabs);
 
-        assertEquals(2, ports.size());
-        assertEquals("COM3", ports.get(0).systemName());
-        assertEquals(1, ports.get(1).index());
-    }
-
-    // ------------------------------------------------------------------
-    // Вкладки
-    // ------------------------------------------------------------------
-
-    @Test
-    @DisplayName("tabs: отдаёт только существующие вкладки с настройками и connected")
-    void tabsList() {
-        when(tabService.getStateSize()).thenReturn(2);
-        when(tabService.getClientIdByTab(0)).thenReturn(10);
-        when(tabService.getClientIdByTab(1)).thenReturn(-1);
-        when(connectionSettingsService.getProtocol(10)).thenReturn(4);
-        when(connectionSettingsService.getComPortComboNumber(10)).thenReturn(1);
-        when(connectionSettingsService.getDeviceName(10)).thenReturn("ДМ-1");
-        when(connectionSettingsService.getBaudRate(10)).thenReturn(2);
-        when(portLifecycleService.checkPortStatus(1, 0)).thenReturn(new PortLifecycleService.PortStatus(
-                true, 0, true, null));
-
-        List<Map<String, Object>> tabs = controller.tabs();
-
-        assertEquals(1, tabs.size());
-        Map<String, Object> tab = tabs.get(0);
-        assertEquals(0, tab.get("tabNumber"));
-        assertEquals(10, tab.get("clientId"));
-        assertEquals(4, tab.get("protocolIndex"));
-        assertEquals("ДМ-1", tab.get("deviceName"));
-        assertEquals(Boolean.TRUE, tab.get("connected"));
+        assertEquals(protocols, controller.protocols());
+        assertEquals(ports, controller.ports());
+        assertEquals(List.of(9600, 115200), controller.baudRates());
+        assertEquals(tabs, controller.tabs());
     }
 
     @Test
-    @DisplayName("addTab: создаёт вкладку и clientId")
-    void addTab() {
-        when(connectionSettingsService.ensureClientId(3)).thenReturn(33);
+    @DisplayName("settings GET/POST пробрасываются в сервис")
+    void settingsDelegateToService() {
+        LeftPanelService.TabSettings settings = new LeftPanelService.TabSettings(
+                1, 11, 7, "DEMO_PROTOCOL", "ДМ-1", 1, 2, 1, 0, 1, "/", "getTemp", false, null);
+        LeftPanelService.ConnectionSettingsUpdate update =
+                new LeftPanelService.ConnectionSettingsUpdate(7, 2, 1, null, null, null, null, null, null);
+        when(service.tabSettings(1)).thenReturn(settings);
+        when(service.updateSettings(1, update)).thenReturn(settings);
 
-        Map<String, Object> response = controller.addTab(3);
-
-        verify(tabService).addTab(3);
-        assertEquals(3, response.get("tabNumber"));
-        assertEquals(33, response.get("clientId"));
+        assertEquals(settings, controller.settings(1));
+        assertEquals(settings, controller.updateSettings(1, update));
+        verify(service).updateSettings(1, update);
     }
 
     @Test
-    @DisplayName("removeTab: с открытым портом — closePort + removeTab; без clientId — только removeTab")
-    void removeTab() {
-        when(tabService.getClientIdByTab(2)).thenReturn(22);
-        controller.removeTab(2);
-        verify(portLifecycleService).closePort(22);
-        verify(tabService).removeTab(2);
+    @DisplayName("addTab/removeTab пробрасываются в сервис")
+    void tabLifecycleDelegatesToService() {
+        when(service.addTab(3)).thenReturn(new LeftPanelService.TabCreated(3, 33));
+        when(service.removeTab(2)).thenReturn(2);
 
-        when(tabService.getClientIdByTab(5)).thenReturn(-1);
-        controller.removeTab(5);
-        verify(portLifecycleService, never()).closePort(-1);
-        verify(tabService).removeTab(5);
-    }
+        LeftPanelService.TabCreated created = controller.addTab(3);
+        Map<String, Object> removed = controller.removeTab(2);
 
-    // ------------------------------------------------------------------
-    // Настройки и соединение
-    // ------------------------------------------------------------------
-
-    @Test
-    @DisplayName("settings: применяются только переданные поля")
-    void updateSettings() {
-        when(tabService.getClientIdByTab(1)).thenReturn(11);
-        when(connectionSettingsService.getProtocol(11)).thenReturn(7);
-        when(connectionSettingsService.getComPortComboNumber(11)).thenReturn(2);
-        when(connectionSettingsService.getBaudRate(11)).thenReturn(1);
-
-        Map<String, Object> response = controller.updateSettings(1,
-                new LeftPanelController.ConnectionSettings(7, 2, null));
-
-        verify(connectionSettingsService).updateProtocol(11, 7);
-        verify(connectionSettingsService).setComPortComboNumber(11, 2);
-        verify(connectionSettingsService, never()).updateBaudRate(11, 0);
-        assertEquals(7, response.get("protocolIndex"));
-        assertEquals(2, response.get("portIndex"));
-        assertEquals(1, response.get("baudIndex"));
+        verify(service).removeTab(2);
+        assertEquals(3, created.tabNumber());
+        assertEquals(33, created.clientId());
+        assertEquals(2, removed.get("removed"));
     }
 
     @Test
-    @DisplayName("settings/connect/disconnect: несозданная вкладка — 404")
-    void unknownTabGives404() {
-        when(tabService.getClientIdByTab(9)).thenReturn(null);
-
-        ResponseStatusException e1 = assertThrows(ResponseStatusException.class,
-                () -> controller.updateSettings(9, new LeftPanelController.ConnectionSettings(0, 0, 0)));
-        assertEquals(HttpStatus.NOT_FOUND, e1.getStatusCode());
-
-        ResponseStatusException e2 = assertThrows(ResponseStatusException.class,
-                () -> controller.connect(9));
-        assertEquals(HttpStatus.NOT_FOUND, e2.getStatusCode());
-
-        ResponseStatusException e3 = assertThrows(ResponseStatusException.class,
-                () -> controller.disconnect(9));
-        assertEquals(HttpStatus.NOT_FOUND, e3.getStatusCode());
-    }
-
-    @Test
-    @DisplayName("connect: берёт сохранённые protocol/port индексы и открывает порт")
-    void connect() {
-        when(tabService.getClientIdByTab(1)).thenReturn(11);
-        when(connectionSettingsService.getProtocol(11)).thenReturn(4);
-        when(connectionSettingsService.getComPortComboNumber(11)).thenReturn(2);
-        when(portLifecycleService.openPort(11, 2, 4)).thenReturn(
+    @DisplayName("connect/disconnect пробрасываются в сервис")
+    void connectionDelegatesToService() {
+        when(service.connect(1)).thenReturn(
                 new PortLifecycleService.PortOpenResult("открыт", true, "COM5"));
+        when(service.disconnect(1)).thenReturn("Порт закрыт");
 
         PortLifecycleService.PortOpenResult result = controller.connect(1);
+        Map<String, Object> disconnected = controller.disconnect(1);
 
-        verify(portLifecycleService).openPort(11, 2, 4);
         assertTrue(result.isSuccess());
         assertEquals("COM5", result.getPortSystemName());
+        assertEquals("Порт закрыт", disconnected.get("message"));
     }
 
     @Test
-    @DisplayName("connect: порт не выбран (combo -1) — 400, openPort не вызывается")
-    void connectWithoutPortGives400() {
-        when(tabService.getClientIdByTab(1)).thenReturn(11);
-        when(connectionSettingsService.getComPortComboNumber(11)).thenReturn(-1);
+    @DisplayName("NoSuchElementException → 404, IllegalArgumentException → 400")
+    void domainExceptionsMapToHttp() {
+        when(service.tabSettings(9)).thenThrow(new NoSuchElementException("Вкладка 9 не создана"));
+        when(service.connect(2)).thenThrow(new IllegalArgumentException("порт не выбран"));
 
-        ResponseStatusException e = assertThrows(ResponseStatusException.class,
-                () -> controller.connect(1));
+        ResponseStatusException notFound = assertThrows(ResponseStatusException.class,
+                () -> controller.settings(9));
+        ResponseStatusException badRequest = assertThrows(ResponseStatusException.class,
+                () -> controller.connect(2));
 
-        assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());
-        verify(portLifecycleService, never()).openPort(11, -1, 0);
-    }
-
-    @Test
-    @DisplayName("disconnect: возвращает сообщение от closePort")
-    void disconnect() {
-        when(tabService.getClientIdByTab(1)).thenReturn(11);
-        when(portLifecycleService.closePort(11)).thenReturn("Порт закрыт");
-
-        Map<String, Object> response = controller.disconnect(1);
-
-        verify(portLifecycleService).closePort(11);
-        assertEquals("Порт закрыт", response.get("message"));
+        assertEquals(HttpStatus.NOT_FOUND, notFound.getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, badRequest.getStatusCode());
     }
 }
