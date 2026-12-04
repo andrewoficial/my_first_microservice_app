@@ -566,6 +566,11 @@ plugin-api/  SPI-интерфейсы для Фазы 4
       Полный snapshot настроек (protocol, port, baud, data/parity/stop, prefix,
       command, connected/portWarning) и `GET/POST /tabs/{tab}/settings` — база
       для нового окна настроек и WebUI. Протоколов пока не трогаем.
+- [x] **Новое таббед-окно настроек** — ✅ 2026-12-04: `SettingsTabbedWindow`
+      открывается из меню «Настройки → Сервер», вкладка «Управление сервером»
+      использует `ServerSettingsPanel`; индикатор состояния — `LampIndicator`
+      (по профилю: gui-only / srv-offline / srv-online). Старое
+      `ServerSettingsWindow` больше не является точкой входа.
 - [ ] `gui.devices.*` — при переносе в `protocols/` сразу оформлять каждый прибор
       как кандидата на общий контракт (изолированный, без обратных ссылок в gui)
 

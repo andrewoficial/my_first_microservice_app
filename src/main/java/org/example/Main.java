@@ -7,7 +7,6 @@ import org.example.core.MainLeftPanelStateCollection;
 import org.example.gui.main.MainWindow;
 import org.example.gui.theme.AppTheme;
 import org.example.gui.theme.ThemeManager;
-import org.example.gui.settings.server.ServerSettingsWindow;
 import org.example.plugins.FilePluginStateStore;
 import org.example.plugins.PluginFolderScanner;
 import org.example.plugins.PluginListing;
@@ -39,8 +38,7 @@ import java.util.Properties;
         "org.example.web"
 })
 @Import({
-        MainLeftPanelStateCollection.class,
-        ServerSettingsWindow.class
+        MainLeftPanelStateCollection.class
 })
 @Slf4j
 public class Main {
@@ -52,7 +50,7 @@ public class Main {
 
         String startupProfile = readStartupProfile();
         log.info("Профиль запуска: {}", startupProfile);
-        log.info("Component scan: org.example.services, utilites.properties, web (+ Import: MainLeftPanelStateCollection, ServerSettingsWindow)");
+        log.info("Component scan: org.example.services, utilites.properties, web (+ Import: MainLeftPanelStateCollection)");
 
         // gui-only excludes (JPA/Hikari/Security/Web) are applied by GuiOnlyEnvironmentPostProcessor
         // — Spring Boot 4 package names + early Environment hook. Do not use Boot 2/3 class names
@@ -102,6 +100,15 @@ public class Main {
                     restartedGraph.blePoolService()
             ));
         }
+    }
+
+    /** Текущий профиль для UI-индикаторов: gui-only, srv-offline или srv-online. */
+    public static String activeProfile() {
+        if (context == null || !context.isActive()) {
+            return "gui-only";
+        }
+        String[] profiles = context.getEnvironment().getActiveProfiles();
+        return profiles.length == 0 ? "gui-only" : String.join(",", profiles);
     }
 
     private static void logPlugins(String hostVersion) {

@@ -43,8 +43,8 @@ import org.example.gui.devices.tt5166.emulation.TT5166EmulatorFrame;
 import org.example.gui.graph.ChartWindow;
 import org.example.services.AnswerLoader;
 import org.example.gui.plugins.PluginManagerWindow;
+import org.example.gui.settings.SettingsTabbedWindow;
 import org.example.gui.settings.appearance.AppearanceSettingsWindow;
-import org.example.gui.settings.server.ServerSettingsWindow;
 import org.example.gui.settings.updates.UpdateSettingsWindow;
 import org.example.gui.system.logs.ViewLogsWindow;
 import org.example.gui.system.resources.DebugWindow;
@@ -398,12 +398,11 @@ public class JmenuFile {
         {
             @Override
             public void actionPerformed(ActionEvent arg0) {
-                System.out.println("Server Windows");
-                ServerSettingsWindow srvWindows = new ServerSettingsWindow();
-                srvWindows.setName("Server settings");
-                srvWindows.setTitle("Server settings");
-                srvWindows.pack();
-                srvWindows.setVisible(true);
+                SettingsTabbedWindow settingsWindow =
+                        new SettingsTabbedWindow(MyProperties.getInstance());
+                settingsWindow.setName("Settings");
+                settingsWindow.setTitle("Настройки");
+                settingsWindow.setVisible(true);
             }
         });
         updates.addActionListener(new ActionListener()
