@@ -14,6 +14,7 @@ import org.example.plugins.PluginManager;
 import org.example.plugins.PluginStateStore;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Import;
 
@@ -109,6 +110,15 @@ public class Main {
         }
         String[] profiles = context.getEnvironment().getActiveProfiles();
         return profiles.length == 0 ? "gui-only" : String.join(",", profiles);
+    }
+
+    /**
+     * Активный Spring-контекст или {@code null}, если он ещё не поднят либо уже
+     * закрыт. Нужен UI-панелям, которые читают данные запущенного сервера
+     * (например, список пользователей из БД).
+     */
+    public static ApplicationContext activeContext() {
+        return context != null && context.isActive() ? context : null;
     }
 
     private static void logPlugins(String hostVersion) {

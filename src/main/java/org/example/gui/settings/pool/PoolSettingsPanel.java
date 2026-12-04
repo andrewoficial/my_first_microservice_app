@@ -1,5 +1,9 @@
 package org.example.gui.settings.pool;
 
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
+import com.intellij.uiDesigner.core.Spacer;
+import lombok.Getter;
 import org.example.utilites.properties.MyProperties;
 
 import javax.swing.*;
@@ -7,79 +11,38 @@ import java.awt.*;
 
 /**
  * Новая панель настроек опроса. Переносит из старого окна логирования
- * блок синхронизации ответов и будет использоваться вкладкой «Опрос».
+ * блок синхронизации ответов и используется вкладкой «Опрос».
+ *
+ * <p>Вёрстка описана в {@code PoolSettingsPanel.form}; этот класс содержит
+ * привязки полей и сгенерированный метод {@code $$$setupUI$$$()}.
  */
-public class PoolSettingsPanel extends JPanel {
+public class PoolSettingsPanel {
 
     private static final String SYNC_ENABLED_TITLE = "Включить синхронизацию опроса";
     private static final String ALLOWED_DELTA_TITLE = "Допустимая разница в ответах (мс)";
     private static final String WINDOW_DELTA_TITLE = "Макс. время пропуска ответов (мс)";
 
+    @Getter
+    private JPanel panel1;
+    private JPanel poolSettingsContainer;
+    private JPanel answerSync;
+    private JCheckBox poolSyncEnabledCB;
+    private JLabel poolSyncAllowetTimeAnswerDeltaLabel;
+    private JTextField poolSyncAllowetTimeAnswerDeltaValue;
+    private JLabel poolSyncLimitTimeAnswerDeltaLabel;
+    private JTextField poolSyncLimitTimeAnswerDeltaValue;
+    private JButton saveBtn;
+    private JButton cancelBtn;
+
     private final MyProperties properties;
-    private final JCheckBox poolSyncEnabledCB = new JCheckBox(SYNC_ENABLED_TITLE);
-    private final JTextField poolSyncAllowetTimeAnswerDeltaValue = new JTextField(8);
-    private final JTextField poolSyncLimitTimeAnswerDeltaValue = new JTextField(8);
-    private final JButton saveBtn = new JButton("Сохранить");
-    private final JButton cancelBtn = new JButton("Отменить");
 
     public PoolSettingsPanel(MyProperties properties) {
         this.properties = properties;
-        setLayout(new BorderLayout(12, 12));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        add(buildAnswerSyncPanel(), BorderLayout.NORTH);
 
         poolSyncEnabledCB.addActionListener(event -> applySyncEnabled());
         saveBtn.addActionListener(event -> saveSettings());
         cancelBtn.addActionListener(event -> loadSettings());
         loadSettings();
-    }
-
-    private JComponent buildAnswerSyncPanel() {
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createTitledBorder("Синхронизация ответов"));
-
-        GridBagConstraints enabledConstraints = new GridBagConstraints();
-        enabledConstraints.gridx = 0;
-        enabledConstraints.gridy = 0;
-        enabledConstraints.gridwidth = 2;
-        enabledConstraints.anchor = GridBagConstraints.WEST;
-        enabledConstraints.insets = new Insets(4, 0, 8, 8);
-        panel.add(poolSyncEnabledCB, enabledConstraints);
-
-        addSettingRow(panel, 1, new JLabel(ALLOWED_DELTA_TITLE),
-                poolSyncAllowetTimeAnswerDeltaValue);
-        addSettingRow(panel, 2, new JLabel(WINDOW_DELTA_TITLE),
-                poolSyncLimitTimeAnswerDeltaValue);
-
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        actions.add(saveBtn);
-        actions.add(cancelBtn);
-        GridBagConstraints actionsConstraints = new GridBagConstraints();
-        actionsConstraints.gridx = 0;
-        actionsConstraints.gridy = 3;
-        actionsConstraints.gridwidth = 2;
-        actionsConstraints.anchor = GridBagConstraints.WEST;
-        actionsConstraints.insets = new Insets(10, 0, 0, 8);
-        panel.add(actions, actionsConstraints);
-        return panel;
-    }
-
-    private void addSettingRow(JPanel panel, int row, JLabel label, JTextField field) {
-        GridBagConstraints labelConstraints = new GridBagConstraints();
-        labelConstraints.gridx = 0;
-        labelConstraints.gridy = row;
-        labelConstraints.anchor = GridBagConstraints.WEST;
-        labelConstraints.insets = new Insets(4, 0, 4, 8);
-        panel.add(label, labelConstraints);
-
-        GridBagConstraints fieldConstraints = new GridBagConstraints();
-        fieldConstraints.gridx = 1;
-        fieldConstraints.gridy = row;
-        fieldConstraints.anchor = GridBagConstraints.WEST;
-        fieldConstraints.fill = GridBagConstraints.HORIZONTAL;
-        fieldConstraints.weightx = 1;
-        fieldConstraints.insets = new Insets(4, 0, 4, 8);
-        panel.add(field, fieldConstraints);
     }
 
     private void loadSettings() {
@@ -115,7 +78,7 @@ public class PoolSettingsPanel extends JPanel {
         properties.setSyncSavingAnswerTimerLimitMS(allowedDelta);
         properties.setSyncSavingAnswerWindowMS(windowDelta);
         loadSettings();
-        JOptionPane.showMessageDialog(this,
+        JOptionPane.showMessageDialog(panel1,
                 "Настройки опроса сохранены.",
                 "Опрос", JOptionPane.INFORMATION_MESSAGE);
     }
@@ -135,8 +98,80 @@ public class PoolSettingsPanel extends JPanel {
     }
 
     private void showInvalidValue(String title, String value) {
-        JOptionPane.showMessageDialog(this,
+        JOptionPane.showMessageDialog(panel1,
                 "Некорректное значение \"" + value + "\" для поля \"" + title + "\".",
                 "Опрос", JOptionPane.WARNING_MESSAGE);
+    }
+
+    {
+// GUI initializer generated by IntelliJ IDEA GUI Designer
+// >>> IMPORTANT!! <<<
+// DO NOT EDIT OR ADD ANY CODE HERE!
+        $$$setupUI$$$();
+    }
+
+    /**
+     * Method generated by IntelliJ IDEA GUI Designer
+     * >>> IMPORTANT!! <<<
+     * DO NOT edit this method OR call it in your code!
+     *
+     * @noinspection ALL
+     */
+    private void $$$setupUI$$$() {
+        panel1 = new JPanel();
+        panel1.setLayout(new GridLayoutManager(3, 2, new Insets(0, 0, 0, 0), -1, -1));
+        poolSettingsContainer = new JPanel();
+        poolSettingsContainer.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
+        panel1.add(poolSettingsContainer, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        answerSync = new JPanel();
+        answerSync.setLayout(new GridLayoutManager(3, 2, new Insets(0, 0, 0, 0), -1, -1));
+        poolSettingsContainer.add(answerSync, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        poolSyncEnabledCB = new JCheckBox();
+        poolSyncEnabledCB.setText("Включить синхронизацию опроса");
+        answerSync.add(poolSyncEnabledCB, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer1 = new Spacer();
+        answerSync.add(spacer1, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        final JPanel panel2 = new JPanel();
+        panel2.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        answerSync.add(panel2, new GridConstraints(1, 0, 1, 2, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        poolSyncAllowetTimeAnswerDeltaLabel = new JLabel();
+        poolSyncAllowetTimeAnswerDeltaLabel.setText("Допустима разница в ответах (мс)");
+        panel2.add(poolSyncAllowetTimeAnswerDeltaLabel, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer2 = new Spacer();
+        panel2.add(spacer2, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        poolSyncAllowetTimeAnswerDeltaValue = new JTextField();
+        panel2.add(poolSyncAllowetTimeAnswerDeltaValue, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, new Dimension(150, -1), null, 0, false));
+        final JPanel panel3 = new JPanel();
+        panel3.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        answerSync.add(panel3, new GridConstraints(2, 0, 1, 2, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        poolSyncLimitTimeAnswerDeltaLabel = new JLabel();
+        poolSyncLimitTimeAnswerDeltaLabel.setText("Макс. время пропуска ответов (мс)");
+        panel3.add(poolSyncLimitTimeAnswerDeltaLabel, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer3 = new Spacer();
+        panel3.add(spacer3, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        poolSyncLimitTimeAnswerDeltaValue = new JTextField();
+        panel3.add(poolSyncLimitTimeAnswerDeltaValue, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, new Dimension(150, -1), null, 0, false));
+        final Spacer spacer4 = new Spacer();
+        panel1.add(spacer4, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+        final Spacer spacer5 = new Spacer();
+        panel1.add(spacer5, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        final JPanel panel4 = new JPanel();
+        panel4.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        panel1.add(panel4, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        saveBtn = new JButton();
+        saveBtn.setText("Сохранить");
+        panel4.add(saveBtn, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer6 = new Spacer();
+        panel4.add(spacer6, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        cancelBtn = new JButton();
+        cancelBtn.setText("Отмена");
+        panel4.add(cancelBtn, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+    }
+
+    /**
+     * @noinspection ALL
+     */
+    public JComponent $$$getRootComponent$$$() {
+        return panel1;
     }
 }
