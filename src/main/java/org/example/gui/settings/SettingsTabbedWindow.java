@@ -10,7 +10,7 @@ import org.example.gui.settings.logging.logSettingsPanel;
 import org.example.gui.settings.pool.PoolSettingsPanel;
 import org.example.gui.settings.server.ServerSettingsPanel;
 import org.example.gui.settings.updates.UpdateSettingsPanel;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.SettingsService;
 
 import javax.swing.*;
 import java.awt.*;
@@ -27,6 +27,7 @@ import java.awt.*;
 public class SettingsTabbedWindow extends JFrame {
 
     private static SettingsTabbedWindow instance;
+    private static SettingsService instanceService;
 
     private static final String SERVER_TAB_TITLE = "Управление сервером";
     private static final String CONNECTIONS_TAB_TITLE = "Соединения";
@@ -40,30 +41,30 @@ public class SettingsTabbedWindow extends JFrame {
     private JPanel panel1;
     private JTabbedPane tabbedPane;
 
-    public SettingsTabbedWindow(MyProperties properties) {
+    public SettingsTabbedWindow(SettingsService settingsService) {
         super("Настройки приложения");
         setContentPane(panel1);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        ServerSettingsPanel serverSettingsPanel = new ServerSettingsPanel(properties);
+        ServerSettingsPanel serverSettingsPanel = new ServerSettingsPanel(settingsService);
         tabbedPane.addTab(SERVER_TAB_TITLE, serverSettingsPanel.getPanel1());
 
-        ConnectionsSettingsPanel connectionsSettingsPanel = new ConnectionsSettingsPanel(properties);
+        ConnectionsSettingsPanel connectionsSettingsPanel = new ConnectionsSettingsPanel(settingsService);
         tabbedPane.addTab(CONNECTIONS_TAB_TITLE, connectionsSettingsPanel.getRoot());
 
-        PoolSettingsPanel poolSettingsPanel = new PoolSettingsPanel(properties);
+        PoolSettingsPanel poolSettingsPanel = new PoolSettingsPanel(settingsService);
         tabbedPane.addTab(POLLING_TAB_TITLE, poolSettingsPanel.getPanel1());
 
-        logSettingsPanel logSettingsPanel = new logSettingsPanel(properties);
+        logSettingsPanel logSettingsPanel = new logSettingsPanel(settingsService);
         tabbedPane.addTab(LOG_TAB_TITLE, logSettingsPanel.getRoot());
 
-        DebugSettingsPanel debugSettingsPanel = new DebugSettingsPanel(properties);
+        DebugSettingsPanel debugSettingsPanel = new DebugSettingsPanel(settingsService);
         tabbedPane.addTab(DEBUG_TAB_TITLE, debugSettingsPanel.getRoot());
 
-        AppearanceSettingsPanel appearanceSettingsPanel = new AppearanceSettingsPanel(properties);
+        AppearanceSettingsPanel appearanceSettingsPanel = new AppearanceSettingsPanel(settingsService);
         tabbedPane.addTab(APPEARANCE_TAB_TITLE, appearanceSettingsPanel.getRoot());
 
-        UpdateSettingsPanel updateSettingsPanel = new UpdateSettingsPanel(properties);
+        UpdateSettingsPanel updateSettingsPanel = new UpdateSettingsPanel(settingsService);
         JScrollPane updateScroll = new JScrollPane(updateSettingsPanel.getRoot());
         updateScroll.setBorder(BorderFactory.createEmptyBorder());
         updateScroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -79,9 +80,13 @@ public class SettingsTabbedWindow extends JFrame {
      * Открывает единственный экземпляр окна настроек: повторный вызов поднимает
      * уже открытое окно, а после закрытия создаёт новое.
      */
-    public static void showWindow(MyProperties properties) {
-        if (instance == null || !instance.isDisplayable()) {
-            instance = new SettingsTabbedWindow(properties);
+    public static void showWindow(SettingsService settingsService) {
+        if (instance == null || !instance.isDisplayable() || instanceService != settingsService) {
+            if (instance != null && instance.isDisplayable()) {
+                instance.dispose();
+            }
+            instance = new SettingsTabbedWindow(settingsService);
+            instanceService = settingsService;
             instance.setName("Settings");
         }
         if (instance.getExtendedState() == Frame.ICONIFIED) {
@@ -96,6 +101,7 @@ public class SettingsTabbedWindow extends JFrame {
     public void dispose() {
         if (instance == this) {
             instance = null;
+            instanceService = null;
         }
         super.dispose();
     }
@@ -118,7 +124,7 @@ public class SettingsTabbedWindow extends JFrame {
         panel1 = new JPanel();
         panel1.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
         tabbedPane = new JTabbedPane();
-        panel1.add(tabbedPane, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, new Dimension(720, 480), null, 0, false));
+        panel1.add(tabbedPane, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
     }
 
     /**
@@ -127,4 +133,5 @@ public class SettingsTabbedWindow extends JFrame {
     public JComponent $$$getRootComponent$$$() {
         return panel1;
     }
+
 }

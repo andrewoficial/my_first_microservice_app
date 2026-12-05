@@ -7,6 +7,7 @@ import org.example.services.GraphDataRepository;
 import org.example.services.LauncherUpdateCheckService;
 import org.example.services.PollingService;
 import org.example.services.PortLifecycleService;
+import org.example.services.SettingsService;
 import org.example.services.TabService;
 import org.example.services.UpdateCheckService;
 import org.example.services.connectionPool.AnyPoolService;
@@ -24,6 +25,7 @@ import org.springframework.context.ApplicationContext;
  */
 public record ApplicationGraph(
         MyProperties properties,
+        SettingsService settingsService,
         AnyPoolService anyPoolService,
         MainLeftPanelStateCollection leftPanelStateCollection,
         ConnectionSettingsService connectionSettingsService,
@@ -40,6 +42,7 @@ public record ApplicationGraph(
     public static ApplicationGraph from(ApplicationContext context) {
         ApplicationGraph graph = new ApplicationGraph(
                 context.getBean(MyProperties.class),
+                context.getBean(SettingsService.class),
                 context.getBean(AnyPoolService.class),
                 context.getBean(MainLeftPanelStateCollection.class),
                 context.getBean(ConnectionSettingsService.class),

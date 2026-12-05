@@ -1,18 +1,19 @@
 package org.example.gui.settings.updates;
 
 import com.intellij.uiDesigner.core.GridLayoutManager;
-import lombok.extern.slf4j.Slf4j;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.SettingsService;
 
 import javax.swing.*;
 import java.awt.*;
 
-@Slf4j
 public class UpdateSettingsWindow extends JDialog {
-    private final UpdateSettingsPanel panel = new UpdateSettingsPanel();
+    private final UpdateSettingsPanel panel;
+    private final SettingsService settingsService;
     private JPanel updateSettingsContainer;
 
-    public UpdateSettingsWindow() {
+    public UpdateSettingsWindow(SettingsService settingsService) {
+        this.settingsService = settingsService;
+        this.panel = new UpdateSettingsPanel(settingsService);
         setModal(true);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
@@ -29,40 +30,18 @@ public class UpdateSettingsWindow extends JDialog {
         setMinimumSize(new Dimension(450, 350));
         pack();
 
-        loadValues();
-
         saveButton.addActionListener(e -> onSave());
     }
 
-    private void loadValues() {
-        MyProperties props = MyProperties.getInstance();
-        if (props == null) {
-            log.warn("MyProperties is null, используем умолчания");
-            panel.gitflicKeyVal.setText("1d691a01-16a4-45df-b9c3-b9f24c6a8bfb");
-            panel.repoGitflicVal.setText("https://gitflic.ru/project/andrewkantser/elephant-monitor/release?sort=TIME&direction=DESC");
-            panel.repoGithubVal.setText("https://api.github.com/repos/andrewoficial/my_first_microservice_app/releases?per_page=100");
-            return;
-        }
-        panel.gitflicKeyVal.setText(props.getGitflicToken());
-        panel.githubKeyVal.setText(props.getGithubToken());
-        panel.giteaKeyVal.setText(props.getGiteaToken());
-        panel.repoGitflicVal.setText(props.getGitflicRepo());
-        panel.repoGithubVal.setText(props.getGithubRepo());
-        panel.repoGiteaVal.setText(props.getGiteaRepo());
-    }
-
     private void onSave() {
-        MyProperties props = MyProperties.getInstance();
-        if (props == null) {
-            JOptionPane.showMessageDialog(this, "Настройки недоступны");
-            return;
-        }
-        props.setGitflicToken(panel.gitflicKeyVal.getText());
-        props.setGithubToken(panel.githubKeyVal.getText());
-        props.setGiteaToken(panel.giteaKeyVal.getText());
-        props.setGitflicRepo(panel.repoGitflicVal.getText());
-        props.setGithubRepo(panel.repoGithubVal.getText());
-        props.setGiteaRepo(panel.repoGiteaVal.getText());
+        settingsService.saveUpdateSettings(new SettingsService.UpdateSettings(
+                panel.gitflicKeyVal.getText(),
+                panel.githubKeyVal.getText(),
+                panel.giteaKeyVal.getText(),
+                panel.repoGitflicVal.getText(),
+                panel.repoGithubVal.getText(),
+                panel.repoGiteaVal.getText()
+        ));
 
         JOptionPane.showMessageDialog(this, "Настройки обновлений сохранены");
         dispose();

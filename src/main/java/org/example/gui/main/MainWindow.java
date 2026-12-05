@@ -43,6 +43,7 @@ import org.example.services.GraphDataRepository;
 import org.example.services.LauncherUpdateCheckService;
 import org.example.services.PollingService;
 import org.example.services.PortLifecycleService;
+import org.example.services.SettingsService;
 import org.example.services.TabService;
 import org.example.services.UpdateCheckService;
 import org.example.core.ConnectionType;
@@ -95,6 +96,7 @@ public class MainWindow extends JFrame implements Rendeble {
     private ConnectionSettingsService connectionSettingsService;
     private PortLifecycleService portLifecycleService;
     private PollingService pollingService;
+    private SettingsService settingsService;
     private TabService tabService;
     private AnswerStorage answerStorage;
     private GraphDataRepository graphDataRepository;
@@ -221,7 +223,7 @@ public class MainWindow extends JFrame implements Rendeble {
         }
 
         JMenuBar menuBar = new JMenuBar();
-        menu = new JmenuFile(prop, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, graphDataRepository);
+        menu = new JmenuFile(prop, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, graphDataRepository, settingsService);
         menuBar.add(menu.createFileMenu());
         menuBar.add(menu.createSettingsMenu());
         menuBar.add(menu.createViewMenu(uiThPool));
@@ -749,7 +751,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return selected instanceof ConnectionType ct ? ct : ConnectionType.COM;
     }
 
-    public MainWindow(MyProperties myProperties, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, PortLifecycleService portLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService, BleTransportService bleTransportService, BlePoolService blePoolService) {
+    public MainWindow(MyProperties myProperties, SettingsService settingsService, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, PortLifecycleService portLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService, BleTransportService bleTransportService, BlePoolService blePoolService) {
         if (leftPanelStateCollection == null) {
             log.warn("В конструктор MainWindow передан null leftPanelStateCollection");
         }
@@ -769,6 +771,7 @@ public class MainWindow extends JFrame implements Rendeble {
         this.connectionSettingsService = connectionSettingsService;
         this.portLifecycleService = portLifecycleService;
         this.pollingService = pollingService;
+        this.settingsService = settingsService;
         this.tabService = tabService;
         this.answerStorage = answerStorage;
         this.graphDataRepository = graphDataRepository;
@@ -1702,14 +1705,15 @@ public class MainWindow extends JFrame implements Rendeble {
         return true;
     }
 
-    public void updateServices(MyProperties newProps, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, BleTransportService newBleTransportService, BlePoolService newBlePoolService) {
+    public void updateServices(MyProperties newProps, SettingsService newSettingsService, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, BleTransportService newBleTransportService, BlePoolService newBlePoolService) {
         this.prop = newProps;
+        this.settingsService = newSettingsService;
         this.anyPoolService = newService;
         this.leftPanState = leftPanelStateCollection;
         this.answerStorage = newAnswerStorage;
         this.graphDataRepository = newGraphDataRepository;
         if (menu != null) {
-            menu.updateServices(newAnswerStorage, newGraphDataRepository);
+            menu.updateServices(newAnswerStorage, newGraphDataRepository, newSettingsService);
         }
         this.bleTransportService = newBleTransportService;
         this.blePoolService = newBlePoolService;

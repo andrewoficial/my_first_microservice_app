@@ -49,6 +49,7 @@ import org.example.gui.system.resources.DebugWindow;
 import org.example.services.AnswerStorage;
 import org.example.services.GraphDataRepository;
 import org.example.services.LauncherUpdateCheckService;
+import org.example.services.SettingsService;
 import org.example.services.UpdateCheckService;
 import org.example.plugins.FilePluginStateStore;
 import org.example.plugins.PluginFolderScanner;
@@ -68,26 +69,35 @@ public class JmenuFile {
     private final java.util.List<ChartWindow> chartWindows = new ArrayList<>();
     private final UpdateCheckService updateCheckService;
     private final LauncherUpdateCheckService launcherUpdateCheckService;
+    private SettingsService settingsService;
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage){
-        this(extProp, anyPoolService, answerStorage, null, null, null);
+        this(extProp, anyPoolService, answerStorage, null, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
                       UpdateCheckService updateCheckService){
-        this(extProp, anyPoolService, answerStorage, updateCheckService, null, null);
+        this(extProp, anyPoolService, answerStorage, updateCheckService, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
                       UpdateCheckService updateCheckService,
                       LauncherUpdateCheckService launcherUpdateCheckService){
-        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, null);
+        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
                       UpdateCheckService updateCheckService,
                       LauncherUpdateCheckService launcherUpdateCheckService,
                       GraphDataRepository graphDataRepository){
+        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, graphDataRepository, null);
+    }
+
+    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
+                      UpdateCheckService updateCheckService,
+                      LauncherUpdateCheckService launcherUpdateCheckService,
+                      GraphDataRepository graphDataRepository,
+                      SettingsService settingsService){
         super();
         this.prop = extProp;
         this.anyPoolService = anyPoolService;
@@ -96,16 +106,23 @@ public class JmenuFile {
         this.graphDataRepository = graphDataRepository;
         this.updateCheckService = updateCheckService;
         this.launcherUpdateCheckService = launcherUpdateCheckService;
+        this.settingsService = settingsService != null
+                ? settingsService
+                : (extProp != null ? new SettingsService(extProp) : null);
         if(anyPoolService == null){
             log.warn("В конструктор JmenuFile передан null anyPoolService");
         }
     }
 
     /** Перезапуск профиля: подменяем зависимости и в уже открытых графиках. */
-    public void updateServices(AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository) {
+    public void updateServices(AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository,
+                               SettingsService newSettingsService) {
         this.answerStorage = newAnswerStorage;
         this.answerLoader = new AnswerLoader(newAnswerStorage);
         this.graphDataRepository = newGraphDataRepository;
+        if (newSettingsService != null) {
+            this.settingsService = newSettingsService;
+        }
         for (ChartWindow chartWindow : chartWindows) {
             chartWindow.updateServices(newAnswerStorage, newGraphDataRepository);
         }
@@ -329,7 +346,7 @@ public class JmenuFile {
         viewMenu.add(plugins);
 
         appSettings.addActionListener(event ->
-                SettingsTabbedWindow.showWindow(MyProperties.getInstance()));
+                SettingsTabbedWindow.showWindow(settingsService));
         experimental.addActionListener(event -> {
             ExperementalSettingsTabbedWindow window = new ExperementalSettingsTabbedWindow();
             window.setName("Experimental settings");

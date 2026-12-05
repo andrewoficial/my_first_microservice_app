@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.Main;
 import org.example.gui.devices.stu.mcps.control.LampIndicator;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.SettingsService;
 import org.example.web.entity.MyUser;
 import org.example.web.repository.UserRepository;
 import org.springframework.context.ApplicationContext;
@@ -32,11 +32,6 @@ import java.util.concurrent.CompletableFuture;
  */
 @Slf4j
 public class ServerSettingsPanel {
-    private static final String POSTGRES_DRIVER = "org.postgresql.Driver";
-    private static final String POSTGRES_URL = "jdbc:postgresql://localhost:5432/elephant";
-    private static final String H2_DRIVER = "org.h2.Driver";
-    private static final String H2_URL = "jdbc:h2:mem:testdb";
-    private static final String DEFAULT_PORT = "8080";
     private static final String POSTGRES_LABEL = "PostgreSQL";
     private static final String H2_LABEL = "H2 (встроенная)";
 
@@ -91,7 +86,7 @@ public class ServerSettingsPanel {
     private JComboBox newUserRoleValue;
     private JButton addNewUserBT;
 
-    private final MyProperties properties;
+    private final SettingsService settingsService;
     private final LampIndicator serverStateLamp = new LampIndicator();
     private final Timer stateTimer = new Timer("server-state-indicator", true);
 
@@ -102,8 +97,8 @@ public class ServerSettingsPanel {
     private String knownProfile;
     private long userListRequest;
 
-    public ServerSettingsPanel(MyProperties properties) {
-        this.properties = properties;
+    public ServerSettingsPanel(SettingsService settingsService) {
+        this.settingsService = settingsService;
 
         stateLampContainer.add(serverStateLamp, new GridConstraints(0, 0, 1, 1,
                 GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_NONE,
@@ -158,25 +153,21 @@ public class ServerSettingsPanel {
     }
 
     private void loadSettings() {
-        webPortValue.setText(properties.getPrt() == null || properties.getPrt().isBlank()
-                ? DEFAULT_PORT
-                : properties.getPrt());
-        boolean offline = properties.getDrv() != null && properties.getDrv().contains("h2");
-        dbUrlValue.setText(properties.getUrl() == null || properties.getUrl().isBlank()
-                ? POSTGRES_URL
-                : properties.getUrl());
-        dbConnectionLoginValue.setText(properties.getUsr() == null ? "" : properties.getUsr());
-        dbConnectionPasswordValue.setText(properties.getPwd() == null ? "" : properties.getPwd());
-        if (offline) {
-            onlineUrl = POSTGRES_URL;
+        SettingsService.ServerSettings settings = settingsService.loadServerSettings();
+        webPortValue.setText(settings.webPort());
+        dbUrlValue.setText(settings.dbUrl());
+        dbConnectionLoginValue.setText(settings.dbLogin());
+        dbConnectionPasswordValue.setText(settings.dbPassword());
+        if (settings.offlineMode()) {
+            onlineUrl = SettingsService.POSTGRES_URL;
             onlineLogin = "";
             onlinePassword = "";
         } else {
-            onlineUrl = dbUrlValue.getText().trim();
-            onlineLogin = dbConnectionLoginValue.getText();
-            onlinePassword = dbConnectionPasswordValue.getText();
+            onlineUrl = settings.dbUrl().trim();
+            onlineLogin = settings.dbLogin();
+            onlinePassword = settings.dbPassword();
         }
-        applyOfflineMode(offline);
+        applyOfflineMode(settings.offlineMode());
     }
 
     private void applyOfflineMode(boolean offline) {
@@ -184,12 +175,12 @@ public class ServerSettingsPanel {
         try {
             if (offline) {
                 rememberOnlineValues();
-                dbUrlValue.setText(H2_URL);
-                dbConnectionLoginValue.setText("sa");
+                dbUrlValue.setText(SettingsService.H2_URL);
+                dbConnectionLoginValue.setText(SettingsService.H2_LOGIN);
                 dbConnectionPasswordValue.setText("");
             } else {
                 dbUrlValue.setText(onlineUrl == null || onlineUrl.isBlank()
-                        ? POSTGRES_URL
+                        ? SettingsService.POSTGRES_URL
                         : onlineUrl);
                 dbConnectionLoginValue.setText(onlineLogin == null ? "" : onlineLogin);
                 dbConnectionPasswordValue.setText(onlinePassword == null ? "" : onlinePassword);
@@ -221,24 +212,20 @@ public class ServerSettingsPanel {
     }
 
     private void persistSettings() {
-        String port = normalizedPort(webPortValue.getText());
-        boolean offline = offlineModeEnabled.isSelected();
-        if (offline) {
-            properties.setDrv(H2_DRIVER);
-            properties.setUrl(H2_URL);
-            properties.setUsr("sa");
-            properties.setPwd("");
-        } else {
-            onlineUrl = dbUrlValue.getText().trim();
-            onlineLogin = dbConnectionLoginValue.getText();
-            onlinePassword = dbConnectionPasswordValue.getText();
-            properties.setDrv(POSTGRES_DRIVER);
-            properties.setUrl(onlineUrl);
-            properties.setUsr(onlineLogin);
-            properties.setPwd(onlinePassword);
+        SettingsService.ServerSettings saved = settingsService.saveServerSettings(
+                new SettingsService.ServerSettings(
+                        webPortValue.getText(),
+                        offlineModeEnabled.isSelected(),
+                        dbUrlValue.getText(),
+                        dbConnectionLoginValue.getText(),
+                        dbConnectionPasswordValue.getText()
+                ));
+        if (!saved.offlineMode()) {
+            onlineUrl = saved.dbUrl();
+            onlineLogin = saved.dbLogin();
+            onlinePassword = saved.dbPassword();
         }
-        properties.setPrt(port);
-        webPortValue.setText(port);
+        webPortValue.setText(saved.webPort());
     }
 
     private void restartServer() {
@@ -267,7 +254,7 @@ public class ServerSettingsPanel {
         }
         if (profile.contains("srv-online")) {
             serverStateLamp.setLampColor(STATE_ONLINE);
-            serverStatusLabel.setText("Сервер запущен (web, порт " + properties.getPrt() + ")");
+            serverStatusLabel.setText("Сервер запущен (web, порт " + settingsService.currentWebPort() + ")");
         } else if (profile.contains("srv-offline")) {
             serverStateLamp.setLampColor(STATE_OFFLINE);
             serverStatusLabel.setText("Сервер запущен (offline, встроенная БД)");
@@ -436,20 +423,6 @@ public class ServerSettingsPanel {
     private record UserRow(String name, String role, String source) {
     }
 
-
-    private String normalizedPort(String value) {
-        String port = value == null ? "" : value.trim();
-        if (!port.matches("\\d{2,5}")) {
-            return DEFAULT_PORT;
-        }
-        try {
-            int portNumber = Integer.parseInt(port);
-            return portNumber < 1 || portNumber > 65535 ? DEFAULT_PORT : port;
-        } catch (NumberFormatException e) {
-            return DEFAULT_PORT;
-        }
-    }
-
     {
 // GUI initializer generated by IntelliJ IDEA GUI Designer
 // >>> IMPORTANT!! <<<
@@ -492,10 +465,10 @@ public class ServerSettingsPanel {
         dbUrlLabel = new JLabel();
         dbUrlLabel.setText("URL подключения");
         panel4.add(dbUrlLabel, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        dbUrlValue = new JTextField();
-        panel3.add(dbUrlValue, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, new Dimension(150, -1), null, 0, false));
         final Spacer spacer2 = new Spacer();
         panel3.add(spacer2, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        dbUrlValue = new JTextField();
+        panel3.add(dbUrlValue, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, new Dimension(150, -1), null, 0, false));
         final JPanel panel5 = new JPanel();
         panel5.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
         serverSettingsContainer.add(panel5, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
@@ -690,4 +663,5 @@ public class ServerSettingsPanel {
     public JComponent $$$getRootComponent$$$() {
         return panel1;
     }
+
 }

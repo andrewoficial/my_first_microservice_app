@@ -66,6 +66,7 @@ public class Main {
         ThemeManager.apply(AppTheme.fromKey(startupGraph.properties().getGuiTheme()));
         SwingUtilities.invokeLater(() -> mainWindow = new MainWindow(
                 startupGraph.properties(),
+                startupGraph.settingsService(),
                 startupGraph.anyPoolService(),
                 startupGraph.leftPanelStateCollection(),
                 startupGraph.connectionSettingsService(),
@@ -93,6 +94,7 @@ public class Main {
         if (mainWindow != null) {
             SwingUtilities.invokeLater(() -> mainWindow.updateServices(
                     restartedGraph.properties(),
+                    restartedGraph.settingsService(),
                     restartedGraph.anyPoolService(),
                     restartedGraph.leftPanelStateCollection(),
                     restartedGraph.answerStorage(),

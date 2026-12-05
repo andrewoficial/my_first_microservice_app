@@ -105,6 +105,12 @@ class BuiltInCatalogFactoryTest {
                 "@A1\r".getBytes(StandardCharsets.US_ASCII)).get("mode"));
         assertEquals(1500.0, bkm4.codec().decode("F",
                 "@F1500\r".getBytes(StandardCharsets.US_ASCII)).get("flow_actual"));
+        // Реальный БКМ-4 (проверен на COM85 2026-12-05) дополняет значение
+        // пробелами, а не нулями: @S  500 / @F   61. Парсер обязан понимать оба.
+        assertEquals(500.0, bkm4.codec().decode("S",
+                "@S  500\r".getBytes(StandardCharsets.US_ASCII)).get("flow_set"));
+        assertEquals(61.0, bkm4.codec().decode("F",
+                "@F   61\r".getBytes(StandardCharsets.US_ASCII)).get("flow_actual"));
 
         DeviceCatalog owon = BuiltInCatalogFactory.catalog("OWON_SPE3051");
         assertNotNull(owon);

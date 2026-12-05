@@ -4,7 +4,7 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.Getter;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.SettingsService;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,10 +18,6 @@ import java.awt.*;
  */
 public class PoolSettingsPanel {
 
-    private static final String SYNC_ENABLED_TITLE = "Включить синхронизацию опроса";
-    private static final String ALLOWED_DELTA_TITLE = "Допустимая разница в ответах (мс)";
-    private static final String WINDOW_DELTA_TITLE = "Макс. время пропуска ответов (мс)";
-
     @Getter
     private JPanel panel1;
     private JPanel poolSettingsContainer;
@@ -34,10 +30,10 @@ public class PoolSettingsPanel {
     private JButton saveBtn;
     private JButton cancelBtn;
 
-    private final MyProperties properties;
+    private final SettingsService settingsService;
 
-    public PoolSettingsPanel(MyProperties properties) {
-        this.properties = properties;
+    public PoolSettingsPanel(SettingsService settingsService) {
+        this.settingsService = settingsService;
 
         poolSyncEnabledCB.addActionListener(event -> applySyncEnabled());
         saveBtn.addActionListener(event -> saveSettings());
@@ -46,11 +42,10 @@ public class PoolSettingsPanel {
     }
 
     private void loadSettings() {
-        poolSyncEnabledCB.setSelected(properties.getNeedSyncSavingAnswer());
-        poolSyncAllowetTimeAnswerDeltaValue.setText(
-                String.valueOf(properties.getSyncSavingAnswerTimerLimitMS()));
-        poolSyncLimitTimeAnswerDeltaValue.setText(
-                String.valueOf(properties.getSyncSavingAnswerWindowMS()));
+        SettingsService.PollingSettings settings = settingsService.loadPollingSettings();
+        poolSyncEnabledCB.setSelected(settings.syncEnabled());
+        poolSyncAllowetTimeAnswerDeltaValue.setText(String.valueOf(settings.allowedDeltaMs()));
+        poolSyncLimitTimeAnswerDeltaValue.setText(String.valueOf(settings.windowMs()));
         applySyncEnabled();
     }
 
@@ -61,46 +56,20 @@ public class PoolSettingsPanel {
     }
 
     private void saveSettings() {
-        if (!poolSyncEnabledCB.isSelected()) {
-            properties.setNeedSyncSavingAnswer(false);
+        try {
+            settingsService.savePollingSettings(
+                    poolSyncEnabledCB.isSelected(),
+                    poolSyncAllowetTimeAnswerDeltaValue.getText(),
+                    poolSyncLimitTimeAnswerDeltaValue.getText());
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(panel1, e.getMessage(),
+                    "Опрос", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        Integer allowedDelta = parsePositiveMillis(
-                poolSyncAllowetTimeAnswerDeltaValue.getText(),
-                ALLOWED_DELTA_TITLE);
-        Integer windowDelta = parsePositiveMillis(
-                poolSyncLimitTimeAnswerDeltaValue.getText(),
-                WINDOW_DELTA_TITLE);
-        if (allowedDelta == null || windowDelta == null) {
-            return;
-        }
-        properties.setNeedSyncSavingAnswer(true);
-        properties.setSyncSavingAnswerTimerLimitMS(allowedDelta);
-        properties.setSyncSavingAnswerWindowMS(windowDelta);
         loadSettings();
         JOptionPane.showMessageDialog(panel1,
                 "Настройки опроса сохранены.",
                 "Опрос", JOptionPane.INFORMATION_MESSAGE);
-    }
-
-    private Integer parsePositiveMillis(String raw, String title) {
-        String value = raw == null ? "" : raw.trim();
-        if (!value.matches("\\d+")) {
-            showInvalidValue(title, value);
-            return null;
-        }
-        int parsed = Integer.parseInt(value);
-        if (parsed <= 0) {
-            showInvalidValue(title, value);
-            return null;
-        }
-        return parsed;
-    }
-
-    private void showInvalidValue(String title, String value) {
-        JOptionPane.showMessageDialog(panel1,
-                "Некорректное значение \"" + value + "\" для поля \"" + title + "\".",
-                "Опрос", JOptionPane.WARNING_MESSAGE);
     }
 
     {
