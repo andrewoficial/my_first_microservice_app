@@ -6,10 +6,10 @@ import org.example.device.NonAscii;
 import org.example.device.SomeDevice;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.PoolLogger;
-import org.example.services.rule.com.ComRule;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -161,6 +161,62 @@ class ComDataCollectorAdditionalTest {
 verify(port).writeBytes(any(byte[].class), eq(4));
         assertTrue(readDevice(hexCollector) instanceof NonAscii);
         hexCollector.shutdown();
+    }
+
+    // ---------- новый контракт (TODO п.6) ----------
+
+    @Test
+    @DisplayName("Режим контракта: по умолчанию LEGACY, неизвестное значение тоже LEGACY")
+    void contractModeResolution() {
+        String key = "elephant.protocol.contract";
+        String previous = System.getProperty(key);
+        try {
+            System.clearProperty(key);
+            assertEquals(ComDataCollector.ProtocolContractMode.LEGACY,
+                    ComDataCollector.resolveProtocolContractMode());
+            System.setProperty(key, "compare");
+            assertEquals(ComDataCollector.ProtocolContractMode.COMPARE,
+                    ComDataCollector.resolveProtocolContractMode());
+            System.setProperty(key, "NEW");
+            assertEquals(ComDataCollector.ProtocolContractMode.NEW,
+                    ComDataCollector.resolveProtocolContractMode());
+            System.setProperty(key, "nonsense");
+            assertEquals(ComDataCollector.ProtocolContractMode.LEGACY,
+                    ComDataCollector.resolveProtocolContractMode());
+        } finally {
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("NEW: BKM4-команда A? уходит кадром каталога &A?")
+    void newContractSendsCatalogFrameForBkm4() throws Exception {
+        String key = "elephant.protocol.contract";
+        String previous = System.getProperty(key);
+        System.setProperty(key, "NEW");
+        ComDataCollector bkm = null;
+        try {
+            bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
+                    port, 200, false, CLIENT_ID, parent, storage);
+            bkm.sendOnce("", "A?", CLIENT_ID, false);
+
+            ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
+            verify(port).writeBytes(captor.capture(), anyInt());
+            assertEquals("&A?\r", new String(captor.getValue(), StandardCharsets.US_ASCII));
+        } finally {
+            if (bkm != null) {
+                bkm.shutdown();
+            }
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
     }
 
     // ---------- Answerable ----------

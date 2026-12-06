@@ -5,7 +5,7 @@ import org.example.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 
 /**
  * Реестр команд термокамеры <b>B-TH-800 F</b> — протокол {@code BOTO-800 Modbus}

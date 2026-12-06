@@ -1,7 +1,5 @@
-package org.example.services;
+package org.example.services.pooling.answers;
 
-import org.example.services.AnswerStorage;
-import org.example.services.AnswerValues;
 import org.example.services.DeviceAnswer;
 
 import java.util.ArrayList;

@@ -1,9 +1,8 @@
 package org.example.services.loggers;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
-import org.example.services.loggers.DeviceLogger;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledOnOs;

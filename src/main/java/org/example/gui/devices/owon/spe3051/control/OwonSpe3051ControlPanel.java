@@ -3,7 +3,7 @@ package org.example.gui.devices.owon.spe3051.control;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.gui.utilites.GuiUtilities;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import ru.kantser.gui.buttons.Buttons;
 import ru.kantser.gui.buttons.SkewButton;
 import ru.kantser.gui.gauges.DefaultGaugeModel;

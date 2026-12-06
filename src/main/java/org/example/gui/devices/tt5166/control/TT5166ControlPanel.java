@@ -10,7 +10,10 @@ import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.util.Locale;
 
-import org.example.protocols.devices.tt5166.control.TT5166ModbusCommunicationService;/**
+import org.example.protocols.devices.tt5166.control.TT5166ModbusCommunicationService;
+import org.example.services.pooling.answers.AnswerValues;
+
+/**
  * Панель управления климатической камерой TT5166 (Modbus RTU, 38400 8E1).
  */
 @Slf4j
@@ -144,7 +147,7 @@ public class TT5166ControlPanel extends JPanel {
         int func = frame[1] & 0xFF;
         if (func == 0x03) {
             if (frame[2] == 12) {
-                org.example.services.AnswerValues vals = reg.parseDataResponse(frame);
+                AnswerValues vals = reg.parseDataResponse(frame);
                 if (vals != null) {
                     double tempPv = vals.getValues()[0];
                     double tempSv = vals.getValues()[1];
@@ -164,7 +167,7 @@ public class TT5166ControlPanel extends JPanel {
                             "PV %.2f °C / SV %.1f °C / влаж. %.1f %% (SV %.1f %%)", tempPv, tempSv, humPv, humSv));
                 }
             } else if (frame[2] == 4) {
-                org.example.services.AnswerValues vals = reg.parseStateResponse(frame);
+                AnswerValues vals = reg.parseStateResponse(frame);
                 if (vals != null) {
                     boolean running = ((int) vals.getValues()[0] & 0x0001) == 1;
                     boolean prog   = ((int) vals.getValues()[1] & 0x0001) == 1;
@@ -175,7 +178,7 @@ public class TT5166ControlPanel extends JPanel {
                             + ", режим: " + (prog ? "программный" : "фиксированный"));
                 }
             } else if (frame[2] == 2) {
-                org.example.services.AnswerValues vals = reg.parseFaultResponse(frame);
+                AnswerValues vals = reg.parseFaultResponse(frame);
                 if (vals != null) {
                     int code = (int) vals.getValues()[0];
                     boolean fault = code != 0;
@@ -187,7 +190,7 @@ public class TT5166ControlPanel extends JPanel {
                 }
             }
         } else if (func == 0x05 || func == 0x06) {
-            org.example.services.AnswerValues vals = reg.parseAckResponse(frame);
+            AnswerValues vals = reg.parseAckResponse(frame);
             if (vals != null && vals.getValues()[0] > 0) {
                 if (func == 0x05) {
                     currentOn = !currentOn;

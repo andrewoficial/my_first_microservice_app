@@ -1,5 +1,6 @@
 package org.example.utilites.properties;
 
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.utilites.DeviceNameShortener;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -100,7 +101,7 @@ public class MyPropertiesTabNameLimitTest {
         setField(myProperties, "settingsLoader", new MyPropertiesSettingsLoader(fileHandler, properties));
         // initializeProperties читает пары идентификаторов в AnswerStorage и коллекцию вкладок
         setField(myProperties, "answerStorage",
-                org.mockito.Mockito.mock(org.example.services.AnswerStorage.class));
+                org.mockito.Mockito.mock(AnswerStorage.class));
         setField(myProperties, "leftPanelStateCollection",
                 org.example.core.MainLeftPanelStateCollection.getInstance());
 

@@ -1,10 +1,8 @@
-package org.example.services.rule.com;
+package org.example.services.pooling.behavior.algorythms.serial;
 
-import lombok.Getter;
 import org.example.device.SomeDevice;
 
 import java.io.Serializable;
-import java.util.Map;
 
 public interface ComRule extends Serializable {
     String generateCommand(); // Генерация команды с параметрами

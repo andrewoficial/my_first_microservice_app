@@ -1,6 +1,7 @@
 package parsers.com.mipex;
 
 import org.example.protocols.mipex.parsers.ZERO2Parser;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.utilites.MyUtilities;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -186,8 +187,8 @@ public class Mipex2AndIgm10FLogicTest {
             registry.getClass().getDeclaredMethod("parseFResponse", byte[].class);
         parseMethod.setAccessible(true);
 
-        org.example.services.AnswerValues av =
-            (org.example.services.AnswerValues) parseMethod.invoke(registry, (Object) response);
+        AnswerValues av =
+            (AnswerValues) parseMethod.invoke(registry, (Object) response);
 
         assertNotNull(av, "Parser should successfully parse the real Mipex2 F dump");
         assertTrue(av.getValues().length >= 1, "Should have at least the temperature value");

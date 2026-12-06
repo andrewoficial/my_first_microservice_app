@@ -2,10 +2,9 @@ package org.example.service;
 
 import java.util.List;
 import java.util.NoSuchElementException;
-import org.example.services.ConnectionSettingsService;
-import org.example.services.LeftPanelService;
-import org.example.services.PortLifecycleService;
-import org.example.services.TabService;
+
+import org.example.services.*;
+import org.example.services.uiagnistic.SerialLifecycleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,7 +27,7 @@ class LeftPanelServiceTest {
     private final TabService tabService = mock(TabService.class);
     private final ConnectionSettingsService connectionSettingsService =
             mock(ConnectionSettingsService.class);
-    private final PortLifecycleService portLifecycle = mock(PortLifecycleService.class);
+    private final SerialLifecycleService portLifecycle = mock(SerialLifecycleService.class);
 
     private LeftPanelService service;
 
@@ -58,7 +57,7 @@ class LeftPanelServiceTest {
         mockConnectionSettings(10);
         when(connectionSettingsService.getComPortComboNumber(10)).thenReturn(1);
         when(portLifecycle.checkPortStatus(1, 0)).thenReturn(
-                new PortLifecycleService.PortStatus(true, 0, true, null));
+                new SerialLifecycleService.PortStatus(true, 0, true, null));
 
         List<LeftPanelService.TabSettings> tabs = service.tabs();
 
@@ -117,7 +116,7 @@ class LeftPanelServiceTest {
         when(connectionSettingsService.getCommand(11)).thenReturn("getPress");
         when(connectionSettingsService.getComPortComboNumber(11)).thenReturn(2);
         when(portLifecycle.checkPortStatus(2, 1)).thenReturn(
-                new PortLifecycleService.PortStatus(false, -1, false, null));
+                new SerialLifecycleService.PortStatus(false, -1, false, null));
 
         LeftPanelService.TabSettings result = service.updateSettings(1,
                 new LeftPanelService.ConnectionSettingsUpdate(

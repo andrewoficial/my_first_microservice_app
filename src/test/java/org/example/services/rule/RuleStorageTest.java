@@ -1,7 +1,8 @@
 package org.example.services.rule;
 
+import org.example.services.pooling.behavior.algorythms.RuleStorage;
 import org.example.services.rule.RuleTestFixtures.StubRule;
-import org.example.services.rule.com.ComRule;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

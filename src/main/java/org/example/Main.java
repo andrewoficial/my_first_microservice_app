@@ -70,15 +70,16 @@ public class Main {
                 startupGraph.anyPoolService(),
                 startupGraph.leftPanelStateCollection(),
                 startupGraph.connectionSettingsService(),
-                startupGraph.portLifecycleService(),
+                startupGraph.serialLifecycleService(),
+                startupGraph.bleLifecycleService(),
+                startupGraph.hidLifecycleService(),
+                startupGraph.webSocketLifecycleService(),
                 startupGraph.pollingService(),
                 startupGraph.tabService(),
                 startupGraph.answerStorage(),
                 startupGraph.graphDataRepository(),
                 startupGraph.updateCheckService(),
-                startupGraph.launcherUpdateCheckService(),
-                startupGraph.bleTransportService(),
-                startupGraph.blePoolService()
+                startupGraph.launcherUpdateCheckService()
         ));
     }
 
@@ -99,8 +100,10 @@ public class Main {
                     restartedGraph.leftPanelStateCollection(),
                     restartedGraph.answerStorage(),
                     restartedGraph.graphDataRepository(),
-                    restartedGraph.bleTransportService(),
-                    restartedGraph.blePoolService()
+                    restartedGraph.serialLifecycleService(),
+                    restartedGraph.bleLifecycleService(),
+                    restartedGraph.hidLifecycleService(),
+                    restartedGraph.webSocketLifecycleService()
             ));
         }
     }

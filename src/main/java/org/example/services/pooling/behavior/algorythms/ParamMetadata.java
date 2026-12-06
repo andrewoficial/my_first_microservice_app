@@ -1,8 +1,8 @@
-package org.example.services.rule;
+package org.example.services.pooling.behavior.algorythms;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.example.services.rule.com.RuleParameter;
+import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Parameter;

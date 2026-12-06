@@ -3,8 +3,8 @@ package org.example.services.connectionPool;
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.AnswerSaverSync;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.behavior.sync.AnswerSaverSync;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.transport.serial.ComPort;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 /**

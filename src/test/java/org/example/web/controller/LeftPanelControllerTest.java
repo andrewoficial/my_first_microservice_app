@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import org.example.services.LeftPanelService;
-import org.example.services.PortLifecycleService;
+import org.example.services.uiagnistic.SerialLifecycleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,8 +37,8 @@ class LeftPanelControllerTest {
     void queriesDelegateToService() {
         List<LeftPanelService.ProtocolOption> protocols = List.of(
                 new LeftPanelService.ProtocolOption(0, "DEMO_PROTOCOL", "DEMO_PROTOCOL"));
-        List<PortLifecycleService.PortInfo> ports = List.of(
-                new PortLifecycleService.PortInfo(0, "COM3", "USB-SERIAL"));
+        List<SerialLifecycleService.PortInfo> ports = List.of(
+                new SerialLifecycleService.PortInfo(0, "COM3", "USB-SERIAL"));
         List<LeftPanelService.TabSettings> tabs = List.of(new LeftPanelService.TabSettings(
                 0, 10, 4, "OWON_SPE3051", "ДМ-1", 2, 1, 1, 0, 1, "/", "getTemp", true, null));
 
@@ -87,10 +87,10 @@ class LeftPanelControllerTest {
     @DisplayName("connect/disconnect пробрасываются в сервис")
     void connectionDelegatesToService() {
         when(service.connect(1)).thenReturn(
-                new PortLifecycleService.PortOpenResult("открыт", true, "COM5"));
+                new SerialLifecycleService.PortOpenResult("открыт", true, "COM5"));
         when(service.disconnect(1)).thenReturn("Порт закрыт");
 
-        PortLifecycleService.PortOpenResult result = controller.connect(1);
+        SerialLifecycleService.PortOpenResult result = controller.connect(1);
         Map<String, Object> disconnected = controller.disconnect(1);
 
         assertTrue(result.isSuccess());

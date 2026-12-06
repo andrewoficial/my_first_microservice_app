@@ -1,6 +1,6 @@
-package org.example.services.rule;
+package org.example.services.pooling.behavior.algorythms;
 
-import org.example.services.rule.com.ComRule;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 
 
 import java.lang.reflect.Constructor;

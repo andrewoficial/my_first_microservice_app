@@ -1,7 +1,7 @@
 package org.example.web.controller;
 
-import org.example.services.AnswerStorage;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
 import org.example.services.GraphDataRepository;
 import org.example.services.GraphSample;

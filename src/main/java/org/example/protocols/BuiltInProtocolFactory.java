@@ -33,7 +33,7 @@ import org.example.protocols.qdl80a.Qdl80aDevice;
 import org.example.protocols.simplehex.SimpleHexDevice;
 import org.example.protocols.spbstu.mcps.SPbSTuMcps;
 import org.example.protocols.tt5166.TT5166;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 
 /**
  * Единственная точка регистрации встроенных протоколов. Список для GUI,

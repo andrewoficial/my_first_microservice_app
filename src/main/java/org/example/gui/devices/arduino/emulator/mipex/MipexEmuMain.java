@@ -7,7 +7,7 @@ import com.intellij.uiDesigner.core.Spacer;
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;

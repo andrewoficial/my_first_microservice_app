@@ -1,7 +1,7 @@
 package parsers.com.cubic;
 
 import org.example.protocols.cubic.CubicCommandRegistry;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;

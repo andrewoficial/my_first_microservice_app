@@ -4,7 +4,7 @@ package org.example.protocols.gpstest;
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.DeviceCommandRegistry;
 import org.example.protocols.command.SingleCommand;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.loggers.GPS_Loger;
 
 @Slf4j

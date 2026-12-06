@@ -7,8 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.device.DeviceCommandListClass;
 import org.example.device.SomeDevice;
 import org.example.protocols.connect.ComConnectParameters;
-import org.example.services.AnswerStorage;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.transport.serial.*;
 
 @Slf4j

@@ -1,12 +1,8 @@
 package org.example.gui.main;
 
-import blecore.Adapter;
-import blecore.ScanDevice;
 import ch.qos.logback.classic.Logger;
-import com.fazecast.jSerialComm.SerialPort;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
-import com.intellij.uiDesigner.core.Spacer;
 import com.jgoodies.forms.layout.CellConstraints;
 import com.jgoodies.forms.layout.FormLayout;
 import lombok.extern.slf4j.Slf4j;
@@ -37,29 +33,22 @@ import org.example.gui.mainWindowUtilites.GuiStateManager;
 import org.example.gui.mainWindowUtilites.CommandFieldFormatter;
 import org.example.gui.mainWindowUtilites.TabManager;
 import org.example.gui.theme.ThemeManager;
-import org.example.services.AnswerStorage;
-import org.example.services.ConnectionSettingsService;
-import org.example.services.GraphDataRepository;
-import org.example.services.LauncherUpdateCheckService;
-import org.example.services.PollingService;
-import org.example.services.PortLifecycleService;
-import org.example.services.SettingsService;
-import org.example.services.TabService;
-import org.example.services.UpdateCheckService;
+import org.example.services.*;
 import org.example.core.ConnectionType;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.connectionPool.AnyPoolService;
-import org.example.services.connectionPool.BlePoolService;
 import org.example.services.transport.ble.BleDeviceEntry;
-import org.example.services.transport.ble.BleTransportService;
 import org.example.services.transport.hid.HidDeviceEntry;
 import org.example.services.transport.hid.HidDeviceTypeFilter;
-import org.example.services.transport.hid.HidPort;
-import org.example.services.TabAnswerPart;
 import org.example.services.transport.serial.BaudRatesList;
 import org.example.services.transport.serial.DataBitsList;
 import org.example.services.transport.serial.ParityList;
 import org.example.services.transport.serial.StopBitsList;
 import org.example.services.loggers.DeviceLogger;
+import org.example.services.uiagnistic.BleLifecycleService;
+import org.example.services.uiagnistic.HidLifecycleService;
+import org.example.services.uiagnistic.SerialLifecycleService;
+import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.utilites.*;
 import org.example.services.connectionPool.ComDataCollector;
 import org.example.utilites.Constants;
@@ -94,7 +83,10 @@ public class MainWindow extends JFrame implements Rendeble {
     private MyProperties prop;
     private AnyPoolService anyPoolService;
     private ConnectionSettingsService connectionSettingsService;
-    private PortLifecycleService portLifecycleService;
+    private SerialLifecycleService serialLifecycleService;
+    private BleLifecycleService bleLifecycleService;
+    private HidLifecycleService hidLifecycleService;
+    private WebSocketLifecycleService webSocketLifecycleService;
     private PollingService pollingService;
     private SettingsService settingsService;
     private TabService tabService;
@@ -146,10 +138,7 @@ public class MainWindow extends JFrame implements Rendeble {
     private wsParamForm wsParamForm;
     private bleParamForm bleParamForm;
 
-    private BlePoolService blePoolService;
-    private BleTransportService bleTransportService;
-
-    private final HidPort hidPort = new HidPort();
+    // transport lifecycle services are injected via constructor
 
     private JButton jbComOpen;
     private JButton jbComClose;
@@ -238,10 +227,9 @@ public class MainWindow extends JFrame implements Rendeble {
 
     private int restoreParameters() {
 
-        MainLeftPanelStateCollection restoredFromFile = prop.getLeftPanelStateCollection();
+        MainLeftPanelStateCollection restoredFromFile = prop == null ? null : prop.getLeftPanelStateCollection();
         if (restoredFromFile == null) {
             log.warn(" В настрйоках нету состояний. Создаю с нуля");
-            this.prop = MyProperties.getInstance();
             checkAndCreateGuiStateClass();
             restoredFromFile = leftPanState;
         }
@@ -294,8 +282,8 @@ public class MainWindow extends JFrame implements Rendeble {
 
         bleParamForm = new bleParamForm();
         connectionCardsPanel.add(bleParamForm.getRootPanel(), ConnectionType.BLE.name());
-        // Слушатели кнопок BLE вешаются в initBleDeviceListUi() ПОЗЖЕ — после
-        // присвоения bleTransportService/blePoolService в конструкторе (здесь они null).
+        // Слушатели кнопок BLE вешаются в initBleDeviceListUi() позже —
+        // после инициализации сервисов в конструкторе.
 
         setupParent.add(connectionCardsPanel, BorderLayout.CENTER);
 
@@ -380,7 +368,9 @@ public class MainWindow extends JFrame implements Rendeble {
         if (wsParamForm == null || prop == null) {
             return;
         }
-        String address = prop.getVegaAddress();
+        String address = webSocketLifecycleService != null
+                ? webSocketLifecycleService.getSavedAddress()
+                : prop.getVegaAddress();
         if (address != null && !address.isBlank()) {
             applyWsAddressAndPort(address.trim());
         }
@@ -423,6 +413,10 @@ public class MainWindow extends JFrame implements Rendeble {
 
     public String buildWsUrlFromForm() {
         if (wsParamForm == null) {
+            if (webSocketLifecycleService != null) {
+                String saved = webSocketLifecycleService.getSavedAddress();
+                return saved != null ? saved : "ws://127.0.0.1:8002";
+            }
             return prop != null ? prop.getVegaAddress() : "ws://127.0.0.1:8002";
         }
         String host = wsParamForm.getAddressField().getText().trim();
@@ -459,23 +453,19 @@ public class MainWindow extends JFrame implements Rendeble {
         hidParamForm.getFoundDevicesCombo().addActionListener(e -> {
             Object selected = hidParamForm.getFoundDevicesCombo().getSelectedItem();
             if (selected instanceof HidDeviceEntry entry) {
-                hidPort.setDevice(entry);
+                hidLifecycleService.selectDevice(entry);
                 log.debug("Выбрано HID: {}", entry.getDisplayLabel());
             }
         });
     }
 
     private void updateHidDeviceList() {
-        if (hidParamForm == null) {
+        if (hidParamForm == null || hidLifecycleService == null) {
             return;
         }
-        hidPort.updateDevices();
         boolean knownOnly = hidParamForm.getFilterByTypeCheckBox().isSelected();
         HidDeviceTypeFilter mask = (HidDeviceTypeFilter) hidParamForm.getDeviceTypeMaskCombo().getSelectedItem();
-        Constants.SupportedHidDeviceType typeFilter =
-                mask != null ? mask.getDeviceType() : null;
-
-        List<HidDeviceEntry> list = hidPort.listDevices(knownOnly, typeFilter);
+        List<HidDeviceEntry> list = hidLifecycleService.refreshDevices(knownOnly, mask);
         JComboBox<HidDeviceEntry> found = hidParamForm.getFoundDevicesCombo();
         HidDeviceEntry previous = found.getSelectedItem() instanceof HidDeviceEntry e ? e : null;
 
@@ -489,16 +479,16 @@ public class MainWindow extends JFrame implements Rendeble {
             for (int i = 0; i < model.getSize(); i++) {
                 if (previous.equals(model.getElementAt(i))) {
                     found.setSelectedIndex(i);
-                    hidPort.setDevice(model.getElementAt(i));
+                    hidLifecycleService.selectDevice(model.getElementAt(i));
                     return;
                 }
             }
         }
         if (model.getSize() > 0) {
             found.setSelectedIndex(0);
-            hidPort.setDevice(model.getElementAt(0));
+            hidLifecycleService.selectDevice(model.getElementAt(0));
         } else {
-            hidPort.setDevice((HidDeviceEntry) null);
+            hidLifecycleService.selectDevice(null);
         }
         log.info("HID list UI: {} item(s), knownOnly={}, mask={}", model.getSize(), knownOnly, mask);
     }
@@ -508,7 +498,7 @@ public class MainWindow extends JFrame implements Rendeble {
     // ------------------------------------------------------------------
 
     private void initBleDeviceListUi() {
-        if (bleParamForm == null || bleTransportService == null || blePoolService == null) {
+        if (bleParamForm == null || bleLifecycleService == null) {
             return;
         }
         bleParamForm.getScanButton().addActionListener(e -> startBleScan());
@@ -520,10 +510,10 @@ public class MainWindow extends JFrame implements Rendeble {
      * Запуск BLE-скана: кнопка гаснет, по завершении скана список обновляется.
      */
     private void startBleScan() {
-        if (bleTransportService == null || bleParamForm == null) {
+        if (bleLifecycleService == null || bleParamForm == null) {
             return;
         }
-        if (blePoolService != null && blePoolService.isOpen(currentActiveClientId.get())) {
+        if (bleLifecycleService.isOpen(currentActiveClientId.get())) {
             addCustomMessage("BLE: перед поиском закройте текущее соединение");
             return;
         }
@@ -534,8 +524,7 @@ public class MainWindow extends JFrame implements Rendeble {
         log.info("BLE: запуск скана из главного окна");
 
         try {
-            bleTransportService.startDeviceScan(6000, device -> {
-            }, this::onBleScanFinished);
+            bleLifecycleService.startScan(6000, this::onBleScanFinished);
         } catch (Throwable e) {
             scanButton.setEnabled(true);
             scanButton.setText("Найти BLE-устройства");
@@ -559,13 +548,10 @@ public class MainWindow extends JFrame implements Rendeble {
      * Заполняет комбобокс результатами последнего скана + восстанавливает сохранённое устройство.
      */
     private void updateBleDeviceList() {
-        if (bleParamForm == null || bleTransportService == null) {
+        if (bleParamForm == null || bleLifecycleService == null) {
             return;
         }
-        List<BleDeviceEntry> found = new ArrayList<>();
-        for (ScanDevice device : bleTransportService.lastResults()) {
-            found.add(new BleDeviceEntry(device));
-        }
+        List<BleDeviceEntry> found = bleLifecycleService.getCachedDevices();
 
         JComboBox<BleDeviceEntry> combo = bleParamForm.getFoundDevicesCombo();
         BleDeviceEntry previous = combo.getSelectedItem() instanceof BleDeviceEntry e ? e : null;
@@ -605,44 +591,20 @@ public class MainWindow extends JFrame implements Rendeble {
      * Статус Bluetooth-адаптера (версия ядра / состояние радио).
      */
     private void updateBleAdapterStatus() {
-        if (bleParamForm == null || bleTransportService == null) {
+        if (bleParamForm == null || bleLifecycleService == null) {
             return;
         }
         JLabel status = bleParamForm.getAdapterStatusLabel();
-        String failure = bleTransportService.getLoadFailure();
-        if (failure != null) {
-            status.setText("ядро не загрузилось");
-            status.setToolTipText(failure);
-            return;
-        }
-        try {
-            List<Adapter> adapters = bleTransportService.adapters();
-            if (adapters.isEmpty()) {
-                status.setText("радио не найдено");
-                status.setToolTipText(bleTransportService.version());
-                return;
-            }
-            StringBuilder text = new StringBuilder();
-            for (Adapter adapter : adapters) {
-                if (text.length() > 0) {
-                    text.append("; ");
-                }
-                text.append(adapter.name()).append(" [").append(adapter.state()).append("]");
-            }
-            status.setText(text.toString());
-            status.setToolTipText(bleTransportService.version());
-        } catch (RuntimeException e) {
-            status.setText("недоступно");
-            status.setToolTipText(e.getMessage());
-            log.warn("BLE: не удалось опросить адаптеры: {}", e.getMessage());
-        }
+        BleLifecycleService.AdapterStatus adapterStatus = bleLifecycleService.getAdapterStatus();
+        status.setText(adapterStatus.text());
+        status.setToolTipText(adapterStatus.tooltip());
     }
 
     /**
      * Открытие BLE-соединения для активной вкладки (асинхронно).
      */
     private void openBleConnection() {
-        if (bleParamForm == null || blePoolService == null) {
+        if (bleParamForm == null || bleLifecycleService == null) {
             return;
         }
         BleDeviceEntry entry = bleParamForm.getSelectedDevice();
@@ -654,9 +616,9 @@ public class MainWindow extends JFrame implements Rendeble {
         bleParamForm.getStateLamp().setLampColor(Color.YELLOW);
         bleParamForm.getStateLabel().setText("Подключение к " + entry.getAddress() + "…");
         int protocolIndex = getCurrProtocolSelection();
-        blePoolService.createOrUpdate(currentActiveClientId.get(), entry.getAddress(),
+        bleLifecycleService.open(currentActiveClientId.get(), entry.getAddress(),
                 protocolIndex, false, false, 0);
-        prop.setPortForTab(entry.getAddress(), currentActiveTab.get());
+        bleLifecycleService.saveAddressForTab(entry.getAddress(), currentActiveTab.get());
         saveParameters();
     }
 
@@ -664,10 +626,10 @@ public class MainWindow extends JFrame implements Rendeble {
      * Закрытие BLE-соединения активной вкладки.
      */
     private void closeBleConnection() {
-        if (blePoolService == null) {
+        if (bleLifecycleService == null) {
             return;
         }
-        String message = blePoolService.closeClient(currentActiveClientId.get());
+        String message = bleLifecycleService.close(currentActiveClientId.get());
         addCustomMessage(message);
         bleParamForm.getStateLamp().setLampColor(Color.RED);
         bleParamForm.getStateLabel().setText("BLE отключён");
@@ -681,10 +643,10 @@ public class MainWindow extends JFrame implements Rendeble {
         SwingUtilities.invokeLater(() -> {
             addCustomMessage(message);
             if (bleParamForm != null) {
-                if (blePoolService != null && blePoolService.isOpen(currentActiveClientId.get())) {
+                if (bleLifecycleService != null && bleLifecycleService.isOpen(currentActiveClientId.get())) {
                     bleParamForm.getStateLamp().setLampColor(Color.GREEN);
                     bleParamForm.getStateLabel().setText("BLE подключён");
-                } else if (bleTransportService != null && bleTransportService.isScanning()) {
+                } else if (bleLifecycleService != null && bleLifecycleService.isScanning()) {
                     bleParamForm.getStateLamp().setLampColor(Color.YELLOW);
                 } else {
                     bleParamForm.getStateLamp().setLampColor(Color.RED);
@@ -702,11 +664,11 @@ public class MainWindow extends JFrame implements Rendeble {
      * Доступность кнопок карточки BLE и общих контролов опроса.
      */
     private void refreshBleButtons() {
-        if (bleParamForm == null || blePoolService == null) {
+        if (bleParamForm == null || bleLifecycleService == null) {
             return;
         }
-        boolean open = blePoolService.isOpen(currentActiveClientId.get());
-        boolean scanning = bleTransportService != null && bleTransportService.isScanning();
+        boolean open = bleLifecycleService.isOpen(currentActiveClientId.get());
+        boolean scanning = bleLifecycleService.isScanning();
         bleParamForm.getOpenButton().setEnabled(!open && !scanning);
         bleParamForm.getCloseButton().setEnabled(open);
         bleParamForm.getScanButton().setEnabled(!open && !scanning);
@@ -718,15 +680,7 @@ public class MainWindow extends JFrame implements Rendeble {
      * Сохранённый адрес BLE-устройства вкладки (храним в том же поле, что COM-порт).
      */
     private String getSavedBleAddress() {
-        if (prop != null && prop.getPorts() != null
-                && prop.getPorts().length > currentActiveTab.get()
-                && prop.getPorts()[currentActiveTab.get()] != null) {
-            String saved = prop.getPorts()[currentActiveTab.get()];
-            if (saved.matches("(?i)[0-9A-F]{2}(:[0-9A-F]{2}){5}")) {
-                return saved;
-            }
-        }
-        return null;
+        return bleLifecycleService == null ? null : bleLifecycleService.getSavedAddress(currentActiveTab.get());
     }
 
     private void showConnectionTypePanel(ConnectionType type) {
@@ -751,7 +705,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return selected instanceof ConnectionType ct ? ct : ConnectionType.COM;
     }
 
-    public MainWindow(MyProperties myProperties, SettingsService settingsService, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, PortLifecycleService portLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService, BleTransportService bleTransportService, BlePoolService blePoolService) {
+    public MainWindow(MyProperties myProperties, SettingsService settingsService, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, SerialLifecycleService serialLifecycleService, BleLifecycleService bleLifecycleService, HidLifecycleService hidLifecycleService, WebSocketLifecycleService webSocketLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService) {
         if (leftPanelStateCollection == null) {
             log.warn("В конструктор MainWindow передан null leftPanelStateCollection");
         }
@@ -769,7 +723,10 @@ public class MainWindow extends JFrame implements Rendeble {
         }
         this.prop = myProperties;
         this.connectionSettingsService = connectionSettingsService;
-        this.portLifecycleService = portLifecycleService;
+        this.serialLifecycleService = serialLifecycleService;
+        this.bleLifecycleService = bleLifecycleService;
+        this.hidLifecycleService = hidLifecycleService;
+        this.webSocketLifecycleService = webSocketLifecycleService;
         this.pollingService = pollingService;
         this.settingsService = settingsService;
         this.tabService = tabService;
@@ -777,11 +734,9 @@ public class MainWindow extends JFrame implements Rendeble {
         this.graphDataRepository = graphDataRepository;
         this.updateCheckService = updateCheckService;
         this.launcherUpdateCheckService = launcherUpdateCheckService;
-        this.bleTransportService = bleTransportService;
-        this.blePoolService = blePoolService;
-        if (blePoolService != null) {
-            blePoolService.setLogFileStartedListener(this::onLogFileStarted);
-            blePoolService.setMessageListener(this::addBleMessage);
+        if (bleLifecycleService != null) {
+            bleLifecycleService.setLogFileStartedListener(this::onLogFileStarted);
+            bleLifecycleService.setMessageListener(this::addBleMessage);
         }
         initBleDeviceListUi();
         applyWsFormDefaultsFromProperties();
@@ -898,12 +853,13 @@ public class MainWindow extends JFrame implements Rendeble {
 
     private void updateComPortList() {
         jcbComPorts.removeAllItems();
-        SerialPort[] portList = SerialPort.getCommPorts();
-        for (int i = 0; i < portList.length; i++) {
-            SerialPort currentPort = portList[i];
-            jcbComPorts.addItem(currentPort.getSystemPortName() + " (" + MyUtilities.removeComWord(currentPort.getPortDescription()) + ")");
-            if (currentPort.getSystemPortName().equals(prop.getPorts()[0])) {
-                jcbComPorts.setSelectedIndex(i);
+        String preferredPort = (prop != null && prop.getPorts() != null && prop.getPorts().length > 0)
+                ? prop.getPorts()[0]
+                : null;
+        for (SerialLifecycleService.PortInfo currentPort : serialLifecycleService.listPorts()) {
+            jcbComPorts.addItem(currentPort.systemName() + " (" + currentPort.description() + ")");
+            if (preferredPort != null && currentPort.systemName().equals(preferredPort)) {
+                jcbComPorts.setSelectedIndex(currentPort.index());
             }
         }
     }
@@ -999,7 +955,7 @@ public class MainWindow extends JFrame implements Rendeble {
             return;
         }
         updateClassFromGui();
-        PortLifecycleService.PortOpenResult result = portLifecycleService.openPort(
+        SerialLifecycleService.PortOpenResult result = serialLifecycleService.openPort(
                 currentActiveClientId.get(), getCurrComSelection(), getCurrProtocolSelection());
         addCustomMessage(result.getMessage());
         checkIsUsedPort();
@@ -1015,7 +971,7 @@ public class MainWindow extends JFrame implements Rendeble {
             updateFolderPicture();
             return;
         }
-        addCustomMessage(portLifecycleService.closePort(currentActiveClientId.get()));
+        addCustomMessage(serialLifecycleService.closePort(currentActiveClientId.get()));
         checkIsUsedPort();
         updateFolderPicture();
     }
@@ -1327,8 +1283,8 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void updatePoolDelay() {
-        if (getSelectedConnectionType() == ConnectionType.BLE && blePoolService != null) {
-            blePoolService.setPoolDelay(currentActiveClientId.get(), getPoolDelayFromGui());
+        if (getSelectedConnectionType() == ConnectionType.BLE && bleLifecycleService != null) {
+            bleLifecycleService.setPoolDelay(currentActiveClientId.get(), getPoolDelayFromGui());
             return;
         }
         pollingService.updatePoolDelay(currentActiveClientId.get(), getPoolDelayFromGui());
@@ -1436,8 +1392,8 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void updateLogCheckBox() {
-        if (getSelectedConnectionType() == ConnectionType.BLE && blePoolService != null) {
-            blePoolService.toggleLog(currentActiveClientId.get(), jCbNeedLog.isSelected());
+        if (getSelectedConnectionType() == ConnectionType.BLE && bleLifecycleService != null) {
+            bleLifecycleService.toggleLog(currentActiveClientId.get(), jCbNeedLog.isSelected());
         } else {
             pollingService.toggleLog(currentActiveClientId.get(), jCbNeedLog.isSelected());
         }
@@ -1463,10 +1419,10 @@ public class MainWindow extends JFrame implements Rendeble {
 
     public void startSend(boolean isBtn) {
         saveParameters();
-        if (getSelectedConnectionType() == ConnectionType.BLE && blePoolService != null) {
+        if (getSelectedConnectionType() == ConnectionType.BLE && bleLifecycleService != null) {
             BleDeviceEntry entry = bleParamForm != null ? bleParamForm.getSelectedDevice() : null;
             String address = entry != null ? entry.getAddress() : getSavedBleAddress();
-            blePoolService.createOrUpdate(currentActiveClientId.get(), address,
+            bleLifecycleService.open(currentActiveClientId.get(), address,
                     getCurrProtocolSelection(), getNeedPoolState(), isBtn, getCurrPoolDelay());
             refreshBleButtons();
             updateFolderPictureMethod();
@@ -1482,17 +1438,21 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void updateComPortSelectorFromProp() {
-        if (prop != null && prop.getPorts() != null && prop.getPorts().length > currentActiveTab.get() && prop.getPorts()[currentActiveTab.get()] != null) {
-            int portNumber = -1;
-            if (anyPoolService.findComDataCollectorByClientId(currentActiveClientId.get()) != null) {
-                portNumber = anyPoolService.findComDataCollectorByClientId(currentActiveClientId.get()).getComPortForJCombo();
-            } else if (leftPanState.getComPortComboNumber(currentActiveClientId.get()) != 0) {
-                portNumber = leftPanState.getComPortComboNumber(currentActiveClientId.get());
-            } else {
-                if (prop != null && prop.getPorts() != null && prop.getPorts().length > currentActiveTab.get() && prop.getPorts()[currentActiveTab.get()] != null) {
-                    portNumber = anyPoolService.searchComPortNumberByName(prop.getPorts()[currentActiveTab.get()]);
-                }
-            }
+        if (prop == null || prop.getPorts() == null || prop.getPorts().length <= currentActiveTab.get()) {
+            return;
+        }
+        String savedPort = prop.getPorts()[currentActiveTab.get()];
+        if (savedPort == null) {
+            return;
+        }
+        int portNumber = serialLifecycleService.getOpenedPortIndex(currentActiveClientId.get());
+        if (portNumber < 0 && leftPanState.getComPortComboNumber(currentActiveClientId.get()) != 0) {
+            portNumber = leftPanState.getComPortComboNumber(currentActiveClientId.get());
+        }
+        if (portNumber < 0) {
+            portNumber = serialLifecycleService.findPortIndexBySystemName(savedPort);
+        }
+        if (portNumber >= 0 && portNumber < jcbComPorts.getItemCount()) {
             jcbComPorts.setSelectedIndex(portNumber);
         }
     }
@@ -1520,8 +1480,8 @@ public class MainWindow extends JFrame implements Rendeble {
 
     private void readAndUpdateInputPrefAndCommandValues() {
         if (leftPanState.containClientId(currentActiveTab.get())) {
-            if (getSelectedConnectionType() == ConnectionType.BLE && blePoolService != null) {
-                blePoolService.updateCommand(currentActiveClientId.get(),
+            if (getSelectedConnectionType() == ConnectionType.BLE && bleLifecycleService != null) {
+                bleLifecycleService.updateCommand(currentActiveClientId.get(),
                         leftPanState.getPrefix(currentActiveClientId.get()),
                         leftPanState.getCommand(currentActiveClientId.get()));
             } else {
@@ -1539,7 +1499,7 @@ public class MainWindow extends JFrame implements Rendeble {
             updateFolderPictureMethod();
             return;
         }
-        PortLifecycleService.PortStatus status = portLifecycleService.checkPortStatus(
+        SerialLifecycleService.PortStatus status = serialLifecycleService.checkPortStatus(
                 getCurrComSelection(), currentActiveTab.get());
 
         jCbNeedPool.setEnabled(status.isPortInUse());
@@ -1705,7 +1665,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return true;
     }
 
-    public void updateServices(MyProperties newProps, SettingsService newSettingsService, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, BleTransportService newBleTransportService, BlePoolService newBlePoolService) {
+    public void updateServices(MyProperties newProps, SettingsService newSettingsService, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, SerialLifecycleService newSerialLifecycleService, BleLifecycleService newBleLifecycleService, HidLifecycleService newHidLifecycleService, WebSocketLifecycleService newWebSocketLifecycleService) {
         this.prop = newProps;
         this.settingsService = newSettingsService;
         this.anyPoolService = newService;
@@ -1715,11 +1675,13 @@ public class MainWindow extends JFrame implements Rendeble {
         if (menu != null) {
             menu.updateServices(newAnswerStorage, newGraphDataRepository, newSettingsService);
         }
-        this.bleTransportService = newBleTransportService;
-        this.blePoolService = newBlePoolService;
-        if (blePoolService != null) {
-            blePoolService.setLogFileStartedListener(this::onLogFileStarted);
-            blePoolService.setMessageListener(this::addBleMessage);
+        this.serialLifecycleService = newSerialLifecycleService;
+        this.bleLifecycleService = newBleLifecycleService;
+        this.hidLifecycleService = newHidLifecycleService;
+        this.webSocketLifecycleService = newWebSocketLifecycleService;
+        if (bleLifecycleService != null) {
+            bleLifecycleService.setLogFileStartedListener(this::onLogFileStarted);
+            bleLifecycleService.setMessageListener(this::addBleMessage);
         }
     }
 

@@ -1,4 +1,4 @@
-package org.example.services.rule.com;
+package org.example.services.pooling.behavior.algorythms.serial;
 
 public enum RuleType {
     OWON_VOLTAGE_LINEAR(OwonVoltLinearRule.class, "Линейное изменение напряжения (Owon)"),

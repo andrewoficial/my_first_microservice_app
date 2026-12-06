@@ -1,18 +1,9 @@
 package org.example.services.loggers;
 
-import org.example.services.AnswerValues;
-import org.example.services.DeviceAnswer;
+import org.example.services.pooling.answers.AnswerValues;
 
 import java.io.*;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
-
-import java.io.*;
-import java.text.SimpleDateFormat;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Calendar;
 
 public class GPS_Loger {
     private final String fileName;

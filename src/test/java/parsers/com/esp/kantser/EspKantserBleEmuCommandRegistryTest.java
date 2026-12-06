@@ -3,7 +3,7 @@ package parsers.com.esp.kantser;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.espkantser.ESP_KANTSER_BLE_EMU;
 import org.example.protocols.espkantser.EspKantserBleEmuCommandRegistry;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

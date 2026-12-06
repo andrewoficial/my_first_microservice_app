@@ -2,7 +2,7 @@
 package org.example.device;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

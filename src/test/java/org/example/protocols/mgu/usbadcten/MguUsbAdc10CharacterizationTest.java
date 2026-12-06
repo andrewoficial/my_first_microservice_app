@@ -2,7 +2,7 @@ package org.example.protocols.mgu.usbadcten;
 
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.protocols.command.SingleCommand;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.transport.serial.BaudRatesList;
 import org.example.services.transport.serial.DataBitsList;
 import org.example.services.transport.serial.ParityList;

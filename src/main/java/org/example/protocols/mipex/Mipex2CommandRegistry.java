@@ -6,8 +6,8 @@ import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.mipex.parsers.ZERO2Parser;
-import org.example.services.AnswerStorage;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 import java.util.Arrays;
 import static org.example.utilites.MyUtilities.*;
 

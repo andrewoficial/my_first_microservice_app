@@ -3,7 +3,7 @@ package parsers.com.qdl80a;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.qdl80a.Qdl80aCommandRegistry;
 import org.example.protocols.qdl80a.Qdl80aDevice;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

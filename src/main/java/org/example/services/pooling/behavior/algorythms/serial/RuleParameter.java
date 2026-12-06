@@ -1,4 +1,4 @@
-package org.example.services.rule.com;
+package org.example.services.pooling.behavior.algorythms.serial;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

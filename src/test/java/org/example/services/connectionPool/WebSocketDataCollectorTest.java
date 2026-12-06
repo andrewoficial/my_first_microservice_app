@@ -2,7 +2,7 @@ package org.example.services.connectionPool;
 
 import org.example.protocols.vega.VEGA_WAN;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.PoolLogger;
 import org.junit.jupiter.api.AfterEach;

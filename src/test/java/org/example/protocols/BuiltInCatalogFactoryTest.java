@@ -11,6 +11,9 @@ import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
 import org.example.protocols.bkm4.Bkm4CommandRegistry;
+import org.example.protocols.mgu.usbadcten.MguUsbAdc10CommandRegistry;
+import org.example.protocols.mgu.usbadcten.MskMguUsbAdc10;
+import org.example.protocols.mipex.Mipex2CommandRegistry;
 import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.CommandSpec;
@@ -31,11 +34,13 @@ class BuiltInCatalogFactoryTest {
             "ARD_FEE_BRD_METER", new ArdFeeBrdMeterCommandRegistry(),
             "ARD_MIPEX_EMU", new ArdMipexEmuCommandRegistry(),
             "OWON_SPE3051", new OwonSpe3051CommandRegistry(),
-            "BKM4_DEVICE", new Bkm4CommandRegistry()
+            "BKM4_DEVICE", new Bkm4CommandRegistry(),
+            "Sens_Mipex2", new Mipex2CommandRegistry(),
+            "MSK_MGU_UsbAdc10", new MguUsbAdc10CommandRegistry()
     );
 
     @Test
-    @DisplayName("Все пять каталогов отдают id, команды и уникальные каналы")
+    @DisplayName("Все каталоги отдают id, команды и уникальные каналы")
     void catalogsExposeMetadata() {
         for (String protocol : REGISTRIES.keySet()) {
             DeviceCatalog catalog = BuiltInCatalogFactory.catalog(protocol);
@@ -123,5 +128,29 @@ class BuiltInCatalogFactoryTest {
         assertNotNull(fee);
         assertEquals(12345.0, fee.codec().decode("SRAL?",
                 "12345\r".getBytes(StandardCharsets.US_ASCII)).get("serial"));
+    }
+
+    @Test
+    @DisplayName("MSK_MGU: gcon раскладывается в mgu_gcon_* с проверкой CRC")
+    void decodeMguGconChannels() {
+        DeviceCatalog mgu = BuiltInCatalogFactory.catalog("MSK_MGU_UsbAdc10");
+        assertNotNull(mgu);
+
+        byte[] data = new byte[20];
+        for (int i = 0; i < 10; i++) {
+            data[i * 2] = (byte) (i + 1); // little-endian uint16
+            data[i * 2 + 1] = 0;
+        }
+        byte[] frame = new byte[26];
+        System.arraycopy("gcon".getBytes(StandardCharsets.US_ASCII), 0, frame, 0, 4);
+        System.arraycopy(data, 0, frame, 4, 20);
+        short crc = new MskMguUsbAdc10().calculateCrc16(data);
+        frame[24] = (byte) (crc & 0xFF);
+        frame[25] = (byte) ((crc >> 8) & 0xFF);
+
+        Map<String, Object> decoded = mgu.codec().decode("gcon", frame);
+        assertEquals(10, decoded.size());
+        assertEquals(0.1, (Double) decoded.get("mgu_gcon_1"), 1e-9);
+        assertEquals(1.0, (Double) decoded.get("mgu_gcon_10"), 1e-9);
     }
 }

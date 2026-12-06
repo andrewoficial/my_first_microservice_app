@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.protocols.ProtocolEntry;
 import org.example.services.transport.serial.BaudRatesList;
+import org.example.services.uiagnistic.SerialLifecycleService;
 import org.springframework.stereotype.Service;
 
 /**
@@ -22,7 +23,7 @@ public class LeftPanelService {
 
     private final TabService tabService;
     private final ConnectionSettingsService connectionSettingsService;
-    private final PortLifecycleService portLifecycleService;
+    private final SerialLifecycleService portLifecycleService;
 
     public record ProtocolOption(int index, String id, String title) {
     }
@@ -71,7 +72,7 @@ public class LeftPanelService {
         return List.copyOf(result);
     }
 
-    public List<PortLifecycleService.PortInfo> ports() {
+    public List<SerialLifecycleService.PortInfo> ports() {
         return portLifecycleService.listPorts();
     }
 
@@ -147,7 +148,7 @@ public class LeftPanelService {
         return tabSettings(tabNumber, clientId);
     }
 
-    public PortLifecycleService.PortOpenResult connect(int tabNumber) {
+    public SerialLifecycleService.PortOpenResult connect(int tabNumber) {
         int clientId = requireClientId(tabNumber);
         int protocolIndex = connectionSettingsService.getProtocol(clientId);
         int comIndex = connectionSettingsService.getComPortComboNumber(clientId);
@@ -169,7 +170,7 @@ public class LeftPanelService {
         boolean connected = false;
         String portWarning = null;
         if (portIndex >= 0) {
-            PortLifecycleService.PortStatus status =
+            SerialLifecycleService.PortStatus status =
                     portLifecycleService.checkPortStatus(portIndex, tabNumber);
             connected = status.isOwnedByCurrentTab();
             portWarning = status.getWarningMessage();

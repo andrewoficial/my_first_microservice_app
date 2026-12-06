@@ -3,7 +3,7 @@ package org.example.protocols.erstevak;
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.DeviceCommandRegistry;
 import org.example.protocols.command.SingleCommand;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 
 import java.nio.charset.StandardCharsets;
 

@@ -6,10 +6,10 @@ import com.intellij.uiDesigner.core.GridLayoutManager;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.vega.VEGA_WAN;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.WebSocketDataCollector;
+import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.services.loggers.DeviceLogger;
 import org.example.utilites.properties.MyProperties;
 import org.springframework.web.socket.WebSocketSession;
@@ -27,7 +27,6 @@ import javax.swing.text.Document;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.io.IOException;
 import java.net.ConnectException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -38,6 +37,7 @@ public class WebSocketWindow extends JDialog implements Rendeble {
     private MyProperties prop; //Файл настроек
     private AnyPoolService anyPoolService; //Сервис опросов (разных протоколов)
     private WebSocketDataCollector webSocketDataCollector;
+    private final WebSocketLifecycleService wsLifecycleService;
 
     private DeviceLogger deviceLogger;
     boolean needLog;
@@ -67,18 +67,23 @@ public class WebSocketWindow extends JDialog implements Rendeble {
     StringBuilder history = new StringBuilder(); //ToDo переделать
 
     public WebSocketWindow(MyProperties myProperties, AnswerStorage answerStorage) {
+        this(myProperties, answerStorage, new WebSocketLifecycleService(myProperties, answerStorage));
+    }
+
+    public WebSocketWindow(MyProperties myProperties, AnswerStorage answerStorage, WebSocketLifecycleService wsLifecycleService) {
 
         setModal(false);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(panel1);
         prop = myProperties;
         this.answerStorage = answerStorage;
+        this.wsLifecycleService = wsLifecycleService;
         restoreParameters();
 
         connectButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                webSocketDataCollector.reopenPort(99, null);
+                updateTextInPane1(wsLifecycleService.reopen(webSocketDataCollector, 99));
             }
         });
 
@@ -96,13 +101,14 @@ public class WebSocketWindow extends JDialog implements Rendeble {
                     sb.append(passwordField.getPassword()[i]);
                 }
                 rootNode.put("password", sb.toString());
+                wsLifecycleService.saveAddress(addressField.getText());
                 prop.setVegaPassword(sb.toString());
-                prop.setVegaLogin(login.getText());
+                wsLifecycleService.saveLogin(login.getText());
 
                 String jsonString;
                 jsonString = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(rootNode);
                 updateTextInPane1("Отправляем команду: " + jsonString);
-                webSocketDataCollector.sendOnce(jsonString, 99, true);
+                wsLifecycleService.sendOnce(webSocketDataCollector, jsonString, 99, true);
             }
         });
 
@@ -111,17 +117,17 @@ public class WebSocketWindow extends JDialog implements Rendeble {
             public void actionPerformed(ActionEvent e) {
 
                 try {
-                    webSocketDataCollector.closeSession(99);
-                } catch (IOException ioException) {
+                    updateTextInPane1(wsLifecycleService.close(webSocketDataCollector, 99));
+                } catch (ConnectException ioException) {
                     updateTextInPane1("Ошибка при закрытии соединения к сокету" + ioException.getMessage());
                 }
             }
         });
 
         try {
-            VEGA_WAN vegaWan = new VEGA_WAN();
-            webSocketDataCollector = new WebSocketDataCollector(vegaWan, prop.getVegaAddress(), 1000, true, 99, (clientId, action, data, cmd, payload) -> handleDataUpdate(clientId, action, data, cmd, payload), answerStorage);
-            new Thread(webSocketDataCollector).start();
+            webSocketDataCollector = wsLifecycleService.connect(prop.getVegaAddress(), 1000, true, 99,
+                    (clientId, action, data, cmd, payload) -> handleDataUpdate(clientId, action, data, cmd, payload),
+                    SwingUtilities::invokeLater);
         } catch (ConnectException e) {
             log.warn("Ошибка создания подключение" + e.getMessage());
         }
@@ -235,8 +241,9 @@ public class WebSocketWindow extends JDialog implements Rendeble {
         ObjectMapper mapper = new ObjectMapper();
         ObjectNode request = mapper.createObjectNode();
         request.put("cmd", "get_gateways_req");
-        if (webSocketDataCollector.getToken() != null) {
-            request.put("token", webSocketDataCollector.getToken());
+        String token = wsLifecycleService.getToken(webSocketDataCollector);
+        if (token != null) {
+            request.put("token", token);
         }
 
 
@@ -244,7 +251,7 @@ public class WebSocketWindow extends JDialog implements Rendeble {
 
         jsonString = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(request);
         updateTextInPane1("Отправляем команду: " + jsonString);
-        webSocketDataCollector.sendOnce(jsonString, 99, true);
+        wsLifecycleService.sendOnce(webSocketDataCollector, jsonString, 99, true);
 
 
     }
@@ -253,14 +260,15 @@ public class WebSocketWindow extends JDialog implements Rendeble {
         ObjectMapper mapper = new ObjectMapper();
         ObjectNode request = mapper.createObjectNode();
         request.put("cmd", "get_devices_req");
-        if (currentToken != null) {
-            request.put("token", webSocketDataCollector.getToken());
+        String token = wsLifecycleService.getToken(webSocketDataCollector);
+        if (currentToken != null && token != null) {
+            request.put("token", token);
         }
 
         String jsonString;
         jsonString = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(request);
         updateTextInPane1("Отправляем команду: " + jsonString);
-        webSocketDataCollector.sendOnce(jsonString, 99, true);
+        wsLifecycleService.sendOnce(webSocketDataCollector, jsonString, 99, true);
 
     }
 
@@ -339,9 +347,10 @@ public class WebSocketWindow extends JDialog implements Rendeble {
     @Override
     public void renderData() {
         // Обновляем таблицы при необходимости
-        if (webSocketDataCollector.getToken() != null && (!webSocketDataCollector.getToken().isEmpty())) {
+        String token = wsLifecycleService.getToken(webSocketDataCollector);
+        if (token != null && (!token.isEmpty())) {
             //log.warn("Render with token:");
-            //log.warn(webSocketDataCollector.getToken());
+            //log.warn(token);
             gatewaysTable.repaint();
             devicesTable.repaint();
         }
@@ -455,12 +464,12 @@ public class WebSocketWindow extends JDialog implements Rendeble {
             ObjectMapper mapper = new ObjectMapper();
             ObjectNode request = mapper.createObjectNode();
             request.put("cmd", "delete_devices_req");
-            request.put("token", (String) webSocketDataCollector.getToken());
+            request.put("token", wsLifecycleService.getToken(webSocketDataCollector));
 
             ArrayNode devicesArray = mapper.createArrayNode();
             devEuis.forEach(devicesArray::add);
             request.set("devices_list", devicesArray);
-            webSocketDataCollector.sendOnce(request.asText(), 99, true);
+            wsLifecycleService.sendOnce(webSocketDataCollector, request.asText(), 99, true);
         }
 
     }
@@ -604,14 +613,14 @@ public class WebSocketWindow extends JDialog implements Rendeble {
             // Формируем полный запрос
             ObjectNode request = mapper.createObjectNode();
             request.put("cmd", "manage_devices_req");
-            request.put("token", webSocketDataCollector.getToken());
+            request.put("token", wsLifecycleService.getToken(webSocketDataCollector));
             request.set("devices_list", mapper.createArrayNode().add(deviceNode));
 
             String jsonString;
 
             jsonString = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(request);
             updateTextInPane1("Отправляем команду: " + jsonString);
-            webSocketDataCollector.sendOnce(jsonString, 99, true);
+            wsLifecycleService.sendOnce(webSocketDataCollector, jsonString, 99, true);
 
 
             dispose();

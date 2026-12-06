@@ -1,18 +1,13 @@
 package org.example.bootstrap;
 
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.AnswerStorage;
-import org.example.services.ConnectionSettingsService;
-import org.example.services.GraphDataRepository;
-import org.example.services.LauncherUpdateCheckService;
-import org.example.services.PollingService;
-import org.example.services.PortLifecycleService;
-import org.example.services.SettingsService;
-import org.example.services.TabService;
-import org.example.services.UpdateCheckService;
+import org.example.services.*;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.connectionPool.AnyPoolService;
-import org.example.services.connectionPool.BlePoolService;
-import org.example.services.transport.ble.BleTransportService;
+import org.example.services.uiagnistic.BleLifecycleService;
+import org.example.services.uiagnistic.HidLifecycleService;
+import org.example.services.uiagnistic.SerialLifecycleService;
+import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.utilites.properties.MyProperties;
 import org.springframework.context.ApplicationContext;
 
@@ -29,15 +24,16 @@ public record ApplicationGraph(
         AnyPoolService anyPoolService,
         MainLeftPanelStateCollection leftPanelStateCollection,
         ConnectionSettingsService connectionSettingsService,
-        PortLifecycleService portLifecycleService,
+        SerialLifecycleService serialLifecycleService,
+        BleLifecycleService bleLifecycleService,
+        HidLifecycleService hidLifecycleService,
+        WebSocketLifecycleService webSocketLifecycleService,
         PollingService pollingService,
         TabService tabService,
         AnswerStorage answerStorage,
         GraphDataRepository graphDataRepository,
         UpdateCheckService updateCheckService,
-        LauncherUpdateCheckService launcherUpdateCheckService,
-        BleTransportService bleTransportService,
-        BlePoolService blePoolService) {
+        LauncherUpdateCheckService launcherUpdateCheckService) {
 
     public static ApplicationGraph from(ApplicationContext context) {
         ApplicationGraph graph = new ApplicationGraph(
@@ -46,15 +42,16 @@ public record ApplicationGraph(
                 context.getBean(AnyPoolService.class),
                 context.getBean(MainLeftPanelStateCollection.class),
                 context.getBean(ConnectionSettingsService.class),
-                context.getBean(PortLifecycleService.class),
+                context.getBean(SerialLifecycleService.class),
+                context.getBean(BleLifecycleService.class),
+                context.getBean(HidLifecycleService.class),
+                context.getBean(WebSocketLifecycleService.class),
                 context.getBean(PollingService.class),
                 context.getBean(TabService.class),
                 context.getBean(AnswerStorage.class),
                 context.getBean(GraphDataRepository.class),
                 context.getBean(UpdateCheckService.class),
-                context.getBean(LauncherUpdateCheckService.class),
-                context.getBean(BleTransportService.class),
-                context.getBean(BlePoolService.class)
+                context.getBean(LauncherUpdateCheckService.class)
         );
         graph.activateStatics();
         return graph;

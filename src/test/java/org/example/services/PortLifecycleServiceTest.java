@@ -5,6 +5,7 @@ import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
+import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +24,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Тесты PortLifecycleService — открытия/закрытия портов и проверки занятости.
+ * Тесты SerialLifecycleService — открытия/закрытия портов и проверки занятости.
  * AnyPoolService и ComDataCollector мокаются (реальные открывают COM-порты),
  * ConnectionSettingsService реальный поверх реального синглтона состояния.
  */
@@ -35,7 +36,7 @@ public class PortLifecycleServiceTest {
     private AnyPoolService anyPoolService;
     private MyProperties properties;
     private ComDataCollector collector;
-    private PortLifecycleService service;
+    private SerialLifecycleService service;
 
     @BeforeEach
     public void setUp() {
@@ -54,7 +55,7 @@ public class PortLifecycleServiceTest {
 
         ConnectionSettingsService connectionSettingsService =
                 new ConnectionSettingsService(stateCollection, properties);
-        service = new PortLifecycleService(anyPoolService, properties, connectionSettingsService, stateCollection);
+        service = new SerialLifecycleService(anyPoolService, properties, connectionSettingsService, stateCollection);
     }
 
     @AfterEach
@@ -74,7 +75,7 @@ public class PortLifecycleServiceTest {
                 stateCollection, CLIENT_ID, 1, 2, false, false, 3000))
                 .thenReturn("создан");
 
-        PortLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 1, 2);
+        SerialLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 1, 2);
 
         assertTrue(result.isSuccess());
         assertEquals("COM_TEST", result.getPortSystemName());
@@ -88,7 +89,7 @@ public class PortLifecycleServiceTest {
         when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(collector);
         when(collector.reopenPort(CLIENT_ID, stateCollection)).thenReturn("переоткрыт");
 
-        PortLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 0, 2);
+        SerialLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 0, 2);
 
         assertTrue(result.isSuccess());
         assertEquals("переоткрыт", result.getMessage());
@@ -105,7 +106,7 @@ public class PortLifecycleServiceTest {
                 any(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(), anyInt()))
                 .thenThrow(new ConnectException("порт не найден"));
 
-        PortLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 0, 2);
+        SerialLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 0, 2);
 
         assertFalse(result.isSuccess());
         assertTrue(result.getMessage().contains("Ошибка при открытии порта"));
@@ -163,7 +164,7 @@ public class PortLifecycleServiceTest {
         when(anyPoolService.isComPortInUse(0)).thenReturn(false);
         when(anyPoolService.getRootTabForComConnection(0)).thenReturn(-1);
 
-        PortLifecycleService.PortStatus status = service.checkPortStatus(0, 0);
+        SerialLifecycleService.PortStatus status = service.checkPortStatus(0, 0);
 
         assertFalse(status.isPortInUse());
         assertEquals(-1, status.getOwningTab());
@@ -178,7 +179,7 @@ public class PortLifecycleServiceTest {
         when(anyPoolService.isComPortInUse(0)).thenReturn(true);
         when(anyPoolService.getRootTabForComConnection(0)).thenReturn(0);
 
-        PortLifecycleService.PortStatus status = service.checkPortStatus(0, 0);
+        SerialLifecycleService.PortStatus status = service.checkPortStatus(0, 0);
 
         assertTrue(status.isPortInUse());
         assertTrue(status.isOwnedByCurrentTab());
@@ -191,7 +192,7 @@ public class PortLifecycleServiceTest {
         when(anyPoolService.isComPortInUse(0)).thenReturn(true);
         when(anyPoolService.getRootTabForComConnection(0)).thenReturn(2);
 
-        PortLifecycleService.PortStatus status = service.checkPortStatus(0, 0);
+        SerialLifecycleService.PortStatus status = service.checkPortStatus(0, 0);
 
         assertTrue(status.isPortInUse());
         assertFalse(status.isOwnedByCurrentTab());

@@ -1,7 +1,9 @@
 package org.example.services;
 
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
+import org.example.services.pooling.behavior.sync.AnswerSaverSync;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,10 +23,8 @@ import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * Тесты асинхронной записи AnswerSaverSync (Фаза 3): doLog кладёт задачу в очередь,

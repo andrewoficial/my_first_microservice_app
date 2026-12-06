@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import lombok.RequiredArgsConstructor;
 import org.example.services.LeftPanelService;
-import org.example.services.PortLifecycleService;
+import org.example.services.uiagnistic.SerialLifecycleService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,7 +37,7 @@ public class LeftPanelController {
 
     /** Список COM-портов в порядке combo-индексов. */
     @GetMapping("/ports")
-    public List<PortLifecycleService.PortInfo> ports() {
+    public List<SerialLifecycleService.PortInfo> ports() {
         return leftPanelService.ports();
     }
 
@@ -81,7 +81,7 @@ public class LeftPanelController {
 
     /** Открывает COM-порт с сохранёнными настройками вкладки. */
     @PostMapping("/tabs/{tabNumber}/connect")
-    public PortLifecycleService.PortOpenResult connect(@PathVariable int tabNumber) {
+    public SerialLifecycleService.PortOpenResult connect(@PathVariable int tabNumber) {
         return webCall(() -> leftPanelService.connect(tabNumber));
     }
 

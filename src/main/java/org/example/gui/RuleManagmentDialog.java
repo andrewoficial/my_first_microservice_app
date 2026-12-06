@@ -4,12 +4,12 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.extern.slf4j.Slf4j;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.connectionPool.AnyPoolService;
-import org.example.services.rule.ParamMetadata;
-import org.example.services.rule.RuleFactory;
-import org.example.services.rule.RuleStorage;
-import org.example.services.rule.com.*;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.example.services.pooling.behavior.algorythms.ParamMetadata;
+import org.example.services.pooling.behavior.algorythms.RuleFactory;
+import org.example.services.pooling.behavior.algorythms.RuleStorage;
 import org.example.utilites.properties.MyProperties;
 import javax.swing.*;
 import java.awt.*;
@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
-import org.example.services.rule.com.RuleType;
+import org.example.services.pooling.behavior.algorythms.serial.RuleType;
 import static org.example.gui.utilites.GuiUtilities.changeFont;
 
 @Slf4j

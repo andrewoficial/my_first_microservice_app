@@ -2,7 +2,7 @@ package parsers.com.erstevak;
 
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.erstevak.ErstevakMtp4dCommandRegistry;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

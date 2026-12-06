@@ -1,7 +1,7 @@
 package org.example.utilites.properties;
 
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

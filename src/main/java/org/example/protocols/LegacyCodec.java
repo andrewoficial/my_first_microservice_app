@@ -9,7 +9,7 @@ import org.example.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.SingleCommand;
 import org.example.plugins.api.Codec;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 
 /**
  * Переходный кодек: encode/decode делегируются существующим {@link SingleCommand}.

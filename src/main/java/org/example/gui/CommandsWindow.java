@@ -10,7 +10,7 @@ import org.example.plugins.api.DeviceCatalog;
 import org.example.protocols.BuiltInCatalogFactory;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.protocols.ProtocolEntry;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 
 import javax.swing.*;
 import java.awt.*;

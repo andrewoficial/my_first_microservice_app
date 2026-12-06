@@ -5,7 +5,7 @@ import org.example.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

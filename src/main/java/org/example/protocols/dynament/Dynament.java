@@ -9,13 +9,12 @@ import org.example.device.ProtocolComPort;
 import org.example.device.SomeDevice;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.connect.ComConnectParameters;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.transport.serial.*;
 import org.example.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 

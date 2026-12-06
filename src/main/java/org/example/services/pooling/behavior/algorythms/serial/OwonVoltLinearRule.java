@@ -1,4 +1,4 @@
-package org.example.services.rule.com;
+package org.example.services.pooling.behavior.algorythms.serial;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;

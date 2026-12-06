@@ -1,9 +1,6 @@
-package org.example.services.rule.com;
+package org.example.services.pooling.behavior.algorythms.serial;
 
 import org.example.device.SomeDevice;
-
-import java.io.Serializable;
-import java.util.Map;
 
 public class MipexZeroingRule implements ComRule {
     @Override

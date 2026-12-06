@@ -225,10 +225,10 @@ org.example.protocols
 ### Этап 2: Сервисный слой для GUI и WebUI ✅
 
 - `ConnectionSettingsService` — управление настройками подключения (baud, parity, stop bits, data bits, protocol, device name)
-- `PortLifecycleService` — открытие/закрытие/проверка портов, возвращает результаты (`PortOpenResult`, `PortStatus`)
+- `SerialLifecycleService` — открытие/закрытие/проверка портов, возвращает результаты (`PortOpenResult`, `PortStatus`)
 - `PollingService` — управление опросом (`startPolling`, `updatePoolDelay`, `toggleLog`, `updateCommand`, `sendOnce`)
 - `TabService` — жизненный цикл вкладок (`addTab`, `removeTab`, `rebuildTabMappings`, `getTabData`, `getClientIdByTab`)
-- `PortManager.java` удалён (заменён `PortLifecycleService`)
+- `PortManager.java` удалён (заменён `SerialLifecycleService`)
 - `MainWindow` делегирует все операции сервисам (~150 строк вынесено)
 - `TabManager` делегирует бизнес-логику `TabService`
 
@@ -675,9 +675,12 @@ UX/логики карты; desktop-only MVP возможен, но цель —
 ### Этап 11: Протоколы через единый контракт (актуализировано 2026-12-01)
 
 **Статус:** каркас готов; релиз 2.0.0 закрыл встроенные протоколы/пакеты/реестр.
-В 2.0.1 входит release-пересборка BLE (`ble-core-0.4.0` + `blecore_winrt.dll`).
-Дальше — проверка на железе и отвязка `MainWindow` от `SomeDevice`; внешние jar
-и Cubic — не первый шаг.
+2.0.1 — release-пересборка BLE (`ble-core-0.4.0` + `blecore_winrt.dll`).
+2.0.2 — флаг нового контракта опроса в `ComDataCollector`
+(`-Delephant.protocol.contract=LEGACY|COMPARE|NEW`, по умолчанию `LEGACY`)
+и каталог `MSK_MGU_UsbAdc10`. Дальше — проверка `COMPARE`/`NEW` на Mipex2,
+MSK_MGU и БКМ-4 (read-only) и отвязка `MainWindow` от `SomeDevice`;
+внешние jar и Cubic — не первый шаг. Чек-лист — в `TODO.md` / `hw-check.md`.
 **Архитектура:** [spi-arch.md](spi-arch.md) описывает контракт; черновое ТЗ —
 Фаза 4 в TODO.md. Внешний jar и Cubic — **не** первый шаг.
 
@@ -687,10 +690,10 @@ jar (в т.ч. closed-source myDevice с N× HID R/W за один exchange) —
 Новый прибор регистрируется одной записью в `BuiltInProtocolFactory`; отдельный
 ручной enum не ведём.
 
-**Когда браться:** продолжаем в 2.0.1; встроенные протоколы/реестр — сделано,
-BLE runtime переведён на release. Осталось железо, `MainWindow` и WebUI;
-внешние jar — после стабилизации контракта. «Своё окно» плагина — второй
-контракт позже.
+**Когда браться:** продолжаем в 2.0.2; встроенные протоколы/реестр — сделано,
+BLE runtime переведён на release, флаг нового контракта добавлен. Осталось
+железо (`COMPARE`/`NEW`), `MainWindow` и WebUI; внешние jar — после стабилизации
+контракта. «Своё окно» плагина — второй контракт позже.
 
 ---
 
@@ -721,16 +724,17 @@ BLE runtime переведён на release. Осталось железо, `Mai
 | ~~5. HID inventory + transport~~ | ~~Средняя~~ | ~~Высокий~~ | ~~Низкий~~ |
 | 6. WebSocket-команды (полный wire) | Средняя | Высокий | Низкий |
 | ~~7. Покрытие тестами~~ | ~~Высокая~~ | ~~Высокий~~ | ~~Низкий~~ |
-| **8. WebUI — графики** (после 2.0.1) | Средняя | Высокий | Низкий |
+| **8. WebUI — графики** (после 2.0.2) | Средняя | Высокий | Низкий |
 | **9. Представления (карта / план / схема)** (после WebUI) | Высокая | Очень высокий | Средний |
 | 10. О программе — окно ✅; сайт по желанию | Низкая | Средний | Низкий |
 | **11. Встроенные протоколы + SPI** | Высокая | Очень высокий | Средний |
 | **12. GPS и личные протоколы** (после WebUI) | Средняя | Высокий | Средний |
 
-Рекомендуемый порядок **сейчас** (синхронизация 2026-12-04): канон — **горячая очередь
-2.0.1 в [TODO.md](TODO.md)**: ~~DI-шов 2~~ → ~~SPI-каркас~~ → ~~окно «Плагины»~~ →
+Рекомендуемый порядок **сейчас** (синхронизация 2026-12-06): канон — **горячая очередь
+2.0.2 в [TODO.md](TODO.md)**: ~~DI-шов 2~~ → ~~SPI-каркас~~ → ~~окно «Плагины»~~ →
 ~~все протоколы в `protocols.*`~~ → ~~`ProtocolsList` удалён~~ → ~~BLE release~~ →
-**отвязка `MainWindow` от `SomeDevice` + проверка на железе** → WebUI → GPS →
+**проверка `COMPARE`/`NEW` на Mipex2/MSK_MGU/БКМ-4 (read-only)** →
+**отвязка `MainWindow` от `SomeDevice`** → WebUI → GPS →
 внешние jar/`plugin-api`. Этап **9** — после WebUI; **10** — окно About готово,
 сайт по желанию; **7** закрыт (Фаза 1 TODO); **6** — переписать план перед
 реализацией; **11** = встроенные протоколы и реестр сделаны, внешний jar позже.

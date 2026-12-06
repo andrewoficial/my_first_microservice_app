@@ -1,7 +1,5 @@
 package org.example.protocols.command;
 
-import org.example.services.AnswerValues;
-
 import java.util.Map;
 
 // Interface для генерации команды (build full package)

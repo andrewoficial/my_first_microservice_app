@@ -7,16 +7,18 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.AnswerStorage;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
 import org.example.device.*;
-import org.example.services.rule.RuleStorage;
-import org.example.services.rule.com.ComRule;
+import org.example.services.pooling.behavior.algorythms.RuleStorage;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.example.services.transport.serial.ComPort;
 import org.example.utilites.properties.MyProperties;
+import org.example.plugins.api.DeviceCatalog;
+import org.example.protocols.BuiltInCatalogFactory;
 
 import java.io.ByteArrayOutputStream;
 import java.net.ConnectException;
@@ -36,6 +38,12 @@ import static org.example.utilites.MyUtilities.createDeviceByProtocol;
 @Slf4j
 public class ComDataCollector implements Runnable{
 
+    enum ProtocolContractMode {
+        LEGACY,
+        COMPARE,
+        NEW
+    }
+
     private final AnyPoolService parentService;//Родительский класс для получения единого для всех потомков объекта синхронизаци логирования.
     private volatile IntConsumer logFileStartedListener;
     private final AnswerStorage answerStorage;
@@ -49,6 +57,9 @@ public class ComDataCollector implements Runnable{
     @Getter
     private final AtomicBoolean comDataCollectorWaitingForAnswer = new AtomicBoolean(false);// Признак того, что текущее в ожидании ответа
     private SomeDevice device = null;//Объект устройства, содержащий особенности обработки команд. Задается на основе выбранного протоколаё
+    private final DeviceCatalog protocolCatalog; // read-only новый контракт (п.6); null если не поддерживается
+    private final ProtocolContractMode protocolContractMode;
+    private final String protocolId;
     @Getter
     private SerialPort comPort;//Объект, обслуживающий соединение по ком-порту. Библиотека fazecast.
     @Getter
@@ -67,6 +78,10 @@ public class ComDataCollector implements Runnable{
     // поэтому замена поля посреди разбора не разрывает ответ между объектами.
     private volatile DeviceAnswer deviceAnswer;
     private volatile ComRule currentComRule;
+    /** Последняя отправленная строка (prefix+command) — для сравнения decode нового контракта. */
+    private volatile String lastSentCommandText;
+    /** Первое совпадение по каждой команде пишем в INFO, дальше — DEBUG, чтобы не залить лог. */
+    private final Set<String> contractMatchLogged = ConcurrentHashMap.newKeySet();
 
     // Переиспользуемые буферы для handleDataAvailableEvent — избегаем аллокаций на каждый входящий пакет
     private final ByteArrayOutputStream reusableBuffer = new ByteArrayOutputStream(2049);
@@ -74,6 +89,19 @@ public class ComDataCollector implements Runnable{
 
     private MainLeftPanelStateCollection collection;
     private int clientId;
+
+    static ProtocolContractMode resolveProtocolContractMode() {
+        String raw = System.getProperty("elephant.protocol.contract", "LEGACY");
+        if (raw == null) {
+            return ProtocolContractMode.LEGACY;
+        }
+        try {
+            return ProtocolContractMode.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            log.warn("Unknown elephant.protocol.contract='{}', using LEGACY", raw);
+            return ProtocolContractMode.LEGACY;
+        }
+    }
 
     // Вспомогательный класс для хранения входящих данных
     private static class ReceivedData {
@@ -92,6 +120,15 @@ public class ComDataCollector implements Runnable{
         super();
         this.parentService = parentService;
         this.answerStorage = answerStorage;
+        this.protocolId = protocolId;
+        DeviceCatalog resolvedCatalog = BuiltInCatalogFactory.catalog(protocolId);
+        ProtocolContractMode requestedMode = resolveProtocolContractMode();
+        if (requestedMode != ProtocolContractMode.LEGACY && resolvedCatalog == null) {
+            log.info("Protocol contract mode {} requested, but no catalog for '{}'; using LEGACY path", requestedMode, protocolId);
+            requestedMode = ProtocolContractMode.LEGACY;
+        }
+        this.protocolCatalog = resolvedCatalog;
+        this.protocolContractMode = requestedMode;
         if(protocolId == null || protocolId.isBlank() || command == null || prefix == null || comPort == null || clientId  == null || state == null){
             log.error("Один из параметров конструктора передан как null");
             return;
@@ -112,6 +149,8 @@ public class ComDataCollector implements Runnable{
         comPort.setComPortParameters(state.getBaudRateValue(clientId), state.getDataBitsValue(clientId), state.getStopBitsValue(clientId), state.getParityBitsValue(clientId));
         comPort.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, device.getMillisReadLimit(), device.getMillisWriteLimit());
         comPort.openPort(device.getMillisReadLimit());
+        log.info("Protocol contract mode={} protocol={} catalog={}", this.protocolContractMode, protocolId,
+                this.protocolCatalog != null ? "present" : "absent");
         if ( ! comPort.isOpen()) {
             throw new ConnectException("Порт: " + comPort.getSystemPortName() + ". Код ошибки: " + comPort.getLastErrorCode() + ". Системное положение порта:" + comPort.getPortLocation() + ". VendorID:" + comPort.getVendorID());
         }
@@ -393,12 +432,15 @@ public class ComDataCollector implements Runnable{
         requestTimestamp = System.currentTimeMillis();
 
         String textToSend = pref+cmd;
+        lastSentCommandText = textToSend;
         device.setCmdToSend(pref+cmd);
         byte[] buffer = new byte[textToSend.length() + device.getStrEndian().length];
         for (int i = 0; i < textToSend.length(); i++) {
             buffer[i] = (byte) textToSend.charAt(i);
         }
         System.arraycopy(device.getStrEndian(), 0, buffer, textToSend.length() , device.getStrEndian().length);
+        byte[] sendBuffer = resolveSendBuffer(textToSend, buffer);
+
         if(! device.isASCII()){
             if(collection.containClientId(clientId) && collection.getRawCommand(clientId) != null){
                 //log.info("Отправляю сырую команду из состояния панели" + MyUtilities.bytesToHexString(collection.getRawCommand(clientId)));
@@ -410,7 +452,7 @@ public class ComDataCollector implements Runnable{
             }
 
         }else{
-            comPort.writeBytes(buffer, buffer.length);
+            comPort.writeBytes(sendBuffer, sendBuffer.length);
         }
 
 
@@ -518,6 +560,8 @@ public class ComDataCollector implements Runnable{
         }else{
             currentAnswer.setAnswerReceivedValues(new AnswerValues(0));
         }
+
+        compareContractDecode(message, device.getValues());
 
         currentAnswer.setClientId(currentDirection.get());
         saveAndLogSome(currentAnswer, tabDirection);
@@ -765,6 +809,242 @@ public class ComDataCollector implements Runnable{
         return null;
     }
 
+    // ===== Новый контракт (TODO п.6): безопасное сравнение/переключение =====
+
+    /**
+     * Best-effort сравнение/переключение encode-пути на новый каталог.
+     * <ul>
+     *   <li>{@code LEGACY} (по умолчанию) — ничего не делает;</li>
+     *   <li>{@code COMPARE} — только пишет в лог совпадение/расхождение;</li>
+     *   <li>{@code NEW} — отправляет кадр каталога, если каталог уверенно собрал
+     *       команду, иначе откатывается на старый buffer.</li>
+     * </ul>
+     * Включается системным свойством {@code -Delephant.protocol.contract=COMPARE|NEW}.
+     * Исключения не покидают метод: старый путь остаётся страховкой.
+     */
+    private byte[] resolveSendBuffer(String commandText, byte[] legacyBuffer) {
+        if (protocolContractMode == ProtocolContractMode.LEGACY || protocolCatalog == null || commandText == null) {
+            return legacyBuffer;
+        }
+        try {
+            CatalogEncodeResult encoded = encodeByCatalog(commandText);
+            if (encoded == null) {
+                log.debug("[contract:{}] нет каталога для команды '{}' (protocol={}) — legacy",
+                        protocolContractMode, commandText, protocolId);
+                return legacyBuffer;
+            }
+            byte[] catalogBuffer = withEndian(encoded.body,
+                    device != null ? device.getStrEndian() : new byte[0]);
+            boolean same = Arrays.equals(legacyBuffer, catalogBuffer);
+            if (same) {
+                if (contractMatchLogged.add("encode:" + encoded.commandId)) {
+                    log.info("[contract:{}] encode совпал protocol={} id='{}' cmd='{}'",
+                            protocolContractMode, protocolId, encoded.commandId, commandText);
+                } else {
+                    log.debug("[contract:{}] encode совпал protocol={} id='{}'",
+                            protocolContractMode, protocolId, encoded.commandId);
+                }
+            } else {
+                log.warn("[contract:{}] encode расходится protocol={} id='{}' cmd='{}' legacy={} catalog={}",
+                        protocolContractMode, protocolId, encoded.commandId, commandText,
+                        safeAscii(legacyBuffer), safeAscii(catalogBuffer));
+            }
+            if (protocolContractMode == ProtocolContractMode.NEW && encoded.confident) {
+                return catalogBuffer;
+            }
+            return legacyBuffer;
+        } catch (Exception e) {
+            log.warn("[contract:{}] encode compare failed protocol={} cmd='{}': {} — legacy",
+                    protocolContractMode, protocolId, commandText, e.toString());
+            return legacyBuffer;
+        }
+    }
+
+    /** @return null, если команда не распознана каталогом. */
+    private CatalogEncodeResult encodeByCatalog(String commandText) {
+        String trimmed = commandText == null ? "" : commandText.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+
+        // Точный id команды (F, ginf, gcon, gdta, A, V, S, G ...) — запрос без аргументов.
+        if (hasCatalogCommand(trimmed)) {
+            return new CatalogEncodeResult(trimmed, protocolCatalog.codec().encode(trimmed, List.of()), true);
+        }
+
+        // Проводная форма BKM-4: "&A?" / "&A1" / "&S1500" / "&F?".
+        if (trimmed.length() >= 2 && trimmed.charAt(0) == '&') {
+            String letter = trimmed.substring(1, 2).toUpperCase(Locale.ROOT);
+            if (hasCatalogCommand(letter)) {
+                String tail = trimmed.substring(2).trim();
+                if (tail.isEmpty() || "?".equals(tail)) {
+                    return new CatalogEncodeResult(letter, protocolCatalog.codec().encode(letter, List.of()), true);
+                }
+                String digits = numericPart(tail);
+                if (!digits.isEmpty()) {
+                    return new CatalogEncodeResult(letter, protocolCatalog.codec().encode(letter, List.of(digits)), true);
+                }
+            }
+        }
+
+        // "<id><числовой аргумент>" — например "ZERO2", "setConc 0225".
+        for (org.example.plugins.api.CommandSpec spec : protocolCatalog.commands()) {
+            String id = spec.id();
+            if (id == null || id.isBlank()) {
+                continue;
+            }
+            String key = id.trim();
+            if (trimmed.length() < key.length()
+                    || !trimmed.regionMatches(true, 0, key, 0, key.length())) {
+                continue;
+            }
+            String arg = trimmed.substring(key.length()).trim();
+            if (arg.isEmpty() || "?".equals(arg)) {
+                return new CatalogEncodeResult(id, protocolCatalog.codec().encode(id, List.of()), true);
+            }
+            String digits = numericPart(arg);
+            if (!digits.isEmpty()) {
+                return new CatalogEncodeResult(id, protocolCatalog.codec().encode(id, List.of(digits)), true);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Сравнение разбора ответа старым прибором и каталогом. Ничего не меняет:
+     * значения DeviceAnswer по-прежнему берутся из старого пути.
+     */
+    private void compareContractDecode(byte[] message, AnswerValues legacyValues) {
+        if (protocolContractMode == ProtocolContractMode.LEGACY || protocolCatalog == null
+                || message == null || message.length == 0) {
+            return;
+        }
+        String commandId = resolveCatalogCommandId(lastSentCommandText);
+        if (commandId == null) {
+            log.debug("[contract:{}] decode: нет id команды для '{}' (protocol={})",
+                    protocolContractMode, lastSentCommandText, protocolId);
+            return;
+        }
+        try {
+            Map<String, Object> decoded = protocolCatalog.codec().decode(commandId, message);
+            if (decoded == null || decoded.isEmpty()) {
+                log.warn("[contract:{}] decode пуст protocol={} id='{}' cmd='{}' answer={}",
+                        protocolContractMode, protocolId, commandId, lastSentCommandText,
+                        safeAscii(message));
+                return;
+            }
+            int catalogCount = decoded.size() - (decoded.containsKey("value") ? 1 : 0);
+            int legacyCount = legacyValues == null ? 0 : legacyValues.getValues().length;
+            if (catalogCount != legacyCount) {
+                log.warn("[contract:{}] decode число каналов не совпало protocol={} id='{}' legacy={} catalog={} data={}",
+                        protocolContractMode, protocolId, commandId, legacyCount, catalogCount, decoded);
+                return;
+            }
+            if (contractMatchLogged.add("decode:" + commandId)) {
+                log.info("[contract:{}] decode ok protocol={} id='{}' channels={} data={}",
+                        protocolContractMode, protocolId, commandId, catalogCount, decoded);
+            } else {
+                log.debug("[contract:{}] decode ok protocol={} id='{}' channels={}",
+                        protocolContractMode, protocolId, commandId, catalogCount);
+            }
+        } catch (Exception e) {
+            log.warn("[contract:{}] decode failed protocol={} id='{}': {}",
+                    protocolContractMode, protocolId, commandId, e.toString());
+        }
+    }
+
+    private String resolveCatalogCommandId(String commandText) {
+        if (commandText == null) {
+            return null;
+        }
+        String trimmed = commandText.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (hasCatalogCommand(trimmed)) {
+            return trimmed;
+        }
+        if (trimmed.length() >= 2 && trimmed.charAt(0) == '&') {
+            String letter = trimmed.substring(1, 2).toUpperCase(Locale.ROOT);
+            if (hasCatalogCommand(letter)) {
+                return letter;
+            }
+        }
+        for (org.example.plugins.api.CommandSpec spec : protocolCatalog.commands()) {
+            String id = spec.id();
+            if (id == null || id.isBlank()) {
+                continue;
+            }
+            String key = id.trim();
+            if (trimmed.length() >= key.length()
+                    && trimmed.regionMatches(true, 0, key, 0, key.length())) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    private boolean hasCatalogCommand(String id) {
+        for (org.example.plugins.api.CommandSpec spec : protocolCatalog.commands()) {
+            if (spec.id().equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String numericPart(String raw) {
+        StringBuilder digits = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (Character.isDigit(c) || c == '-' || c == '.' || c == ',') {
+                digits.append(c == ',' ? '.' : c);
+            }
+        }
+        return digits.toString();
+    }
+
+    private static byte[] withEndian(byte[] body, byte[] endian) {
+        if (endian == null || endian.length == 0) {
+            return Arrays.copyOf(body, body.length);
+        }
+        byte[] out = new byte[body.length + endian.length];
+        System.arraycopy(body, 0, out, 0, body.length);
+        System.arraycopy(endian, 0, out, body.length, endian.length);
+        return out;
+    }
+
+    private static String safeAscii(byte[] bytes) {
+        if (bytes == null) {
+            return "null";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (byte b : bytes) {
+            int v = b & 0xFF;
+            if (v >= 32 && v <= 126) {
+                sb.append((char) v);
+            } else if (v == 13) {
+                sb.append("\\r");
+            } else if (v == 10) {
+                sb.append("\\n");
+            } else {
+                sb.append(String.format("\\x%02X", v));
+            }
+        }
+        return sb.toString();
+    }
+
+    private static final class CatalogEncodeResult {
+        final String commandId;
+        final byte[] body;
+        final boolean confident;
+
+        private CatalogEncodeResult(String commandId, byte[] body, boolean confident) {
+            this.commandId = commandId;
+            this.body = body;
+            this.confident = confident;
+        }
+    }
 
     public class ClientData {
         int clientId;

@@ -1,7 +1,7 @@
-package org.example.services.rule;
+package org.example.services.pooling.behavior.algorythms;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.services.rule.com.ComRule;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.springframework.lang.Nullable;
 import java.io.*;
 import java.util.*;

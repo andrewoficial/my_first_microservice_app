@@ -1,4 +1,4 @@
-package org.example.services;
+package org.example.services.pooling.answers;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.DeviceAnswer;

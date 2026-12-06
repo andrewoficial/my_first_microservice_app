@@ -1,8 +1,8 @@
 package org.example.protocols.arduino;
 
 import org.example.protocols.command.SingleCommand;
-import org.example.services.AnswerStorage;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

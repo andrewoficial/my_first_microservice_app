@@ -1,7 +1,9 @@
-package org.example.services;
+package org.example.services.pooling.behavior.sync;
 
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
+import org.example.services.DeviceAnswer;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
 import org.example.utilites.properties.MyProperties;

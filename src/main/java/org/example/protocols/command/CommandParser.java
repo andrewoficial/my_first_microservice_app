@@ -1,6 +1,6 @@
 package org.example.protocols.command;
 
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 
 // Interface для парсинга ответа
 @FunctionalInterface

@@ -5,16 +5,14 @@ import com.fazecast.jSerialComm.SerialPortDataListener;
 import com.fazecast.jSerialComm.SerialPortEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.example.device.SomeDevice;
-import org.example.services.connectionPool.ComDataCollector;
 import org.example.services.loggers.DeviceLogger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.DeviceAnswer;
-import org.example.services.connectionPool.AnyPoolService;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;

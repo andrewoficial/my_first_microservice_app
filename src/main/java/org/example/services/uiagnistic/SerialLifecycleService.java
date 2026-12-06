@@ -1,10 +1,11 @@
-package org.example.services;
+package org.example.services.uiagnistic;
 
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.core.MainLeftPanelStateCollection;
+import org.example.services.ConnectionSettingsService;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
 import org.example.utilites.MyUtilities;
@@ -18,7 +19,7 @@ import java.util.List;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class PortLifecycleService {
+public class SerialLifecycleService {
 
     private final AnyPoolService anyPoolService;
     private final MyProperties properties;
@@ -41,6 +42,34 @@ public class PortLifecycleService {
                     MyUtilities.removeComWord(ports[i].getPortDescription())));
         }
         return result;
+    }
+
+    /**
+     * Индекс COM-порта в текущем списке {@link #listPorts()} по system name.
+     * Возвращает -1, если порт не найден.
+     */
+    public int findPortIndexBySystemName(String systemName) {
+        if (systemName == null || systemName.isBlank()) {
+            return -1;
+        }
+        for (PortInfo port : listPorts()) {
+            if (systemName.equals(port.systemName())) {
+                return port.index();
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Индекс открытого COM-порта для клиента в текущем списке портов, или -1.
+     * Позволяет UI не зависеть от {@link ComDataCollector}.
+     */
+    public int getOpenedPortIndex(int clientId) {
+        ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(clientId);
+        if (collector == null || collector.getComPort() == null) {
+            return -1;
+        }
+        return findPortIndexBySystemName(collector.getComPort().getSystemPortName());
     }
 
     @Data

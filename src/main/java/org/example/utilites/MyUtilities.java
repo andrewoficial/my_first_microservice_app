@@ -4,7 +4,7 @@ import com.fazecast.jSerialComm.SerialPort;
 import org.example.device.SomeDevice;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.protocols.demo.DEMO_PROTOCOL;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

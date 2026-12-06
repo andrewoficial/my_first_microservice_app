@@ -1,11 +1,12 @@
 package org.example.services.rule;
 
+import org.example.services.pooling.behavior.algorythms.ParamMetadata;
 import org.example.services.rule.RuleTestFixtures.DefaultsRule;
 import org.example.services.rule.RuleTestFixtures.NoParamsRule;
 import org.example.services.rule.RuleTestFixtures.TwoConstructorsRule;
 import org.example.services.rule.RuleTestFixtures.TypedParamsRule;
 import org.example.services.rule.RuleTestFixtures.UnannotatedParamRule;
-import org.example.services.rule.com.RuleParameter;
+import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

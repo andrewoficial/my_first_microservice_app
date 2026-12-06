@@ -1,15 +1,13 @@
 package org.example.bootstrap;
 
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.AnswerStorage;
-import org.example.services.ConnectionSettingsService;
-import org.example.services.GraphDataRepository;
-import org.example.services.LauncherUpdateCheckService;
-import org.example.services.PollingService;
-import org.example.services.PortLifecycleService;
-import org.example.services.TabService;
-import org.example.services.UpdateCheckService;
+import org.example.services.*;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.uiagnistic.BleLifecycleService;
+import org.example.services.uiagnistic.HidLifecycleService;
+import org.example.services.uiagnistic.SerialLifecycleService;
+import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,10 +41,14 @@ class ApplicationGraphTest {
     void fromBuildsGraphAndActivatesStatics() {
         ApplicationContext context = mock(ApplicationContext.class);
         MyProperties properties = mock(MyProperties.class);
+        SettingsService settings = mock(SettingsService.class);
         AnyPoolService anyPoolService = mock(AnyPoolService.class);
         MainLeftPanelStateCollection leftPanel = mock(MainLeftPanelStateCollection.class);
         ConnectionSettingsService connectionSettings = mock(ConnectionSettingsService.class);
-        PortLifecycleService portLifecycle = mock(PortLifecycleService.class);
+        SerialLifecycleService serialLifecycle = mock(SerialLifecycleService.class);
+        BleLifecycleService bleLifecycle = mock(BleLifecycleService.class);
+        HidLifecycleService hidLifecycle = mock(HidLifecycleService.class);
+        WebSocketLifecycleService webSocketLifecycle = mock(WebSocketLifecycleService.class);
         PollingService polling = mock(PollingService.class);
         TabService tabs = mock(TabService.class);
         AnswerStorage answers = mock(AnswerStorage.class);
@@ -55,10 +57,14 @@ class ApplicationGraphTest {
         LauncherUpdateCheckService launcherUpdates = mock(LauncherUpdateCheckService.class);
 
         when(context.getBean(MyProperties.class)).thenReturn(properties);
+        when(context.getBean(SettingsService.class)).thenReturn(settings);
         when(context.getBean(AnyPoolService.class)).thenReturn(anyPoolService);
         when(context.getBean(MainLeftPanelStateCollection.class)).thenReturn(leftPanel);
         when(context.getBean(ConnectionSettingsService.class)).thenReturn(connectionSettings);
-        when(context.getBean(PortLifecycleService.class)).thenReturn(portLifecycle);
+        when(context.getBean(SerialLifecycleService.class)).thenReturn(serialLifecycle);
+        when(context.getBean(BleLifecycleService.class)).thenReturn(bleLifecycle);
+        when(context.getBean(HidLifecycleService.class)).thenReturn(hidLifecycle);
+        when(context.getBean(WebSocketLifecycleService.class)).thenReturn(webSocketLifecycle);
         when(context.getBean(PollingService.class)).thenReturn(polling);
         when(context.getBean(TabService.class)).thenReturn(tabs);
         when(context.getBean(AnswerStorage.class)).thenReturn(answers);
@@ -69,10 +75,14 @@ class ApplicationGraphTest {
         ApplicationGraph graph = ApplicationGraph.from(context);
 
         assertSame(properties, graph.properties());
+        assertSame(settings, graph.settingsService());
         assertSame(anyPoolService, graph.anyPoolService());
         assertSame(leftPanel, graph.leftPanelStateCollection());
         assertSame(connectionSettings, graph.connectionSettingsService());
-        assertSame(portLifecycle, graph.portLifecycleService());
+        assertSame(serialLifecycle, graph.serialLifecycleService());
+        assertSame(bleLifecycle, graph.bleLifecycleService());
+        assertSame(hidLifecycle, graph.hidLifecycleService());
+        assertSame(webSocketLifecycle, graph.webSocketLifecycleService());
         assertSame(polling, graph.pollingService());
         assertSame(tabs, graph.tabService());
         assertSame(answers, graph.answerStorage());

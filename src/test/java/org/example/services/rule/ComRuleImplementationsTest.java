@@ -1,9 +1,9 @@
 package org.example.services.rule;
 
 import org.example.protocols.owon.OWON_SPE3051;
-import org.example.services.rule.com.MipexZeroingRule;
-import org.example.services.rule.com.OwonVoltLinearRule;
-import org.example.services.rule.com.OwonVoltSinusRule;
+import org.example.services.pooling.behavior.algorythms.serial.MipexZeroingRule;
+import org.example.services.pooling.behavior.algorythms.serial.OwonVoltLinearRule;
+import org.example.services.pooling.behavior.algorythms.serial.OwonVoltSinusRule;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

@@ -1,5 +1,7 @@
 package org.example.services.rule;
 
+import org.example.services.pooling.behavior.algorythms.ParamMetadata;
+import org.example.services.pooling.behavior.algorythms.RuleFactory;
 import org.example.services.rule.RuleTestFixtures.AbstractParamRule;
 import org.example.services.rule.RuleTestFixtures.BooleanParamRule;
 import org.example.services.rule.RuleTestFixtures.CustomTypeRule;
@@ -9,10 +11,10 @@ import org.example.services.rule.RuleTestFixtures.PrivateCtorRule;
 import org.example.services.rule.RuleTestFixtures.TwoConstructorsRule;
 import org.example.services.rule.RuleTestFixtures.TypedParamsRule;
 import org.example.services.rule.RuleTestFixtures.UnannotatedParamRule;
-import org.example.services.rule.com.ComRule;
-import org.example.services.rule.com.OwonVoltLinearRule;
-import org.example.services.rule.com.RuleParameter;
-import org.example.services.rule.com.RuleType;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.example.services.pooling.behavior.algorythms.serial.OwonVoltLinearRule;
+import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
+import org.example.services.pooling.behavior.algorythms.serial.RuleType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

@@ -10,7 +10,7 @@ import org.example.protocols.igm.igm11.modbus.Igm11Modbus;
 import org.example.protocols.igm.igm11.modbus.Igm11ModbusCommandRegistry;
 import org.example.protocols.igm.igm12.modbus.Igm12Modbus;
 import org.example.protocols.igm.igm12.modbus.Igm12ModbusCommandRegistry;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.transport.serial.BaudRatesList;
 import org.example.services.transport.serial.DataBitsList;
 import org.example.services.transport.serial.ParityList;

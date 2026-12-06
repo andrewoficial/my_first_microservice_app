@@ -7,14 +7,18 @@ import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
 import org.example.protocols.bkm4.Bkm4CommandRegistry;
+import org.example.protocols.mgu.usbadcten.MguUsbAdc10CommandRegistry;
+import org.example.protocols.mipex.Mipex2CommandRegistry;
 import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.DeviceCatalog;
 
 /**
- * Каталоги пяти встроенных протоколов. Рабочий опрос не использует этот класс
- * напрямую: он нужен, чтобы GUI/правила/график читали команды и каналы без
- * импорта конкретного протокола.
+ * Каталоги встроенных протоколов нового контракта. GUI/правила/график читают
+ * команды и каналы без импорта конкретного протокола. Рабочий опрос
+ * ({@code ComDataCollector}) использует каталог только для сравнения/переключения
+ * по флагу {@code -Delephant.protocol.contract=COMPARE|NEW}; по умолчанию остаётся
+ * старый путь.
  */
 public final class BuiltInCatalogFactory {
 
@@ -23,7 +27,9 @@ public final class BuiltInCatalogFactory {
             "ARD_FEE_BRD_METER", arduinoFeeBoard(),
             "ARD_MIPEX_EMU", arduinoMipex(),
             "OWON_SPE3051", owon(),
-            "BKM4_DEVICE", bkm4()
+            "BKM4_DEVICE", bkm4(),
+            "Sens_Mipex2", mipex2(),
+            "MSK_MGU_UsbAdc10", mguUsbAdc10()
     );
 
     private BuiltInCatalogFactory() {
@@ -174,6 +180,80 @@ public final class BuiltInCatalogFactory {
                         "S", List.of("flow_set"),
                         "F", List.of("flow_actual"),
                         "G", List.of("generation")
+                ));
+    }
+
+    private static DeviceCatalog mipex2() {
+        List<ChannelSpec> channels = List.of(
+                num("mx_term", "Температура", "°C"),
+                num("mx_st", "St", ""),
+                num("mx_us", "Us", ""),
+                num("mx_uref", "Uref", ""),
+                num("mx_stz0", "Stz0", ""),
+                num("mx_stz", "Stz", ""),
+                num("mx_stzkt", "Stzkt", ""),
+                num("mx_c0", "Конц. заводская (C0)", ""),
+                num("mx_c1", "Конц. пользовательская (C1)", ""),
+                num("mx_status", "Статус", ""),
+                num("mx_serial", "Серийный номер", ""),
+                num("value", "Значение", "")
+        );
+        return new LegacyDeviceCatalog("Sens_Mipex2",
+                new Mipex2CommandRegistry(), 450, channels,
+                Map.of("F", List.of("mx_term", "mx_st", "mx_us", "mx_uref", "mx_stz0",
+                        "mx_stz", "mx_stzkt", "mx_c0", "mx_c1", "mx_status", "mx_serial")));
+    }
+
+    private static DeviceCatalog mguUsbAdc10() {
+        List<ChannelSpec> channels = List.of(
+                text("mgu_manufacturer", "Производитель", ""),
+                text("mgu_product", "Изделие", ""),
+                text("mgu_controller", "Контроллер", ""),
+                num("mgu_hw_major", "HW major", ""),
+                num("mgu_hw_minor", "HW minor", ""),
+                num("mgu_hw_bugfix", "HW bugfix", ""),
+                num("mgu_bl_major", "Bootloader major", ""),
+                num("mgu_bl_minor", "Bootloader minor", ""),
+                num("mgu_bl_bugfix", "Bootloader bugfix", ""),
+                num("mgu_fw_major", "FW major", ""),
+                num("mgu_fw_minor", "FW minor", ""),
+                num("mgu_fw_bugfix", "FW bugfix", ""),
+                num("mgu_serial", "Серийный номер", ""),
+                num("mgu_gcon_1", "АЦП 1 (калибр.)", "mV"),
+                num("mgu_gcon_2", "АЦП 2 (калибр.)", "mV"),
+                num("mgu_gcon_3", "АЦП 3 (калибр.)", "mV"),
+                num("mgu_gcon_4", "АЦП 4 (калибр.)", "mV"),
+                num("mgu_gcon_5", "АЦП 5 (калибр.)", "mV"),
+                num("mgu_gcon_6", "АЦП 6 (калибр.)", "mV"),
+                num("mgu_gcon_7", "АЦП 7 (калибр.)", "mV"),
+                num("mgu_gcon_8", "АЦП 8 (калибр.)", "mV"),
+                num("mgu_gcon_9", "АЦП 9 (калибр.)", "mV"),
+                num("mgu_gcon_10", "АЦП 10 (калибр.)", "mV"),
+                num("mgu_gdta_1", "АЦП 1 (сырое)", "raw"),
+                num("mgu_gdta_2", "АЦП 2 (сырое)", "raw"),
+                num("mgu_gdta_3", "АЦП 3 (сырое)", "raw"),
+                num("mgu_gdta_4", "АЦП 4 (сырое)", "raw"),
+                num("mgu_gdta_5", "АЦП 5 (сырое)", "raw"),
+                num("mgu_gdta_6", "АЦП 6 (сырое)", "raw"),
+                num("mgu_gdta_7", "АЦП 7 (сырое)", "raw"),
+                num("mgu_gdta_8", "АЦП 8 (сырое)", "raw"),
+                num("mgu_gdta_9", "АЦП 9 (сырое)", "raw"),
+                num("mgu_gdta_10", "АЦП 10 (сырое)", "raw"),
+                num("value", "Значение", "")
+        );
+        return new LegacyDeviceCatalog("MSK_MGU_UsbAdc10",
+                new MguUsbAdc10CommandRegistry(), 500, channels,
+                Map.of(
+                        "ginf", List.of("mgu_manufacturer", "mgu_product", "mgu_controller",
+                                "mgu_hw_major", "mgu_hw_minor", "mgu_hw_bugfix",
+                                "mgu_bl_major", "mgu_bl_minor", "mgu_bl_bugfix",
+                                "mgu_fw_major", "mgu_fw_minor", "mgu_fw_bugfix", "mgu_serial"),
+                        "gcon", List.of("mgu_gcon_1", "mgu_gcon_2", "mgu_gcon_3", "mgu_gcon_4",
+                                "mgu_gcon_5", "mgu_gcon_6", "mgu_gcon_7", "mgu_gcon_8",
+                                "mgu_gcon_9", "mgu_gcon_10"),
+                        "gdta", List.of("mgu_gdta_1", "mgu_gdta_2", "mgu_gdta_3", "mgu_gdta_4",
+                                "mgu_gdta_5", "mgu_gdta_6", "mgu_gdta_7", "mgu_gdta_8",
+                                "mgu_gdta_9", "mgu_gdta_10")
                 ));
     }
 

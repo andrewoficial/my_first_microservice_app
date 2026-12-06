@@ -9,8 +9,8 @@ import org.example.device.SomeDevice;
 import org.example.device.TemplatedAscii;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.connect.ComConnectParameters;
-import org.example.services.AnswerStorage;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.transport.serial.*;
 
 @Slf4j

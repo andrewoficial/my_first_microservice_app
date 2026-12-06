@@ -1,10 +1,10 @@
 package org.example.services.rule;
 
-import org.example.services.rule.com.ComRule;
-import org.example.services.rule.com.MipexZeroingRule;
-import org.example.services.rule.com.OwonVoltLinearRule;
-import org.example.services.rule.com.OwonVoltSinusRule;
-import org.example.services.rule.com.RuleType;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.example.services.pooling.behavior.algorythms.serial.MipexZeroingRule;
+import org.example.services.pooling.behavior.algorythms.serial.OwonVoltLinearRule;
+import org.example.services.pooling.behavior.algorythms.serial.OwonVoltSinusRule;
+import org.example.services.pooling.behavior.algorythms.serial.RuleType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

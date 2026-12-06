@@ -2,7 +2,7 @@ package parsers.com.igm10;
 
 import org.example.protocols.igm.igm10.ascii.Igm10AsciiCommandRegistry;
 import org.example.protocols.command.SingleCommand;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

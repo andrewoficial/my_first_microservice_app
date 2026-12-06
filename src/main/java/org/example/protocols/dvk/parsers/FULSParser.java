@@ -1,7 +1,7 @@
 package org.example.protocols.dvk.parsers;
 
-import org.example.services.AnswerStorage;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -9,7 +9,6 @@ import java.util.Arrays;
 
 import static org.example.utilites.MyUtilities.isCorrectNumberF;
 import static org.example.utilites.MyUtilities.parseAsciiDigits;
-import static org.example.utilites.MyUtilities.parseAsciiField;
 
 public class FULSParser {
     private static final Logger log = LoggerFactory.getLogger(FULSParser.class);

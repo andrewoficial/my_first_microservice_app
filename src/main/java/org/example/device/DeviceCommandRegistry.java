@@ -1,6 +1,6 @@
 package org.example.device;
 
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 
 public abstract class DeviceCommandRegistry {
     protected final DeviceCommandListClass commandList = new DeviceCommandListClass();

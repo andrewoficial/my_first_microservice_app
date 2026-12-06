@@ -1,8 +1,7 @@
 package parsers.com.dynament;
 
 import org.example.protocols.dynament.DynamentCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

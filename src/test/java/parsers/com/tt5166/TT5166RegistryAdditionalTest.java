@@ -2,7 +2,7 @@ package parsers.com.tt5166;
 
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.tt5166.TT5166CommandRegistry;
-import org.example.services.AnswerValues;
+import org.example.services.pooling.answers.AnswerValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

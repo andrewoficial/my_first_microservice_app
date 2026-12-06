@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.device.SomeDevice;
 import org.example.protocols.vega.VEGA_WAN;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.AnswerStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
@@ -20,7 +20,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-import javax.swing.*;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.URI;
@@ -30,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 
 @Slf4j
@@ -65,6 +65,7 @@ public class WebSocketDataCollector implements Runnable{
     private final long RESPONSE_TIMEOUT_MS = 3000;  // Таймаут ожидания ответа
     private int clientId;
     private DataUpdateListener listener;
+    private volatile Consumer<Runnable> uiDispatcher = Runnable::run;
     private final AnswerStorage answerStorage;
 
 
@@ -496,6 +497,15 @@ public class WebSocketDataCollector implements Runnable{
         this.listener = handleDataUpdate;
     }
 
+    /**
+     * Диспетчер доставки событий в UI. По умолчанию выполняет прямо в потоке
+     * коллектора; Swing-окно передаёт {@code SwingUtilities::invokeLater},
+     * чтобы сервис не зависел от Swing.
+     */
+    public void setUiDispatcher(Consumer<Runnable> uiDispatcher) {
+        this.uiDispatcher = uiDispatcher != null ? uiDispatcher : Runnable::run;
+    }
+
     private void handleIncomingData(JsonNode message) {
         JsonNode jsonNode = message.path(0);
 
@@ -506,9 +516,8 @@ public class WebSocketDataCollector implements Runnable{
         }
 
         if (listener != null) {
-            // Вызываем через EDT для потокобезопасности
-            SwingUtilities.invokeLater(() ->
-
+            // Вызываем через UI-диспетчер для потокобезопасности.
+            uiDispatcher.accept(() ->
                     listener.onDataUpdated(
                             message.path("clientId").asString("clientId"),
                             message.path("action").asString("action"),
@@ -517,7 +526,7 @@ public class WebSocketDataCollector implements Runnable{
                             message
                     )
             );
-        }else{
+        } else {
             log.warn(" Слушатель не найден!");
         }
     }
