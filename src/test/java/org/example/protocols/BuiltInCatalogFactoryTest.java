@@ -135,11 +135,15 @@ class BuiltInCatalogFactoryTest {
     }
 
     @Test
-    @DisplayName("BKM-4 и Sens_Mipex2 переведены на новый разбор, DVK пока остаётся на legacy")
+    @DisplayName("BKM-4, OWON и Sens_Mipex2 переведены на новый разбор, DVK пока остаётся на legacy")
     void catalogDecodeFlags() {
         DeviceCatalog bkm4 = BuiltInCatalogFactory.catalog("BKM4_DEVICE");
         assertNotNull(bkm4);
         assertTrue(bkm4.usesCatalogDecode());
+
+        DeviceCatalog owon = BuiltInCatalogFactory.catalog("OWON_SPE3051");
+        assertNotNull(owon);
+        assertTrue(owon.usesCatalogDecode());
 
         DeviceCatalog mipex = BuiltInCatalogFactory.catalog("Sens_Mipex2");
         assertNotNull(mipex);

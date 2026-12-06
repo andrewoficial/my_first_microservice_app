@@ -162,7 +162,8 @@ public final class BuiltInCatalogFactory {
                         "VOLT:LIM?", List.of("volt_limit"),
                         "CURR:LIM?", List.of("curr_limit"),
                         "*IDN?", List.of("idn")
-                ));
+                ),
+                true);
     }
 
     private static DeviceCatalog bkm4() {

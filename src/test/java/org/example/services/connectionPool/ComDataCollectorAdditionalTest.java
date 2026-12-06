@@ -349,6 +349,68 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         }
     }
 
+    @Test
+    @DisplayName("NEW: OWON берёт число из каталога, а текстовый *IDN? оставляет на legacy")
+    void owonUsesCatalogDecode() throws Exception {
+        String key = "elephant.protocol.contract";
+        String previous = System.getProperty(key);
+        System.setProperty(key, "NEW");
+        ComDataCollector owon = null;
+        try {
+            owon = new ComDataCollector(state, "OWON_SPE3051", "", "MEAS:VOLT?",
+                    port, 200, false, CLIENT_ID, parent, storage);
+
+            SomeDevice device = mock(SomeDevice.class);
+            when(device.getStrEndian()).thenReturn(new byte[]{'\r', '\n'});
+            when(device.isASCII()).thenReturn(true);
+            when(device.getAnswer()).thenReturn("legacy");
+            when(device.getValues()).thenReturn(null);
+            setField(owon, "device", device);
+
+            setField(owon, "deviceAnswer",
+                    new DeviceAnswer(java.time.LocalDateTime.now(), "MEAS:VOLT?", CLIENT_ID));
+            owon.saveReceivedByEvent("12.340\r\n".getBytes(StandardCharsets.US_ASCII),
+                    true, System.currentTimeMillis());
+
+            ArgumentCaptor<DeviceAnswer> saved = ArgumentCaptor.forClass(DeviceAnswer.class);
+            verify(storage).addAnswer(saved.capture());
+            AnswerValues voltage = saved.getValue().getAnswerReceivedValues();
+            assertNotNull(voltage);
+            assertEquals(1, voltage.getCounter());
+            assertEquals(12.34, voltage.getValues()[0], 1e-9);
+            assertEquals("V", voltage.getUnits()[0]);
+            assertEquals("12.34\t", saved.getValue().getAnswerReceivedString());
+
+            // *IDN? — текстовый канал: каталог вернёт null, значения остаются legacy.
+            AnswerValues idnLegacy = new AnswerValues(4);
+            idnLegacy.addValue(0, "OWON");
+            idnLegacy.addValue(0, "SPE3051");
+            idnLegacy.addValue(0, "123");
+            idnLegacy.addValue(0, "FV:1.0");
+            when(device.getValues()).thenReturn(idnLegacy);
+            when(device.getAnswer()).thenReturn("OWON,SPE3051,123,FV:1.0");
+            setField(owon, "deviceAnswer",
+                    new DeviceAnswer(java.time.LocalDateTime.now(), "*IDN?", CLIENT_ID));
+            owon.saveReceivedByEvent("OWON,SPE3051,123,FV:1.0\r\n".getBytes(StandardCharsets.US_ASCII),
+                    true, System.currentTimeMillis());
+
+            ArgumentCaptor<DeviceAnswer> savedBoth = ArgumentCaptor.forClass(DeviceAnswer.class);
+            verify(storage, times(2)).addAnswer(savedBoth.capture());
+            assertSame(idnLegacy, savedBoth.getAllValues().get(1).getAnswerReceivedValues());
+            assertEquals("OWON,SPE3051,123,FV:1.0",
+                    savedBoth.getAllValues().get(1).getAnswerReceivedString());
+        } finally {
+            if (owon != null) {
+                owon.shutdown();
+            }
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+    }
+
     /** Валидный кадр F: [0]='0', [1..5] температура, 9 полей через '\t', SN, CRC в [70]. */
     private static byte[] mipexFFrame() {
         StringBuilder sb = new StringBuilder();
