@@ -167,11 +167,11 @@ public final class BuiltInCatalogFactory {
 
     private static DeviceCatalog bkm4() {
         List<ChannelSpec> channels = List.of(
-                num("mode", "Режим работы", ""),
-                num("valve", "Газовый клапан", ""),
+                num("mode", "Режим работы", "Режим"),
+                num("valve", "Газовый клапан", "Клапан"),
                 num("flow_set", "Уставка расхода", "мл/мин"),
                 num("flow_actual", "Фактический расход", "мл/мин"),
-                num("generation", "Генерация потока", ""),
+                num("generation", "Генерация потока", "Генерация"),
                 num("value", "Значение", "")
         );
         return new LegacyDeviceCatalog("BKM4_DEVICE",
@@ -182,7 +182,8 @@ public final class BuiltInCatalogFactory {
                         "S", List.of("flow_set"),
                         "F", List.of("flow_actual"),
                         "G", List.of("generation")
-                ));
+                ),
+                true);
     }
 
     private static DeviceCatalog dvk4rd() {

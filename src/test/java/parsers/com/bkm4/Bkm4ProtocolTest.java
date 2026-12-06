@@ -105,6 +105,22 @@ class Bkm4ProtocolTest {
                 .isEqualTo("&S0500");
         assertThat(new String(setpoint.build(Map.of()), StandardCharsets.US_ASCII))
                 .isEqualTo("&S?");
+        // В GUI аргумент вводится строкой: число — установка, "?" или пусто — запрос.
+        assertThat(new String(setpoint.build(Map.of("value", "1500")), StandardCharsets.US_ASCII))
+                .isEqualTo("&S1500");
+        assertThat(new String(setpoint.build(Map.of("value", "?")), StandardCharsets.US_ASCII))
+                .isEqualTo("&S?");
+        assertThat(new String(setpoint.build(Map.of("value", "")), StandardCharsets.US_ASCII))
+                .isEqualTo("&S?");
+        assertThat(setpoint.getArguments()).hasSize(1);
+        assertThat(setpoint.getArguments().get(0).getName()).isEqualTo("value");
+        assertThat(setpoint.getArguments().get(0).getDefaultValue()).isEqualTo("?");
+
+        // F — только чтение, поля аргумента в GUI нет.
+        SingleCommand actualFlow = registry.getCommandList().getCommand("F");
+        assertThat(actualFlow.getArguments()).isEmpty();
+        assertThat(new String(actualFlow.build(Map.of()), StandardCharsets.US_ASCII))
+                .isEqualTo("&F?");
     }
 
     @Test

@@ -293,6 +293,62 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         }
     }
 
+    @Test
+    @DisplayName("NEW: BKM-4 берёт значение из каталога, даже если legacy-парсер молчит")
+    void bkm4UsesCatalogDecode() throws Exception {
+        String key = "elephant.protocol.contract";
+        String previous = System.getProperty(key);
+        System.setProperty(key, "NEW");
+        ComDataCollector bkm = null;
+        try {
+            bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
+                    port, 200, false, CLIENT_ID, parent, storage);
+
+            SomeDevice device = mock(SomeDevice.class);
+            when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+            when(device.isASCII()).thenReturn(true);
+            when(device.getAnswer()).thenReturn("legacy");
+            when(device.getValues()).thenReturn(null);
+            setField(bkm, "device", device);
+
+            setField(bkm, "deviceAnswer",
+                    new DeviceAnswer(java.time.LocalDateTime.now(), "A?", CLIENT_ID));
+            bkm.saveReceivedByEvent("@A1\r".getBytes(StandardCharsets.US_ASCII),
+                    true, System.currentTimeMillis());
+
+            // Реальный БКМ-4 отвечает с пробелами вместо нулей: @F   61.
+            setField(bkm, "deviceAnswer",
+                    new DeviceAnswer(java.time.LocalDateTime.now(), "F?", CLIENT_ID));
+            bkm.saveReceivedByEvent("@F   61\r".getBytes(StandardCharsets.US_ASCII),
+                    true, System.currentTimeMillis());
+
+            ArgumentCaptor<DeviceAnswer> saved = ArgumentCaptor.forClass(DeviceAnswer.class);
+            verify(storage, times(2)).addAnswer(saved.capture());
+            AnswerValues mode = saved.getAllValues().get(0).getAnswerReceivedValues();
+            assertNotNull(mode);
+            assertEquals(1, mode.getCounter());
+            assertEquals(1.0, mode.getValues()[0], 1e-9);
+            assertEquals("Режим", mode.getUnits()[0]);
+            assertEquals("1.0\t", saved.getAllValues().get(0).getAnswerReceivedString());
+
+            AnswerValues flow = saved.getAllValues().get(1).getAnswerReceivedValues();
+            assertNotNull(flow);
+            assertEquals(1, flow.getCounter());
+            assertEquals(61.0, flow.getValues()[0], 1e-9);
+            assertEquals("мл/мин", flow.getUnits()[0]);
+            assertEquals("61.0\t", saved.getAllValues().get(1).getAnswerReceivedString());
+        } finally {
+            if (bkm != null) {
+                bkm.shutdown();
+            }
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+    }
+
     /** Валидный кадр F: [0]='0', [1..5] температура, 9 полей через '\t', SN, CRC в [70]. */
     private static byte[] mipexFFrame() {
         StringBuilder sb = new StringBuilder();

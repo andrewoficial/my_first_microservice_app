@@ -77,7 +77,7 @@ mvn test -Dtest=BleStackSmokeTest -Dble.smoke=true
 
 | Устройство | Протокол | Что проверено | Дата |
 |---|---|---|---|
-| БКМ-4 | `BKM4_DEVICE` | read-only `&A? &V? &S? &F? &G?`, `COM85`, 9600 8N1, `CR` | 2026-12-05 |
+| БКМ-4 | `BKM4_DEVICE` | read-only `&A? &V? &S? &F? &G?`, запись `&G0/&G1`, `COM85`, 9600 8N1, `CR`; режим `NEW`: encode/decode по каталогу, 1 канал на команду | 2026-12-06 |
 | MSK_MGU USBADC10 | `MSK_MGU_UsbAdc10` | `ginf`/`gcon`/`gdta`, `COM7`, 57600 8N1; режимы `COMPARE` и `NEW`; encode совпал, decode ok 13/10/10 каналов; переподключение и логирование | 2026-12-06 |
 
 ## Лицензия
