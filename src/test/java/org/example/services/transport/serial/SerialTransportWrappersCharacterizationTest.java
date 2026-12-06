@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -19,7 +20,7 @@ import static org.mockito.Mockito.when;
 /**
  * Characterization оставшихся «обёрточных» helpers serial-транспорта.
  * Настоящие COM-порты не открываются: массив портов подменяется моками через отражение,
- * {@code updatePorts()} лишь проверяет, что старый массив обнуляется перед перечитыванием.
+ * {@code updatePorts()} заменяет снимок массива, не изменяя старый.
  */
 class SerialTransportWrappersCharacterizationTest {
 
@@ -102,8 +103,8 @@ class SerialTransportWrappersCharacterizationTest {
     }
 
     @Test
-    @DisplayName("ComPort: updatePorts обнуляет старый массив перед обновлением")
-    void comPortUpdatePortsClearsOldArray() throws Exception {
+    @DisplayName("ComPort: updatePorts заменяет массив, не затирая старый")
+    void comPortUpdatePortsSwapsArray() throws Exception {
         SerialPort stale = mock(SerialPort.class);
         ComPort port = new ComPort();
         SerialPort[] old = {stale};
@@ -111,8 +112,8 @@ class SerialTransportWrappersCharacterizationTest {
 
         port.updatePorts();
 
-        assertNull(old[0], "старый массив должен быть очищен in-place");
-        assertTrue(port.getAllPorts() != null);
+        assertSame(stale, old[0], "старый массив не должен изменяться");
+        assertNotNull(port.getAllPorts());
     }
 
     private static void setPorts(ComPort target, SerialPort... ports) throws Exception {

@@ -71,6 +71,15 @@ mvn test -Dtest=BleStackSmokeTest -Dble.smoke=true
 
     
 
+## Проверка на железе
+
+Живой журнал с портами, линиями, сырыми TX/RX и выводами — [hw-check.md](hw-check.md).
+
+| Устройство | Протокол | Что проверено | Дата |
+|---|---|---|---|
+| БКМ-4 | `BKM4_DEVICE` | read-only `&A? &V? &S? &F? &G?`, `COM85`, 9600 8N1, `CR` | 2026-12-05 |
+| MSK_MGU USBADC10 | `MSK_MGU_UsbAdc10` | `ginf`/`gcon`/`gdta`, `COM7`, 57600 8N1; режимы `COMPARE` и `NEW`; encode совпал, decode ok 13/10/10 каналов; переподключение и логирование | 2026-12-06 |
+
 ## Лицензия
 
 ##### CC BY-NC 4.0 в следующей нотации:

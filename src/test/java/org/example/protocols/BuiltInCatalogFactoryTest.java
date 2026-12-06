@@ -1,6 +1,7 @@
 package org.example.protocols;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
 import org.example.protocols.bkm4.Bkm4CommandRegistry;
+import org.example.protocols.dvk.Dvk4rdCommandRegistry;
 import org.example.protocols.mgu.usbadcten.MguUsbAdc10CommandRegistry;
 import org.example.protocols.mgu.usbadcten.MskMguUsbAdc10;
 import org.example.protocols.mipex.Mipex2CommandRegistry;
@@ -18,6 +20,7 @@ import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.CommandSpec;
 import org.example.plugins.api.DeviceCatalog;
+import org.example.utilites.MyUtilities;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +38,7 @@ class BuiltInCatalogFactoryTest {
             "ARD_MIPEX_EMU", new ArdMipexEmuCommandRegistry(),
             "OWON_SPE3051", new OwonSpe3051CommandRegistry(),
             "BKM4_DEVICE", new Bkm4CommandRegistry(),
+            "Sens_DVK_4RD", new Dvk4rdCommandRegistry(),
             "Sens_Mipex2", new Mipex2CommandRegistry(),
             "MSK_MGU_UsbAdc10", new MguUsbAdc10CommandRegistry()
     );
@@ -128,6 +132,100 @@ class BuiltInCatalogFactoryTest {
         assertNotNull(fee);
         assertEquals(12345.0, fee.codec().decode("SRAL?",
                 "12345\r".getBytes(StandardCharsets.US_ASCII)).get("serial"));
+    }
+
+    @Test
+    @DisplayName("Sens_Mipex2 переведён на новый разбор, DVK пока остаётся на legacy")
+    void catalogDecodeFlags() {
+        DeviceCatalog mipex = BuiltInCatalogFactory.catalog("Sens_Mipex2");
+        assertNotNull(mipex);
+        assertTrue(mipex.usesCatalogDecode());
+
+        DeviceCatalog dvk = BuiltInCatalogFactory.catalog("Sens_DVK_4RD");
+        assertNotNull(dvk);
+        assertFalse(dvk.usesCatalogDecode());
+    }
+
+    @Test
+    @DisplayName("Sens_DVK_4RD: F раскладывается в dvk_* каналы (кадр 22:12:51)")
+    void decodeDvk4rdF() {
+        DeviceCatalog dvk = BuiltInCatalogFactory.catalog("Sens_DVK_4RD");
+        assertNotNull(dvk);
+
+        // Реальная строка SumLog: 24.81 9971 10253 11013 9983 9983 9983 43 44 10 100395
+        byte[] frame = dvkFFrame("03595", "09971", "10253", "11013", "09983", "09983",
+                "09983", "00043", "00044", "00010", "00100395");
+
+        Map<String, Object> decoded = dvk.codec().decode("F", frame);
+
+        assertEquals(11, decoded.size());
+        assertEquals(24.810085, (Double) decoded.get("dvk_term"), 1e-9);
+        assertEquals(9971.0, decoded.get("dvk_st"));
+        assertEquals(10253.0, decoded.get("dvk_us"));
+        assertEquals(11013.0, decoded.get("dvk_uref"));
+        assertEquals(9983.0, decoded.get("dvk_stz0"));
+        assertEquals(9983.0, decoded.get("dvk_stz"));
+        assertEquals(9983.0, decoded.get("dvk_stzkt"));
+        assertEquals(43.0, decoded.get("dvk_c0"));
+        assertEquals(44.0, decoded.get("dvk_c1"));
+        assertEquals(10.0, decoded.get("dvk_status"));
+        assertEquals(100395.0, decoded.get("dvk_serial"));
+    }
+
+    @Test
+    @DisplayName("Sens_DVK_4RD: FULU/FULS раскладываются без сдвига каналов")
+    void decodeDvk4rdFuluFuls() {
+        DeviceCatalog dvk = BuiltInCatalogFactory.catalog("Sens_DVK_4RD");
+        assertNotNull(dvk);
+
+        StringBuilder fulu = new StringBuilder();
+        for (int i = 1; i <= 14; i++) {
+            fulu.append(String.format("%05d", i * 100)).append('\t');
+        }
+        fulu.append("1234567\t\r");
+        Map<String, Object> fuluValues = dvk.codec().decode("FULU",
+                fulu.toString().getBytes(StandardCharsets.US_ASCII));
+        assertEquals(15, fuluValues.size());
+        assertEquals(100.0, fuluValues.get("dvk_fulu_1"));
+        assertEquals(1400.0, fuluValues.get("dvk_fulu_14"));
+        assertEquals(1234567.0, fuluValues.get("dvk_fulu_serial"));
+
+        StringBuilder fuls = new StringBuilder();
+        for (int i = 1; i <= 17; i++) {
+            fuls.append(String.format("%03d", i)).append('\t');
+        }
+        fuls.append("1234567").append("\t000\r");
+        Map<String, Object> fulsValues = dvk.codec().decode("FULS",
+                fuls.toString().getBytes(StandardCharsets.US_ASCII));
+        assertEquals(18, fulsValues.size());
+        assertEquals(1.0, fulsValues.get("dvk_fuls_1"));
+        assertEquals(17.0, fulsValues.get("dvk_fuls_17"));
+        assertEquals(1234567.0, fulsValues.get("dvk_fuls_serial"));
+    }
+
+    /**
+     * Кадр F: [0]='0', [1..5] температура, далее девять 5-значных полей через '\t',
+     * [61..68] серийник, [69] '\t', [70] CRC (XOR байтов 1..69), [71] хвост.
+     */
+    private static byte[] dvkFFrame(String term, String st, String us, String uref,
+                                    String stz0, String stz, String stzkt,
+                                    String c0, String c1, String status, String sn) {
+        StringBuilder sb = new StringBuilder();
+        sb.append('0').append(term);
+        sb.append('\t').append(st);
+        sb.append('\t').append(us);
+        sb.append('\t').append(uref);
+        sb.append('\t').append(stz0);
+        sb.append('\t').append(stz);
+        sb.append('\t').append(stzkt);
+        sb.append('\t').append(c0);
+        sb.append('\t').append(c1);
+        sb.append('\t').append(status);
+        sb.append('\t').append(sn);
+        sb.append('\t');
+        byte[] out = Arrays.copyOf(sb.toString().getBytes(StandardCharsets.US_ASCII), 72);
+        out[70] = MyUtilities.calculateCRCforF(out);
+        return out;
     }
 
     @Test

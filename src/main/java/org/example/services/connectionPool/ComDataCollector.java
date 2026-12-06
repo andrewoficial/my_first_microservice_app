@@ -15,8 +15,8 @@ import org.example.services.loggers.PoolLogger;
 import org.example.device.*;
 import org.example.services.pooling.behavior.algorythms.RuleStorage;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
-import org.example.services.transport.serial.ComPort;
 import org.example.utilites.properties.MyProperties;
+import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.DeviceCatalog;
 import org.example.protocols.BuiltInCatalogFactory;
 
@@ -91,7 +91,7 @@ public class ComDataCollector implements Runnable{
     private int clientId;
 
     static ProtocolContractMode resolveProtocolContractMode() {
-        String raw = System.getProperty("elephant.protocol.contract", "LEGACY");
+        String raw = System.getProperty("elephant.protocol.contract", "NEW");
         if (raw == null) {
             return ProtocolContractMode.LEGACY;
         }
@@ -254,9 +254,8 @@ public class ComDataCollector implements Runnable{
     }
 
     public int getComPortForJCombo(){
-        if(this.comPort == null) return 0;
-        ComPort comPorts = new ComPort();
-        return  comPorts.getComNumber(this.comPort);
+        if(this.comPort == null || parentService == null) return -1;
+        return parentService.getComPortIndex(this.comPort);
     }
 
     @Override
@@ -458,8 +457,9 @@ public class ComDataCollector implements Runnable{
 
 
 
-        //log.info("Команда отправлена: " + collection.getPrefix(clientId)+collection.getCommand(clientId));
-        deviceAnswer = new DeviceAnswer(LocalDateTime.now(),collection.getCommand(clientId),clientId);
+        // Фиксируем именно отправленную команду: поле в GUI могли изменить,
+        // пока ответ ещё не пришёл.
+        deviceAnswer = new DeviceAnswer(LocalDateTime.now(), cmd, clientId);
         //log.info("Заготовка ответа создана ");
         if(!internal){
             comPort.addDataListener(serialPortDataListener);
@@ -510,7 +510,9 @@ public class ComDataCollector implements Runnable{
                 return;
             }
             if(collection != null && collection.containClientId(clientId)){
-                device.setCmdToSend(collection.getCommand(clientId));
+                // Разбираем ответ той командой, которая реально была отправлена,
+                // а не той, что сейчас набрана в GUI.
+                device.setCmdToSend(currentAnswer.getRequestSendString());
                 currentAnswer.setAnswerSendBytes(collection.getRawCommand(clientId));
             }else{
                 log.warn("Collection null или не содержит clientId: " + clientId);
@@ -552,16 +554,35 @@ public class ComDataCollector implements Runnable{
 
         currentAnswer.setAnswerReceivedString(answer);
 
-        if(device.getValues() != null){
-            if(device.getValues().getDirection() > 0)
-                tabDirection = device.getValues().getDirection();
+        AnswerValues legacyValues = device.getValues();
+        AnswerValues valuesToUse = legacyValues;
+        if (protocolContractMode == ProtocolContractMode.NEW
+                && protocolCatalog != null && protocolCatalog.usesCatalogDecode()
+                && currentAnswer.getRequestSendString() != null) {
+            String catalogCommandId = resolveCatalogCommandId(currentAnswer.getRequestSendString());
+            AnswerValues catalogValues = catalogCommandId == null
+                    ? null : decodeCatalogValues(catalogCommandId, message);
+            if (catalogValues != null) {
+                if (legacyValues != null && legacyValues.getDirection() > 0) {
+                    catalogValues.setDirection(legacyValues.getDirection());
+                }
+                valuesToUse = catalogValues;
+                currentAnswer.setAnswerReceivedString(formatCatalogAnswer(catalogValues));
+                log.info("[contract:NEW] decode used protocol={} id='{}' channels={}",
+                        protocolId, catalogCommandId, catalogValues.getCounter());
+            }
+        }
 
-            currentAnswer.setAnswerReceivedValues(device.getValues());
+        if(valuesToUse != null){
+            if(valuesToUse.getDirection() > 0)
+                tabDirection = valuesToUse.getDirection();
+
+            currentAnswer.setAnswerReceivedValues(valuesToUse);
         }else{
             currentAnswer.setAnswerReceivedValues(new AnswerValues(0));
         }
 
-        compareContractDecode(message, device.getValues());
+        compareContractDecode(message, legacyValues);
 
         currentAnswer.setClientId(currentDirection.get());
         saveAndLogSome(currentAnswer, tabDirection);
@@ -814,12 +835,12 @@ public class ComDataCollector implements Runnable{
     /**
      * Best-effort сравнение/переключение encode-пути на новый каталог.
      * <ul>
-     *   <li>{@code LEGACY} (по умолчанию) — ничего не делает;</li>
+     *   <li>{@code LEGACY} — ничего не делает;</li>
      *   <li>{@code COMPARE} — только пишет в лог совпадение/расхождение;</li>
-     *   <li>{@code NEW} — отправляет кадр каталога, если каталог уверенно собрал
-     *       команду, иначе откатывается на старый buffer.</li>
+     *   <li>{@code NEW} (по умолчанию) — отправляет кадр каталога, если каталог
+     *       уверенно собрал команду, иначе откатывается на старый buffer.</li>
      * </ul>
-     * Включается системным свойством {@code -Delephant.protocol.contract=COMPARE|NEW}.
+     * Переопределяется системным свойством {@code -Delephant.protocol.contract=LEGACY|COMPARE|NEW}.
      * Исключения не покидают метод: старый путь остаётся страховкой.
      */
     private byte[] resolveSendBuffer(String commandText, byte[] legacyBuffer) {
@@ -908,6 +929,78 @@ public class ComDataCollector implements Runnable{
             }
         }
         return null;
+    }
+
+    /**
+     * Разбор ответа каталогом для протоколов, уже переведённых на новый путь
+     * ({@link DeviceCatalog#usesCatalogDecode()}). Порядок каналов берётся из
+     * каталога, поэтому значения не перемешиваются при смене команды.
+     *
+     * @return null, если каталог ответ не разобрал или в нём есть текст
+     *         (такие протоколы пока остаются на legacy-разборе)
+     */
+    private AnswerValues decodeCatalogValues(String commandId, byte[] message) {
+        Map<String, Object> decoded;
+        try {
+            decoded = protocolCatalog.codec().decode(commandId, message);
+        } catch (Exception e) {
+            log.warn("[contract:NEW] decode used failed protocol={} id='{}': {}",
+                    protocolId, commandId, e.toString());
+            return null;
+        }
+        if (decoded == null || decoded.isEmpty()) {
+            return null;
+        }
+
+        List<ChannelSpec> ordered = new ArrayList<>();
+        Set<String> used = new HashSet<>();
+        for (ChannelSpec channel : protocolCatalog.channels()) {
+            if (decoded.containsKey(channel.id())) {
+                ordered.add(channel);
+                used.add(channel.id());
+            }
+        }
+        for (String id : decoded.keySet()) {
+            if (!used.contains(id)) {
+                ordered.add(new ChannelSpec(id, id, "", true));
+            }
+        }
+
+        AnswerValues values = new AnswerValues(ordered.size());
+        for (ChannelSpec channel : ordered) {
+            Object raw = decoded.get(channel.id());
+            double numeric;
+            if (raw instanceof Number number) {
+                numeric = number.doubleValue();
+            } else if (raw instanceof String text) {
+                try {
+                    numeric = Double.parseDouble(text.trim().replace(',', '.'));
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            } else {
+                return null;
+            }
+            String label = channel.unit() != null && !channel.unit().isBlank()
+                    ? channel.unit() : channel.title();
+            values.addValue(numeric, label);
+        }
+        return values;
+    }
+
+    /** Формат строки для SumLog/UI, совместимый с Mipex/DVK: 2 знака у первого, дальше целые. */
+    private static String formatCatalogAnswer(AnswerValues values) {
+        StringBuilder formatted = new StringBuilder();
+        for (int i = 0; i < values.getCounter(); i++) {
+            double value = values.getValues()[i];
+            if (i == 0) {
+                formatted.append(Math.round(value * 100) / 100.0);
+            } else {
+                formatted.append(Math.round(value));
+            }
+            formatted.append('\t');
+        }
+        return formatted.toString();
     }
 
     /**

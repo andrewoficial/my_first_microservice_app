@@ -175,10 +175,11 @@ public class AnyPoolServiceTest {
     }
 
     @Test
-    @DisplayName("updateComPortList делегирует в ComPort")
-    void updateComPortListDelegates() {
-        service.updateComPortList();
-        verify(comPort).updatePorts();
+    @DisplayName("getComPortIndex использует единый снимок ComPort")
+    void portIndexUsesSingleSnapshot() {
+        when(comPort.getComNumber(port1)).thenReturn(1);
+
+        assertEquals(1, service.getComPortIndex(port1));
     }
 
     @Test
@@ -186,6 +187,8 @@ public class AnyPoolServiceTest {
     void rootTabGuards() {
         assertEquals(-1, service.getRootTabForComConnection(-1));
         assertEquals(-1, service.getRootTabForComConnection(42));
+        // Граница: индекс, равный размеру списка, не должен приводить к IndexOutOfBoundsException
+        assertEquals(-1, assertDoesNotThrow(() -> service.getRootTabForComConnection(2)));
     }
 
     @Test
@@ -370,12 +373,11 @@ public class AnyPoolServiceTest {
     @Test
     @DisplayName("createOrUpdate: новый поток — параметры берутся из состояния вкладки и передаются в конструктор")
     void createOrUpdateCreatesNewCollector() throws ConnectException {
-        // Конструкторы ComPort/ComDataCollector подменяются: реальный ComPort читает
-        // системные порты, а реальный ComDataCollector их открывает.
+        // Конструктор ComDataCollector подменяется: реальный открывает порт.
+        // Порт берётся из единого снимка ComPort (мок), а не из нового экземпляра.
+        when(comPort.getPort(0)).thenReturn(port0);
         AtomicReference<List<?>> constructorArgs = new AtomicReference<>();
-        try (MockedConstruction<ComPort> ports = mockConstruction(ComPort.class,
-                (mock, context) -> mock.activePort = port0);
-             MockedConstruction<ComDataCollector> collectors = mockConstruction(ComDataCollector.class,
+        try (MockedConstruction<ComDataCollector> collectors = mockConstruction(ComDataCollector.class,
                      (mock, context) -> {
                          constructorArgs.set(context.arguments());
                          when(mock.getComPort()).thenReturn(port0);

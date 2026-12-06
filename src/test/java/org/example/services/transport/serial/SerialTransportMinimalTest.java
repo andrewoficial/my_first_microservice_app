@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -44,7 +45,7 @@ class SerialTransportMinimalTest {
         ComPort port = new ComPort();
 
         assertEquals(0, port.getComNumber(null));
-        assertEquals(0, port.getComNumber(mock(SerialPort.class)));
+        assertEquals(-1, port.getComNumber(mock(SerialPort.class)));
         assertEquals(0, port.getComNumber());
 
         ArrayList<SerialPort> ports = port.getAllPorts();
@@ -53,6 +54,16 @@ class SerialTransportMinimalTest {
         ports.add(mock(SerialPort.class));
         assertEquals(initialSize, port.getAllPorts().size(), "копия не должна влиять на оригинал");
         assertNotSame(ports, port.getAllPorts());
+    }
+
+    @Test
+    @DisplayName("ComPort: getPort возвращает null для индексов вне снимка")
+    void comPortGetPortBounds() {
+        ComPort port = new ComPort();
+
+        assertNull(port.getPort(-1));
+        assertNull(port.getPort(port.getAllPorts().size()));
+        assertNull(port.getPort(Integer.MAX_VALUE));
     }
 
     @Test

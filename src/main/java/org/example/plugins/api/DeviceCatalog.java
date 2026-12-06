@@ -16,4 +16,13 @@ public interface DeviceCatalog {
     List<ChannelSpec> channels();
 
     Codec codec();
+
+    /**
+     * Разрешает в режиме {@code NEW} брать значения ответа из {@link #codec()},
+     * а не из старого {@code SomeDevice.parseData()}. По умолчанию выключено:
+     * протокол переводится на новый разбор постепенно.
+     */
+    default boolean usesCatalogDecode() {
+        return false;
+    }
 }

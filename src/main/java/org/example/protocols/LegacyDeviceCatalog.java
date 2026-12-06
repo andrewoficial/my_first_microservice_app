@@ -24,14 +24,23 @@ final class LegacyDeviceCatalog implements DeviceCatalog {
     private final long timeoutMs;
     private final List<ChannelSpec> channels;
     private final Codec codec;
+    private final boolean usesCatalogDecode;
 
     LegacyDeviceCatalog(String id, DeviceCommandRegistry registry, long timeoutMs,
                         List<ChannelSpec> channels,
                         Map<String, List<String>> channelIdsByCommand) {
+        this(id, registry, timeoutMs, channels, channelIdsByCommand, false);
+    }
+
+    LegacyDeviceCatalog(String id, DeviceCommandRegistry registry, long timeoutMs,
+                        List<ChannelSpec> channels,
+                        Map<String, List<String>> channelIdsByCommand,
+                        boolean usesCatalogDecode) {
         this.id = id;
         this.registry = registry;
         this.timeoutMs = timeoutMs;
         this.channels = List.copyOf(channels);
+        this.usesCatalogDecode = usesCatalogDecode;
         Set<String> textChannels = new LinkedHashSet<>();
         for (ChannelSpec channel : channels) {
             if (!channel.numeric()) {
@@ -72,5 +81,10 @@ final class LegacyDeviceCatalog implements DeviceCatalog {
     @Override
     public Codec codec() {
         return codec;
+    }
+
+    @Override
+    public boolean usesCatalogDecode() {
+        return usesCatalogDecode;
     }
 }

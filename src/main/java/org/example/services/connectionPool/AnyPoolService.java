@@ -2,6 +2,7 @@ package org.example.services.connectionPool;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import com.fazecast.jSerialComm.SerialPort;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.behavior.sync.AnswerSaverSync;
@@ -112,11 +113,13 @@ public class AnyPoolService {
     private void createNewComDataCollector(MainLeftPanelStateCollection state, int clientId, boolean pool, boolean isBtn, int poolDelay, int comPortNumber, int protocolIndex) throws ConnectException {
         log.info("Порт не используется, создание нового потока");
 
-        ComPort avaComPorts = new ComPort();
-        avaComPorts.setPort(comPortNumber);
+        SerialPort selectedPort = comPort.getPort(comPortNumber);
+        if (selectedPort == null) {
+            throw new ConnectException("COM-порт с индексом " + comPortNumber + " отсутствует в списке портов");
+        }
         String protocolId = BuiltInProtocolFactory.idAt(protocolIndex);
         try {
-            ComDataCollector toAdd = new ComDataCollector(state, protocolId, state.getPrefix(clientId), state.getCommand(clientId), avaComPorts.activePort, poolDelay, false, clientId, this, answerStorage);
+            ComDataCollector toAdd = new ComDataCollector(state, protocolId, state.getPrefix(clientId), state.getCommand(clientId), selectedPort, poolDelay, false, clientId, this, answerStorage);
             toAdd.setLogFileStartedListener(logFileStartedListener);
             this.addComDataCollector(toAdd);
             setupNewCollector(clientId, pool, isBtn, state);
@@ -243,12 +246,19 @@ public class AnyPoolService {
             log.info("В поиск корневой вкладки был передан неправильный номер порта ");
             return -1;
         }
-        if(comPort.getAllPorts().size() < portNumber) { //Номер больше чем количество портов
+        ArrayList<SerialPort> ports = comPort.getAllPorts();
+        // Номер порта - индекс в списке, поэтому порт существует только при portNumber < size.
+        if(portNumber >= ports.size()) { //Номер больше либо равен количеству портов
             log.info("Начинаю поиск корневой вкладки для порта номер: " + portNumber + " В системе порта нету ");
             return -1;
         }
-        if(comPort.getAllPorts().get(portNumber).isOpen()) { //Если порт закрыт, то  не ищу его вкладку
-            log.info("Начинаю поиск корневой вкладки для порта номер: " + portNumber + " В системе этот " + comPort.getAllPorts().get(portNumber).getSystemPortName() + " Порт закрыт.");
+        SerialPort port = ports.get(portNumber);
+        if(port == null) {
+            log.info("Начинаю поиск корневой вкладки для порта номер: " + portNumber + " В системе порта нету ");
+            return -1;
+        }
+        if(port.isOpen()) { //Если порт открыт, то не ищу его вкладку
+            log.info("Начинаю поиск корневой вкладки для порта номер: " + portNumber + " В системе этот " + port.getSystemPortName() + " Порт открыт.");
             return -1;
         }
 
@@ -295,9 +305,12 @@ public class AnyPoolService {
                 .orElse(-1);
     }
 
-    public void updateComPortList(){
-        comPort.updatePorts();
-
+    /**
+     * Индекс COM-порта в едином снимке списка, или -1 если порта там нет.
+     * Список обновляется в {@link org.example.services.uiagnistic.SerialLifecycleService#listPorts()}.
+     */
+    public int getComPortIndex(SerialPort port){
+        return comPort.getComNumber(port);
     }
     public void closeUnusedComConnection(int quantityTabs){
 

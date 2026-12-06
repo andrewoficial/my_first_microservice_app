@@ -677,7 +677,7 @@ UX/логики карты; desktop-only MVP возможен, но цель —
 **Статус:** каркас готов; релиз 2.0.0 закрыл встроенные протоколы/пакеты/реестр.
 2.0.1 — release-пересборка BLE (`ble-core-0.4.0` + `blecore_winrt.dll`).
 2.0.2 — флаг нового контракта опроса в `ComDataCollector`
-(`-Delephant.protocol.contract=LEGACY|COMPARE|NEW`, по умолчанию `LEGACY`)
+(`-Delephant.protocol.contract=LEGACY|COMPARE|NEW`, по умолчанию `NEW`)
 и каталог `MSK_MGU_UsbAdc10`. Дальше — проверка `COMPARE`/`NEW` на Mipex2,
 MSK_MGU и БКМ-4 (read-only) и отвязка `MainWindow` от `SomeDevice`;
 внешние jar и Cubic — не первый шаг. Чек-лист — в `TODO.md` / `hw-check.md`.

@@ -139,6 +139,15 @@ public class Dvk4rdCommandRegistryTest {
     }
 
     @Test
+    @DisplayName("F: обрезки 68/69/70 байт не читают CRC за границей массива")
+    public void parseFTruncatedFrameDoesNotThrow() {
+        for (int length = 68; length <= 70; length++) {
+            final int frameLength = length;
+            assertDoesNotThrow(() -> assertNull(f().parse(new byte[frameLength])), "length=" + length);
+        }
+    }
+
+    @Test
     @DisplayName("F: не-цифра в поле температуры — маркер -99.99 °C(ERR) доезжает (баг №3 исправлен)")
     public void parseFBadTermField() {
         byte[] frame = fFrame("00X75", "00123", "00045", "01000", "02000",

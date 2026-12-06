@@ -7,9 +7,11 @@ import org.example.device.SomeDevice;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.PoolLogger;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.example.utilites.MyUtilities;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +23,7 @@ import org.mockito.MockedStatic;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -142,11 +145,21 @@ class ComDataCollectorAdditionalTest {
     }
 
     @Test
-    @DisplayName("Внутренний вызов sendOnce для неизвестного clientId падает в collection.getCommand")
-    void internalSendOnceWithUnknownClientThrows() {
-// Особенность: sendOnce:423 обращается к collection.getCommand без проверки containClientId.
-        assertThrows(IndexOutOfBoundsException.class,
-                () -> collector.sendOnce("", "MEAS", CLIENT_ID + 1, true));
+    @DisplayName("Внутренний вызов sendOnce для неизвестного clientId не падает")
+    void internalSendOnceWithUnknownClientDoesNotThrow() {
+        assertDoesNotThrow(() -> collector.sendOnce("", "MEAS", CLIENT_ID + 1, true));
+        verify(port).writeBytes(any(byte[].class), anyInt());
+    }
+
+    @Test
+    @DisplayName("Ответ размечается отправленной командой, а не текущим текстом GUI")
+    void answerUsesActuallySentCommand() throws Exception {
+        collector.sendOnce("", "F", CLIENT_ID, false);
+        // Пользователь начал править поле, пока ответ ещё в пути.
+        state.setCommandToSend(CLIENT_ID, "FULU");
+
+        DeviceAnswer answer = (DeviceAnswer) readField(collector, "deviceAnswer");
+        assertEquals("F", answer.getRequestSendString());
     }
 
     @Test
@@ -166,13 +179,13 @@ verify(port).writeBytes(any(byte[].class), eq(4));
     // ---------- новый контракт (TODO п.6) ----------
 
     @Test
-    @DisplayName("Режим контракта: по умолчанию LEGACY, неизвестное значение тоже LEGACY")
+    @DisplayName("Режим контракта: по умолчанию NEW, неизвестное значение LEGACY")
     void contractModeResolution() {
         String key = "elephant.protocol.contract";
         String previous = System.getProperty(key);
         try {
             System.clearProperty(key);
-            assertEquals(ComDataCollector.ProtocolContractMode.LEGACY,
+            assertEquals(ComDataCollector.ProtocolContractMode.NEW,
                     ComDataCollector.resolveProtocolContractMode());
             System.setProperty(key, "compare");
             assertEquals(ComDataCollector.ProtocolContractMode.COMPARE,
@@ -217,6 +230,81 @@ verify(port).writeBytes(any(byte[].class), eq(4));
                 System.setProperty(key, previous);
             }
         }
+    }
+
+    @Test
+    @DisplayName("saveReceivedByEvent разбирает ответ командой, которая была отправлена")
+    void responseParsesActuallySentCommand() throws Exception {
+        SomeDevice device = mock(SomeDevice.class);
+        when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+        when(device.isASCII()).thenReturn(true);
+        setField(collector, "device", device);
+        setField(collector, "deviceAnswer",
+                new DeviceAnswer(java.time.LocalDateTime.now(), "F", CLIENT_ID));
+        state.setCommandToSend(CLIENT_ID, "FULU");
+
+        collector.saveReceivedByEvent("answer".getBytes(StandardCharsets.US_ASCII),
+                true, System.currentTimeMillis());
+
+        verify(device).setCmdToSend("F");
+    }
+
+    @Test
+    @DisplayName("NEW: Sens_Mipex2 берёт значения из каталога, даже если legacy-парсер молчит")
+    void mipex2UsesCatalogDecode() throws Exception {
+        String key = "elephant.protocol.contract";
+        String previous = System.getProperty(key);
+        System.setProperty(key, "NEW");
+        ComDataCollector mipex = null;
+        try {
+            mipex = new ComDataCollector(state, "Sens_Mipex2", "", "F",
+                    port, 200, false, CLIENT_ID, parent, storage);
+
+            SomeDevice device = mock(SomeDevice.class);
+            when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+            when(device.isASCII()).thenReturn(true);
+            when(device.getAnswer()).thenReturn("legacy");
+            when(device.getValues()).thenReturn(null);
+            setField(mipex, "device", device);
+            setField(mipex, "deviceAnswer",
+                    new DeviceAnswer(java.time.LocalDateTime.now(), "F", CLIENT_ID));
+
+            byte[] frame = mipexFFrame();
+            mipex.saveReceivedByEvent(frame, true, System.currentTimeMillis());
+
+            ArgumentCaptor<DeviceAnswer> saved = ArgumentCaptor.forClass(DeviceAnswer.class);
+            verify(storage).addAnswer(saved.capture());
+            AnswerValues values = saved.getValue().getAnswerReceivedValues();
+            assertNotNull(values);
+            assertEquals(11, values.getCounter());
+            assertEquals(-55.29782432, values.getValues()[0], 1e-8);
+            assertEquals("°C", values.getUnits()[0]);
+            assertEquals(" St", values.getUnits()[1]);
+            assertTrue(saved.getValue().getAnswerReceivedString().startsWith("-55.3\t"));
+        } finally {
+            if (mipex != null) {
+                mipex.shutdown();
+            }
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+    }
+
+    /** Валидный кадр F: [0]='0', [1..5] температура, 9 полей через '\t', SN, CRC в [70]. */
+    private static byte[] mipexFFrame() {
+        StringBuilder sb = new StringBuilder();
+        sb.append('0').append("03596");
+        for (String field : new String[]{"09971", "10253", "11013", "09983", "09983",
+                "09983", "00043", "00044", "00010"}) {
+            sb.append('\t').append(field);
+        }
+        sb.append('\t').append("00100395").append('\t');
+        byte[] out = Arrays.copyOf(sb.toString().getBytes(StandardCharsets.US_ASCII), 72);
+        out[70] = MyUtilities.calculateCRCforF(out);
+        return out;
     }
 
     // ---------- Answerable ----------

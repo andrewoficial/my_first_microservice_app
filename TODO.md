@@ -44,7 +44,8 @@
 >
 > **Срез 2026-12-06:** в `ComDataCollector` добавлен флаг
 > `-Delephant.protocol.contract=LEGACY|COMPARE|NEW`; каталог `MSK_MGU_UsbAdc10`
-> добавлен к `BuiltInCatalogFactory`. По умолчанию поведение прежнее (`LEGACY`).
+> добавлен к `BuiltInCatalogFactory`. С 2026-12-06 по умолчанию включён `NEW`
+> (если каталога нет — автоматический откат на `LEGACY`).
 > Нужна проверка `COMPARE`/`NEW` на Mipex2, MSK_MGU и БКМ-4 (только read-only).
 >
 > ### Передача на другой ПК — 2026-12-06 (2.0.2)
@@ -62,14 +63,15 @@
 > -Delephant.protocol.contract=NEW       # отправка кадром каталога, разбор старый
 > ```
 >
-> Без свойства работает `LEGACY` — как раньше, железо не трогается.
+> Без свойства работает `NEW`; для полного отката на старый путь —
+> `-Delephant.protocol.contract=LEGACY`.
 >
 > **Чек-лист на железе:**
 > - [ ] Mipex2 (`Sens_Mipex2`): `COMPARE`, команда `F`; в логе `encode совпал`,
 >       `decode ok channels=11`; при успехе — повтор в `NEW`.
-> - [ ] MSK_MGU (`MSK_MGU_UsbAdc10`): `ginf`/`gcon`/`gdta`; ожидаются
->       `decode ok channels=13/10/10`; CID mismatch не доводить — старый парсер
->       шлёт `performZeroSync` (запись).
+> - [x] MSK_MGU (`MSK_MGU_UsbAdc10`): проверено 2026-12-06 в `COMPARE` и `NEW`;
+>       `ginf`/`gcon`/`gdta` — encode совпал, decode ok 13/10/10; переподключение
+>       и логирование проверены (`hw-check.md`).
 > - [ ] БКМ-4 (`COM85`): только `&A? &V? &S? &F? &G?`; `encode совпал` и
 >       `decode ok channels=1`. Команды записи **не отправлять**.
 > - [ ] Каждую проверку записать в `hw-check.md`: порт, линия, режим, TX/RX,
@@ -176,7 +178,7 @@
       parity-тесты с legacy зелёные.
       **Срез 2026-12-06 (2.0.2):** добавлен безопасный переключатель опроса.
       `ComDataCollector` читает `-Delephant.protocol.contract=LEGACY|COMPARE|NEW`
-      (по умолчанию `LEGACY`): в `COMPARE` пишет в лог расхождения encode/decode
+      (по умолчанию `NEW`): в `COMPARE` пишет в лог расхождения encode/decode
       со старым путём, в `NEW` отправляет кадр каталога только для уверенно
       распознанных команд, иначе откатывается на legacy. Каталог `MSK_MGU_UsbAdc10`
       добавлен для сегодняшней проверки (гинф/gcon/gdta). Парсинг и запись
@@ -184,8 +186,9 @@
       ещё не сделано.
       **Готово, когда:** запрос/ответ на N командах совпадает со старым реестром;
       прибор выбирается в GUI без нового `case`; старый путь можно включить флагом
-      для сравнения. Осталось: прогон `COMPARE`/`NEW` на Mipex2, MSK_MGU и БКМ-4
-      (read-only) и решение о переводе разбора ответа на `Codec.decode`.
+      для сравнения. MSK_MGU проверен (2026-12-06, `COMPARE` + `NEW`).
+      Осталось: прогон `COMPARE`/`NEW` на Mipex2 и БКМ-4 (read-only)
+      и решение о переводе разбора ответа на `Codec.decode`.
 
 - [ ] **7. Нормальные пакеты** (2–4 дня, маленькими коммитами)
       `core/`, `transport/`, `protocols/`, `services/`, `gui/`, `web/`.

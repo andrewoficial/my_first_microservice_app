@@ -78,7 +78,8 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
         AnswerValues answerValues = null;
         String example = "02750\t07518\t00023\t00323\t08614\t01695\t06353\t03314\t03314\t00001\t08500012\t0x0D";
 
-        if (response.length >= 68) {
+        // CRC лежит в [70], поэтому 68/69/70-байтные обрезки не должны доходить до чтения.
+        if (response.length >= 71) {
             if (response[70] != calculateCRCforF(response)) {
                 System.out.println("ERROR CRC for F");
                 System.out.println("Expected CRC " + calculateCRCforF(response) + " received " + response[70]);

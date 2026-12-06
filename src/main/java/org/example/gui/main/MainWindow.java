@@ -1479,7 +1479,7 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void readAndUpdateInputPrefAndCommandValues() {
-        if (leftPanState.containClientId(currentActiveTab.get())) {
+        if (leftPanState.containClientId(currentActiveClientId.get())) {
             if (getSelectedConnectionType() == ConnectionType.BLE && bleLifecycleService != null) {
                 bleLifecycleService.updateCommand(currentActiveClientId.get(),
                         leftPanState.getPrefix(currentActiveClientId.get()),

@@ -5,6 +5,7 @@ import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
+import org.example.services.transport.serial.ComPort;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.net.ConnectException;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -36,6 +39,7 @@ public class PortLifecycleServiceTest {
     private AnyPoolService anyPoolService;
     private MyProperties properties;
     private ComDataCollector collector;
+    private ComPort comPort;
     private SerialLifecycleService service;
 
     @BeforeEach
@@ -55,7 +59,8 @@ public class PortLifecycleServiceTest {
 
         ConnectionSettingsService connectionSettingsService =
                 new ConnectionSettingsService(stateCollection, properties);
-        service = new SerialLifecycleService(anyPoolService, properties, connectionSettingsService, stateCollection);
+        comPort = mock(ComPort.class);
+        service = new SerialLifecycleService(anyPoolService, properties, connectionSettingsService, stateCollection, comPort);
     }
 
     @AfterEach
@@ -199,6 +204,30 @@ public class PortLifecycleServiceTest {
         assertEquals(2, status.getOwningTab());
         assertNotNull(status.getWarningMessage());
         assertTrue(status.getWarningMessage().contains("dev3"));
+    }
+
+    // ------------------------------------------------------------------
+    // listPorts
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("listPorts: берёт снимок из ComPort, индекс совпадает с позицией в списке")
+    public void listPortsUsesSharedComPortSnapshot() {
+        SerialPort first = mock(SerialPort.class);
+        when(first.getSystemPortName()).thenReturn("COM3");
+        when(first.getPortDescription()).thenReturn("USB Serial");
+        SerialPort second = mock(SerialPort.class);
+        when(second.getSystemPortName()).thenReturn("COM9");
+        when(second.getPortDescription()).thenReturn("BT");
+        when(comPort.refreshAndGetPorts()).thenReturn(new ArrayList<>(List.of(first, second)));
+
+        List<SerialLifecycleService.PortInfo> ports = service.listPorts();
+
+        assertEquals(2, ports.size());
+        assertEquals(0, ports.get(0).index());
+        assertEquals("COM3", ports.get(0).systemName());
+        assertEquals(1, ports.get(1).index());
+        assertEquals("COM9", ports.get(1).systemName());
     }
 
     // ------------------------------------------------------------------

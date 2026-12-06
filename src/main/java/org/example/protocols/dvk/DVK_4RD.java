@@ -7,17 +7,31 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.example.device.DeviceCommandListClass;
+import org.example.device.ProtocolComPort;
 import org.example.device.SomeDevice;
 import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.transport.serial.BaudRatesList;
+import org.example.services.transport.serial.DataBitsList;
+import org.example.services.transport.serial.ParityList;
+import org.example.services.transport.serial.StopBitsList;
 
 
-public class DVK_4RD  implements SomeDevice {
+public class DVK_4RD  implements SomeDevice, ProtocolComPort {
     private static final Logger log = LoggerFactory.getLogger(DVK_4RD.class);
     @Getter
     private final ComConnectParameters comParameters = new ComConnectParameters(); // Типовые параметры связи для прибора
     private final SerialPort comPort;
+
+    @Getter
+    private final DataBitsList defaultDataBit = DataBitsList.B8;
+    @Getter
+    private final ParityList defaultParity = ParityList.P_NO;
+    @Getter
+    private final BaudRatesList defaultBaudRate = BaudRatesList.B57600;
+    @Getter
+    private final StopBitsList defaultStopBit = StopBitsList.S1;
 
     private final DeviceCommandListClass commands;
     private final Dvk4rdCommandRegistry commandRegistry;
@@ -42,6 +56,7 @@ public class DVK_4RD  implements SomeDevice {
         this.comPort = null;
         this.commandRegistry = new Dvk4rdCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
+        applyDefaultComParameters();
     }
 
     public DVK_4RD(SerialPort port){
@@ -54,14 +69,19 @@ public class DVK_4RD  implements SomeDevice {
         this.comPort = port;
         this.commandRegistry = new Dvk4rdCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
-        comParameters.setDataBits(DataBitsList.B8);
-        comParameters.setParity(ParityList.P_EV);
-        comParameters.setBaudRate(BaudRatesList.B9600);
-        comParameters.setStopBits(StopBitsList.S1);
+        applyDefaultComParameters();
         comParameters.setStringEndian(StringEndianList.CR);
         comParameters.setMillisLimit(400);
         comParameters.setRepeatWaitTime(250);
         this.enable();
+    }
+
+    /** 57600 8N1 — линия, на которой DVK-4RD реально отвечает (см. hw-check). */
+    private void applyDefaultComParameters() {
+        comParameters.setDataBits(defaultDataBit);
+        comParameters.setParity(defaultParity);
+        comParameters.setBaudRate(defaultBaudRate);
+        comParameters.setStopBits(defaultStopBit);
     }
 
     @Override

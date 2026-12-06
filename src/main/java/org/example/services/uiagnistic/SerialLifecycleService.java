@@ -8,6 +8,7 @@ import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.ConnectionSettingsService;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
+import org.example.services.transport.serial.ComPort;
 import org.example.utilites.MyUtilities;
 import org.example.utilites.properties.MyProperties;
 import org.springframework.stereotype.Service;
@@ -25,21 +26,28 @@ public class SerialLifecycleService {
     private final MyProperties properties;
     private final ConnectionSettingsService connectionSettingsService;
     private final MainLeftPanelStateCollection stateCollection;
+    private final ComPort comPort;
 
     /** Пункт списка портов: index совпадает с comIndex для {@link #openPort(int, int, int)}. */
     public record PortInfo(int index, String systemName, String description) {
     }
 
     /**
-     * Список доступных COM-портов в том же порядке, что и в Swing-комбобоксе
-     * (SerialPort.getCommPorts()), чтобы индексы web-клиента совпадали с comIndex.
+     * Список доступных COM-портов в том же порядке, что и в Swing-комбобоксе,
+     * чтобы индексы web-клиента совпадали с comIndex.
+     * Единственная точка обновления снимка {@link ComPort}: после этого вызова
+     * UI, web-клиент и пул опроса видят одинаковый список и одинаковые индексы.
      */
     public List<PortInfo> listPorts() {
-        SerialPort[] ports = SerialPort.getCommPorts();
+        List<SerialPort> ports = comPort.refreshAndGetPorts();
         List<PortInfo> result = new ArrayList<>();
-        for (int i = 0; i < ports.length; i++) {
-            result.add(new PortInfo(i, ports[i].getSystemPortName(),
-                    MyUtilities.removeComWord(ports[i].getPortDescription())));
+        for (int i = 0; i < ports.size(); i++) {
+            SerialPort port = ports.get(i);
+            if (port == null) {
+                continue;
+            }
+            result.add(new PortInfo(i, port.getSystemPortName(),
+                    MyUtilities.removeComWord(port.getPortDescription())));
         }
         return result;
     }

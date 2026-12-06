@@ -7,6 +7,7 @@ import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
 import org.example.protocols.bkm4.Bkm4CommandRegistry;
+import org.example.protocols.dvk.Dvk4rdCommandRegistry;
 import org.example.protocols.mgu.usbadcten.MguUsbAdc10CommandRegistry;
 import org.example.protocols.mipex.Mipex2CommandRegistry;
 import org.example.protocols.owon.OwonSpe3051CommandRegistry;
@@ -17,8 +18,8 @@ import org.example.plugins.api.DeviceCatalog;
  * Каталоги встроенных протоколов нового контракта. GUI/правила/график читают
  * команды и каналы без импорта конкретного протокола. Рабочий опрос
  * ({@code ComDataCollector}) использует каталог только для сравнения/переключения
- * по флагу {@code -Delephant.protocol.contract=COMPARE|NEW}; по умолчанию остаётся
- * старый путь.
+ * по флагу {@code -Delephant.protocol.contract=LEGACY|COMPARE|NEW}; по умолчанию
+ * включён {@code NEW} (без каталога — автоматический откат на старый путь).
  */
 public final class BuiltInCatalogFactory {
 
@@ -28,6 +29,7 @@ public final class BuiltInCatalogFactory {
             "ARD_MIPEX_EMU", arduinoMipex(),
             "OWON_SPE3051", owon(),
             "BKM4_DEVICE", bkm4(),
+            "Sens_DVK_4RD", dvk4rd(),
             "Sens_Mipex2", mipex2(),
             "MSK_MGU_UsbAdc10", mguUsbAdc10()
     );
@@ -183,25 +185,92 @@ public final class BuiltInCatalogFactory {
                 ));
     }
 
+    private static DeviceCatalog dvk4rd() {
+        List<ChannelSpec> channels = List.of(
+                num("dvk_term", "Температура", "°C"),
+                num("dvk_st", "St", ""),
+                num("dvk_us", "Us", ""),
+                num("dvk_uref", "Напряжение питания (Uref)", ""),
+                num("dvk_stz0", "Stz0 (шунт 1 до полинома)", ""),
+                num("dvk_stz", "Stz (шунт 2 до полинома)", ""),
+                num("dvk_stzkt", "Stzkt (шунт 1 после полинома)", ""),
+                num("dvk_c0", "Конц. заводская (C0)", ""),
+                num("dvk_c1", "Конц. пользовательская (C1)", ""),
+                num("dvk_status", "Статус", ""),
+                num("dvk_serial", "Серийный номер", "SN"),
+                num("dvk_fulu_1", "Напряжение канала 1", ""),
+                num("dvk_fulu_2", "Напряжение канала 2", ""),
+                num("dvk_fulu_3", "Напряжение канала 3", ""),
+                num("dvk_fulu_4", "Напряжение канала 4", ""),
+                num("dvk_fulu_5", "Напряжение канала 5", ""),
+                num("dvk_fulu_6", "Напряжение канала 6", ""),
+                num("dvk_fulu_7", "Напряжение канала 7", ""),
+                num("dvk_fulu_8", "Напряжение канала 8", ""),
+                num("dvk_fulu_9", "Напряжение канала 9", ""),
+                num("dvk_fulu_10", "Напряжение канала 10", ""),
+                num("dvk_fulu_11", "Напряжение канала 11", ""),
+                num("dvk_fulu_12", "Напряжение канала 12", ""),
+                num("dvk_fulu_13", "Напряжение канала 13", ""),
+                num("dvk_fulu_14", "Напряжение канала 14", ""),
+                num("dvk_fulu_serial", "Серийный номер", "SN"),
+                num("dvk_fuls_1", "Отношение сигналов 1", ""),
+                num("dvk_fuls_2", "Отношение сигналов 2", ""),
+                num("dvk_fuls_3", "Отношение сигналов 3", ""),
+                num("dvk_fuls_4", "Отношение сигналов 4", ""),
+                num("dvk_fuls_5", "Отношение сигналов 5", ""),
+                num("dvk_fuls_6", "Отношение сигналов 6", ""),
+                num("dvk_fuls_7", "Отношение сигналов 7", ""),
+                num("dvk_fuls_8", "Отношение сигналов 8", ""),
+                num("dvk_fuls_9", "Отношение сигналов 9", ""),
+                num("dvk_fuls_10", "Отношение сигналов 10", ""),
+                num("dvk_fuls_11", "Отношение сигналов 11", ""),
+                num("dvk_fuls_12", "Отношение сигналов 12", ""),
+                num("dvk_fuls_13", "Отношение сигналов 13", ""),
+                num("dvk_fuls_14", "Отношение сигналов 14", ""),
+                num("dvk_fuls_15", "Отношение сигналов 15", ""),
+                num("dvk_fuls_16", "Отношение сигналов 16", ""),
+                num("dvk_fuls_17", "Отношение сигналов 17", ""),
+                num("dvk_fuls_serial", "Серийный номер", "SN"),
+                num("value", "Значение", "")
+        );
+        return new LegacyDeviceCatalog("Sens_DVK_4RD",
+                new Dvk4rdCommandRegistry(), 450, channels,
+                Map.of(
+                        "F", List.of("dvk_term", "dvk_st", "dvk_us", "dvk_uref",
+                                "dvk_stz0", "dvk_stz", "dvk_stzkt", "dvk_c0", "dvk_c1",
+                                "dvk_status", "dvk_serial"),
+                        "FULU", List.of("dvk_fulu_1", "dvk_fulu_2", "dvk_fulu_3",
+                                "dvk_fulu_4", "dvk_fulu_5", "dvk_fulu_6", "dvk_fulu_7",
+                                "dvk_fulu_8", "dvk_fulu_9", "dvk_fulu_10", "dvk_fulu_11",
+                                "dvk_fulu_12", "dvk_fulu_13", "dvk_fulu_14", "dvk_fulu_serial"),
+                        "FULS", List.of("dvk_fuls_1", "dvk_fuls_2", "dvk_fuls_3",
+                                "dvk_fuls_4", "dvk_fuls_5", "dvk_fuls_6", "dvk_fuls_7",
+                                "dvk_fuls_8", "dvk_fuls_9", "dvk_fuls_10", "dvk_fuls_11",
+                                "dvk_fuls_12", "dvk_fuls_13", "dvk_fuls_14", "dvk_fuls_15",
+                                "dvk_fuls_16", "dvk_fuls_17", "dvk_fuls_serial")
+                ));
+    }
+
     private static DeviceCatalog mipex2() {
         List<ChannelSpec> channels = List.of(
                 num("mx_term", "Температура", "°C"),
-                num("mx_st", "St", ""),
-                num("mx_us", "Us", ""),
-                num("mx_uref", "Uref", ""),
-                num("mx_stz0", "Stz0", ""),
-                num("mx_stz", "Stz", ""),
-                num("mx_stzkt", "Stzkt", ""),
-                num("mx_c0", "Конц. заводская (C0)", ""),
-                num("mx_c1", "Конц. пользовательская (C1)", ""),
-                num("mx_status", "Статус", ""),
-                num("mx_serial", "Серийный номер", ""),
+                num("mx_st", "St", " St"),
+                num("mx_us", "Us", " Us"),
+                num("mx_uref", "Uref", " Uref"),
+                num("mx_stz0", "Stz0", " Stz0"),
+                num("mx_stz", "Stz", " Stz"),
+                num("mx_stzkt", "Stzkt", " Stzkt"),
+                num("mx_c0", "Конц. заводская (C0)", " C0"),
+                num("mx_c1", "Конц. пользовательская (C1)", " C1"),
+                num("mx_status", "Статус", " Статус"),
+                num("mx_serial", "Серийный номер", " SN"),
                 num("value", "Значение", "")
         );
         return new LegacyDeviceCatalog("Sens_Mipex2",
                 new Mipex2CommandRegistry(), 450, channels,
                 Map.of("F", List.of("mx_term", "mx_st", "mx_us", "mx_uref", "mx_stz0",
-                        "mx_stz", "mx_stzkt", "mx_c0", "mx_c1", "mx_status", "mx_serial")));
+                        "mx_stz", "mx_stzkt", "mx_c0", "mx_c1", "mx_status", "mx_serial")),
+                true);
     }
 
     private static DeviceCatalog mguUsbAdc10() {
