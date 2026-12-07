@@ -242,6 +242,9 @@ class BuiltInCatalogExtraProtocolsTest {
         // 23:19:26.893: 0x10 в "дополнительных" байтах (payload[21..22] = 10 10).
         // Экранированный байт попадает за документированными полями — они верны,
         // но без распаковки хвост payload сдвинут.
+        // Кадр из лога содержал лишний 0x00 в области conc (в копии было 10 нулей
+        // подряд вместо 9); без него длина сходится: 40 байт на линии / 39 после
+        // распаковки, payload ровно 32.
         Map<String, Object> tailStuffed = dynament.codec().decode("getConc", HexFormat.of().parseHex(
                 "101A2001000000000000000000F041E108E603008D2B3BED101000004E02360BAB049208101F0757"));
         assertEquals(0.0, tailStuffed.get("dyn_conc"));
@@ -253,6 +256,7 @@ class BuiltInCatalogExtraProtocolsTest {
         // 23:19:55.129: 0x10 в самих данных absorbance (payload[17..18] = 10 10).
         // Без распаковки absorbance читался как 2.78E27 (см. SumLog), после
         // распаковки — -0.0036173, в ряду с соседними кадрами (-0.0036).
+        // Как и в предыдущем кадре, в копии был лишний 0x00 подряд.
         Map<String, Object> midStuffed = dynament.codec().decode("getConc", HexFormat.of().parseHex(
                 "101A2001000000000000000000F841E108E5030010106DBB0F1C00002F020E0BC604AE08101F06C1"));
         assertEquals(1.0, midStuffed.get("dyn_version"));
