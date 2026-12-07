@@ -17,6 +17,7 @@ import org.example.gui.devices.arduino.feeboard.control.FeeBoardMain;
 import org.example.gui.devices.arduino.feeboard.emulation.FeeBoardTestFrame;
 import org.example.gui.devices.binder.camera.control.BinderControlPanel;
 import org.example.gui.devices.binder.camera.emulation.BinderEmulatorFrame;
+import org.example.gui.devices.belead.emulation.BeLeadEmulatorFrame;
 import org.example.gui.devices.bkm4.control.Bkm4Main;
 import org.example.gui.devices.bkm4.emulation.Bkm4EmulatorFrame;
 import org.example.gui.devices.boto800.serial.control.Boto800Main;
@@ -732,6 +733,13 @@ public class JmenuFile {
         bkm4Menu.add(bkm4Emulation);
         bkm4Menu.add(bkm4Info);
 
+        // BeLead → NDIR-датчик (бинарный протокол, 57600 8N1)
+        JMenu beLeadMenu = new JMenu("BeLead");
+        JMenuItem beLeadEmulation = new JMenuItem("Панель эмуляции");
+        JMenuItem beLeadInfo = new JMenuItem("Справочная информация");
+        beLeadMenu.add(beLeadEmulation);
+        beLeadMenu.add(beLeadInfo);
+
         controlPanelsMenu.add(stuMenu);
         controlPanelsMenu.add(qdMenu);
         controlPanelsMenu.add(edwardsMenu);
@@ -739,6 +747,7 @@ public class JmenuFile {
         controlPanelsMenu.add(esp32Menu);
         controlPanelsMenu.add(binderMenu);
         controlPanelsMenu.add(bkm4Menu);
+        controlPanelsMenu.add(beLeadMenu);
 
         // Testa → климатическая камера (UDP)
         JMenu testaMenu = new JMenu("Testa");
@@ -1021,6 +1030,25 @@ public class JmenuFile {
                             "&S?/&Sxxxx (0..3000) — уставка расхода,\n" +
                             "&F? — фактический расход,\n" +
                             "&G?/&G0(выкл)/&G1(вкл) — генерация.",
+                    "Справочная информация",
+                    JOptionPane.INFORMATION_MESSAGE);
+        });
+
+        beLeadEmulation.addActionListener(e -> {
+            System.out.println("BeLead Emulation Panel");
+            new BeLeadEmulatorFrame().setVisible(true);
+        });
+
+        beLeadInfo.addActionListener(e -> {
+            JOptionPane.showMessageDialog(null,
+                    "NDIR-датчик BeLead (бинарный протокол, 57600 8N1).\n" +
+                            "Запрос: A5 <команда> <id> <8 байт данных> 10 1F <4 полубайта CS>.\n" +
+                            "Ответ данных: A5 1A <len> <payload> 10 1F <2 байта CS>.\n" +
+                            "Команды: getAllData (RD 0x01), getSimpleData (RD 0x06),\n" +
+                            "setZero (WR 0x02), setConc (WR 0x03).\n" +
+                            "Запись подтверждается ACK (A5 16 10 1F CS) или NAK (A5 19 code 10 1F CS).\n" +
+                            "Эмулятор задаёт версию прошивки, статусное слово, концентрацию,\n" +
+                            "температуру, влажность, сигналы детектора/опоры и поглощение.",
                     "Справочная информация",
                     JOptionPane.INFORMATION_MESSAGE);
         });
