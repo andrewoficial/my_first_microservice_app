@@ -522,7 +522,12 @@ public class ComDataCollector implements Runnable{
                 // Разбираем ответ той командой, которая реально была отправлена,
                 // а не той, что сейчас набрана в GUI.
                 device.setCmdToSend(currentAnswer.getRequestSendString());
-                currentAnswer.setAnswerSendBytes(collection.getRawCommand(clientId));
+                // Для ASCII-устройств hex дампа берётся из текста команды: rawCommand
+                // панели может содержать неактуальный бинарный кадр другой вкладки
+                // (реальный случай COM9 2026-12-07: в дампе Mipex2 отображался кадр Dynament).
+                if (!device.isASCII()) {
+                    currentAnswer.setAnswerSendBytes(collection.getRawCommand(clientId));
+                }
             }else{
                 log.warn("Collection null или не содержит clientId: " + clientId);
             }

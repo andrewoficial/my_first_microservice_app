@@ -53,6 +53,7 @@ public final class BuiltInCatalogFactory {
             Map.entry("BKM4_DEVICE", bkm4()),
             Map.entry("Sens_DVK_4RD", dvk4rd()),
             Map.entry("Sens_Mipex2", mipex2()),
+            Map.entry("Sens_Mipex4", mipex4()),
             Map.entry("MSK_MGU_UsbAdc10", mguUsbAdc10()),
             Map.entry("BOTO800_DEVICE", boto800()),
             Map.entry("DEMO_PROTOCOL", demoProtocol()),
@@ -274,24 +275,59 @@ public final class BuiltInCatalogFactory {
     }
 
     private static DeviceCatalog mipex2() {
+        return mipexCatalog("Sens_Mipex2");
+    }
+
+    /**
+     * MIPEX-4 говорит тем же проводным ASCII-протоколом, что и MIPEX-2
+     * (кадры идентичны байт в байт, проверено на живом сенсоре COM9
+     * 2026-12-08: SN 00965865, MIPEX-4_11.9). Отличается только скорость
+     * порта — 57600 8N1 (device shell Mipex4). Каталог и реестр общие.
+     */
+    private static DeviceCatalog mipex4() {
+        return mipexCatalog("Sens_Mipex4");
+    }
+
+    private static DeviceCatalog mipexCatalog(String id) {
         List<ChannelSpec> channels = List.of(
-                num("mx_term", "Температура", "°C"),
+                num("mx_term", "Температура", " °C"),
                 num("mx_st", "St", " St"),
                 num("mx_us", "Us", " Us"),
                 num("mx_uref", "Uref", " Uref"),
                 num("mx_stz0", "Stz0", " Stz0"),
                 num("mx_stz", "Stz", " Stz"),
                 num("mx_stzkt", "Stzkt", " Stzkt"),
-                num("mx_c0", "Конц. заводская (C0)", " C0"),
-                num("mx_c1", "Конц. пользовательская (C1)", " C1"),
+                num("mx_c0", "Конц. заводская (C0)", " Конц. заводск. калибровка (C0)"),
+                num("mx_c1", "Конц. пользовательская (C1)", " Конц. пользов. калибровка (C1)"),
                 num("mx_status", "Статус", " Статус"),
                 num("mx_serial", "Серийный номер", " SN"),
+                num("mx_zero2", "Результат ZERO2", "Result"),
+                num("mx_calb", "Результат CALB", "Result"),
+                text("mx_srev", "Версия ПО", ""),
+                num("mx_sral", "Серийный номер (SRAL)", "SN"),
+                text("mx_id_article", "ID Артикул (4-я цифра = газ)", ""),
+                num("mx_id_serial", "ID Серийный номер", "SN"),
+                num("mx_id_rx", "ID RX-код (газ/диапазон)", "RX"),
+                text("mx_id_version", "ID Версия ПО", ""),
+                num("mx_ccs_conc", "CCS Концентрация", "Concentration"),
+                num("mx_ccs_celsius", "CCS Температура, °C", "CelsiusDegree"),
+                num("mx_ccs_status", "CCS Статус сенсора", "SensorStatus"),
+                num("mx_cks_conc", "CKS Концентрация", "Conc"),
+                num("mx_cks_kelvin", "CKS Температура, K", "KelvinDegree"),
+                num("mx_cks_status", "CKS Статус сенсора", "SensorStatus"),
                 num("value", "Значение", "")
         );
-        return new LegacyDeviceCatalog("Sens_Mipex2",
+        return new LegacyDeviceCatalog(id,
                 new Mipex2CommandRegistry(), 450, channels,
                 Map.of("F", List.of("mx_term", "mx_st", "mx_us", "mx_uref", "mx_stz0",
-                        "mx_stz", "mx_stzkt", "mx_c0", "mx_c1", "mx_status", "mx_serial")),
+                        "mx_stz", "mx_stzkt", "mx_c0", "mx_c1", "mx_status", "mx_serial"),
+                "ZERO2", List.of("mx_zero2"),
+                "setConc", List.of("mx_calb"),
+                "SREV?", List.of("mx_srev"),
+                "SRAL?", List.of("mx_sral"),
+                "ID?", List.of("mx_id_article", "mx_id_serial", "mx_id_rx", "mx_id_version"),
+                "CCS", List.of("mx_ccs_conc", "mx_ccs_celsius", "mx_ccs_status"),
+                "CKS", List.of("mx_cks_conc", "mx_cks_kelvin", "mx_cks_status")),
                 true);
     }
 

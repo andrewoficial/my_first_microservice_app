@@ -28,6 +28,7 @@ import org.example.protocols.igm.igm11.modbus.Igm11Modbus;
 import org.example.protocols.igm.igm12.modbus.Igm12Modbus;
 import org.example.protocols.mgu.usbadcten.MskMguUsbAdc10;
 import org.example.protocols.mipex.Mipex2;
+import org.example.protocols.mipex.Mipex4;
 import org.example.protocols.owon.OWON_SPE3051;
 import org.example.protocols.qdl80a.Qdl80aDevice;
 import org.example.protocols.simplehex.SimpleHexDevice;
@@ -118,6 +119,10 @@ public final class BuiltInProtocolFactory {
                 (port, storage) -> port == null
                         ? new Mipex2(storage)
                         : new Mipex2(port, storage));
+        register("Sens_Mipex4",
+                (port, storage) -> port == null
+                        ? new Mipex4(storage)
+                        : new Mipex4(port, storage));
         register("Sens_Dynament",
                 (port, storage) -> port == null
                         ? new Dynament()

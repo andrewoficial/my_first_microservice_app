@@ -1,6 +1,9 @@
 package org.example.protocols;
 
 import org.example.plugins.api.DeviceCatalog;
+import org.example.protocols.mipex.Mipex2CommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.utilites.MyUtilities;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -240,7 +243,7 @@ class BuiltInCatalogExtraProtocolsTest {
         // Экранированный байт попадает за документированными полями — они верны,
         // но без распаковки хвост payload сдвинут.
         Map<String, Object> tailStuffed = dynament.codec().decode("getConc", HexFormat.of().parseHex(
-                "101A200100000000000000000000F041E108E603008D2B3BED101000004E02360BAB049208101F0757"));
+                "101A2001000000000000000000F041E108E603008D2B3BED101000004E02360BAB049208101F0757"));
         assertEquals(0.0, tailStuffed.get("dyn_conc"));
         assertEquals(30.0, tailStuffed.get("dyn_temp"));
         assertEquals(2273.0, tailStuffed.get("dyn_detector_signal"));
@@ -251,7 +254,7 @@ class BuiltInCatalogExtraProtocolsTest {
         // Без распаковки absorbance читался как 2.78E27 (см. SumLog), после
         // распаковки — -0.0036173, в ряду с соседними кадрами (-0.0036).
         Map<String, Object> midStuffed = dynament.codec().decode("getConc", HexFormat.of().parseHex(
-                "101A200100000000000000000000F841E108E5030010106DBB0F1C00002F020E0BC604AE08101F06C1"));
+                "101A2001000000000000000000F841E108E5030010106DBB0F1C00002F020E0BC604AE08101F06C1"));
         assertEquals(1.0, midStuffed.get("dyn_version"));
         assertEquals("No active flags", midStuffed.get("dyn_status"));
         assertEquals(0.0, midStuffed.get("dyn_conc"));
@@ -259,6 +262,278 @@ class BuiltInCatalogExtraProtocolsTest {
         assertEquals(2273.0, midStuffed.get("dyn_detector_signal"));
         assertEquals(997.0, midStuffed.get("dyn_reference_signal"));
         assertEquals(-0.003617287, (double) midStuffed.get("dyn_absorbance"), 1e-9);
+    }
+
+    @Test
+    @DisplayName("Sens_Mipex2: кадр F раскладывается в каналы, юниты каталога совпадают с legacy")
+    void mipex2FrameF() {
+        DeviceCatalog mipex = BuiltInCatalogFactory.catalog("Sens_Mipex2");
+        assertNotNull(mipex);
+
+        // Раскладка как в checkStructureForF/parseFResponse: поля по 5 цифр,
+        // табуляции в {6,12,...,60,69}, серийник [61..68], CRC [70] (XOR [1..69]).
+        byte[] frame = new byte[72];
+        frame[0] = '0';
+        System.arraycopy("03596".getBytes(StandardCharsets.US_ASCII), 0, frame, 1, 5);
+        String[] fields = {"09971", "10253", "11013", "09983", "09983",
+                "09983", "00043", "00044", "00010"};
+        int pos = 6;
+        for (String field : fields) {
+            frame[pos] = '\t';
+            System.arraycopy(field.getBytes(StandardCharsets.US_ASCII), 0, frame, pos + 1, 5);
+            pos += 6;
+        }
+        frame[60] = '\t';
+        System.arraycopy("00100395".getBytes(StandardCharsets.US_ASCII), 0, frame, 61, 8);
+        frame[69] = '\t';
+        frame[70] = MyUtilities.calculateCRCforF(frame);
+
+        Map<String, Object> decoded = mipex.codec().decode("F", frame);
+        assertEquals(11, decoded.size());
+        assertEquals(-55.29782432, (double) decoded.get("mx_term"), 1e-8);
+        assertEquals(9971.0, decoded.get("mx_st"));
+        assertEquals(10253.0, decoded.get("mx_us"));
+        assertEquals(11013.0, decoded.get("mx_uref"));
+        assertEquals(9983.0, decoded.get("mx_stz0"));
+        assertEquals(9983.0, decoded.get("mx_stz"));
+        assertEquals(9983.0, decoded.get("mx_stzkt"));
+        assertEquals(43.0, decoded.get("mx_c0"));
+        assertEquals(44.0, decoded.get("mx_c1"));
+        assertEquals(10.0, decoded.get("mx_status"));
+        assertEquals(100395.0, decoded.get("mx_serial"));
+
+        // Условие включения NEW-пути: метка канала каталога == юнит legacy-парсера.
+        AnswerValues legacy = new Mipex2CommandRegistry().getCommandList()
+                .getCommand("F").parse(frame);
+        assertNotNull(legacy);
+        assertEquals(11, legacy.getCounter());
+        String[] mapped = {"mx_term", "mx_st", "mx_us", "mx_uref", "mx_stz0",
+                "mx_stz", "mx_stzkt", "mx_c0", "mx_c1", "mx_status", "mx_serial"};
+        for (int i = 0; i < mapped.length; i++) {
+            final String id = mapped[i];
+            String channelUnit = mipex.channels().stream()
+                    .filter(c -> c.id().equals(id)).findFirst().orElseThrow().unit();
+            assertEquals(legacy.getUnits()[i], channelUnit, "канал " + id);
+        }
+
+        // ZERO2: ответ «OK» -> 1.0 в канале mx_zero2 (паритет с legacy «Result»).
+        Map<String, Object> zero = mipex.codec().decode("ZERO2",
+                "ZERO2 OK".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(1.0, zero.get("mx_zero2"));
+    }
+
+    @Test
+    @DisplayName("Sens_Mipex2: реальные ответы сенсора COM9 (2026-12-07 23:44-23:47)")
+    void mipex2RealSession() {
+        DeviceCatalog mipex = BuiltInCatalogFactory.catalog("Sens_Mipex2");
+        assertNotNull(mipex);
+
+        // 23:44:14 SREV? -> 'MIPEX-2_25.6' (прошивка 25.6)
+        Map<String, Object> srev = mipex.codec().decode("SREV?",
+                "MIPEX-2_25.6\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals("MIPEX-2_25.6", srev.get("mx_srev"));
+
+        // 23:44:26 SRAL? -> серийный номер 00799369
+        assertEquals(799369.0, mipex.codec().decode("SRAL?",
+                "00799369\r".getBytes(StandardCharsets.US_ASCII)).get("mx_sral"));
+
+        // 23:45:27 ID? сенсора #1 -> 4 поля: артикул 02111 (MIPEX-02, 4-я цифра = газ,
+        // 1 = CH4), SN 799369, RX-код 11 (CH4 0..5 % об.), версия MIPEX-2_25.6
+        Map<String, Object> id = mipex.codec().decode("ID?",
+                "02111 00799369 11 MIPEX-2_25.6\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals("02111", id.get("mx_id_article"));
+        assertEquals(799369.0, id.get("mx_id_serial"));
+        assertEquals(11.0, id.get("mx_id_rx"));
+        assertEquals("MIPEX-2_25.6", id.get("mx_id_version"));
+
+        // 23:45:47 CCS -> Concentration/CelsiusDegree/SensorStatus (расшифровка
+        // полей подтверждена оператором); 299 K (CKS) ~= 25.9 °C — сходится с 26 °C
+        Map<String, Object> ccs = mipex.codec().decode("CCS",
+                "00000 00026\t00010\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(0.0, ccs.get("mx_ccs_conc"));
+        assertEquals(26.0, ccs.get("mx_ccs_celsius"));
+        assertEquals(10.0, ccs.get("mx_ccs_status"));
+        // Паритет юнитов каталога и legacy-парсера — условие включения NEW-пути
+        org.example.protocols.mipex.Mipex2CommandRegistry mipexRegistry =
+                new org.example.protocols.mipex.Mipex2CommandRegistry();
+        AnswerValues ccsLegacy = mipexRegistry.getCommandList().getCommand("CCS")
+                .parse("00000 00026\t00010\r".getBytes(StandardCharsets.US_ASCII));
+        String[] ccsMapped = {"mx_ccs_conc", "mx_ccs_celsius", "mx_ccs_status"};
+        for (int i = 0; i < ccsMapped.length; i++) {
+            final String ccsId = ccsMapped[i];
+            assertEquals(ccsLegacy.getUnits()[i], mipex.channels().stream()
+                    .filter(c -> c.id().equals(ccsId)).findFirst().orElseThrow().unit(),
+                    "канал " + ccsId);
+        }
+
+        // 23:46:58 'Conc Kelvin Status': 299 K ~= 25.9 °C — сходится с Celsius=26
+        Map<String, Object> cks = mipex.codec().decode("CKS",
+                "00000 00299\t00000\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(0.0, cks.get("mx_cks_conc"));
+        assertEquals(299.0, cks.get("mx_cks_kelvin"));
+        assertEquals(0.0, cks.get("mx_cks_status"));
+
+        // 23:47:07 ZERO2 -> 'ZERO2 OK' = 1.0 (канал каталога вместо value)
+        assertEquals(1.0, mipex.codec().decode("ZERO2",
+                "ZERO2 OK\r".getBytes(StandardCharsets.US_ASCII)).get("mx_zero2"));
+
+        // 23:47:15 CALB 0220 -> 'CALB 0220 FAULT' (отказ при C1=0).
+        // Каталожный id команды — mapKey 'setConc' (guiName 'CALB ').
+        assertEquals(-1.0, mipex.codec().decode("setConc",
+                "CALB 0220 FAULT\r".getBytes(StandardCharsets.US_ASCII)).get("mx_calb"));
+        // Успешный вариант (формат по аналогии)
+        assertEquals(1.0, mipex.codec().decode("setConc",
+                "CALB 0220 OK\r".getBytes(StandardCharsets.US_ASCII)).get("mx_calb"));
+
+        // 23:45:34 F: полный кадр 73 байта (0x0E, табуляции {6,12,..,60,69},
+        // serial [61..68], CRC [70]=0x03, tab, CR), term=01681 -> 23.802285 °C
+        Map<String, Object> f = mipex.codec().decode("F", HexFormat.of().parseHex(
+                "0E30313638310931303239320930363636320930393836340931303034300931303034300931303030300930303030300930303030300930303031300930303739393336390903090D"));
+        assertEquals(11, f.size());
+        assertEquals(23.802284780000008, (double) f.get("mx_term"), 1e-8);
+        assertEquals(10292.0, f.get("mx_st"));
+        assertEquals(6662.0, f.get("mx_us"));
+        assertEquals(9864.0, f.get("mx_uref"));
+        assertEquals(10040.0, f.get("mx_stz0"));
+        assertEquals(10040.0, f.get("mx_stz"));
+        assertEquals(10000.0, f.get("mx_stzkt"));
+        assertEquals(0.0, f.get("mx_c0"));
+        assertEquals(0.0, f.get("mx_c1"));
+        assertEquals(10.0, f.get("mx_status"));
+        assertEquals(799369.0, f.get("mx_serial"));
+    }
+
+    @Test
+    @DisplayName("Sens_Mipex2: сенсор #2 (SN 746362, прошивка T67) — кадры COM9 2026-12-08 00:03")
+    void mipex2SecondSensor() {
+        DeviceCatalog mipex = BuiltInCatalogFactory.catalog("Sens_Mipex2");
+        assertNotNull(mipex);
+
+        // 00:03:08 SRAL? -> 00746362
+        assertEquals(746362.0, mipex.codec().decode("SRAL?",
+                "00746362\r".getBytes(StandardCharsets.US_ASCII)).get("mx_sral"));
+
+        // 00:03:30 SREV? -> прошивка с суффиксом T67 (у #1 суффикса не было)
+        assertEquals("MIPEX-2_25.6T67", mipex.codec().decode("SREV?",
+                "MIPEX-2_25.6T67\r".getBytes(StandardCharsets.US_ASCII)).get("mx_srev"));
+
+        // 00:03:16 ID? -> тот же артикул 02111 (CH4) и RX 11 (0..5 % об.), SN 746362
+        Map<String, Object> id = mipex.codec().decode("ID?",
+                "02111 00746362 11 MIPEX-2_25.6T67\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals("02111", id.get("mx_id_article"));
+        assertEquals(746362.0, id.get("mx_id_serial"));
+        assertEquals(11.0, id.get("mx_id_rx"));
+        assertEquals("MIPEX-2_25.6T67", id.get("mx_id_version"));
+
+        // 00:03:12 CCS: Conc=0, CelsiusDegree=20, SensorStatus=31
+        Map<String, Object> ccs = mipex.codec().decode("CCS",
+                "00000 00020\t00031\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(0.0, ccs.get("mx_ccs_conc"));
+        assertEquals(20.0, ccs.get("mx_ccs_celsius"));
+        assertEquals(31.0, ccs.get("mx_ccs_status"));
+
+        // 00:03:37 CKS: Kelvin 293 K = 19.85 °C ~ F Term 19.59 °C — сходится
+        Map<String, Object> cks = mipex.codec().decode("CKS",
+                "00000 00293\t00031\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(293.0, cks.get("mx_cks_kelvin"));
+        assertEquals(31.0, cks.get("mx_cks_status"));
+
+        // 00:03:24 F: полный кадр 73 байта, term=01783 -> 19.592818 °C, status=31
+        Map<String, Object> f = mipex.codec().decode("F", HexFormat.of().parseHex(
+                "0E3031373833093130303439093038393931093132373937093130303933093130303933093130303030093030303030093030303030093030303331093030373436333632090A090D"));
+        assertEquals(11, f.size());
+        assertEquals(19.592818219999998, (double) f.get("mx_term"), 1e-8);
+        assertEquals(10049.0, f.get("mx_st"));
+        assertEquals(8991.0, f.get("mx_us"));
+        assertEquals(12797.0, f.get("mx_uref"));
+        assertEquals(10093.0, f.get("mx_stz0"));
+        assertEquals(10093.0, f.get("mx_stz"));
+        assertEquals(10000.0, f.get("mx_stzkt"));
+        assertEquals(0.0, f.get("mx_c0"));
+        assertEquals(0.0, f.get("mx_c1"));
+        assertEquals(31.0, f.get("mx_status"));
+        assertEquals(746362.0, f.get("mx_serial"));
+    }
+
+    @Test
+    @DisplayName("Sens_Mipex2: MIPEX-4 (SN 965865, прошивка 11.9) — тот же формат кадров, COM9 2026-12-08 00:11")
+    void mipex4Sensor() {
+        DeviceCatalog mipex = BuiltInCatalogFactory.catalog("Sens_Mipex2");
+        assertNotNull(mipex);
+
+        // MIPEX-4 подключён профилем Sens_Mipex2 на 57600 8N1 — формат кадров
+        // идентичен MIPEX-2, отличается только скорость порта.
+
+        // 00:10:57 SRAL? -> 00965865
+        assertEquals(965865.0, mipex.codec().decode("SRAL?",
+                "00965865\r".getBytes(StandardCharsets.US_ASCII)).get("mx_sral"));
+
+        // 00:11:03 SREV? -> MIPEX-4_11.9
+        assertEquals("MIPEX-4_11.9", mipex.codec().decode("SREV?",
+                "MIPEX-4_11.9\r".getBytes(StandardCharsets.US_ASCII)).get("mx_srev"));
+
+        // 00:11:03 ID? -> артикул 04311 (MIPEX-04, 4-я цифра 1 = CH4), SN 965865,
+        // RX-код 12 (для MIPEX-04 диапазон по RX-таблице; у -02 код 11 был 0..5 % об.)
+        Map<String, Object> id = mipex.codec().decode("ID?",
+                "04311 00965865 12 MIPEX-4_11.9\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals("04311", id.get("mx_id_article"));
+        assertEquals(965865.0, id.get("mx_id_serial"));
+        assertEquals(12.0, id.get("mx_id_rx"));
+        assertEquals("MIPEX-4_11.9", id.get("mx_id_version"));
+
+        // 00:11:00 CCS: Conc=0, CelsiusDegree=18, SensorStatus=24
+        Map<String, Object> ccs = mipex.codec().decode("CCS",
+                "00000 00018\t00024\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(18.0, ccs.get("mx_ccs_celsius"));
+        assertEquals(24.0, ccs.get("mx_ccs_status"));
+
+        // 00:11:15 CKS: Kelvin 291 K = 17.85 °C ~ CelsiusDegree 18
+        Map<String, Object> cks = mipex.codec().decode("CKS",
+                "00000 00291\t00024\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(291.0, cks.get("mx_cks_kelvin"));
+
+        // 00:11:07 F: term=01775 -> 19.922988 °C, status=24, SN 965865
+        Map<String, Object> f = mipex.codec().decode("F", HexFormat.of().parseHex(
+                "0E30313737350931303132360930333736350930333939380931303130380931303130380931303030300930303030300930303030300930303032340930303936353836350903090D"));
+        assertEquals(11, f.size());
+        assertEquals(19.922987500000005, (double) f.get("mx_term"), 1e-8);
+        assertEquals(10126.0, f.get("mx_st"));
+        assertEquals(3765.0, f.get("mx_us"));
+        assertEquals(3998.0, f.get("mx_uref"));
+        assertEquals(10108.0, f.get("mx_stz0"));
+        assertEquals(10108.0, f.get("mx_stz"));
+        assertEquals(10000.0, f.get("mx_stzkt"));
+        assertEquals(24.0, f.get("mx_status"));
+        assertEquals(965865.0, f.get("mx_serial"));
+    }
+
+    @Test
+    @DisplayName("Mipex4: отдельный протокол — дефолты 57600 8N1, регистрация в фабрике и каталоге")
+    void mipex4ProtocolDefaults() {
+        org.example.protocols.mipex.Mipex4 device = new org.example.protocols.mipex.Mipex4();
+        assertEquals(org.example.services.transport.serial.BaudRatesList.B57600,
+                device.getDefaultBaudRate());
+        assertEquals(org.example.services.transport.serial.ParityList.P_NO,
+                device.getDefaultParity());
+        assertEquals(org.example.services.transport.serial.DataBitsList.B8,
+                device.getDefaultDataBit());
+        assertEquals(org.example.services.transport.serial.StopBitsList.S1,
+                device.getDefaultStopBit());
+
+        // Регистрация в фабрике протоколов (GUI-выпадающий список строится из неё)
+        assertNotNull(org.example.protocols.BuiltInProtocolFactory.create(
+                "Sens_Mipex4", null, null));
+
+        // Каталог общий с Sens_Mipex2, но со своим id
+        DeviceCatalog catalog = BuiltInCatalogFactory.catalog("Sens_Mipex4");
+        assertNotNull(catalog);
+        assertEquals("Sens_Mipex4", catalog.id());
+        assertTrue(catalog.usesCatalogDecode());
+        // Кадр F сенсора #3 (MIPEX-4) разбирается каталогом Sens_Mipex4
+        Map<String, Object> f = catalog.codec().decode("F", HexFormat.of().parseHex(
+                "0E30313737350931303132360930333736350930333939380931303130380931303130380931303030300930303030300930303030300930303032340930303936353836350903090D"));
+        assertEquals(19.922987500000005, (double) f.get("mx_term"), 1e-8);
+        assertEquals(965865.0, f.get("mx_serial"));
     }
 
     private static byte[] igm10F() {

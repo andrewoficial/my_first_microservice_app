@@ -41,6 +41,7 @@ class BuiltInCatalogFactoryTest {
             "BKM4_DEVICE", new Bkm4CommandRegistry(),
             "Sens_DVK_4RD", new Dvk4rdCommandRegistry(),
             "Sens_Mipex2", new Mipex2CommandRegistry(),
+            "Sens_Mipex4", new Mipex2CommandRegistry(),
             "MSK_MGU_UsbAdc10", new MguUsbAdc10CommandRegistry()
     );
 
@@ -201,7 +202,7 @@ class BuiltInCatalogFactoryTest {
     }
 
     @Test
-    @DisplayName("BKM-4, OWON, FEE, Mipex2 и DVK переведены на новый разбор")
+    @DisplayName("BKM-4, OWON, FEE, Mipex2/4 и DVK переведены на новый разбор")
     void catalogDecodeFlags() {
         DeviceCatalog bkm4 = BuiltInCatalogFactory.catalog("BKM4_DEVICE");
         assertNotNull(bkm4);
@@ -218,6 +219,11 @@ class BuiltInCatalogFactoryTest {
         DeviceCatalog mipex = BuiltInCatalogFactory.catalog("Sens_Mipex2");
         assertNotNull(mipex);
         assertTrue(mipex.usesCatalogDecode());
+
+        // MIPEX-4 — тот же проводной протокол, каталог общий
+        DeviceCatalog mipex4 = BuiltInCatalogFactory.catalog("Sens_Mipex4");
+        assertNotNull(mipex4);
+        assertTrue(mipex4.usesCatalogDecode());
 
         DeviceCatalog dvk = BuiltInCatalogFactory.catalog("Sens_DVK_4RD");
         assertNotNull(dvk);

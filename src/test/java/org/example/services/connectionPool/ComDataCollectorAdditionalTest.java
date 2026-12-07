@@ -279,7 +279,7 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             assertNotNull(values);
             assertEquals(11, values.getCounter());
             assertEquals(-55.29782432, values.getValues()[0], 1e-8);
-            assertEquals("°C", values.getUnits()[0]);
+            assertEquals(" °C", values.getUnits()[0]);
             assertEquals(" St", values.getUnits()[1]);
             assertTrue(saved.getValue().getAnswerReceivedString().startsWith("-55.3\t"));
         } finally {
