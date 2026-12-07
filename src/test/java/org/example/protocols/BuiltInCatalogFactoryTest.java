@@ -162,6 +162,19 @@ class BuiltInCatalogFactoryTest {
     }
 
     @Test
+    @DisplayName("Каждый встроенный протокол имеет каталог нового контракта")
+    void everyBuiltInProtocolHasCatalog() {
+        for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
+            DeviceCatalog catalog = BuiltInCatalogFactory.catalog(entry.id());
+            assertNotNull(catalog, entry.id());
+            assertFalse(catalog.commands().isEmpty(), entry.id() + ": нет команд");
+            assertFalse(catalog.channels().isEmpty(), entry.id() + ": нет каналов");
+            assertTrue(catalog.usesCatalogDecode(), entry.id() + ": decode не включён");
+        }
+        assertEquals(BuiltInProtocolFactory.entries().size(), BuiltInCatalogFactory.supported().size());
+    }
+
+    @Test
     @DisplayName("ARD_FEE_BRD_METER: F и CONC? с реального COM90 раскладываются в каналы")
     void decodeFeeBoardRealFrames() {
         DeviceCatalog fee = BuiltInCatalogFactory.catalog("ARD_FEE_BRD_METER");
@@ -188,7 +201,7 @@ class BuiltInCatalogFactoryTest {
     }
 
     @Test
-    @DisplayName("BKM-4, OWON, FEE-плата и Sens_Mipex2 переведены на новый разбор, DVK пока на legacy")
+    @DisplayName("BKM-4, OWON, FEE, Mipex2 и DVK переведены на новый разбор")
     void catalogDecodeFlags() {
         DeviceCatalog bkm4 = BuiltInCatalogFactory.catalog("BKM4_DEVICE");
         assertNotNull(bkm4);
@@ -208,7 +221,7 @@ class BuiltInCatalogFactoryTest {
 
         DeviceCatalog dvk = BuiltInCatalogFactory.catalog("Sens_DVK_4RD");
         assertNotNull(dvk);
-        assertFalse(dvk.usesCatalogDecode());
+        assertTrue(dvk.usesCatalogDecode());
     }
 
     @Test

@@ -68,7 +68,14 @@ final class LegacyDeviceCatalog implements DeviceCatalog {
             if (title == null || title.isBlank()) {
                 title = command.getMapKey();
             }
-            result.add(new CommandSpec(command.getMapKey(), title, timeoutMs));
+            String id = command.getMapKey();
+            // Modbus-протоколы IGM10/12 публикуют mapKey "001".."888",
+            // а в GUI и правилах команда называется getConc/getVersion.
+            if (id != null && id.matches("\\d+")
+                    && command.getGuiName() != null && !command.getGuiName().isBlank()) {
+                id = command.getGuiName();
+            }
+            result.add(new CommandSpec(id, title, timeoutMs));
         }
         return List.copyOf(result);
     }

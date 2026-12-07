@@ -192,9 +192,16 @@
       encode/decode по 1 каналу. OWON_SPE3051 проверен 2026-12-07 на `COM89`
       (чтение, запись, лимиты, `OUTPut`). FEE-плата проверена 2026-12-07
       на `COM90` (`F`/`MMESU`/`CONC?`/`FPWR`/`GCOEF`; запись `FPWR`/`SLAS`/`SDAS`;
-      `CONC?` без `PWR` исправлен). Mipex2 переведён и покрыт тестами, DVK
-      остаётся на legacy-разборе. Осталось: Arduino (`ARD_CUR_LOOP_METER`,
-      `ARD_MIPEX_EMU`) и остальные каталоги.
+      `CONC?` без `PWR` исправлен).
+      **Срез 2026-12-07:** каталоги есть у **всех 27** встроенных протоколов,
+      `usesCatalogDecode=true` включён у всех. `ComDataCollector` поддерживает
+      текстовые каналы (значение 0 + строка в unit) и пустые/`null` units;
+      страховка сравнивает количество, значения и units с legacy и при
+      расхождении откатывается. Каналы/группировка добавлены для Arduino,
+      IGM10/11/12, TT5166, Boto, QDL80A, Edwards, DPS150, Erstevak, ECT_TC290,
+      Dynament, BeLead, Cubic, SimpleHex, Demo, GPS, ESP Kantser, SPB STU MCPS.
+      **Осталось:** прогнать Arduino/остальные на железе и после стабилизации
+      убрать глобальный legacy-путь.
 
 - [ ] **7. Нормальные пакеты** (2–4 дня, маленькими коммитами)
       `core/`, `transport/`, `protocols/`, `services/`, `gui/`, `web/`.

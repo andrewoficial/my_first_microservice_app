@@ -515,6 +515,51 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         }
     }
 
+    @Test
+    @DisplayName("NEW: текстовый канал (IGM10 ALMH?) идёт через каталог, строка ответа остаётся legacy")
+    void textChannelUsesCatalogDecode() throws Exception {
+        String key = "elephant.protocol.contract";
+        String previous = System.getProperty(key);
+        System.setProperty(key, "NEW");
+        ComDataCollector igm = null;
+        try {
+            igm = new ComDataCollector(state, "IGM10ASCII", "", "ALMH?",
+                    port, 200, false, CLIENT_ID, parent, storage);
+
+            SomeDevice device = mock(SomeDevice.class);
+            when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+            when(device.isASCII()).thenReturn(true);
+            when(device.getAnswer()).thenReturn("5.229");
+            AnswerValues legacy = new AnswerValues(1);
+            legacy.addValue(0.0, "5.229\r\n");
+            when(device.getValues()).thenReturn(legacy);
+            setField(igm, "device", device);
+
+            setField(igm, "deviceAnswer",
+                    new DeviceAnswer(java.time.LocalDateTime.now(), "ALMH?", CLIENT_ID));
+            igm.saveReceivedByEvent("5.229\r\n".getBytes(StandardCharsets.US_ASCII),
+                    true, System.currentTimeMillis());
+
+            ArgumentCaptor<DeviceAnswer> saved = ArgumentCaptor.forClass(DeviceAnswer.class);
+            verify(storage).addAnswer(saved.capture());
+            AnswerValues values = saved.getValue().getAnswerReceivedValues();
+            assertNotSame(legacy, values);
+            assertEquals(1, values.getCounter());
+            assertEquals(0.0, values.getValues()[0], 1e-9);
+            assertEquals("5.229\r\n", values.getUnits()[0]);
+            assertEquals("5.229", saved.getValue().getAnswerReceivedString());
+        } finally {
+            if (igm != null) {
+                igm.shutdown();
+            }
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+    }
+
     /** Валидный кадр F: [0]='0', [1..5] температура, 9 полей через '\t', SN, CRC в [70]. */
     private static byte[] mipexFFrame() {
         StringBuilder sb = new StringBuilder();

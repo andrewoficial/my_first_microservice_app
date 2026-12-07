@@ -567,8 +567,9 @@ public class ComDataCollector implements Runnable{
                 && protocolCatalog != null && protocolCatalog.usesCatalogDecode()
                 && currentAnswer.getRequestSendString() != null) {
             String catalogCommandId = resolveCatalogCommandId(currentAnswer.getRequestSendString());
-            AnswerValues catalogValues = catalogCommandId == null
+            CatalogDecodeResult catalogResult = catalogCommandId == null
                     ? null : decodeCatalogValues(catalogCommandId, message);
+            AnswerValues catalogValues = catalogResult == null ? null : catalogResult.values;
             if (catalogValues != null && legacyValues != null
                     && !sameDecodedValues(catalogValues, legacyValues)) {
                 logDecodeMismatch(protocolId, catalogCommandId, catalogValues, legacyValues);
@@ -579,9 +580,12 @@ public class ComDataCollector implements Runnable{
                     catalogValues.setDirection(legacyValues.getDirection());
                 }
                 valuesToUse = catalogValues;
-                currentAnswer.setAnswerReceivedString(formatCatalogAnswer(catalogValues));
-                log.info("[contract:NEW] decode used protocol={} id='{}' channels={}",
-                        protocolId, catalogCommandId, catalogValues.getCounter());
+                if (!catalogResult.hasText) {
+                    currentAnswer.setAnswerReceivedString(formatCatalogAnswer(catalogValues));
+                }
+                log.info("[contract:NEW] decode used protocol={} id='{}' channels={} text={}",
+                        protocolId, catalogCommandId, catalogValues.getCounter(),
+                        catalogResult.hasText);
             }
         }
 
@@ -962,7 +966,7 @@ public class ComDataCollector implements Runnable{
      * @return null, если каталог ответ не разобрал или в нём есть текст
      *         (такие протоколы пока остаются на legacy-разборе)
      */
-    private AnswerValues decodeCatalogValues(String commandId, byte[] message) {
+    private CatalogDecodeResult decodeCatalogValues(String commandId, byte[] message) {
         Map<String, Object> decoded;
         try {
             decoded = protocolCatalog.codec().decode(commandId, message);
@@ -990,8 +994,14 @@ public class ComDataCollector implements Runnable{
         }
 
         AnswerValues values = new AnswerValues(ordered.size());
+        boolean hasText = false;
         for (ChannelSpec channel : ordered) {
             Object raw = decoded.get(channel.id());
+            if (!channel.numeric()) {
+                hasText = true;
+                values.addValue(0.0, raw == null ? null : raw.toString());
+                continue;
+            }
             double numeric;
             if (raw instanceof Number number) {
                 numeric = number.doubleValue();
@@ -1004,11 +1014,9 @@ public class ComDataCollector implements Runnable{
             } else {
                 return null;
             }
-            String label = channel.unit() != null && !channel.unit().isBlank()
-                    ? channel.unit() : channel.title();
-            values.addValue(numeric, label);
+            values.addValue(numeric, channel.unit());
         }
-        return values;
+        return new CatalogDecodeResult(values, hasText);
     }
 
     /**
@@ -1026,11 +1034,16 @@ public class ComDataCollector implements Runnable{
             if (Double.compare(catalog.getValues()[i], legacy.getValues()[i]) != 0) {
                 return false;
             }
-            if (!Objects.equals(catalog.getUnits()[i], legacy.getUnits()[i])) {
+            if (!Objects.equals(normalizeUnit(catalog.getUnits()[i]),
+                    normalizeUnit(legacy.getUnits()[i]))) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static String normalizeUnit(String unit) {
+        return unit == null || unit.isEmpty() ? null : unit;
     }
 
     private void logDecodeMismatch(String protocolId, String commandId,
@@ -1185,6 +1198,16 @@ public class ComDataCollector implements Runnable{
             }
         }
         return sb.toString();
+    }
+
+    private static final class CatalogDecodeResult {
+        final AnswerValues values;
+        final boolean hasText;
+
+        private CatalogDecodeResult(AnswerValues values, boolean hasText) {
+            this.values = values;
+            this.hasText = hasText;
+        }
     }
 
     private static final class CatalogEncodeResult {
