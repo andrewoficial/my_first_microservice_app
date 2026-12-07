@@ -44,6 +44,7 @@ import org.example.services.transport.serial.BaudRatesList;
 import org.example.services.transport.serial.DataBitsList;
 import org.example.services.transport.serial.ParityList;
 import org.example.services.transport.serial.StopBitsList;
+import org.example.services.transport.serial.StringEndianList;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.HidLifecycleService;
@@ -186,6 +187,9 @@ public class MainWindow extends JFrame implements Rendeble {
     private JPanel clientSettings;
     private JButton cleanTerminalBtn;
     private JScrollPane jpConnectionSettingsScrollContainer;
+    private JPanel jpStringEndian;
+    private JLabel jlbComSytingEndian;
+    private JComboBox<String> jcbComStringEndian;
 
     private void initUI() {
         assert prop != null;
@@ -770,6 +774,10 @@ public class MainWindow extends JFrame implements Rendeble {
                 DataBitsList::getNameLikeArray,
                 () -> leftPanState.getDataBits(currentActiveClientId.get()));
 
+        initComboBox(jcbComStringEndian, StringEndianList.values(),
+                StringEndianList::getNameLikeString,
+                () -> leftPanState.getStringEndian(currentActiveClientId.get()));
+
         guiStateManager = new GuiStateManager(leftPanState, currentActiveTab);
         tabManager = new TabManager(jtpDevicesTerminal, leftPanState, tabService, logDataTransferJtextPanelsMap, lastReceivedPositionFromStorageMap, jbRemoveDev);
         updateComPortList();
@@ -889,6 +897,13 @@ public class MainWindow extends JFrame implements Rendeble {
             num = StopBitsList.getLikeArrayOrderByValue(castedDevice.getDefaultStopBit());
             log.info("Для выбранного устройства стандартное значение StopBit: (номер в списке)" + num);
             jcbStopBit.setSelectedIndex(num);
+
+            int endianIndex = StringEndianList.indexOf(device.getStrEndian());
+            if (endianIndex >= 0) {
+                log.info("Для выбранного устройства типовой терминатор: "
+                        + StringEndianList.getNameLikeString(endianIndex));
+                jcbComStringEndian.setSelectedIndex(endianIndex);
+            }
         } else {
             log.info("Для выбранного устройства типовая скорость не задана ");
         }
@@ -910,6 +925,7 @@ public class MainWindow extends JFrame implements Rendeble {
         ListenerUtils.addComboBoxListener(jcbBaudRate, this::updateBaudRate);
         ListenerUtils.addComboBoxListener(jcbStopBit, this::updateStopBit);
         ListenerUtils.addComboBoxListener(jcbDataBits, this::updateDataBits);
+        ListenerUtils.addComboBoxListener(jcbComStringEndian, this::updateStringEndian);
 
         ListenerUtils.addActionListener(jbComOpen, this::openComPort);
         ListenerUtils.addActionListener(jbComClose, this::closeComPort);
@@ -1079,6 +1095,43 @@ public class MainWindow extends JFrame implements Rendeble {
         connectionSettingsService.updateDataBits(currentActiveClientId.get(), jcbDataBits.getSelectedIndex());
     }
 
+    private void updateStringEndian() {
+        int index = jcbComStringEndian.getSelectedIndex();
+        if (index < 0 || index >= StringEndianList.values().length) {
+            return;
+        }
+        int clientId = currentActiveClientId.get();
+        connectionSettingsService.updateStringEndian(clientId, index);
+        StringEndianList endian = StringEndianList.values()[index];
+        if (currentPanelDevice != null) {
+            currentPanelDevice.setStrEndian(endian);
+        }
+        if (getSelectedConnectionType() == ConnectionType.COM) {
+            pollingService.updateStringEndian(clientId, index);
+        }
+        log.info("Терминатор строки для вкладки {}: {}", clientId, endian);
+    }
+
+    /** Если для вкладки терминатор ещё не задан — берём типовой у протокола. */
+    private void applyStringEndianFromState(SomeDevice device, int clientId) {
+        if (device == null) {
+            return;
+        }
+        StringEndianList[] values = StringEndianList.values();
+        int index = leftPanState.getStringEndian(clientId);
+        if (index < 0 || index >= values.length) {
+            index = StringEndianList.indexOf(device.getStrEndian());
+            if (index < 0) {
+                index = StringEndianList.CR_LF.ordinal();
+            }
+            leftPanState.setStringEndian(clientId, index);
+        }
+        device.setStrEndian(values[index]);
+        if (jcbComStringEndian.getSelectedIndex() != index) {
+            jcbComStringEndian.setSelectedIndex(index);
+        }
+    }
+
     private void updateProtocol() {
         leftPanState.setProtocol(currentActiveClientId.get(), jcbProtocol.getSelectedIndex());
 
@@ -1094,6 +1147,7 @@ public class MainWindow extends JFrame implements Rendeble {
                 return;
             }
             currentPanelDevice = device;
+            applyStringEndianFromState(device, currentActiveClientId.get());
             jbComSearch.setEnabled("ERSTEVAK_MTP4D".equals(protocolId)
                     || device instanceof SlaveAddressable);
 
@@ -1229,7 +1283,9 @@ public class MainWindow extends JFrame implements Rendeble {
         return scrollPane;
     }
 
-    /** HTML-обёртка, чтобы длинные протокольные подсказки не разъезжались в одну строку. */
+    /**
+     * HTML-обёртка, чтобы длинные протокольные подсказки не разъезжались в одну строку.
+     */
     private static String wrapCommandHint(String text) {
         if (text == null || text.isBlank()) {
             return "<html></html>";
@@ -1486,7 +1542,17 @@ public class MainWindow extends JFrame implements Rendeble {
                 jcbBaudRate, jcbProtocol, jtfTextToSend,
                 jtfPrefToSend, jtfDevName
         );
+        syncStringEndianCombo();
         applyConnectionTypeFromModel();
+    }
+
+    private void syncStringEndianCombo() {
+        int clientId = currentActiveClientId.get();
+        int index = leftPanState.getStringEndian(clientId);
+        if (index >= 0 && index < StringEndianList.values().length
+                && jcbComStringEndian.getSelectedIndex() != index) {
+            jcbComStringEndian.setSelectedIndex(index);
+        }
     }
 
     private void updateClassFromGui() {
@@ -1795,7 +1861,7 @@ public class MainWindow extends JFrame implements Rendeble {
         jpConnectionSettings.setPreferredSize(new Dimension(280, 600));
         jpConnectionSettingsScrollContainer.setViewportView(jpConnectionSettings);
         jpConnectionSetup = new JPanel();
-        jpConnectionSetup.setLayout(new FormLayout("fill:d:grow", "center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:max(d;4px):noGrow"));
+        jpConnectionSetup.setLayout(new FormLayout("fill:d:grow", "center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:max(d;4px):noGrow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:d:grow,top:4dlu:noGrow,center:max(d;4px):noGrow"));
         jpConnectionSetup.setEnabled(true);
         jpConnectionSetup.setMaximumSize(new Dimension(280, 500));
         jpConnectionSetup.setMinimumSize(new Dimension(280, 400));
@@ -1838,7 +1904,7 @@ public class MainWindow extends JFrame implements Rendeble {
         jpComStopBit.add(jcbStopBit, cc.xy(5, 1));
         jpOpenClose = new JPanel();
         jpOpenClose.setLayout(new FormLayout("fill:d:grow,left:4dlu:noGrow,fill:d:grow", "center:d:grow"));
-        jpConnectionSetup.add(jpOpenClose, cc.xy(1, 19, CellConstraints.FILL, CellConstraints.DEFAULT));
+        jpConnectionSetup.add(jpOpenClose, cc.xy(1, 21, CellConstraints.FILL, CellConstraints.DEFAULT));
         jbComOpen = new JButton();
         jbComOpen.setAlignmentY(0.0f);
         jbComOpen.setHideActionText(false);
@@ -1864,7 +1930,7 @@ public class MainWindow extends JFrame implements Rendeble {
         jpComPorts.add(jcbComPorts, cc.xy(5, 1));
         jpProtocol = new JPanel();
         jpProtocol.setLayout(new FormLayout("fill:max(d;4px):noGrow,left:4dlu:noGrow,fill:d:grow,left:4dlu:noGrow,fill:max(d;4px):noGrow", "center:d:grow"));
-        jpConnectionSetup.add(jpProtocol, cc.xy(1, 11));
+        jpConnectionSetup.add(jpProtocol, cc.xy(1, 13));
         jlbComProtocol = new JLabel();
         jlbComProtocol.setText("Протокол");
         jpProtocol.add(jlbComProtocol, cc.xy(1, 1));
@@ -1877,7 +1943,7 @@ public class MainWindow extends JFrame implements Rendeble {
         jpProtocol.add(jcbProtocol, cc.xy(5, 1));
         jpNeedPool = new JPanel();
         jpNeedPool.setLayout(new FormLayout("fill:max(d;4px):noGrow,left:4dlu:noGrow,fill:d:grow,left:4dlu:noGrow,fill:max(d;4px):noGrow", "center:d:grow"));
-        jpConnectionSetup.add(jpNeedPool, cc.xy(1, 23));
+        jpConnectionSetup.add(jpNeedPool, cc.xy(1, 25));
         jCbNeedPool = new JCheckBox();
         jCbNeedPool.setText("Опрос  ");
         jpNeedPool.add(jCbNeedPool, cc.xy(1, 1));
@@ -1889,7 +1955,7 @@ public class MainWindow extends JFrame implements Rendeble {
         jpNeedPool.add(jtfPoolDelay, cc.xy(3, 1, CellConstraints.FILL, CellConstraints.DEFAULT));
         jpAddRemove = new JPanel();
         jpAddRemove.setLayout(new FormLayout("fill:d:grow,left:4dlu:noGrow,fill:d:grow", "center:d:grow"));
-        jpConnectionSetup.add(jpAddRemove, cc.xy(1, 25, CellConstraints.FILL, CellConstraints.DEFAULT));
+        jpConnectionSetup.add(jpAddRemove, cc.xy(1, 27, CellConstraints.FILL, CellConstraints.DEFAULT));
         jbAddDev = new JButton();
         jbAddDev.setAlignmentX(0.0f);
         jbAddDev.setAlignmentY(0.0f);
@@ -1903,14 +1969,14 @@ public class MainWindow extends JFrame implements Rendeble {
         jpAddRemove.add(jbRemoveDev, cc.xy(3, 1));
         final JPanel panel2 = new JPanel();
         panel2.setLayout(new FormLayout("fill:d:grow", "center:d:grow"));
-        jpConnectionSetup.add(panel2, cc.xy(1, 17));
+        jpConnectionSetup.add(panel2, cc.xy(1, 19));
         jbComUpdateList = new JButton();
         jbComUpdateList.setHideActionText(false);
         jbComUpdateList.setText("Обновить список портов");
         panel2.add(jbComUpdateList, cc.xy(1, 1));
         final JPanel panel3 = new JPanel();
         panel3.setLayout(new FormLayout("fill:d:grow", "center:d:grow"));
-        jpConnectionSetup.add(panel3, cc.xy(1, 21));
+        jpConnectionSetup.add(panel3, cc.xy(1, 23));
         jbComSearch = new JButton();
         jbComSearch.setAlignmentY(0.0f);
         jbComSearch.setAutoscrolls(false);
@@ -1933,7 +1999,7 @@ public class MainWindow extends JFrame implements Rendeble {
         panel4.add(jcbBaudRate, cc.xy(5, 1));
         final JPanel panel5 = new JPanel();
         panel5.setLayout(new FormLayout("fill:d:grow,left:4dlu:noGrow,fill:d:grow,left:4dlu:noGrow,fill:d:grow", "center:d:grow"));
-        jpConnectionSetup.add(panel5, cc.xy(1, 13));
+        jpConnectionSetup.add(panel5, cc.xy(1, 15));
         jCbNeedLog = new JCheckBox();
         jCbNeedLog.setEnabled(true);
         jCbNeedLog.setText("Лог");
@@ -1948,7 +2014,7 @@ public class MainWindow extends JFrame implements Rendeble {
         panel5.add(jpFolderIconPanel, cc.xy(3, 1));
         final JPanel panel6 = new JPanel();
         panel6.setLayout(new FormLayout("fill:d:grow", "center:d:grow"));
-        jpConnectionSetup.add(panel6, cc.xy(1, 15));
+        jpConnectionSetup.add(panel6, cc.xy(1, 17));
         jbSetTypicalParametrs = new JButton();
         jbSetTypicalParametrs.setHorizontalTextPosition(0);
         jbSetTypicalParametrs.setText("Задать стандартные параметры");
@@ -1956,7 +2022,18 @@ public class MainWindow extends JFrame implements Rendeble {
         panel6.add(jbSetTypicalParametrs, cc.xy(1, 1));
         cleanTerminalBtn = new JButton();
         cleanTerminalBtn.setText("Очистить терминал");
-        jpConnectionSetup.add(cleanTerminalBtn, cc.xy(1, 27));
+        jpConnectionSetup.add(cleanTerminalBtn, cc.xy(1, 29));
+        jpStringEndian = new JPanel();
+        jpStringEndian.setLayout(new FormLayout("fill:max(d;4px):noGrow,left:4dlu:noGrow,fill:d:grow,left:4dlu:noGrow,fill:max(d;4px):noGrow", "center:d:grow"));
+        jpConnectionSetup.add(jpStringEndian, cc.xy(1, 11));
+        jlbComSytingEndian = new JLabel();
+        jlbComSytingEndian.setText("Завершение строки");
+        jpStringEndian.add(jlbComSytingEndian, cc.xy(1, 1));
+        jcbComStringEndian = new JComboBox();
+        jcbComStringEndian.setMaximumSize(new Dimension(150, 32767));
+        jcbComStringEndian.setMinimumSize(new Dimension(150, 30));
+        jcbComStringEndian.setPreferredSize(new Dimension(150, 30));
+        jpStringEndian.add(jcbComStringEndian, cc.xy(5, 1));
         clientSettings = new JPanel();
         clientSettings.setLayout(new FormLayout("fill:d:grow", "center:d:grow,top:4dlu:noGrow,center:d:grow"));
         clientSettings.setMaximumSize(new Dimension(280, 2147483647));

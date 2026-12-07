@@ -2,7 +2,9 @@
 package org.example.device;
 
 import com.fazecast.jSerialComm.SerialPort;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.transport.serial.StringEndianList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,6 +19,25 @@ public interface SomeDevice {
 
 
     byte [] getStrEndian ();
+
+    /**
+     * Параметры COM-соединения, если устройство их хранит.
+     * Классы с Lombok-геттером {@code getComParameters()} перекрывают этот default.
+     */
+    default ComConnectParameters getComParameters() {
+        return null;
+    }
+
+    /**
+     * Сменить терминатор строки на лету, не переоткрывая порт.
+     * По умолчанию меняет {@link ComConnectParameters#setStringEndian(StringEndianList)}.
+     */
+    default void setStrEndian(StringEndianList endian) {
+        ComConnectParameters parameters = getComParameters();
+        if (parameters != null && endian != null) {
+            parameters.setStringEndian(endian);
+        }
+    }
 
     SerialPort getComPort ();
 

@@ -31,6 +31,9 @@ public class MainLeftPanelState {
 
     private int baudRateValue = 0;
 
+    /** -1 = не задано, взять типовое значение протокола. */
+    private int stringEndian = -1;
+
     private int protocol = 0;
 
     private int clientId = 0;

@@ -204,6 +204,8 @@
                     <rowspec value="top:4dlu:noGrow"/>
                     <rowspec value="center:d:grow"/>
                     <rowspec value="top:4dlu:noGrow"/>
+                    <rowspec value="center:max(d;4px):noGrow"/>
+                    <rowspec value="top:4dlu:noGrow"/>
                     <rowspec value="center:d:grow"/>
                     <rowspec value="top:4dlu:noGrow"/>
                     <rowspec value="center:d:grow"/>
@@ -358,7 +360,7 @@
                         <colspec value="left:4dlu:noGrow"/>
                         <colspec value="fill:d:grow"/>
                         <constraints>
-                          <grid row="18" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="7" anchor="0" fill="1" indent="0" use-parent-layout="false">
+                          <grid row="20" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="7" anchor="0" fill="1" indent="0" use-parent-layout="false">
                             <minimum-size width="240" height="29"/>
                             <preferred-size width="240" height="29"/>
                           </grid>
@@ -448,7 +450,7 @@
                         <colspec value="left:4dlu:noGrow"/>
                         <colspec value="fill:max(d;4px):noGrow"/>
                         <constraints>
-                          <grid row="10" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
+                          <grid row="12" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
                           <forms/>
                         </constraints>
                         <properties/>
@@ -489,7 +491,7 @@
                         <colspec value="left:4dlu:noGrow"/>
                         <colspec value="fill:max(d;4px):noGrow"/>
                         <constraints>
-                          <grid row="22" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
+                          <grid row="24" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
                           <forms/>
                         </constraints>
                         <properties/>
@@ -532,7 +534,7 @@
                         <colspec value="left:4dlu:noGrow"/>
                         <colspec value="fill:d:grow"/>
                         <constraints>
-                          <grid row="24" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="7" anchor="0" fill="1" indent="0" use-parent-layout="false">
+                          <grid row="26" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="7" anchor="0" fill="1" indent="0" use-parent-layout="false">
                             <minimum-size width="240" height="29"/>
                             <preferred-size width="240" height="29"/>
                           </grid>
@@ -578,7 +580,7 @@
                         <rowspec value="center:d:grow"/>
                         <colspec value="fill:d:grow"/>
                         <constraints>
-                          <grid row="16" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
+                          <grid row="18" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
                           <forms/>
                         </constraints>
                         <properties/>
@@ -603,7 +605,7 @@
                         <rowspec value="center:d:grow"/>
                         <colspec value="fill:d:grow"/>
                         <constraints>
-                          <grid row="20" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
+                          <grid row="22" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
                           <forms/>
                         </constraints>
                         <properties/>
@@ -678,7 +680,7 @@
                         <colspec value="left:4dlu:noGrow"/>
                         <colspec value="fill:d:grow"/>
                         <constraints>
-                          <grid row="12" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
+                          <grid row="14" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
                           <forms/>
                         </constraints>
                         <properties/>
@@ -722,7 +724,7 @@
                         <rowspec value="center:d:grow"/>
                         <colspec value="fill:d:grow"/>
                         <constraints>
-                          <grid row="14" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
+                          <grid row="16" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
                           <forms/>
                         </constraints>
                         <properties/>
@@ -746,7 +748,7 @@
                       </grid>
                       <component id="d39c3" class="javax.swing.JButton" binding="cleanTerminalBtn">
                         <constraints>
-                          <grid row="26" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="0" fill="0" indent="0" use-parent-layout="false">
+                          <grid row="28" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="0" fill="0" indent="0" use-parent-layout="false">
                             <preferred-size width="260" height="25"/>
                             <maximum-size width="400" height="200"/>
                           </grid>
@@ -756,6 +758,46 @@
                           <text value="Очистить терминал"/>
                         </properties>
                       </component>
+                      <grid id="84033" binding="jpStringEndian" layout-manager="FormLayout">
+                        <rowspec value="center:d:grow"/>
+                        <colspec value="fill:max(d;4px):noGrow"/>
+                        <colspec value="left:4dlu:noGrow"/>
+                        <colspec value="fill:d:grow"/>
+                        <colspec value="left:4dlu:noGrow"/>
+                        <colspec value="fill:max(d;4px):noGrow"/>
+                        <constraints>
+                          <grid row="10" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="1" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
+                          <forms/>
+                        </constraints>
+                        <properties/>
+                        <border type="none"/>
+                        <children>
+                          <component id="7f47f" class="javax.swing.JLabel" binding="jlbComSytingEndian">
+                            <constraints>
+                              <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
+                              <forms/>
+                            </constraints>
+                            <properties>
+                              <text value="Завершение строки"/>
+                            </properties>
+                          </component>
+                          <component id="1cd0c" class="javax.swing.JComboBox" binding="jcbComStringEndian">
+                            <constraints>
+                              <grid row="0" column="4" row-span="1" col-span="1" vsize-policy="0" hsize-policy="2" anchor="8" fill="1" indent="0" use-parent-layout="false">
+                                <minimum-size width="160" height="-1"/>
+                                <preferred-size width="160" height="-1"/>
+                                <maximum-size width="160" height="-1"/>
+                              </grid>
+                              <forms/>
+                            </constraints>
+                            <properties>
+                              <maximumSize width="150" height="32767"/>
+                              <minimumSize width="150" height="30"/>
+                              <preferredSize width="150" height="30"/>
+                            </properties>
+                          </component>
+                        </children>
+                      </grid>
                     </children>
                   </grid>
                   <grid id="a6165" binding="clientSettings" layout-manager="FormLayout">

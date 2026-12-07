@@ -15,6 +15,7 @@ import org.example.services.loggers.PoolLogger;
 import org.example.device.*;
 import org.example.services.pooling.behavior.algorythms.RuleStorage;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.example.services.transport.serial.StringEndianList;
 import org.example.utilites.properties.MyProperties;
 import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.DeviceCatalog;
@@ -141,6 +142,11 @@ public class ComDataCollector implements Runnable{
             }
         }catch (RuntimeException e){
             log.error("Device in ComDataCollector creating ERROR" + e.getMessage());
+        }
+
+        int endianIndex = state.getStringEndian(clientId);
+        if (device != null && endianIndex >= 0 && endianIndex < StringEndianList.values().length) {
+            device.setStrEndian(StringEndianList.values()[endianIndex]);
         }
 
         this.comPort = comPort;
@@ -433,11 +439,12 @@ public class ComDataCollector implements Runnable{
         String textToSend = pref+cmd;
         lastSentCommandText = textToSend;
         device.setCmdToSend(pref+cmd);
-        byte[] buffer = new byte[textToSend.length() + device.getStrEndian().length];
+        byte[] endian = device.getStrEndian();
+        byte[] buffer = new byte[textToSend.length() + endian.length];
         for (int i = 0; i < textToSend.length(); i++) {
             buffer[i] = (byte) textToSend.charAt(i);
         }
-        System.arraycopy(device.getStrEndian(), 0, buffer, textToSend.length() , device.getStrEndian().length);
+        System.arraycopy(endian, 0, buffer, textToSend.length(), endian.length);
         byte[] sendBuffer = resolveSendBuffer(textToSend, buffer);
 
         if(! device.isASCII()){
@@ -682,6 +689,17 @@ public class ComDataCollector implements Runnable{
         this.poolDelay = poolDelay;
         log.info("Новое значение задержки опроса " + poolDelay);
     }
+
+    /** Меняет терминатор строки у устройства без переоткрытия COM-порта. */
+    public void setStringEndian(StringEndianList endian) {
+        if (device != null && endian != null) {
+            device.setStrEndian(endian);
+            lastSentCommandText = null;
+            log.info("Терминатор строки изменён на {} для порта {}", endian,
+                    comPort != null ? comPort.getSystemPortName() : "?");
+        }
+    }
+
     public void setTextToSendString(String prf, String cmd, int clientId){
         if(cmd == null || cmd.isEmpty()){
             log.warn("Пустая команда");

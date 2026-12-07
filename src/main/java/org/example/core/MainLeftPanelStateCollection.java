@@ -280,6 +280,14 @@ public class MainLeftPanelStateCollection {
         stateObj.setBaudRateValue(state);
     }
 
+    public void setStringEndian(int clientId, int state) {
+        MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
+        if (stateObj == null) {
+            throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
+        }
+        stateObj.setStringEndian(state);
+    }
+
     public void setCommandToSend(int clientId, String command) {
         //System.out.println(" Вызвано сохранение строки для отправки " +  clientId + " строка " + command);
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
@@ -425,6 +433,14 @@ public class MainLeftPanelStateCollection {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
         }
         return stateObj.getBaudRateValue();
+    }
+
+    public int getStringEndian(int clientId) {
+        MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
+        if (stateObj == null) {
+            throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
+        }
+        return stateObj.getStringEndian();
     }
 
     public int getProtocol(int clientId) {

@@ -56,6 +56,10 @@ public class ConnectionSettingsService {
         stateCollection.setDataBitsValue(clientId, DataBitsList.getNameLikeArray(dataBitsIndex));
     }
 
+    public void updateStringEndian(int clientId, int endianIndex) {
+        stateCollection.setStringEndian(clientId, endianIndex);
+    }
+
     public void updateProtocol(int clientId, int protocolIndex) {
         stateCollection.setProtocol(clientId, protocolIndex);
     }
@@ -90,6 +94,10 @@ public class ConnectionSettingsService {
 
     public int getProtocol(int clientId) {
         return stateCollection.getProtocol(clientId);
+    }
+
+    public int getStringEndian(int clientId) {
+        return stateCollection.getStringEndian(clientId);
     }
 
     public int getClientIdByTab(int tabNumber) {

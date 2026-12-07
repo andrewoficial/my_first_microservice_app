@@ -11,6 +11,7 @@ import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.PoolLogger;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.example.services.transport.serial.StringEndianList;
 import org.example.utilites.MyUtilities;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
@@ -470,6 +471,47 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             } else {
                 System.setProperty(key, previous);
             }
+        }
+    }
+
+    @Test
+    @DisplayName("Терминатор из состояния применяется к устройству при создании коллектора")
+    void stringEndianFromStateAppliedOnCreate() throws Exception {
+        state.setStringEndian(CLIENT_ID, StringEndianList.LF.ordinal());
+        ComDataCollector bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
+                port, 200, false, CLIENT_ID, parent, storage);
+        try {
+            assertArrayEquals(new byte[]{10}, readDevice(bkm).getStrEndian());
+        } finally {
+            bkm.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("Смена терминатора на лету доходит до устройства")
+    void stringEndianChangedOnFly() throws Exception {
+        SomeDevice device = mock(SomeDevice.class);
+        setField(collector, "device", device);
+
+        collector.setStringEndian(StringEndianList.CR_LF);
+
+        verify(device).setStrEndian(StringEndianList.CR_LF);
+    }
+
+    @Test
+    @DisplayName("После смены терминатора следующий кадр уходит с новым окончанием")
+    void sendUsesChangedEndian() throws Exception {
+        ComDataCollector bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
+                port, 200, false, CLIENT_ID, parent, storage);
+        try {
+            bkm.setStringEndian(StringEndianList.CR_LF);
+            bkm.sendOnce("", "A?", CLIENT_ID, false);
+
+            ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
+            verify(port).writeBytes(captor.capture(), anyInt());
+            assertEquals("&A?\r\n", new String(captor.getValue(), StandardCharsets.US_ASCII));
+        } finally {
+            bkm.shutdown();
         }
     }
 

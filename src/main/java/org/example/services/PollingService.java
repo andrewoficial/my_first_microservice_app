@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
+import org.example.services.transport.serial.StringEndianList;
 import org.example.utilites.properties.MyProperties;
 import org.springframework.stereotype.Service;
 
@@ -60,6 +61,24 @@ public class PollingService {
         ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(clientId);
         if (collector != null) {
             collector.setTextToSendString(prefix, command, clientId);
+        }
+    }
+
+    /**
+     * Меняет терминатор строки у работающего коллектора без переоткрытия порта.
+     */
+    public void updateStringEndian(int clientId, int endianIndex) {
+        StringEndianList[] values = StringEndianList.values();
+        if (endianIndex < 0 || endianIndex >= values.length) {
+            log.warn("Некорректный индекс терминатора {} для клиента {}", endianIndex, clientId);
+            return;
+        }
+        ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(clientId);
+        if (collector != null) {
+            collector.setStringEndian(values[endianIndex]);
+            log.info("Терминатор строки для клиента {} изменён на {}", clientId, values[endianIndex]);
+        } else {
+            log.info("Для клиента {} потока опроса не существует, терминатор сохранён в состоянии", clientId);
         }
     }
 

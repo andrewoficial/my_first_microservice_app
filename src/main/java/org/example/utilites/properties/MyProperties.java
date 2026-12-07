@@ -750,6 +750,24 @@ public class MyProperties {
         processParameters(intSetters, intParams);
         processParameters(stringSetters, stringParams);
         applyStoredProtocols();
+        restoreStringEndian();
+    }
+
+    /** Терминатор строки хранится отдельно: -1/пусто = взять типовой у протокола. */
+    private void restoreStringEndian() {
+        if (tabNumber == null || leftPanelStateCollection == null) {
+            return;
+        }
+        Integer[] codes = settingsLoader.getIntegerArray("stringEndian", -1, tabCounter);
+        for (int i = 0; i < codes.length; i++) {
+            if (codes[i] == null || codes[i] < 0) {
+                continue;
+            }
+            int clientId = leftPanelStateCollection.findClientIdByTabNumber(tabNumber[i]);
+            if (clientId != -1) {
+                leftPanelStateCollection.setStringEndian(clientId, codes[i]);
+            }
+        }
     }
 
     /**
@@ -869,7 +887,8 @@ public class MyProperties {
         String[] propertyKeys = {
                 "clientId", "tabNumber", "protocol", "baudRate", "baudRateCode",
                 "stopBits", "stopBitsCode", "dataBits", "dataBitsCode",
-                "parityBit", "parityBitCode", "command", "prefix", "visibleName", "connectionType"
+                "parityBit", "parityBitCode", "stringEndian",
+                "command", "prefix", "visibleName", "connectionType"
         };
         Map<String, List<String>> propertyValues = new LinkedHashMap<>();
         for (String key : propertyKeys) {
@@ -892,6 +911,8 @@ public class MyProperties {
 
             propertyValues.get("parityBit").add(String.valueOf(ParityList.getNameLikeArray(state.getParityBit())));
             propertyValues.get("parityBitCode").add(String.valueOf(state.getParityBit()));
+
+            propertyValues.get("stringEndian").add(String.valueOf(state.getStringEndian()));
 
             propertyValues.get("command").add(String.valueOf(state.getCommand()));
             propertyValues.get("prefix").add(String.valueOf(state.getPrefix()));

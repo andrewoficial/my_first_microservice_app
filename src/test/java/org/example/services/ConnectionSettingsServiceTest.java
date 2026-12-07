@@ -3,6 +3,7 @@ package org.example.services;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.transport.serial.DataBitsList;
 import org.example.services.transport.serial.StopBitsList;
+import org.example.services.transport.serial.StringEndianList;
 import org.example.utilites.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -218,5 +219,21 @@ public class ConnectionSettingsServiceTest {
         when(properties.getLeftPanelStateCollection()).thenReturn(stateCollection);
 
         assertSame(stateCollection, service.getRestoredState());
+    }
+
+    // ------------------------------------------------------------------
+    // Терминатор строки
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("stringEndian: по умолчанию -1 (типовой у протокола), затем сохраняется индекс")
+    public void stringEndianStoredPerTab() {
+        assertEquals(-1, service.getStringEndian(clientId));
+
+        service.updateStringEndian(clientId, StringEndianList.CR.ordinal());
+        assertEquals(StringEndianList.CR.ordinal(), service.getStringEndian(clientId));
+
+        service.updateStringEndian(clientId, StringEndianList.CR_LF.ordinal());
+        assertEquals(StringEndianList.CR_LF.ordinal(), service.getStringEndian(clientId));
     }
 }

@@ -52,4 +52,37 @@ public enum StringEndianList {
     public String getString() {
         return new String(value);
     }
+
+    /** Человекочитаемая подпись для GUI. */
+    public String getDisplayName() {
+        switch (this) {
+            case NO:
+                return "Нет";
+            case CR:
+                return "CR";
+            case LF:
+                return "LF";
+            case CR_LF:
+                return "CR+LF";
+            default:
+                return name();
+        }
+    }
+
+    public static String getNameLikeString(int number) {
+        return values()[number].getDisplayName();
+    }
+
+    /** Индекс по байтам терминатора; -1, если такого варианта нет. */
+    public static int indexOf(byte[] bytes) {
+        if (bytes == null) {
+            return -1;
+        }
+        for (StringEndianList endian : values()) {
+            if (Arrays.equals(endian.getBytes(), bytes)) {
+                return endian.ordinal();
+            }
+        }
+        return -1;
+    }
 }
