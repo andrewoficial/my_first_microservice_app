@@ -113,6 +113,67 @@ class BeLeadResponderTest {
     }
 
     @Test
+    @DisplayName("DLE-стаффинг: 0x10 в payload передаётся как 10 10 и распаковывается парсером")
+    void dleStuffingEscapesPayloadBytes() {
+        emulator.setDetectorSignal(0x1010);
+        emulator.setReferenceSignal(0x1010);
+
+        byte[] response = responder.process(registry.buildReadCommand((byte) 0x01, null));
+
+        // 27 базовых байт + 4 экранированных (по два байта 0x10 в каждом сигнале).
+        assertEquals(31, response.length);
+        assertChecksum(response);
+        assertEquals(BeLeadResponder.REAL_ALL_DATA_PAYLOAD_LENGTH, response[2]);
+        AnswerValues values = registry.getCommandList().getCommand("getAllData").parse(response);
+        assertNotNull(values);
+        assertEquals(0x1010, values.getValues()[4], 1e-9);
+        assertEquals(0x1010, values.getValues()[5], 1e-9);
+    }
+
+    @Test
+    @DisplayName("без стаффинга кадр остаётся 27 байт, а 0x1010 не распаковывается")
+    void dleStuffingCanBeDisabled() {
+        emulator.setDleStuffing(false);
+        emulator.setDetectorSignal(0x1010);
+        emulator.setReferenceSignal(0x1010);
+
+        byte[] response = responder.process(registry.buildReadCommand((byte) 0x01, null));
+
+        assertEquals(27, response.length);
+        assertChecksum(response);
+        AnswerValues values = registry.getCommandList().getCommand("getAllData").parse(response);
+        assertNotNull(values);
+        assertEquals(0x1010, values.getValues()[4], 1e-9);
+        assertEquals(0x1010, values.getValues()[5], 1e-9);
+    }
+
+    @Test
+    @DisplayName("getSimpleData: байт длины 0x10 не путается с экранированным первым байтом")
+    void simpleDataLengthByteIsNotUnescaped() {
+        float stuffed = Float.intBitsToFloat(0x10101010);
+        emulator.setConcentrationPpm(stuffed);
+
+        byte[] response = responder.process(registry.buildReadCommand((byte) 0x06, null));
+
+        // 23 базовых байта + 4 экранированных байта в первой float.
+        assertEquals(27, response.length);
+        assertEquals(0x10, response[2] & 0xFF);
+        assertChecksum(response);
+        AnswerValues values = registry.getCommandList().getCommand("getSimpleData").parse(response);
+        assertNotNull(values);
+        assertEquals((double) stuffed, values.getValues()[0], 0.0);
+    }
+
+    @Test
+    @DisplayName("escape удваивает только 0x10")
+    void escapeDoublesOnlyDle() {
+        assertArrayEquals(new byte[]{0x10, 0x10, 0x20, 0x10, 0x10},
+                BeLeadResponder.escape(new byte[]{0x10, 0x20, 0x10}));
+        assertArrayEquals(new byte[]{0x01, 0x02},
+                BeLeadResponder.escape(new byte[]{0x01, 0x02}));
+    }
+
+    @Test
     @DisplayName("setZero: ACK A5 16 10 1F CS")
     void setZeroAck() {
         byte[] response = responder.process(registry.buildWriteCommand((byte) 0x02, null));

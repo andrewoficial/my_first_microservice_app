@@ -16,6 +16,10 @@ import java.util.Arrays;
  * реального прибора (полный кадр 27 байт): версия, статус, концентрация,
  * температура, два сигнала и поглощение. Для проверки парсера можно включить
  * 32-байтный payload (кадр 39 байт), который ждёт реестр команд.
+ *
+ * <p>Данные экранируются DLE-стаффингом: байт {@code 0x10} передаётся как
+ * {@code 10 10}, а контрольная сумма считается по уже экранированным байтам.
+ * Длина в заголовке — логическая (до стаффинга), как у Dynament.
  */
 public class BeLeadResponder {
 
@@ -170,17 +174,41 @@ public class BeLeadResponder {
     }
 
     public byte[] dataFrame(byte[] payload) {
-        byte[] frame = new byte[3 + payload.length + 2 + 2];
+        byte[] wirePayload = emulator.isDleStuffing() ? escape(payload) : payload;
+        byte[] frame = new byte[3 + wirePayload.length + 2 + 2];
         frame[0] = (byte) START;
         frame[1] = (byte) DAT;
+        // Длина в заголовке — логическая, до стаффинга.
         frame[2] = (byte) payload.length;
-        System.arraycopy(payload, 0, frame, 3, payload.length);
-        frame[3 + payload.length] = (byte) DLE;
-        frame[4 + payload.length] = (byte) EOF;
+        System.arraycopy(wirePayload, 0, frame, 3, wirePayload.length);
+        frame[3 + wirePayload.length] = (byte) DLE;
+        frame[4 + wirePayload.length] = (byte) EOF;
         int checksum = checksum(frame, frame.length - 2);
         frame[frame.length - 2] = (byte) ((checksum >> 8) & 0xFF);
         frame[frame.length - 1] = (byte) (checksum & 0xFF);
         return frame;
+    }
+
+    /** DLE-стаффинг: каждый байт {@code 0x10} превращается в {@code 10 10}. */
+    public static byte[] escape(byte[] data) {
+        int extra = 0;
+        for (byte value : data) {
+            if (u(value) == DLE) {
+                extra++;
+            }
+        }
+        if (extra == 0) {
+            return data.clone();
+        }
+        byte[] escaped = new byte[data.length + extra];
+        int index = 0;
+        for (byte value : data) {
+            escaped[index++] = value;
+            if (u(value) == DLE) {
+                escaped[index++] = value;
+            }
+        }
+        return escaped;
     }
 
     private byte[] writeReply() {

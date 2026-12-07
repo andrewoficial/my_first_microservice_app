@@ -7,6 +7,7 @@ import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.utilites.MyUtilities;
+import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.*;
@@ -200,8 +201,14 @@ public class BeLeadCommandRegistry extends DeviceCommandRegistry {
                 return null;
             }
 
+            byte[] frame = normalizeDataFrame(response, dataLength);
+            if (frame == null) {
+                log.warn("BELEAD: Некорректная длина кадра SimpleDataResponse");
+                return null;
+            }
+
             // Извлекаем 16 байт данных (4 float значения)
-            byte[] data = Arrays.copyOfRange(response, 3, 3 + dataLength);
+            byte[] data = Arrays.copyOfRange(frame, 3, 3 + dataLength);
 
             // Парсим концентрацию (байты 0-3)
             float concentration = ByteBuffer.wrap(Arrays.copyOfRange(data, 0, 4))
@@ -247,17 +254,18 @@ public class BeLeadCommandRegistry extends DeviceCommandRegistry {
         // Assuming no length byte, payload starts at index 2, length variable
         // But to match Dynament, assume length at [2], payload from 3
         int dataLength = Byte.toUnsignedInt(response[2]);
-        byte[] payload = Arrays.copyOfRange(response, 3, 3 + dataLength);
-
-        if (payload.length < dataLength) {
-            log.warn("BELEAD: Несоответствие длины данных");
-            return null;
-        }
-
-        if (payload.length < 20) {
+        if (dataLength < 20) {
             log.warn("BELEAD: Недостаточная длина данных для парсинга DataResponse");
             return null;
         }
+
+        byte[] frame = normalizeDataFrame(response, dataLength);
+        if (frame == null) {
+            log.warn("BELEAD: Несоответствие длины данных в DataResponse");
+            return null;
+        }
+
+        byte[] payload = Arrays.copyOfRange(frame, 3, 3 + dataLength);
 
         String version = Byte.toUnsignedInt(payload[0]) + "." + Byte.toUnsignedInt(payload[1]);
         answerValues.addValue(Double.parseDouble(version), "Версия прошивки");
@@ -312,6 +320,51 @@ public class BeLeadCommandRegistry extends DeviceCommandRegistry {
         }
 
         return answerValues;
+    }
+
+    /**
+     * Приводит кадр данных к логическому виду. Если на линии больше байт, чем
+     * {@code 3 + dataLength + 4}, значит прибор применил DLE-стаффинг
+     * ({@code 0x10} → {@code 10 10}) — распаковываем только область payload,
+     * не трогая заголовок и контрольную сумму.
+     *
+     * @return кадр ровно {@code 3 + dataLength + 4} байт или null
+     */
+    private byte[] normalizeDataFrame(byte[] response, int dataLength) {
+        int expected = 3 + dataLength + 4;
+        if (response.length < expected) {
+            return null;
+        }
+        byte[] frame = response.length == expected ? response : unescapeFrame(response);
+        return frame.length < expected ? null : frame;
+    }
+
+    /**
+     * Распаковывает DLE-стаффинг в payload. Заголовок ({@code A5 1A len})
+     * и хвост ({@code 10 1F CS CS}) остаются как есть: иначе байт длины
+     * {@code 0x10} можно спутать с экранированным байтом данных.
+     */
+    private static byte[] unescapeFrame(byte[] frame) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(frame.length);
+        int header = Math.min(3, frame.length);
+        out.write(frame, 0, header);
+        int index = header;
+        while (index < frame.length - 1) {
+            int current = Byte.toUnsignedInt(frame[index]);
+            int next = Byte.toUnsignedInt(frame[index + 1]);
+            if (current == Byte.toUnsignedInt(DLE) && next == Byte.toUnsignedInt(DLE)) {
+                out.write(DLE);
+                index += 2;
+                continue;
+            }
+            if (current == Byte.toUnsignedInt(DLE) && next == Byte.toUnsignedInt(EOF)) {
+                break;
+            }
+            out.write(frame, index, 1);
+            index++;
+        }
+        out.write(frame, index, frame.length - index);
+        return out.toByteArray();
     }
 
     private String parseStatusFlags(byte[] statusBytes) {

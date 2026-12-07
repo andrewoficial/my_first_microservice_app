@@ -66,6 +66,7 @@ public class BeLeadEmulationPanel extends JPanel {
     private final JComboBox<String> allDataLengthCombo = new JComboBox<>(new String[]{
             "20 байт — как реальный прибор (кадр 27)",
             "32 байта — расширенный (кадр 39)"});
+    private final JCheckBox dleStuffingCheck = new JCheckBox("DLE-стаффинг (10 → 10 10)", true);
     private final JSpinner majorSpinner = new JSpinner(new SpinnerNumberModel(1, 0, 255, 1));
     private final JSpinner minorSpinner = new JSpinner(new SpinnerNumberModel(2, 0, 255, 1));
     private final JSpinner statusSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 65535, 1));
@@ -157,6 +158,8 @@ public class BeLeadEmulationPanel extends JPanel {
                 allDataLengthCombo.getSelectedIndex() == 1
                         ? BeLeadResponder.ALL_DATA_PAYLOAD_LENGTH
                         : BeLeadResponder.REAL_ALL_DATA_PAYLOAD_LENGTH));
+        dleStuffingCheck.addActionListener(e ->
+                emulator.setDleStuffing(dleStuffingCheck.isSelected()));
         concentrationSpinner.addChangeListener(e ->
                 emulator.setConcentrationPpm((float) doubleValue(concentrationSpinner)));
         temperatureSpinner.addChangeListener(e ->
@@ -216,6 +219,8 @@ public class BeLeadEmulationPanel extends JPanel {
         panel.add(Box.createVerticalStrut(4));
         panel.add(label("Длина ответа getAllData"));
         panel.add(fullWidth(allDataLengthCombo));
+        dleStuffingCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(dleStuffingCheck);
 
         panel.add(Box.createVerticalStrut(4));
         panel.add(label("Концентрация, ppm"));

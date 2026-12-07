@@ -56,6 +56,13 @@ public class BeLeadEmulator {
      */
     private volatile int allDataPayloadLength = 20;
 
+    /**
+     * DLE-стаффинг: байт данных {@code 0x10} передаётся как {@code 10 10}.
+     * Так же ведёт себя Dynament с тем же терминатором {@code 10 1F}.
+     * Можно выключить для проверки родной программы без стаффинга.
+     */
+    private volatile boolean dleStuffing = true;
+
     private volatile WriteResponse writeResponse = WriteResponse.ACK;
     private volatile int nakCode = 1;
 
@@ -165,6 +172,14 @@ public class BeLeadEmulator {
 
     public void setAllDataPayloadLength(int length) {
         this.allDataPayloadLength = length == 32 ? 32 : 20;
+    }
+
+    public boolean isDleStuffing() {
+        return dleStuffing;
+    }
+
+    public void setDleStuffing(boolean dleStuffing) {
+        this.dleStuffing = dleStuffing;
     }
 
     public WriteResponse getWriteResponse() {
