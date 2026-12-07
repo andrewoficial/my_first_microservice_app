@@ -68,20 +68,20 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
         commandList.addCommand(createFCommand());
 
         // Measurements (ASCII text)
-        commandList.addCommand(ascii("MMESU", "MMESU — быстрые показания", 200, this::parseMmesuLike));
-        commandList.addCommand(ascii("LOGO", "LOGO — лог один раз", 220, this::parseMmesuLike));
+        commandList.addCommand(ascii("MMESU", "MMESU — 12 значений: One_V, Two_V, Thre_V, Cur_One, Cur_Two, FPWR, C_One_Poly, C_Two_Poly, TermBMF, PresBMF, HydmBM, CurrRes", 200, this::parseMmesuLike));
+        commandList.addCommand(ascii("LOGO", "LOGO — разовый лог в формате LOG", 220, this::parseMmesuLike));
         commandList.addCommand(ascii("LOG", "LOG — вкл/выкл авто-лог", 220, this::parseMmesuLike));
-        commandList.addCommand(ascii("CONC?", "CONC? — основные показатели", 80, this::parseConcResponse));
+        commandList.addCommand(ascii("CONC?", "CONC? — FEE, CUR, TER, HUD, PRS, PWR", 80, this::parseConcResponse));
 
         // Power
-        commandList.addCommand(ascii("FPWR?", "FPWR? — статус питания потребителя", 40, this::parseFpwrResponse));
-        commandList.addCommand(ascii("FPWR", "FPWR — вкл/выкл питание потребителя", 40, this::parseFpwrResponse));
+        commandList.addCommand(ascii("FPWR?", "FPWR? — статус питания потребителя (ON/OFF)", 40, this::parseFpwrResponse));
+        commandList.addCommand(ascii("FPWR", "FPWR — переключить питание потребителя", 40, this::parseFpwrResponse));
         commandList.addCommand(ascii("SENSON", "SENSON — мост плата↔потребитель ON", 20, this::parseOkOrText));
         commandList.addCommand(ascii("SENSOFF", "SENSOFF — мост плата↔потребитель OFF", 20, this::parseOkOrText));
 
         // System
-        commandList.addCommand(ascii("GCOEF", "GCOEF — коэффициенты / системные настройки", 800, this::parseOkOrText));
-        commandList.addCommand(ascii("REBOOT", "REBOOT — программная перезагрузка", 300, this::parseOkOrText));
+        commandList.addCommand(ascii("GCOEF", "GCOEF — чтение даты, полиномов и коэффициентов", 800, this::parseOkOrText));
+        commandList.addCommand(ascii("REBOOT", "REBOOT — перезагрузка (настройки сохраняются)", 300, this::parseOkOrText));
         commandList.addCommand(ascii("SREV?", "SREV? — версия ПО", 40, this::parseSoftwareRev));
         commandList.addCommand(ascii("SRAL?", "SRAL? — серийный номер", 20, this::parseSerial));
         commandList.addCommand(ascii("%**", "%** — запрос адреса", 10, this::parseAddress));
@@ -91,13 +91,13 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
         commandList.addCommand(createSdasCommand());
 
         // Multi-step calibration entry points (device answers Ok then waits for values)
-        commandList.addCommand(ascii("SPOLY0", "SPOLY0 — задать полином CH0 (далее 6 коэфф.)", 20, this::parseOkOrText));
-        commandList.addCommand(ascii("SPOLY1", "SPOLY1 — задать полином CH1 (далее 6 коэфф.)", 20, this::parseOkOrText));
-        commandList.addCommand(ascii("SVOLT0", "SVOLT0 — нули АЦП (далее 3 значения)", 20, this::parseOkOrText));
-        commandList.addCommand(ascii("STRGLV", "STRGLV — trigger level (далее 1 значение)", 20, this::parseOkOrText));
-        commandList.addCommand(ascii("SV2AMP", "SV2AMP — V→A коэффициенты (далее 2 значения)", 20, this::parseOkOrText));
-        commandList.addCommand(ascii("SCABD", "SCABD — дата калибровки (далее ДД ММ ГГГГ)", 20, this::parseOkOrText));
-        commandList.addCommand(ascii("URTMOD", "URTMOD — скорость UART (далее baud)", 20, this::parseOkOrText));
+        commandList.addCommand(ascii("SPOLY0", "SPOLY0 — полином CH0 (запись; далее 6 значений A0..A5)", 20, this::parseOkOrText));
+        commandList.addCommand(ascii("SPOLY1", "SPOLY1 — полином CH1 (запись; далее 6 значений A0..A5)", 20, this::parseOkOrText));
+        commandList.addCommand(ascii("SVOLT0", "SVOLT0 — нули АЦП (запись; далее 3 значения)", 20, this::parseOkOrText));
+        commandList.addCommand(ascii("STRGLV", "STRGLV — trigger level (запись; далее 1 значение)", 20, this::parseOkOrText));
+        commandList.addCommand(ascii("SV2AMP", "SV2AMP — V→A коэффициенты (запись; далее 2 значения)", 20, this::parseOkOrText));
+        commandList.addCommand(ascii("SCABD", "SCABD — дата калибровки (запись; далее ДД ММ ГГГГ)", 20, this::parseOkOrText));
+        commandList.addCommand(ascii("URTMOD", "URTMOD — скорость UART (запись; далее baud)", 20, this::parseOkOrText));
     }
 
     private SingleCommand ascii(String name, String description, int expectedBytes,
@@ -117,7 +117,7 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
     private SingleCommand createSlasCommand() {
         SingleCommand command = new SingleCommand(
                 "SLAS",
-                "SLAS 0010 — усреднение для LOG/LOGO (LogAproxStep_K1)",
+                "SLAS 0010 — усреднение LOG/LOGO (LogAproxStep_K1, 0..9999)",
                 "SLAS",
                 "SLAS 0010".getBytes(StandardCharsets.US_ASCII),
                 args -> {
@@ -137,7 +137,7 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
     private SingleCommand createSdasCommand() {
         SingleCommand command = new SingleCommand(
                 "SDAS",
-                "SDAS 0010 — усреднение для MMESU/фона (LogAproxStep_K2)",
+                "SDAS 0010 — усреднение MMESU/фона (LogAproxStep_K2, 0..9999)",
                 "SDAS",
                 "SDAS 0010".getBytes(StandardCharsets.US_ASCII),
                 args -> {

@@ -1140,8 +1140,14 @@ public class MainWindow extends JFrame implements Rendeble {
         jpSendInput.add(jpAsciiInput, BorderLayout.SOUTH);
 
         jpNonAsciCommandListPanel.setMinimumSize(new Dimension(0, 0));
-        jpNonAsciCommandListPanel.setPreferredSize(new Dimension(0, 100));
-        setSendInputPreferredHeight(140);
+        int rows = 0;
+        if (device.getCommandListClass() != null
+                && device.getCommandListClass().getCommandPool() != null) {
+            rows = device.getCommandListClass().getCommandPool().size();
+        }
+        int listHeight = Math.min(220, Math.max(80, rows * 42 + 10));
+        jpNonAsciCommandListPanel.setPreferredSize(new Dimension(0, listHeight));
+        setSendInputPreferredHeight(listHeight + jpAsciiInput.getPreferredSize().height + 10);
         commandListVisible = true;
 
         jpSendInput.revalidate();
@@ -1159,7 +1165,8 @@ public class MainWindow extends JFrame implements Rendeble {
             JPanel commandPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
             commandPanel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 
-            JLabel commandLabel = new JLabel(entry.getValue().getDescription());
+            JLabel commandLabel = new JLabel(wrapCommandHint(entry.getValue().getDescription()));
+            commandLabel.setToolTipText(entry.getValue().getDescription());
             commandPanel.add(commandLabel);
 
             List<ArgumentDescriptor> arguments = entry.getValue().getArguments();
@@ -1220,6 +1227,18 @@ public class MainWindow extends JFrame implements Rendeble {
 
         scrollPane.setPreferredSize(new Dimension(0, 100));
         return scrollPane;
+    }
+
+    /** HTML-обёртка, чтобы длинные протокольные подсказки не разъезжались в одну строку. */
+    private static String wrapCommandHint(String text) {
+        if (text == null || text.isBlank()) {
+            return "<html></html>";
+        }
+        String escaped = text
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+        return "<html><div style='width:280px'>" + escaped + "</div></html>";
     }
 
     private void showTemplatedAsciiPanel(SomeDevice device) {
