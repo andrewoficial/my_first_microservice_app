@@ -135,6 +135,32 @@ class BuiltInCatalogFactoryTest {
     }
 
     @Test
+    @DisplayName("OWON: реальные ответы COM89 (2026-12-07) раскладываются в каналы")
+    void decodeOwonRealFrames() {
+        DeviceCatalog owon = BuiltInCatalogFactory.catalog("OWON_SPE3051");
+        assertNotNull(owon);
+
+        assertEquals(0.0, owon.codec().decode("MEAS:VOLT?",
+                "0.000\r\n".getBytes(StandardCharsets.US_ASCII)).get("meas_volt"));
+        assertEquals(0.0, owon.codec().decode("MEAS:CURR?",
+                "0.000\r\n".getBytes(StandardCharsets.US_ASCII)).get("meas_curr"));
+        assertEquals(0.0, owon.codec().decode("MEAS:POW?",
+                "0.000\r\n".getBytes(StandardCharsets.US_ASCII)).get("meas_pow"));
+        assertEquals(0.0, owon.codec().decode("OUTPut?",
+                "OFF\r\n".getBytes(StandardCharsets.US_ASCII)).get("output"));
+        assertEquals(1.0, owon.codec().decode("OUTPut?",
+                "ON\r\n".getBytes(StandardCharsets.US_ASCII)).get("output"));
+        assertEquals(5.06, owon.codec().decode("VOLT?",
+                "5.060\r\n".getBytes(StandardCharsets.US_ASCII)).get("volt_set"));
+        assertEquals(1.05, owon.codec().decode("CURR?",
+                "1.050\r\n".getBytes(StandardCharsets.US_ASCII)).get("curr_set"));
+        assertEquals(6.6, owon.codec().decode("VOLT:LIM?",
+                "6.600\r\n".getBytes(StandardCharsets.US_ASCII)).get("volt_limit"));
+        assertEquals(1.7, owon.codec().decode("CURR:LIM?",
+                "1.700\r\n".getBytes(StandardCharsets.US_ASCII)).get("curr_limit"));
+    }
+
+    @Test
     @DisplayName("BKM-4, OWON и Sens_Mipex2 переведены на новый разбор, DVK пока остаётся на legacy")
     void catalogDecodeFlags() {
         DeviceCatalog bkm4 = BuiltInCatalogFactory.catalog("BKM4_DEVICE");
