@@ -445,7 +445,9 @@ public class ComDataCollector implements Runnable{
             buffer[i] = (byte) textToSend.charAt(i);
         }
         System.arraycopy(endian, 0, buffer, textToSend.length(), endian.length);
-        byte[] sendBuffer = resolveSendBuffer(textToSend, buffer);
+        // Бинарные протоколы отправляют rawCommand из панели, а не ASCII-поле:
+        // каталоговый encode для них не применяется и не должен шуметь в логе.
+        byte[] sendBuffer = device.isASCII() ? resolveSendBuffer(textToSend, buffer) : buffer;
 
         if(! device.isASCII()){
             if(collection.containClientId(clientId) && collection.getRawCommand(clientId) != null){
