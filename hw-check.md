@@ -104,6 +104,30 @@ F[6] @F   61
   прибор сам корректирует предел, к парсеру отношения не имеет.
 - Реальные кадры закреплены тестом `BuiltInCatalogFactoryTest.decodeOwonRealFrames`.
 
+### ARD_FEE_BRD_METER / плата FEE
+
+- Порт `COM90`, `57600 8N1`, `CR`; S/N `08500010`, SW `2.19 07.11.2023`, адрес `02`.
+- Read-only: `F`, `MMESU`, `CONC?`, `FPWR?`, `SREV?`, `SRAL?`, `%**`, `GCOEF`.
+- Запись: `FPWR` (ON/OFF), `SLAS 0200`, `SDAS 0010`; исходные значения
+  `LogAproxStep_K1/K2 = 200/10` не изменились, `FPWR` возвращён в `OFF`.
+- `LOG` отвечает `Ok`; `LOGO` на этой прошивке не ответил.
+- Реальные значения: `F` → 25.39 °C, 763.0 mmHg, 23 %, V(pwr) 1.11 В,
+  serial `08500010`; `MMESU` → 0.59606 mA на потребителе, 25.35 °C,
+  763.0 mmHg, 23 %.
+- 2026-12-07: `usesCatalogDecode=true`. Перед включением добавлена страховка
+  в `ComDataCollector`: каталог применяется, только если `values`/`units`
+  совпали с legacy, иначе откат. Поэтому `F`, `CONC?`, `FPWR`, `SRAL?`, `%**`
+  идут через `Codec.decode`, а `MMESU`/`LOG`/`SREV?`/калибровки остаются
+  на legacy.
+- Найден и исправлен баг: прошивка 2.19 присылает `CONC?` без поля `PWR` —
+  теперь `PWR` опционален и подставляется как 0.
+- `MMESU`: составные единицы `deg C` и `mm Hg` больше не рвутся на `deg`/`mm`.
+- Реальные кадры закреплены тестами `ArdFeeBrdMeterHardwareFramesTest`
+  и `BuiltInCatalogFactoryTest.decodeFeeBoardRealFrames`.
+- Не проверялись (меняют режим/калибровку/скорость): `REBOOT`,
+  `SENSON`/`SENSOFF`, `SPOLY0/1`, `SVOLT0`, `STRGLV`, `SV2AMP`, `SCABD`,
+  `URTMOD`.
+
 ### Mipex2 / Sens_Mipex2
 
 - Порт и линия: по паспорту прибора (в коде 9600 8E1, `CR`).

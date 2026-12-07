@@ -3,6 +3,7 @@ package org.example.protocols;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -161,7 +162,33 @@ class BuiltInCatalogFactoryTest {
     }
 
     @Test
-    @DisplayName("BKM-4, OWON и Sens_Mipex2 переведены на новый разбор, DVK пока остаётся на legacy")
+    @DisplayName("ARD_FEE_BRD_METER: F и CONC? с реального COM90 раскладываются в каналы")
+    void decodeFeeBoardRealFrames() {
+        DeviceCatalog fee = BuiltInCatalogFactory.catalog("ARD_FEE_BRD_METER");
+        assertNotNull(fee);
+
+        String hex = "0E 30 32 35 33 39 09 30 37 36 33 30 09 30 30 30 32 33 09 "
+                + "30 30 31 31 31 09 30 30 30 31 38 09 30 30 30 32 34 09 "
+                + "30 30 30 36 30 09 30 30 30 30 31 09 30 30 30 30 31 09 "
+                + "30 30 30 31 30 09 30 38 35 30 30 30 31 30 09 02 09 0D";
+        Map<String, Object> f = fee.codec().decode("F",
+                HexFormat.of().parseHex(hex.replace(" ", "")));
+        assertEquals(11, f.size());
+        assertEquals(25.39, f.get("f_term"));
+        assertEquals(763.0, f.get("f_pres"));
+        assertEquals(23.0, f.get("f_hydm"));
+        assertEquals(8500010.0, f.get("f_serial"));
+
+        Map<String, Object> conc = fee.codec().decode("CONC?",
+                "FEE:0\tCUR:0\tTER:0\tHUD:0\tPRS:0\t\n\r"
+                        .getBytes(StandardCharsets.US_ASCII));
+        assertEquals(6, conc.size());
+        assertEquals(0.0, conc.get("conc_fee"));
+        assertEquals(0.0, conc.get("conc_pwr"));
+    }
+
+    @Test
+    @DisplayName("BKM-4, OWON, FEE-плата и Sens_Mipex2 переведены на новый разбор, DVK пока на legacy")
     void catalogDecodeFlags() {
         DeviceCatalog bkm4 = BuiltInCatalogFactory.catalog("BKM4_DEVICE");
         assertNotNull(bkm4);
@@ -170,6 +197,10 @@ class BuiltInCatalogFactoryTest {
         DeviceCatalog owon = BuiltInCatalogFactory.catalog("OWON_SPE3051");
         assertNotNull(owon);
         assertTrue(owon.usesCatalogDecode());
+
+        DeviceCatalog fee = BuiltInCatalogFactory.catalog("ARD_FEE_BRD_METER");
+        assertNotNull(fee);
+        assertTrue(fee.usesCatalogDecode());
 
         DeviceCatalog mipex = BuiltInCatalogFactory.catalog("Sens_Mipex2");
         assertNotNull(mipex);

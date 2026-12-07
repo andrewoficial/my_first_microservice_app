@@ -411,6 +411,68 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         }
     }
 
+    @Test
+    @DisplayName("NEW: FEE-плата — совпавший FPWR? берётся из каталога, MMESU откатывается на legacy")
+    void feeBoardCatalogDecodeGuard() throws Exception {
+        String key = "elephant.protocol.contract";
+        String previous = System.getProperty(key);
+        System.setProperty(key, "NEW");
+        ComDataCollector fee = null;
+        try {
+            fee = new ComDataCollector(state, "ARD_FEE_BRD_METER", "", "FPWR?",
+                    port, 200, false, CLIENT_ID, parent, storage);
+
+            SomeDevice device = mock(SomeDevice.class);
+            when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+            when(device.isASCII()).thenReturn(true);
+            when(device.getAnswer()).thenReturn("legacy");
+            setField(fee, "device", device);
+
+            AnswerValues legacyPower = new AnswerValues(1);
+            legacyPower.addValue(0.0, " feePWR");
+            when(device.getValues()).thenReturn(legacyPower);
+            setField(fee, "deviceAnswer",
+                    new DeviceAnswer(java.time.LocalDateTime.now(), "FPWR?", CLIENT_ID));
+            fee.saveReceivedByEvent("feePWR: \tOFF\r".getBytes(StandardCharsets.US_ASCII),
+                    true, System.currentTimeMillis());
+
+            ArgumentCaptor<DeviceAnswer> saved = ArgumentCaptor.forClass(DeviceAnswer.class);
+            verify(storage).addAnswer(saved.capture());
+            AnswerValues fromCatalog = saved.getValue().getAnswerReceivedValues();
+            assertNotSame(legacyPower, fromCatalog);
+            assertEquals(0.0, fromCatalog.getValues()[0], 1e-9);
+            assertEquals(" feePWR", fromCatalog.getUnits()[0]);
+            assertEquals("0.0\t", saved.getValue().getAnswerReceivedString());
+
+            // MMESU — динамический ответ: каталог даёт 1 канал, legacy 12 → fallback.
+            AnswerValues legacyMmesu = new AnswerValues(12);
+            for (int i = 0; i < 12; i++) {
+                legacyMmesu.addValue(i, " u" + i);
+            }
+            when(device.getValues()).thenReturn(legacyMmesu);
+            when(device.getAnswer()).thenReturn("legacy-mmesu");
+            setField(fee, "deviceAnswer",
+                    new DeviceAnswer(java.time.LocalDateTime.now(), "MMESU", CLIENT_ID));
+            fee.saveReceivedByEvent("0.1\tV\t0.2\tmA\r\n".getBytes(StandardCharsets.US_ASCII),
+                    true, System.currentTimeMillis());
+
+            ArgumentCaptor<DeviceAnswer> savedBoth = ArgumentCaptor.forClass(DeviceAnswer.class);
+            verify(storage, times(2)).addAnswer(savedBoth.capture());
+            assertSame(legacyMmesu, savedBoth.getAllValues().get(1).getAnswerReceivedValues());
+            assertEquals("legacy-mmesu",
+                    savedBoth.getAllValues().get(1).getAnswerReceivedString());
+        } finally {
+            if (fee != null) {
+                fee.shutdown();
+            }
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+    }
+
     /** Валидный кадр F: [0]='0', [1..5] температура, 9 полей через '\t', SN, CRC в [70]. */
     private static byte[] mipexFFrame() {
         StringBuilder sb = new StringBuilder();

@@ -77,27 +77,27 @@ public final class BuiltInCatalogFactory {
 
     private static DeviceCatalog arduinoFeeBoard() {
         List<ChannelSpec> channels = List.of(
-                num("f_term", "Температура", "°C"),
-                num("f_pres", "Давление", "mmHg"),
-                num("f_hydm", "Влажность", "%"),
-                num("f_thre_v", "Напряжение", "V"),
-                num("f_cur_one", "Ток 1", "A"),
-                num("f_cur_two", "Ток 2", "A"),
-                num("f_c_one_poly", "Полином 1", "A"),
-                num("f_c_two_poly", "Полином 2", "A"),
-                num("f_curr_res", "Сопротивление", "A"),
-                num("f_stat", "Статус", "st"),
-                num("f_serial", "Серийный номер", "SN"),
-                num("conc_fee", "FEE", ""),
-                num("conc_cur", "CUR", ""),
-                num("conc_ter", "TER", ""),
-                num("conc_hud", "HUD", ""),
-                num("conc_prs", "PRS", ""),
-                num("conc_pwr", "PWR", ""),
-                num("fee_power", "Питание потребителя", "bool"),
+                num("f_term", "Температура", " °C"),
+                num("f_pres", "Давление", " mmHg"),
+                num("f_hydm", "Влажность", " %"),
+                num("f_thre_v", "Напряжение", " V (pwr)"),
+                num("f_cur_one", "Ток 1", " A"),
+                num("f_cur_two", "Ток 2", " A"),
+                num("f_c_one_poly", "Полином 1", " A"),
+                num("f_c_two_poly", "Полином 2", " A"),
+                num("f_curr_res", "Сопротивление", " A"),
+                num("f_stat", "Статус", " st"),
+                num("f_serial", "Серийный номер", " SN"),
+                num("conc_fee", "FEE", " FEE"),
+                num("conc_cur", "CUR", " CUR mA"),
+                num("conc_ter", "TER", " TER °C"),
+                num("conc_hud", "HUD", " HUD %"),
+                num("conc_prs", "PRS", " PRS"),
+                num("conc_pwr", "PWR", " PWR V"),
+                num("fee_power", "Питание потребителя", " feePWR"),
                 num("version", "Версия ПО", ""),
-                num("serial", "Серийный номер", ""),
-                num("address", "Адрес", ""),
+                num("serial", "Серийный номер", " SN"),
+                num("address", "Адрес", " addr"),
                 num("value", "Значение", "")
         );
         return new LegacyDeviceCatalog("ARD_FEE_BRD_METER",
@@ -113,7 +113,8 @@ public final class BuiltInCatalogFactory {
                         "SREV?", List.of("version"),
                         "SRAL?", List.of("serial"),
                         "%**", List.of("address")
-                ));
+                ),
+                true);
     }
 
     private static DeviceCatalog arduinoMipex() {

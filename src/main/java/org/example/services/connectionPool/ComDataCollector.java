@@ -562,6 +562,11 @@ public class ComDataCollector implements Runnable{
             String catalogCommandId = resolveCatalogCommandId(currentAnswer.getRequestSendString());
             AnswerValues catalogValues = catalogCommandId == null
                     ? null : decodeCatalogValues(catalogCommandId, message);
+            if (catalogValues != null && legacyValues != null
+                    && !sameDecodedValues(catalogValues, legacyValues)) {
+                logDecodeMismatch(protocolId, catalogCommandId, catalogValues, legacyValues);
+                catalogValues = null;
+            }
             if (catalogValues != null) {
                 if (legacyValues != null && legacyValues.getDirection() > 0) {
                     catalogValues.setDirection(legacyValues.getDirection());
@@ -986,6 +991,43 @@ public class ComDataCollector implements Runnable{
             values.addValue(numeric, label);
         }
         return values;
+    }
+
+    /**
+     * Страховка при переводе на {@code Codec.decode}: каталог используется,
+     * только если он дал ровно те же значения и подписи, что и legacy-парсер.
+     * Иначе (динамические команды вроде MMESU/LOG, текстовые каналы, неполная
+     * карта каналов) остаёмся на legacy и не теряем данные.
+     */
+    private boolean sameDecodedValues(AnswerValues catalog, AnswerValues legacy) {
+        int count = catalog.getCounter();
+        if (count != legacy.getCounter()) {
+            return false;
+        }
+        for (int i = 0; i < count; i++) {
+            if (Double.compare(catalog.getValues()[i], legacy.getValues()[i]) != 0) {
+                return false;
+            }
+            if (!Objects.equals(catalog.getUnits()[i], legacy.getUnits()[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void logDecodeMismatch(String protocolId, String commandId,
+                                   AnswerValues catalog, AnswerValues legacy) {
+        String key = "decode-mismatch:" + commandId;
+        if (contractMatchLogged.add(key)) {
+            log.warn("[contract:NEW] decode расходится с legacy protocol={} id='{}' "
+                            + "legacyValues={} legacyUnits={} catalogValues={} catalogUnits={} — legacy",
+                    protocolId, commandId,
+                    Arrays.toString(legacy.getValues()), Arrays.toString(legacy.getUnits()),
+                    Arrays.toString(catalog.getValues()), Arrays.toString(catalog.getUnits()));
+        } else {
+            log.debug("[contract:NEW] decode расходится с legacy protocol={} id='{}' — legacy",
+                    protocolId, commandId);
+        }
     }
 
     /** Формат строки для SumLog/UI, совместимый с Mipex/DVK: 2 знака у первого, дальше целые. */

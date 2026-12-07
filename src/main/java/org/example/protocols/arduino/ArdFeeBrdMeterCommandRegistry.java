@@ -45,7 +45,7 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
     private static final int SERIAL_NUMBER_INDEX = 10;
 
     private static final Pattern CONC_PATTERN = Pattern.compile(
-            "FEE:([\\d.+-]+)\\s+CUR:([\\d.+-]+)\\s+TER:([\\d.+-]+)\\s+HUD:([\\d.+-]+)\\s+PRS:([\\d.+-]+)\\s+PWR:([\\d.+-]+)",
+            "FEE:([\\d.+-]+)\\s+CUR:([\\d.+-]+)\\s+TER:([\\d.+-]+)\\s+HUD:([\\d.+-]+)\\s+PRS:([\\d.+-]+)(?:\\s+PWR:([\\d.+-]+))?",
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern FPWR_PATTERN = Pattern.compile(
@@ -226,8 +226,19 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
             }
             try {
                 vals.add(Double.parseDouble(tok.replace(',', '.')));
-                units.add(" " + tokens[i + 1]);
-                i += 2;
+                int consumed = 2;
+                String unit = tokens[i + 1];
+                if (i + 2 < tokens.length) {
+                    if ("deg".equalsIgnoreCase(unit) && "C".equalsIgnoreCase(tokens[i + 2])) {
+                        unit = "deg C";
+                        consumed = 3;
+                    } else if ("mm".equalsIgnoreCase(unit) && "Hg".equalsIgnoreCase(tokens[i + 2])) {
+                        unit = "mm Hg";
+                        consumed = 3;
+                    }
+                }
+                units.add(" " + unit);
+                i += consumed;
             } catch (NumberFormatException ex) {
                 i++;
             }
@@ -255,7 +266,9 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
         av.addValue(Double.parseDouble(m.group(3)), " TER °C");
         av.addValue(Double.parseDouble(m.group(4)), " HUD %");
         av.addValue(Double.parseDouble(m.group(5)), " PRS");
-        av.addValue(Double.parseDouble(m.group(6)), " PWR V");
+        // Прошивка 2.19 (CurMeter S/N 08500010) присылает CONC? без PWR.
+        double pwr = m.group(6) == null ? 0.0 : Double.parseDouble(m.group(6));
+        av.addValue(pwr, " PWR V");
         return av;
     }
 
