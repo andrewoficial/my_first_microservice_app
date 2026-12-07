@@ -875,6 +875,10 @@ public class MainWindow extends JFrame implements Rendeble {
     private void setTypicalParameters() {
         SomeDevice device = createDeviceByProtocol(
                 BuiltInProtocolFactory.idAt(jcbProtocol.getSelectedIndex()), answerStorage);
+        if (device == null) {
+            log.info("Для выбранного устройства типовые параметры не заданы");
+            return;
+        }
         if (device instanceof ProtocolComPort) {
             ProtocolComPort castedDevice = (ProtocolComPort) device;
 
@@ -897,15 +901,17 @@ public class MainWindow extends JFrame implements Rendeble {
             num = StopBitsList.getLikeArrayOrderByValue(castedDevice.getDefaultStopBit());
             log.info("Для выбранного устройства стандартное значение StopBit: (номер в списке)" + num);
             jcbStopBit.setSelectedIndex(num);
-
-            int endianIndex = StringEndianList.indexOf(device.getStrEndian());
-            if (endianIndex >= 0) {
-                log.info("Для выбранного устройства типовой терминатор: "
-                        + StringEndianList.getNameLikeString(endianIndex));
-                jcbComStringEndian.setSelectedIndex(endianIndex);
-            }
         } else {
             log.info("Для выбранного устройства типовая скорость не задана ");
+        }
+
+        // Терминатор задаётся для любого протокола, даже если он не ProtocolComPort.
+        int endianIndex = StringEndianList.indexOf(device.getStrEndian());
+        if (endianIndex >= 0) {
+            log.info("Для выбранного устройства типовой терминатор: "
+                    + StringEndianList.getNameLikeString(endianIndex));
+            jcbComStringEndian.setSelectedIndex(endianIndex);
+            updateStringEndian();
         }
     }
 
