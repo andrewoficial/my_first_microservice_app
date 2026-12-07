@@ -868,6 +868,31 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         verify(port).closePort();
     }
 
+    @Test
+    @DisplayName("hex-дамп отправленных байтов сопоставляется с командой каталога (Dynament COM9, 2026-12-07)")
+    void resolveCatalogCommandIdByHexFrame() {
+        org.example.plugins.api.DeviceCatalog dynament =
+                org.example.protocols.BuiltInCatalogFactory.catalog("Sens_Dynament");
+        assertNotNull(dynament);
+
+        // Реальные кадры из лога сеанса 2026-12-07 23:06 (COM9).
+        assertEquals("getVersion", ComDataCollector.resolveCatalogCommandIdByFrame(dynament,
+                ComDataCollector.parseHexFrame("10 13 06 10 1F 00 58")));
+        assertEquals("getConc", ComDataCollector.resolveCatalogCommandIdByFrame(dynament,
+                ComDataCollector.parseHexFrame("10 13 01 10 1F 00 53")));
+        assertEquals("setZero", ComDataCollector.resolveCatalogCommandIdByFrame(dynament,
+                ComDataCollector.parseHexFrame("10 15 E5 A2 02 10 1F 01 DD 10 1A 00 10 1F 00 59")));
+
+        // setConc шлётся со значением — без аргумента кадр не сопоставляется.
+        assertNull(ComDataCollector.resolveCatalogCommandIdByFrame(dynament,
+                ComDataCollector.parseHexFrame("10 15 E5 A2 03 10 1F 01 DE 10 1A 04 00 00 80 3F 10 1F 01 1C")));
+
+        // Текстовые команды и некорректный hex не распознаются как кадр.
+        assertNull(ComDataCollector.parseHexFrame("getVersion"));
+        assertNull(ComDataCollector.parseHexFrame("F"));
+        assertNull(ComDataCollector.parseHexFrame("10 13 ZZ"));
+    }
+
     // ---------- helpers ----------
 
     private SomeDevice readDevice(ComDataCollector target) throws Exception {

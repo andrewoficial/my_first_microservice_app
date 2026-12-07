@@ -188,6 +188,7 @@ public class DynamentCommandRegistry extends DeviceCommandRegistry {
 
     private AnswerValues parseLiveDataResponse(byte[] response) {
         AnswerValues answerValues = new AnswerValues(7); // version, status, concentration, temperature, detector_signal, reference_signal, absorbance
+        log.info("[dynament:parse] getConc -> parseLiveDataResponse (полный кадр), len={}", response.length);
 
         if (response.length < 27) {
             log.warn("DYNAMENT: Слишком короткий ответ LiveDataResponse");
@@ -202,6 +203,15 @@ public class DynamentCommandRegistry extends DeviceCommandRegistry {
         if (!validateChecksum(response)) {
             log.warn("DYNAMENT: Ошибка контрольной суммы LiveDataResponse");
             //return null;
+        }
+
+        // Датчик применяет DLE-стаффинг: байт данных 0x10 передаётся как 10 10
+        // (реальный случай COM9 2026-12-07 23:19:55: без распаковки absorbance
+        // превращался в 2.78E27). CRC считается по переданным экранированным
+        // байтам — проверка выше уже прошла по исходному кадру.
+        byte[] unescaped = unescapeFrame(response);
+        if (unescaped.length > 3) {
+            response = unescaped;
         }
 
 
@@ -252,6 +262,7 @@ public class DynamentCommandRegistry extends DeviceCommandRegistry {
 
     private AnswerValues parseLiveDataResponseShort(byte[] rawResponse) {
         AnswerValues answerValues = new AnswerValues(3); // version
+        log.info("[dynament:parse] getVersion -> parseLiveDataResponseShort (extractFrame+unescapeFrame), len={}", rawResponse.length);
         log.info("Массив на входе: " + MyUtilities.bytesToHexString(rawResponse));
         log.info("Размер массива на входе: " + rawResponse.length);
         byte[] frame = extractFrame(rawResponse);
@@ -319,6 +330,7 @@ public class DynamentCommandRegistry extends DeviceCommandRegistry {
 
     private AnswerValues parseAckNakResponse(byte[] response) {
         AnswerValues answerValues = new AnswerValues(1); // success/failure
+        log.info("[dynament:parse] write -> parseAckNakResponse, len={}", response.length);
 
         if (response.length == 0) {
             log.warn("DYNAMENT: Пустой ответ от устройства");

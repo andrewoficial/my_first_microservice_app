@@ -155,12 +155,16 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
             if (read > 0) {
                 byte[] response = new byte[read];
                 System.arraycopy(buffer, 0, response, 0, read);
+                log.info("[dynament:baud] " + baud + ": tx=[" + MyUtilities.bytesToHexString(request)
+                        + "] rx(" + read + ")=[" + MyUtilities.bytesToHexString(response) + "]");
                 //boolean success = commandRegistry.getCommandList().getCommand()response);
                 boolean success = true;
                 if (success) {
                     log.info("Found baudrate: " + baud);
                     return baud;
                 }
+            } else {
+                log.info("[dynament:baud] " + baud + ": tx=[" + MyUtilities.bytesToHexString(request) + "] нет ответа");
             }
         }
         comPort.setBaudRate(originalBaud);

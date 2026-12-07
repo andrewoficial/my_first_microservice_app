@@ -1149,6 +1149,72 @@ public class ComDataCollector implements Runnable{
                 return id;
             }
         }
+        // Бинарные протоколы передают текст команды как hex-дамп отправленных
+        // байтов ('10 13 06 10 1F 00 58') — сопоставляем кадр с encode каталога.
+        byte[] sentFrame = parseHexFrame(trimmed);
+        if (sentFrame != null) {
+            return resolveCatalogCommandIdByFrame(protocolCatalog, sentFrame);
+        }
+        return null;
+    }
+
+    /**
+     * Разбирает hex-дамп вида '10 13 06 10 1F 00 58' в байтовый кадр.
+     * Текстовые команды (ASCII-протоколы) возвращаются как null: их токены
+     * не являются парами hex-символов, такие строки обрабатываются
+     * текстовым сопоставлением выше.
+     */
+    static byte[] parseHexFrame(String text) {
+        if (text == null) {
+            return null;
+        }
+        String[] tokens = text.trim().split("\\s+");
+        // Кадры DLE-протоколов бывают нечётной длины (getVersion = 7 байт),
+        // поэтому чётность не проверяем — защита текстовых команд в том,
+        // что каждый токен обязан быть ровно двумя hex-символами.
+        if (tokens.length < 2) {
+            return null;
+        }
+        byte[] out = new byte[tokens.length];
+        for (int i = 0; i < tokens.length; i++) {
+            if (tokens[i].length() != 2) {
+                return null;
+            }
+            try {
+                out[i] = (byte) Integer.parseInt(tokens[i], 16);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Сопоставляет отправленный кадр с encode команд каталога без аргументов.
+     * Команды с обязательными аргументами (например setConc со значением)
+     * не сопоставляются — их ответы остаются на legacy-разборе.
+     *
+     * @return id команды каталога или null
+     */
+    static String resolveCatalogCommandIdByFrame(org.example.plugins.api.DeviceCatalog catalog,
+                                                 byte[] sent) {
+        if (catalog == null || sent == null || sent.length == 0) {
+            return null;
+        }
+        for (org.example.plugins.api.CommandSpec spec : catalog.commands()) {
+            String id = spec.id();
+            if (id == null || id.isBlank()) {
+                continue;
+            }
+            try {
+                byte[] encoded = catalog.codec().encode(id, List.of());
+                if (Arrays.equals(encoded, sent)) {
+                    return id;
+                }
+            } catch (Exception ignored) {
+                // сборка команды без аргументов невозможна — пропускаем
+            }
+        }
         return null;
     }
 
