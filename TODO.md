@@ -200,6 +200,7 @@
       расхождении откатывается. Каналы/группировка добавлены для Arduino,
       IGM10/11/12, TT5166, Boto, QDL80A, Edwards, DPS150, Erstevak, ECT_TC290,
       Dynament, BeLead, Cubic, SimpleHex, Demo, GPS, ESP Kantser, SPB STU MCPS.
+      - Dynament (2026-12-07/08): фикс DLE-stuffing в полном live-кадре `getConc` (CRC по сырому кадру -> `unescapeFrame` -> parse payload); golden-тесты по реальным COM9 кадрам (no gas / после `setZero` / стаффинг в absorbance), фикстуры выровнены по длине.
       **Осталось:** прогнать Arduino/остальные на железе и после стабилизации
       убрать глобальный legacy-путь.
 

@@ -167,7 +167,7 @@ org.example.protocols
 | `protCubic` | `protocols.cubic` | Cubic |
 | `protDemo` | `protocols.demo` | DemoProtocol |
 | `protDvk4rd` | `protocols.dvk` | Dvk4rd (был DVK_4RD) |
-| `protDynament` | `protocols.dynament` | Dynament |
+| `protDynament` | `protocols.dynament` | Dynament (2026-12-07/08: DLE-stuffing fix + golden tests COM9) |
 | `protEctTc290` | `protocols.ecttc290` | EctTc290 |
 | `protEdwardsD397` | `protocols.edwards` | EdwardsD397 |
 | `protErstevakMtp4d` | `protocols.erstevak` | ErstevakMtp4d |
