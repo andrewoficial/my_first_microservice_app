@@ -196,6 +196,13 @@ public class MyProperties {
     @Getter
     private boolean showAllHidDevices = false;
 
+    // BLE (elephant-ble)
+    @Getter
+    private boolean bleEnabled = true;
+
+    @Getter
+    private boolean bleScanOnStartup = false;
+
     @Getter
     private MainLeftPanelStateCollection leftPanelStateCollection;
 
@@ -330,6 +337,10 @@ public class MyProperties {
         // Load HID settings
         hidEnabled = settingsLoader.getBoolean("hid.enabled", true);
         showAllHidDevices = settingsLoader.getBoolean("showAllHidDevices", false);
+
+        // Load BLE settings
+        bleEnabled = settingsLoader.getBoolean("ble.enabled", true);
+        bleScanOnStartup = settingsLoader.getBoolean("ble.scanOnStartup", false);
 
         //Load ACU10FD-MM
         portAcu10fd = settingsLoader.getInt("portAcu10fd", 0);
@@ -541,6 +552,16 @@ public class MyProperties {
     public void setShowAllHidDevices(boolean state) {
         settingsLoader.setBoolean("showAllHidDevices", state);
         this.showAllHidDevices = state;
+    }
+
+    public void setBleEnabled(boolean state) {
+        settingsLoader.setBoolean("ble.enabled", state);
+        this.bleEnabled = state;
+    }
+
+    public void setBleScanOnStartup(boolean state) {
+        settingsLoader.setBoolean("ble.scanOnStartup", state);
+        this.bleScanOnStartup = state;
     }
 
     public void setVegaAddress(String adr){

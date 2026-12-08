@@ -10,6 +10,7 @@ import blecore.ScanListener;
 import blecore.ScanOptions;
 import blecore.ScanSession;
 import lombok.extern.slf4j.Slf4j;
+import org.example.utilites.properties.MyProperties;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -49,6 +50,14 @@ public class BleTransportService {
     private volatile Blecore core;
     private volatile String loadFailure;
 
+    /**
+     * Состояние ядра процессно-глобально ({@code Blecore} — статика JNA), поэтому
+     * дублируется в static-поля: панель настроек и окна, создающие сервис напрямую
+     * (минуя Spring), видят одно и то же состояние.
+     */
+    private static volatile String loadedCoreVersion;
+    private static volatile String sharedLoadFailure;
+
     private ScanSession scanSession;
     private volatile Runnable onScanFinished;
     private final Map<String, ScanDevice> scanResults = new LinkedHashMap<>();
@@ -74,6 +83,30 @@ public class BleTransportService {
         return loadFailure;
     }
 
+    /**
+     * Состояние ядра без его инициализации — для панели настроек.
+     */
+    public static String describeCoreState() {
+        if (loadedCoreVersion != null) {
+            return loadedCoreVersion + " — ядро загружено";
+        }
+        if (sharedLoadFailure != null) {
+            return "ошибка загрузки: " + sharedLoadFailure;
+        }
+        return "ядро ещё не загружалось (инициализируется при первом обращении)";
+    }
+
+    /** Загружено ли нативное ядро в этой сессии (без инициализации). */
+    public static boolean isCoreLoaded() {
+        return loadedCoreVersion != null;
+    }
+
+    /** Мастер-выключатель BLE-стека из настроек («Соединения» → «Инициализировать BLE-стек»). */
+    private static boolean isBleStackEnabled() {
+        MyProperties properties = MyProperties.getInstance();
+        return properties == null || properties.isBleEnabled();
+    }
+
     /** Список Bluetooth-радио системы. Бросает RuntimeException при проблемах загрузки. */
     public synchronized List<Adapter> adapters() {
         return core().adapters();
@@ -87,11 +120,17 @@ public class BleTransportService {
         if (core != null) {
             return core;
         }
+        if (!isBleStackEnabled()) {
+            log.info("BLE: загрузка ядра отклонена — стек отключён в настройках");
+            throw new IllegalStateException("BLE-стек отключён в настройках приложения");
+        }
         try {
             log.info("BLE: загрузка нативного ядра ble-core…");
             core = Blecore.load();
             loadFailure = null;
-            log.info("BLE: ядро загружено: {}", core.version());
+            String coreVersion = core.version();
+            loadedCoreVersion = coreVersion;
+            log.info("BLE: ядро загружено: {}", coreVersion);
             core.setLogListener(new LogListener() {
                 @Override
                 public void onLog(int level, String message) {
@@ -103,6 +142,7 @@ public class BleTransportService {
         } catch (LinkageError | RuntimeException e) {
             // BleException/BleLibraryException — RuntimeException; текст самодостаточный
             loadFailure = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            sharedLoadFailure = loadFailure;
             log.error("BLE: не удалось загрузить нативное ядро: {}", loadFailure);
             throw e;
         }

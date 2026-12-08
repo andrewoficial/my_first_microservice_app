@@ -48,6 +48,9 @@ public class BeLeadEmulator {
 
     private volatile float simpleHumidityPercent = 45.0f;
 
+    /** Тип газа: 1 = CH4 (метан), 2 = C3H8 (пропан), 3 = C4H10 (бутан). */
+    private volatile int gasType = 1;
+
     /**
      * Длина payload getAllData. Реальный прибор отдаёт 20 значимых байт
      * (полный кадр 27 байт). Второй вариант — 32 байта (кадр 39 байт), как
@@ -58,10 +61,12 @@ public class BeLeadEmulator {
 
     /**
      * DLE-стаффинг: байт данных {@code 0x10} передаётся как {@code 10 10}.
-     * Так же ведёт себя Dynament с тем же терминатором {@code 10 1F}.
-     * Можно выключить для проверки родной программы без стаффинга.
+     * Официальный протокол BeLead (PDF V2.1 EN) стаффинга не описывает, и
+     * реальный датчик шлёт {@code 0x10} внутри payload без удвоения — поэтому
+     * по умолчанию выключен. Оставлен для экспериментов с Dynament-подобными
+     * кадрами.
      */
-    private volatile boolean dleStuffing = true;
+    private volatile boolean dleStuffing = false;
 
     private volatile WriteResponse writeResponse = WriteResponse.ACK;
     private volatile int nakCode = 1;
@@ -164,6 +169,15 @@ public class BeLeadEmulator {
         if (Float.isFinite(simpleHumidityPercent)) {
             this.simpleHumidityPercent = simpleHumidityPercent;
         }
+    }
+
+    public int getGasType() {
+        return gasType;
+    }
+
+    /** 1 = CH4 (метан), 2 = C3H8 (пропан), 3 = C4H10 (бутан). */
+    public void setGasType(int gasType) {
+        this.gasType = clamp(gasType, 1, 3);
     }
 
     public int getAllDataPayloadLength() {

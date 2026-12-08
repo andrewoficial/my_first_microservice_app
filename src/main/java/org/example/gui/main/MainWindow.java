@@ -856,7 +856,25 @@ public class MainWindow extends JFrame implements Rendeble {
 
         updateProtocol();
 
+        startBleBackgroundScanIfNeeded();
+
         SwingUtilities.invokeLater(() -> logLayoutSnapshot("startup"));
+    }
+
+    /**
+     * Фоновый BLE-скан при запуске: наполняет кэш устройств, чтобы карточка BLE
+     * сразу показала найденное. Управляется настройками вкладки «Соединения»
+     * («Инициализировать BLE-стек» + «Проводить сканирование при запуске»).
+     */
+    private void startBleBackgroundScanIfNeeded() {
+        if (bleLifecycleService == null || settingsService == null) {
+            return;
+        }
+        if (!settingsService.isBleStackEnabled() || !settingsService.isBleScanOnStartup()) {
+            return;
+        }
+        log.info("BLE: фоновый скан при запуске включён в настройках");
+        SwingUtilities.invokeLater(this::startBleScan);
     }
 
     private void updateComPortList() {

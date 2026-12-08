@@ -9,15 +9,15 @@ import org.example.Main;
 import org.example.gui.devices.stu.mcps.control.LampIndicator;
 import org.example.services.SettingsService;
 import org.example.web.entity.MyUser;
-import org.example.web.repository.UserRepository;
+import org.example.web.service.userServ.UserAccountService;
 import org.springframework.context.ApplicationContext;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.ItemEvent;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.CompletableFuture;
@@ -34,6 +34,8 @@ import java.util.concurrent.CompletableFuture;
 public class ServerSettingsPanel {
     private static final String POSTGRES_LABEL = "PostgreSQL";
     private static final String H2_LABEL = "H2 (встроенная)";
+    private static final String ROLE_ADMIN_LABEL = "Администратор";
+    private static final String ROLE_USER_LABEL = "Пользователь";
 
     private static final Color STATE_STOPPED = new Color(0x8A8A8A);
     private static final Color STATE_ONLINE = new Color(0x2F8F4E);
@@ -107,8 +109,8 @@ public class ServerSettingsPanel {
 
         dbTypeComboBox.addItem(POSTGRES_LABEL);
         dbTypeComboBox.addItem(H2_LABEL);
-        newUserRoleValue.addItem("Администратор");
-        newUserRoleValue.addItem("Пользователь");
+        newUserRoleValue.addItem(ROLE_ADMIN_LABEL);
+        newUserRoleValue.addItem(ROLE_USER_LABEL);
 
         dbTypeComboBox.addItemListener(event -> {
             if (syncDbType || event.getStateChange() != ItemEvent.SELECTED) {
@@ -269,15 +271,20 @@ public class ServerSettingsPanel {
     private void initUserSection() {
         addTitleLabel(userNameTitleContainer, "Пользователь");
         addTitleLabel(userRoleTitleContiner, "Роль");
-        addTitleLabel(actionsTitleContiner, "Источник");
+        addTitleLabel(actionsTitleContiner, "Действия");
 
-        // Форма добавления уже нарисована, но сохранение пользователей пока
-        // не подключено: вход в srv-offline идёт через встроенного offlineUser.
-        addNewUserBT.setEnabled(false);
-        addNewUserBT.setToolTipText("Добавление пользователей пока не подключено");
-        newUserLoginValue.setEnabled(false);
-        newUserPasswordValue.setEnabled(false);
-        newUserRoleValue.setEnabled(false);
+        addNewUserBT.addActionListener(event -> addNewUser());
+        setUserEditingEnabled(false);
+    }
+
+    private void setUserEditingEnabled(boolean enabled) {
+        newUserLoginValue.setEnabled(enabled);
+        newUserPasswordValue.setEnabled(enabled);
+        newUserRoleValue.setEnabled(enabled);
+        addNewUserBT.setEnabled(enabled);
+        addNewUserBT.setToolTipText(enabled
+                ? "Добавить пользователя в базу данных"
+                : "Запустите сервер, чтобы управлять пользователями");
     }
 
     private void addTitleLabel(JPanel container, String text) {
@@ -302,33 +309,44 @@ public class ServerSettingsPanel {
                 }));
     }
 
+    private void reloadUserList() {
+        refreshUserList(Main.activeProfile());
+    }
+
     private List<MyUser> loadDatabaseUsers() {
-        ApplicationContext context = Main.activeContext();
-        if (context == null) {
+        UserAccountService service = resolveUserAccountService();
+        if (service == null) {
             return List.of();
         }
         try {
-            UserRepository repository =
-                    context.getBeanProvider(UserRepository.class).getIfAvailable();
-            return repository == null ? List.of() : repository.findAll();
+            return service.listUsers();
         } catch (RuntimeException e) {
             log.debug("Список пользователей из БД недоступен: {}", e.getMessage());
             return List.of();
         }
     }
 
+    private UserAccountService resolveUserAccountService() {
+        ApplicationContext context = Main.activeContext();
+        if (context == null) {
+            return null;
+        }
+        try {
+            return context.getBeanProvider(UserAccountService.class).getIfAvailable();
+        } catch (RuntimeException e) {
+            log.debug("Сервис пользователей недоступен: {}", e.getMessage());
+            return null;
+        }
+    }
+
     private void renderUserList(String profile, List<MyUser> databaseUsers) {
-        List<UserRow> rows = new ArrayList<>();
-        if (profile.contains("srv-offline")) {
-            // В offline-профиле вход выполняет встроенный MyUserDetailServiceOffline.
-            rows.add(new UserRow("offlineUser", "USER, ADMIN", "встроенный"));
-        }
-        for (MyUser user : databaseUsers) {
-            rows.add(new UserRow(user.getName(), roleText(user.getRole()), "БД"));
-        }
+        boolean serverRunning = profile.contains("srv-");
+        boolean canEdit = serverRunning && resolveUserAccountService() != null;
+        setUserEditingEnabled(canEdit);
 
         userContainer.removeAll();
-        userContainer.setLayout(new GridLayoutManager(rows.size() + 2, 1,
+        int contentRows = Math.max(databaseUsers.size(), 1);
+        userContainer.setLayout(new GridLayoutManager(contentRows + 2, 1,
                 new Insets(0, 0, 0, 0), -1, -1));
         userContainer.add(titleContainer, new GridConstraints(0, 0, 1, 1,
                 GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH,
@@ -336,29 +354,31 @@ public class ServerSettingsPanel {
                 GridConstraints.SIZEPOLICY_FIXED,
                 null, null, null, 0, false));
 
-        if (rows.isEmpty()) {
-            JLabel empty = new JLabel(profile.contains("srv-")
+        if (!serverRunning) {
+            addUserListMessage("Сервер не запущен — список пользователей недоступен");
+        } else if (databaseUsers.isEmpty()) {
+            addUserListMessage(canEdit
                     ? "В базе данных нет пользователей"
-                    : "Сервер не запущен — список пользователей недоступен");
-            userContainer.add(empty, new GridConstraints(1, 0, 1, 1,
-                    GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
-                    GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED,
-                    null, null, null, 0, false));
+                    : "Хранилище пользователей недоступно");
         } else {
-            for (int i = 0; i < rows.size(); i++) {
-                JPanel row = i == 0
-                        ? fillTemplateRow(rows.get(0))
-                        : createUserRow(rows.get(i));
-                userContainer.add(row, rowConstraints(i + 1));
+            for (int i = 0; i < databaseUsers.size(); i++) {
+                userContainer.add(createUserRow(databaseUsers.get(i)), rowConstraints(i + 1));
             }
         }
-        userContainer.add(new Spacer(), new GridConstraints(rows.size() + 1, 0, 1, 1,
+        userContainer.add(new Spacer(), new GridConstraints(contentRows + 1, 0, 1, 1,
                 GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL,
                 1, GridConstraints.SIZEPOLICY_WANT_GROW,
                 null, null, null, 0, false));
 
         userContainer.revalidate();
         userContainer.repaint();
+    }
+
+    private void addUserListMessage(String message) {
+        userContainer.add(new JLabel(message), new GridConstraints(1, 0, 1, 1,
+                GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
+                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED,
+                null, null, null, 0, false));
     }
 
     private GridConstraints rowConstraints(int row) {
@@ -369,31 +389,41 @@ public class ServerSettingsPanel {
                 null, null, null, 0, false);
     }
 
-    private JPanel fillTemplateRow(UserRow row) {
-        userNameValue.setText(row.name());
-        userRoleValue.setText(row.role());
-        someUserActionsContainer.removeAll();
-        someUserActionsContainer.setLayout(new GridLayoutManager(1, 1,
-                new Insets(0, 0, 0, 0), -1, -1));
-        someUserActionsContainer.add(new JLabel(row.source()), new GridConstraints(0, 0, 1, 1,
-                GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
-                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED,
-                null, null, null, 0, false));
-        return someUserContent;
-    }
-
-    private JPanel createUserRow(UserRow row) {
+    private JPanel createUserRow(MyUser user) {
         JPanel content = new JPanel();
         content.setLayout(new GridLayoutManager(1, 4,
                 new Insets(0, 0, 0, 0), -1, -1));
-        content.add(fixedWidthCell(row.name(), 100), cellConstraints(0, 100));
-        content.add(fixedWidthCell(row.role(), 100), cellConstraints(1, 100));
-        content.add(fixedWidthCell(row.source(), 210), cellConstraints(2, 210));
+        content.add(fixedWidthCell(user.getName(), 100), cellConstraints(0, 100));
+        content.add(fixedWidthCell(roleText(user.getRole()), 100), cellConstraints(1, 100));
+        content.add(createUserActions(user), cellConstraints(2, 210));
         content.add(new Spacer(), new GridConstraints(0, 3, 1, 1,
                 GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
                 GridConstraints.SIZEPOLICY_WANT_GROW, 1,
                 null, null, null, 0, false));
         return content;
+    }
+
+    private JPanel createUserActions(MyUser user) {
+        JPanel actions = new JPanel();
+        actions.setLayout(new GridLayoutManager(1, 2,
+                new Insets(0, 0, 0, 0), -1, -1));
+
+        JButton edit = new JButton("Изменить");
+        edit.addActionListener(event -> editUser(user));
+        actions.add(edit, new GridConstraints(0, 0, 1, 1,
+                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
+                GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW,
+                GridConstraints.SIZEPOLICY_FIXED,
+                null, null, null, 0, false));
+
+        JButton remove = new JButton("Удалить");
+        remove.addActionListener(event -> deleteUser(user));
+        actions.add(remove, new GridConstraints(0, 1, 1, 1,
+                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
+                GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW,
+                GridConstraints.SIZEPOLICY_FIXED,
+                null, null, null, 0, false));
+        return actions;
     }
 
     private GridConstraints cellConstraints(int column, int width) {
@@ -416,11 +446,216 @@ public class ServerSettingsPanel {
         return panel;
     }
 
-    private String roleText(String role) {
-        return role == null || role.isBlank() ? "—" : role;
+    private void addNewUser() {
+        UserAccountService service = resolveUserAccountService();
+        if (service == null) {
+            showUserMessage("Хранилище пользователей недоступно. Запустите сервер.",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        String name = newUserLoginValue.getText() == null
+                ? "" : newUserLoginValue.getText().trim();
+        String password = newUserPasswordValue.getText();
+        if (name.isEmpty()) {
+            showUserMessage("Введите логин пользователя.", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (password == null || password.isBlank()) {
+            showUserMessage("Введите пароль пользователя.", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String role = roleValue(newUserRoleValue.getSelectedItem());
+        runUserOperationAsync(
+                () -> service.createUser(name, password, role),
+                () -> {
+                    clearNewUserForm();
+                    showUserMessage("Пользователь \"" + name + "\" добавлен.",
+                            JOptionPane.INFORMATION_MESSAGE);
+                });
     }
 
-    private record UserRow(String name, String role, String source) {
+    private void editUser(MyUser user) {
+        if (user == null || user.getId() == null) {
+            return;
+        }
+        UserAccountService service = resolveUserAccountService();
+        if (service == null) {
+            showUserMessage("Хранилище пользователей недоступно. Запустите сервер.",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        JTextField nameField = new JTextField(user.getName() == null ? "" : user.getName(), 20);
+        JComboBox<String> roleCombo = new JComboBox<>(
+                new String[]{ROLE_ADMIN_LABEL, ROLE_USER_LABEL});
+        roleCombo.setSelectedItem(roleLabel(user.getRole()));
+
+        JPasswordField passwordField = new JPasswordField(20);
+        char echoChar = passwordField.getEchoChar();
+        JCheckBox showPassword = new JCheckBox("Показать вводимый пароль");
+        showPassword.addItemListener(event -> passwordField.setEchoChar(
+                showPassword.isSelected() ? (char) 0 : echoChar));
+
+        JButton storedPasswordButton = new JButton("Текущий пароль");
+
+        JPanel form = new JPanel(new GridBagLayout());
+        storedPasswordButton.addActionListener(event -> showStoredPassword(user, form));
+        addFormRow(form, 0, "Логин", nameField);
+        addFormRow(form, 1, "Роль", roleCombo);
+        addFormRow(form, 2, "Новый пароль", passwordField);
+        addFormSpan(form, 3, showPassword);
+        addFormSpan(form, 4, storedPasswordButton);
+        addFormSpan(form, 5, new JLabel(
+                "<html><i>Оставьте поле пароля пустым, чтобы сохранить текущий.</i></html>"));
+
+        int result = JOptionPane.showConfirmDialog(panel1, form, "Изменить пользователя",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        String name = nameField.getText() == null ? "" : nameField.getText().trim();
+        if (name.isEmpty()) {
+            showUserMessage("Введите логин пользователя.", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String password = new String(passwordField.getPassword());
+        String role = roleValue(roleCombo.getSelectedItem());
+        runUserOperationAsync(
+                () -> service.updateUser(user.getId(), name, password, role),
+                () -> showUserMessage("Пользователь \"" + name + "\" сохранён.",
+                        JOptionPane.INFORMATION_MESSAGE));
+    }
+
+    private void deleteUser(MyUser user) {
+        if (user == null || user.getId() == null) {
+            return;
+        }
+        int result = JOptionPane.showConfirmDialog(panel1,
+                "Удалить пользователя \"" + user.getName() + "\"?",
+                "Удаление пользователя", JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        if (result != JOptionPane.YES_OPTION) {
+            return;
+        }
+        UserAccountService service = resolveUserAccountService();
+        if (service == null) {
+            showUserMessage("Хранилище пользователей недоступно. Запустите сервер.",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        runUserOperationAsync(() -> service.deleteUser(user.getId()), () -> {
+        });
+    }
+
+    private void showStoredPassword(MyUser user, Component parent) {
+        String stored = user == null ? null : user.getPassword();
+        String message;
+        if (stored == null || stored.isBlank()) {
+            message = "Пароль не задан.";
+        } else if (UserAccountService.isPasswordHashed(stored)) {
+            message = "Текущий пароль хранится в виде необратимого хеша BCrypt и не может "
+                    + "быть показан. Чтобы сменить пароль, введите новый в поле "
+                    + "\"Новый пароль\".";
+        } else {
+            message = "Текущий пароль: " + stored;
+        }
+        JOptionPane.showMessageDialog(parent == null ? panel1 : parent, message,
+                "Текущий пароль", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void addFormRow(JPanel form, int row, String label, JComponent component) {
+        GridBagConstraints labelConstraints = formConstraints(0, row);
+        labelConstraints.weightx = 0;
+        labelConstraints.fill = GridBagConstraints.NONE;
+        form.add(new JLabel(label), labelConstraints);
+
+        GridBagConstraints fieldConstraints = formConstraints(1, row);
+        fieldConstraints.weightx = 1;
+        form.add(component, fieldConstraints);
+    }
+
+    private void addFormSpan(JPanel form, int row, JComponent component) {
+        GridBagConstraints constraints = formConstraints(0, row);
+        constraints.gridwidth = 2;
+        form.add(component, constraints);
+    }
+
+    private GridBagConstraints formConstraints(int column, int row) {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = column;
+        constraints.gridy = row;
+        constraints.insets = new Insets(4, 4, 4, 4);
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        return constraints;
+    }
+
+    private void runUserOperationAsync(Runnable operation, Runnable onSuccess) {
+        CompletableFuture.runAsync(operation).whenComplete((ignored, error) ->
+                SwingUtilities.invokeLater(() -> {
+                    if (error != null) {
+                        showUserError(error);
+                        return;
+                    }
+                    onSuccess.run();
+                    reloadUserList();
+                }));
+    }
+
+    private void showUserError(Throwable error) {
+        Throwable cause = error;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
+        String message = cause.getMessage();
+        if (message == null || message.isBlank()) {
+            message = cause.getClass().getSimpleName();
+        }
+        showUserMessage(message, JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void showUserMessage(String message, int messageType) {
+        JOptionPane.showMessageDialog(panel1, message, "Пользователи", messageType);
+    }
+
+    private void clearNewUserForm() {
+        newUserLoginValue.setText("");
+        newUserPasswordValue.setText("");
+        newUserRoleValue.setSelectedIndex(0);
+    }
+
+    private static String roleValue(Object selectedItem) {
+        return ROLE_USER_LABEL.equals(selectedItem)
+                ? UserAccountService.ROLE_USER
+                : UserAccountService.ROLE_ADMIN;
+    }
+
+    private String roleLabel(String role) {
+        return role != null && role.toUpperCase(Locale.ROOT).contains("ADMIN")
+                ? ROLE_ADMIN_LABEL
+                : ROLE_USER_LABEL;
+    }
+
+    private String roleText(String role) {
+        if (role == null || role.isBlank()) {
+            return "—";
+        }
+        String upper = role.toUpperCase(Locale.ROOT);
+        boolean admin = upper.contains("ADMIN");
+        boolean user = upper.contains("USER");
+        if (admin && user) {
+            return "Администратор, пользователь";
+        }
+        if (admin) {
+            return ROLE_ADMIN_LABEL;
+        }
+        if (user) {
+            return ROLE_USER_LABEL;
+        }
+        return role;
     }
 
     {

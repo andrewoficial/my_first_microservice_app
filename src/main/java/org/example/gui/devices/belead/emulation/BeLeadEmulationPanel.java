@@ -38,7 +38,7 @@ import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Панель эмулятора NDIR-датчика BeLead (бинарный протокол, 57600 8N1).
+ * Панель эмулятора NDIR-датчика BeLead (бинарный протокол, 38400 8N1).
  *
  * <p>Прибор можно подключить как к «родной» программе BeLead, так и к парсеру
  * Elephant Monitor через пару виртуальных COM-портов. Панель задаёт значения
@@ -66,7 +66,7 @@ public class BeLeadEmulationPanel extends JPanel {
     private final JComboBox<String> allDataLengthCombo = new JComboBox<>(new String[]{
             "20 байт — как реальный прибор (кадр 27)",
             "32 байта — расширенный (кадр 39)"});
-    private final JCheckBox dleStuffingCheck = new JCheckBox("DLE-стаффинг (10 → 10 10)", true);
+    private final JCheckBox dleStuffingCheck = new JCheckBox("DLE-стаффинг (10 → 10 10)", false);
     private final JSpinner majorSpinner = new JSpinner(new SpinnerNumberModel(1, 0, 255, 1));
     private final JSpinner minorSpinner = new JSpinner(new SpinnerNumberModel(2, 0, 255, 1));
     private final JSpinner statusSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 65535, 1));
@@ -84,6 +84,9 @@ public class BeLeadEmulationPanel extends JPanel {
             new SpinnerNumberModel(0.25, -1000.0, 1000.0, 0.001));
     private final JSpinner humiditySpinner = new JSpinner(
             new SpinnerNumberModel(45.0, 0.0, 100.0, 0.1));
+
+    private final JComboBox<String> gasTypeCombo = new JComboBox<>(
+            new String[]{"CH4 — метан", "C3H8 — пропан", "C4H10 — бутан"});
 
     private final JComboBox<String> writeResponseCombo = new JComboBox<>(
             new String[]{"ACK — подтверждение", "NAK — ошибка"});
@@ -112,7 +115,7 @@ public class BeLeadEmulationPanel extends JPanel {
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createTitledBorder(
                 BorderFactory.createEtchedBorder(),
-                "Эмулятор BeLead (бинарный протокол, 57600 8N1)",
+                "Эмулятор BeLead (бинарный протокол, 38400 8N1)",
                 TitledBorder.LEFT, TitledBorder.TOP));
 
         add(createLeftPanel(), BorderLayout.WEST);
@@ -172,6 +175,8 @@ public class BeLeadEmulationPanel extends JPanel {
                 emulator.setAbsorbance((float) doubleValue(absorbanceSpinner)));
         humiditySpinner.addChangeListener(e ->
                 emulator.setSimpleHumidityPercent((float) doubleValue(humiditySpinner)));
+        gasTypeCombo.addActionListener(e ->
+                emulator.setGasType(gasTypeCombo.getSelectedIndex() + 1));
     }
 
     private JPanel createLeftPanel() {
@@ -243,6 +248,12 @@ public class BeLeadEmulationPanel extends JPanel {
         panel.add(label("Влажность, % RH"));
         panel.add(fullWidth(humiditySpinner));
         panel.add(noteLabel("Концентрация, температура и поглощение берутся из getAllData."));
+
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(sectionLabel("Тип газа (поле GasType конфига)"));
+        panel.add(fullWidth(gasTypeCombo));
+        panel.add(noteLabel("CH4/C3H8/C4H10 — виден в «Прочитать конфигурацию» утилиты "
+                + "и в команде readConfig слона; набор коэффициентов a*/n* тоже зависит от газа."));
 
         panel.add(Box.createVerticalStrut(10));
         panel.add(sectionLabel("Ответ на запись (id 0x02 / 0x03)"));

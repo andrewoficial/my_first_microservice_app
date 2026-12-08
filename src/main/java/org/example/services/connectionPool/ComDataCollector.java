@@ -953,6 +953,11 @@ public class ComDataCollector implements Runnable{
                     || !trimmed.regionMatches(true, 0, key, 0, key.length())) {
                 continue;
             }
+            // Граница слова: "FMOD 0001" не должен сматчиться на префикс "F",
+            // иначе аргументная команда уйдёт в чужой encode ("No args expected").
+            if (Character.isLetter(trimmed.charAt(key.length()))) {
+                continue;
+            }
             String arg = trimmed.substring(key.length()).trim();
             if (arg.isEmpty() || "?".equals(arg)) {
                 return new CatalogEncodeResult(id, protocolCatalog.codec().encode(id, List.of()), true);
@@ -1151,6 +1156,9 @@ public class ComDataCollector implements Runnable{
             String key = id.trim();
             if (trimmed.length() >= key.length()
                     && trimmed.regionMatches(true, 0, key, 0, key.length())) {
+                if (Character.isLetter(trimmed.charAt(key.length()))) {
+                    continue; // "FMOD 0001" — это не "F" (см. encodeByCatalog)
+                }
                 return id;
             }
         }

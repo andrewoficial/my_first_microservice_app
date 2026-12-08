@@ -162,7 +162,7 @@ public final class BuiltInCatalogFactory {
 
     private static DeviceCatalog arduinoMipex() {
         List<ChannelSpec> channels = List.of(
-                num("m_term", "Температура", " Term"),
+                num("m_term", "Температура", " °C"),
                 num("m_st", "St", " St"),
                 num("m_us", "Us", " Us"),
                 num("m_uref", "Uref", " Uref"),
@@ -686,6 +686,17 @@ public final class BuiltInCatalogFactory {
                 num("bl_simple_humidity", "Влажность (упрощ.)", "Влажность (% RH)"),
                 num("bl_simple_absorbance", "Поглощение (упрощ.)", "Поглощение"),
                 text("bl_ack", "Результат команды", ""),
+                num("bl_live_status", "Живой статус", "Статус"),
+                num("bl_live_conc", "Концентрация (живая)", "Концентрация (ppm)"),
+                num("bl_live_temp", "Температура (живая)", "Температура (°C)"),
+                num("bl_live_humidity", "Влажность (живая)", "Влажность (% RH)"),
+                num("bl_live_absorbance", "Поглощение (живое)", "Поглощение"),
+                num("bl_live_main", "Main канал (живой)", "Main канал"),
+                num("bl_live_ref", "Ref канал (живой)", "Ref канал"),
+                num("bl_live_main_min", "Main минимум (живой)", "Main минимум"),
+                num("bl_live_main_max", "Main максимум (живой)", "Main максимум"),
+                num("bl_live_ref_min", "Ref минимум (живой)", "Ref минимум"),
+                num("bl_live_ref_max", "Ref максимум (живой)", "Ref максимум"),
                 num("value", "Значение", "")
         );
         return new LegacyDeviceCatalog("Sens_Belead",
@@ -696,7 +707,11 @@ public final class BuiltInCatalogFactory {
                         "getSimpleData", List.of("bl_simple_conc", "bl_simple_temp",
                                 "bl_simple_humidity", "bl_simple_absorbance"),
                         "setZero", List.of("bl_ack"),
-                        "setConc", List.of("bl_ack")
+                        "setConc", List.of("bl_ack"),
+                        "readLive", List.of("bl_live_status", "bl_live_conc", "bl_live_temp",
+                                "bl_live_humidity", "bl_live_absorbance", "bl_live_main",
+                                "bl_live_ref", "bl_live_main_min", "bl_live_main_max",
+                                "bl_live_ref_min", "bl_live_ref_max")
                 ),
                 true);
     }

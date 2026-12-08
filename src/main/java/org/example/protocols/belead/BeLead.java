@@ -29,7 +29,7 @@ public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
     @Getter
     private final ParityList defaultParity= ParityList.P_NO;
     @Getter
-    private final BaudRatesList defaultBaudRate = BaudRatesList.B57600;
+    private final BaudRatesList defaultBaudRate = BaudRatesList.B38400;
     @Getter
     private final StopBitsList defaultStopBit = StopBitsList.S1;
 

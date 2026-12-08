@@ -9,7 +9,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
- * COM-транспорт эмулятора BeLead (бинарный протокол, 57600 8N1).
+ * COM-транспорт эмулятора BeLead (бинарный протокол, 38400 8N1).
  *
  * <p>Читает кадры запросов через {@link BeLeadRequestAssembler}, передаёт их
  * {@link BeLeadResponder} и отправляет ответ байтами без текстовых окончаний.
@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 @Slf4j
 public final class BeLeadEmulationService {
 
-    public static final int DEFAULT_BAUD = 57600;
+    public static final int DEFAULT_BAUD = 38400;
 
     private static final int READ_TIMEOUT_MS = 50;
 

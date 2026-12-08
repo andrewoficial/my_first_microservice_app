@@ -29,7 +29,11 @@ public class SettingsService {
     public static final String POSTGRES_DRIVER = "org.postgresql.Driver";
     public static final String POSTGRES_URL = "jdbc:postgresql://localhost:5432/elephant";
     public static final String H2_DRIVER = "org.h2.Driver";
-    public static final String H2_URL = "jdbc:h2:mem:testdb";
+    /**
+     * Файловая H2, а не in-memory: пользователи, добавленные через панель
+     * управления сервером, должны переживать перезапуск приложения.
+     */
+    public static final String H2_URL = "jdbc:h2:file:./data/elephant-monitor;AUTO_SERVER=TRUE";
     public static final String H2_LOGIN = "sa";
 
     private final MyProperties properties;
@@ -152,6 +156,39 @@ public class SettingsService {
 
     public void saveShowAllHidDevices(boolean showAll) {
         properties.setShowAllHidDevices(showAll);
+    }
+
+    /**
+     * Мастер-выключатель HID-стека ({@code hid.enabled}): читается сканером
+     * при первом обращении, поэтому смена применяется при следующем запуске.
+     */
+    public boolean isHidStackEnabled() {
+        return properties.isHidEnabled();
+    }
+
+    public void saveHidStackEnabled(boolean enabled) {
+        properties.setHidEnabled(enabled);
+    }
+
+    /**
+     * Мастер-выключатель BLE-стека ({@code ble.enabled}): пока выключен,
+     * нативное ядро не загружается даже при первом обращении.
+     */
+    public boolean isBleStackEnabled() {
+        return properties.isBleEnabled();
+    }
+
+    public void saveBleStackEnabled(boolean enabled) {
+        properties.setBleEnabled(enabled);
+    }
+
+    /** Фоновый BLE-скан при запуске приложения (наполняет кэш устройств). */
+    public boolean isBleScanOnStartup() {
+        return properties.isBleScanOnStartup();
+    }
+
+    public void saveBleScanOnStartup(boolean enabled) {
+        properties.setBleScanOnStartup(enabled);
     }
 
     // ------------------------------------------------------------------

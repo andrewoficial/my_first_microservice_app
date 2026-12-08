@@ -39,6 +39,7 @@ build/
 /config/configAccess.properties
 /out/
 /logs/
+/data/
 /mcps/
 /rules/
 .idea/
@@ -51,3 +52,4 @@ logs/
 *~
 *.sync-conflict-*
 *.log
+/_tmp_belead/

@@ -5,22 +5,39 @@ import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.Getter;
 import org.example.services.SettingsService;
+import org.example.services.transport.ble.BleTransportService;
+import org.example.services.transport.hid.HidDeviceScanner;
+import org.hid4java.jna.HidApi;
 
 import javax.swing.*;
 import java.awt.*;
 
 /**
- * Вкладка «Соединения»: параметры обнаружения устройств.
+ * Вкладка «Соединения»: инициализация транспортных стеков и параметры
+ * обнаружения устройств.
  *
- * <p>Сюда перенесён пункт меню «Показывать все HID-устройства».</p>
+ * <p>HID: мастер-выключатель стека ({@code hid.enabled}, применяется при
+ * следующем запуске), показ всех HID-устройств, версия/статус hidapi.</p>
+ *
+ * <p>BLE: мастер-выключатель стека ({@code ble.enabled}, действует сразу —
+ * ядро грузится лениво), фоновый скан при запуске, версия/статус ble-core.</p>
  */
 public class ConnectionsSettingsPanel {
 
     @Getter
     private JPanel root;
-    private JLabel titleLbl;
+    private JLabel hidTitleLbl;
     private JCheckBox showAllHidCB;
-    private JLabel statusLbl;
+    private JLabel statusLblHid;
+    private JPanel hidDeviceSettingContainer;
+    private JCheckBox loadHidLibrary;
+    private JLabel bleTitleLbl;
+    private JCheckBox loadBleLibrary;
+    private JCheckBox startBackgtoundScanBleCB;
+    private JLabel libraryVersionAndStatusHidContainer;
+    private JLabel libraryVersionAndStatusBleContainer;
+    private JButton saveBtn;
+    private JButton cancelBtn;
 
     private final SettingsService settingsService;
 
@@ -31,23 +48,67 @@ public class ConnectionsSettingsPanel {
     }
 
     private void initConnectionsSection() {
-        showAllHidCB.addActionListener(event -> applyShowAllHid());
+        // До нажатия «Сохранить» переключения только обновляют превью статуса
+        loadHidLibrary.addActionListener(event -> updateStatus());
+        showAllHidCB.addActionListener(event -> updateStatus());
+        loadBleLibrary.addActionListener(event -> updateStatus());
+        startBackgtoundScanBleCB.addActionListener(event -> updateStatus());
+        saveBtn.addActionListener(event -> saveSettings());
+        cancelBtn.addActionListener(event -> loadSettings());
     }
 
     private void loadSettings() {
+        loadHidLibrary.setSelected(settingsService.isHidStackEnabled());
         showAllHidCB.setSelected(settingsService.isShowAllHidDevices());
+        loadBleLibrary.setSelected(settingsService.isBleStackEnabled());
+        startBackgtoundScanBleCB.setSelected(settingsService.isBleScanOnStartup());
         updateStatus();
     }
 
-    private void applyShowAllHid() {
+    private void saveSettings() {
+        settingsService.saveHidStackEnabled(loadHidLibrary.isSelected());
         settingsService.saveShowAllHidDevices(showAllHidCB.isSelected());
+        settingsService.saveBleStackEnabled(loadBleLibrary.isSelected());
+        settingsService.saveBleScanOnStartup(startBackgtoundScanBleCB.isSelected());
         updateStatus();
+        JOptionPane.showMessageDialog(root,
+                "Настройки соединений сохранены.",
+                "Соединения", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void updateStatus() {
-        statusLbl.setText(showAllHidCB.isSelected()
+        boolean hidEnabled = loadHidLibrary.isSelected();
+        boolean bleEnabled = loadBleLibrary.isSelected();
+
+        statusLblHid.setText(showAllHidCB.isSelected()
                 ? "Сканируются все HID-устройства, включая мышь и клавиатуру."
                 : "Сканируются только известные приборы.");
+        showAllHidCB.setEnabled(hidEnabled);
+
+        libraryVersionAndStatusHidContainer.setText(hidStackStatus());
+        libraryVersionAndStatusBleContainer.setText(bleStackStatus());
+        startBackgtoundScanBleCB.setEnabled(bleEnabled);
+    }
+
+    private String hidStackStatus() {
+        if (!loadHidLibrary.isSelected()) {
+            return "Стек отключён — hidapi не инициализируется.";
+        }
+        HidDeviceScanner scanner = HidDeviceScanner.getInstance();
+        if (scanner.isEnabled()) {
+            return "hidapi " + HidApi.getVersion() + " — стек инициализирован.";
+        }
+        // Сканер — singleton, созданный при выключенной настройке: перечитать нельзя
+        return "Стек будет инициализирован при следующем запуске приложения.";
+    }
+
+    private String bleStackStatus() {
+        if (!loadBleLibrary.isSelected()) {
+            return BleTransportService.isCoreLoaded()
+                    ? "Стек отключён — загруженное ядро будет выгружено после перезапуска."
+                    : "Стек отключён — нативное ядро не загружается.";
+        }
+        return BleTransportService.describeCoreState() + ".";
     }
 
     {
@@ -66,18 +127,64 @@ public class ConnectionsSettingsPanel {
      */
     private void $$$setupUI$$$() {
         root = new JPanel();
-        root.setLayout(new GridLayoutManager(4, 1, new Insets(12, 12, 12, 12), -1, -1));
-        titleLbl = new JLabel();
-        titleLbl.setText("HID-устройства");
-        root.add(titleLbl, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        showAllHidCB = new JCheckBox();
-        showAllHidCB.setText("Показывать все HID-устройства (включая мышь и клавиатуру)");
-        root.add(showAllHidCB, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        statusLbl = new JLabel();
-        statusLbl.setText("");
-        root.add(statusLbl, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        root.setLayout(new GridLayoutManager(5, 1, new Insets(12, 12, 12, 12), -1, -1));
         final Spacer spacer1 = new Spacer();
         root.add(spacer1, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+        hidDeviceSettingContainer = new JPanel();
+        hidDeviceSettingContainer.setLayout(new GridLayoutManager(6, 2, new Insets(0, 0, 0, 0), -1, -1));
+        root.add(hidDeviceSettingContainer, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        hidTitleLbl = new JLabel();
+        hidTitleLbl.setText("HID-устройства");
+        hidDeviceSettingContainer.add(hidTitleLbl, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer2 = new Spacer();
+        hidDeviceSettingContainer.add(spacer2, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        final Spacer spacer3 = new Spacer();
+        hidDeviceSettingContainer.add(spacer3, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+        showAllHidCB = new JCheckBox();
+        showAllHidCB.setText("Показывать все HID-устройства (включая мышь и клавиатуру)");
+        hidDeviceSettingContainer.add(showAllHidCB, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        statusLblHid = new JLabel();
+        statusLblHid.setText("");
+        hidDeviceSettingContainer.add(statusLblHid, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        loadHidLibrary = new JCheckBox();
+        loadHidLibrary.setText("Инициализировать HID-стек");
+        hidDeviceSettingContainer.add(loadHidLibrary, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        libraryVersionAndStatusHidContainer = new JLabel();
+        libraryVersionAndStatusHidContainer.setText("");
+        hidDeviceSettingContainer.add(libraryVersionAndStatusHidContainer, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JPanel panel1 = new JPanel();
+        panel1.setLayout(new GridLayoutManager(6, 2, new Insets(0, 0, 0, 0), -1, -1));
+        root.add(panel1, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        bleTitleLbl = new JLabel();
+        bleTitleLbl.setText("BLE-устройства");
+        panel1.add(bleTitleLbl, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer4 = new Spacer();
+        panel1.add(spacer4, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        final Spacer spacer5 = new Spacer();
+        panel1.add(spacer5, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+        startBackgtoundScanBleCB = new JCheckBox();
+        startBackgtoundScanBleCB.setText("Проводить сканирование при запуске");
+        panel1.add(startBackgtoundScanBleCB, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JLabel label1 = new JLabel();
+        label1.setText("");
+        panel1.add(label1, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        loadBleLibrary = new JCheckBox();
+        loadBleLibrary.setText("Инициализировать BLE-стек");
+        panel1.add(loadBleLibrary, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        libraryVersionAndStatusBleContainer = new JLabel();
+        libraryVersionAndStatusBleContainer.setText("");
+        panel1.add(libraryVersionAndStatusBleContainer, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JPanel panel2 = new JPanel();
+        panel2.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        root.add(panel2, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        saveBtn = new JButton();
+        saveBtn.setText("Сохранить");
+        panel2.add(saveBtn, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer6 = new Spacer();
+        panel2.add(spacer6, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        cancelBtn = new JButton();
+        cancelBtn.setText("Отмена");
+        panel2.add(cancelBtn, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
     }
 
     /**

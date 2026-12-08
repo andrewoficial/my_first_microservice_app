@@ -202,6 +202,51 @@ class BuiltInCatalogFactoryTest {
     }
 
     @Test
+    @DisplayName("ARD_MIPEX_EMU: F/@/SRAL?/TERM? с реального COM91 раскладываются в каналы")
+    void decodeMipexEmuRealFrames() {
+        DeviceCatalog mipexEmu = BuiltInCatalogFactory.catalog("ARD_MIPEX_EMU");
+        assertNotNull(mipexEmu);
+
+        // Реальный кадр F с COM91 (2026-12-08 22:22:13, эмулятор sens-emu SW 2.03,
+        // серийник 08500016, после TERM 2500): Term=02500 → полином Mipex II = -10.009 °C.
+        String fHex = "0E 30 32 35 30 30 09 30 31 37 35 34 09 30 31 38 37 30 09 "
+                + "30 31 38 35 34 09 30 31 38 33 31 09 30 31 38 31 31 09 30 31 37 39 33 09 "
+                + "30 30 30 30 35 09 30 30 30 30 35 09 30 30 30 30 30 09 30 38 35 30 30 30 31 36 09 "
+                + "0B 09 0D";
+        Map<String, Object> f = mipexEmu.codec().decode("F",
+                HexFormat.of().parseHex(fHex.replace(" ", "")));
+        assertEquals(11, f.size());
+        assertEquals(-10.009, (Double) f.get("m_term"), 1e-6);
+        assertEquals(1754.0, f.get("m_st"));
+        assertEquals(1870.0, f.get("m_us"));
+        assertEquals(1854.0, f.get("m_uref"));
+        assertEquals(1831.0, f.get("m_stz0"));
+        assertEquals(1811.0, f.get("m_stz"));
+        assertEquals(1793.0, f.get("m_stzkt"));
+        assertEquals(5.0, f.get("m_c0"));
+        assertEquals(5.0, f.get("m_c1"));
+        assertEquals(0.0, f.get("m_status"));
+        assertEquals(8500016.0, f.get("m_serial"));
+
+        // @ — бинарная концентрация C1: два байта BE + CR (00 05 → 5)
+        assertEquals(5.0, mipexEmu.codec().decode("@",
+                new byte[]{0x00, 0x05, 0x0D}).get("value"));
+
+        // SRAL? — серийный номер "00627074" (ведущие нули)
+        assertEquals(627074.0, mipexEmu.codec().decode("SRAL?",
+                "00627074\r".getBytes(StandardCharsets.US_ASCII)).get("value"));
+
+        // TERM? — ответ "2500" идёт в unit (parseOkOrText), значение 0.0 — как в SumLog: «0,0  2500»
+        assertEquals(0.0, mipexEmu.codec().decode("TERM?",
+                "2500\r\n".getBytes(StandardCharsets.US_ASCII)).get("value"));
+
+        // F? — именованный режим "MIPEX\tII" → код 2 (текст в unit)
+        Map<String, Object> fmod = mipexEmu.codec().decode("F?",
+                "MIPEX\tII\n\r".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(2.0, fmod.get("value"));
+    }
+
+    @Test
     @DisplayName("BKM-4, OWON, FEE, Mipex2/4 и DVK переведены на новый разбор")
     void catalogDecodeFlags() {
         DeviceCatalog bkm4 = BuiltInCatalogFactory.catalog("BKM4_DEVICE");

@@ -156,6 +156,19 @@ public class SettingsServiceTest {
     }
 
     @Test
+    @DisplayName("saveHidStackEnabled/saveBleStackEnabled/saveBleScanOnStartup: значения уходят в настройки")
+    public void saveConnectionStackSettings() {
+        service.saveHidStackEnabled(false);
+        verify(properties).setHidEnabled(false);
+
+        service.saveBleStackEnabled(false);
+        verify(properties).setBleEnabled(false);
+
+        service.saveBleScanOnStartup(true);
+        verify(properties).setBleScanOnStartup(true);
+    }
+
+    @Test
     @DisplayName("saveThemeKey: ключ темы уходит в настройки")
     public void saveThemeKey() {
         service.saveThemeKey("flatlaf");

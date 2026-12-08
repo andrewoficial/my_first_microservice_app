@@ -46,8 +46,58 @@ public class BeLeadCommandRegistry extends DeviceCommandRegistry {
     protected void initCommands() {
         commandList.addCommand(createGetAllDataCommand());
         commandList.addCommand(createGetSimpleDataCommand());
+        commandList.addCommand(createReadLiveCommand());
+        commandList.addCommand(createReadConfigCommand());
+        commandList.addCommand(createConfigModeCommand("configEnter", (byte) 0x10,
+                "configEnter - Вход в конфиг-режим (официальная утилита)"));
+        commandList.addCommand(createConfigModeCommand("configExit", (byte) 0x11,
+                "configExit - Выход из конфиг-режима (официальная утилита)"));
         commandList.addCommand(createSetZeroCommand());
         commandList.addCommand(createSetConcCommand());
+    }
+
+    /** Живые данные официальной утилиты (DAT 55, payload 48, little-endian). */
+    private SingleCommand createReadLiveCommand() {
+        byte[] baseBody = buildReadCommand((byte) 0x05, null);
+        return new SingleCommand(
+                "readLive",
+                "readLive - Живые данные утилиты SomeProgramm (статус, конц., T, RH, Fa, каналы)",
+                "readLive",
+                baseBody,
+                args -> baseBody,
+                this::parseLiveResponse,
+                55,
+                CommandType.BINARY
+        );
+    }
+
+    /** Чтение конфигурации (DAT 153, payload 146 = struct SensorConfig). */
+    private SingleCommand createReadConfigCommand() {
+        byte[] baseBody = buildReadCommand((byte) 0x12, null);
+        return new SingleCommand(
+                "readConfig",
+                "readConfig - Прочитать конфигурацию сенсора (146 байт SensorConfig)",
+                "readConfig",
+                baseBody,
+                args -> baseBody,
+                this::parseConfigResponse,
+                153,
+                CommandType.BINARY
+        );
+    }
+
+    private SingleCommand createConfigModeCommand(String name, byte id, String description) {
+        byte[] baseBody = buildReadCommand(id, null);
+        return new SingleCommand(
+                name,
+                description,
+                name,
+                baseBody,
+                args -> baseBody,
+                this::parseAckNakResponse,
+                6,
+                CommandType.BINARY
+        );
     }
 
     private SingleCommand createGetAllDataCommand() {
@@ -291,6 +341,121 @@ public class BeLeadCommandRegistry extends DeviceCommandRegistry {
 
         // If humidity is included, add here if known
 
+        return answerValues;
+    }
+
+    /**
+     * Живые данные официальной утилиты (DAT 55, DATA_LEN=48), little-endian.
+     * Раскладка снята с декомпилированного таймера утилиты: Status u32,
+     * Conc/Temp/RH/Fa f32, Main/Ref/MainMin/MainMax/RefMin/RefMax u16.
+     */
+    private AnswerValues parseLiveResponse(byte[] response) {
+        if (response.length < 55) {
+            log.warn("BELEAD: Слишком короткий ответ для LiveResponse. Длина: " + response.length);
+            return null;
+        }
+        if (response[0] != START || response[1] != DAT) {
+            log.warn("BELEAD: Некорректный заголовок пакета (START DAT) в LiveResponse");
+            return null;
+        }
+        int dataLength = Byte.toUnsignedInt(response[2]);
+        if (dataLength != 48) {
+            log.warn("BELEAD: Неожиданная длина данных в LiveResponse: " + dataLength);
+            return null;
+        }
+        byte[] frame = normalizeDataFrame(response, dataLength);
+        if (frame == null) {
+            log.warn("BELEAD: Некорректная длина кадра LiveResponse");
+            return null;
+        }
+        validateChecksum(frame, false);
+
+        ByteBuffer data = ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN);
+        AnswerValues answerValues = new AnswerValues(11);
+        answerValues.addValue(data.getInt(3) & 0xFFFFFFFFL, "Статус");
+        answerValues.addValue(data.getFloat(7), "Концентрация (ppm)");
+        answerValues.addValue(data.getFloat(11), "Температура (°C)");
+        answerValues.addValue(data.getFloat(15), "Влажность (% RH)");
+        answerValues.addValue(data.getFloat(19), "Поглощение");
+        answerValues.addValue(data.getShort(23) & 0xFFFF, "Main канал");
+        answerValues.addValue(data.getShort(25) & 0xFFFF, "Ref канал");
+        answerValues.addValue(data.getShort(27) & 0xFFFF, "Main минимум");
+        answerValues.addValue(data.getShort(29) & 0xFFFF, "Main максимум");
+        answerValues.addValue(data.getShort(31) & 0xFFFF, "Ref минимум");
+        answerValues.addValue(data.getShort(33) & 0xFFFF, "Ref максимум");
+        return answerValues;
+    }
+
+    /**
+     * Конфигурация сенсора (DAT 153, DATA_LEN=146) — struct SensorConfig из
+     * официальной утилиты, little-endian. Порядок полей см. belead_protocol.md.
+     */
+    private AnswerValues parseConfigResponse(byte[] response) {
+        if (response.length < 153) {
+            log.warn("BELEAD: Слишком короткий ответ для ConfigResponse. Длина: " + response.length);
+            return null;
+        }
+        if (response[0] != START || response[1] != DAT) {
+            log.warn("BELEAD: Некорректный заголовок пакета (START DAT) в ConfigResponse");
+            return null;
+        }
+        int dataLength = Byte.toUnsignedInt(response[2]);
+        if (dataLength != 146) {
+            log.warn("BELEAD: Неожиданная длина данных в ConfigResponse: " + dataLength);
+            return null;
+        }
+        byte[] frame = normalizeDataFrame(response, dataLength);
+        if (frame == null) {
+            log.warn("BELEAD: Некорректная длина кадра ConfigResponse");
+            return null;
+        }
+        if (!validateChecksum(frame, false)) {
+            log.warn("BELEAD: Ошибка контрольной суммы в ConfigResponse");
+            return null;
+        }
+
+        ByteBuffer data = ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN);
+        AnswerValues answerValues = new AnswerValues(40);
+        answerValues.addValue(data.getInt(3) & 0xFFFFFFFFL, "Серийный номер");
+        answerValues.addValue(data.getShort(7) & 0xFFFF, "SensorID");
+        answerValues.addValue(data.getShort(9) & 0xFF, "Тип газа (1 CH4, 2 C3H8, 3 C4H10)");
+        answerValues.addValue((data.getShort(9) >> 8) & 0xFF, "DAC выход (код)");
+        answerValues.addValue(data.getInt(11) & 0xFFFFFFFFL, "Режим DAC");
+        answerValues.addValue(data.getFloat(15), "DacOffset");
+        answerValues.addValue(data.getFloat(19), "DacZero");
+        answerValues.addValue(data.getFloat(23), "DacFsd");
+        answerValues.addValue(data.getInt(27) & 0xFFFFFFFFL, "Диапазон цифр. выхода");
+        answerValues.addValue(data.getFloat(31), "RsvU32_1");
+        answerValues.addValue(data.getInt(35) & 0xFFFFFFFFL, "RsvU32_2");
+        answerValues.addValue(data.getFloat(39), "aLow");
+        answerValues.addValue(data.getFloat(43), "aMiddle");
+        answerValues.addValue(data.getFloat(47), "aHigh");
+        answerValues.addValue(data.getFloat(51), "nLow");
+        answerValues.addValue(data.getFloat(55), "nMiddle");
+        answerValues.addValue(data.getFloat(59), "nHigh");
+        answerValues.addValue(data.getFloat(63), "alphaPos");
+        answerValues.addValue(data.getFloat(67), "alphaNeg");
+        answerValues.addValue(data.getFloat(71), "betaPos");
+        answerValues.addValue(data.getFloat(75), "betaNeg");
+        answerValues.addValue(data.getFloat(79), "kRH");
+        answerValues.addValue(data.getFloat(83), "lRH");
+        answerValues.addValue(data.getFloat(87), "Zero");
+        answerValues.addValue(data.getFloat(91), "TcalZero");
+        answerValues.addValue(data.getFloat(95), "SpanLowGas");
+        answerValues.addValue(data.getFloat(99), "SpanLow (коэфф.)");
+        answerValues.addValue(data.getFloat(103), "TcalLow");
+        answerValues.addValue(data.getFloat(107), "SpanMiddleGas");
+        answerValues.addValue(data.getFloat(111), "SpanMiddle (коэфф.)");
+        answerValues.addValue(data.getFloat(115), "TcalMiddle");
+        answerValues.addValue(data.getFloat(119), "SpanHighGas");
+        answerValues.addValue(data.getFloat(123), "SpanHigh (коэфф.)");
+        answerValues.addValue(data.getFloat(127), "TcalHigh");
+        answerValues.addValue(data.getInt(131) & 0xFFFFFFFFL, "Uptime (с)");
+        answerValues.addValue(data.getInt(135) & 0xFFFFFFFFL, "Прошивка");
+        answerValues.addValue(data.getInt(139) & 0xFFFFFFFFL, "Baudrate сенсора");
+        answerValues.addValue(data.getShort(143) & 0xFFFF, "delaymS");
+        answerValues.addValue(data.getShort(145) & 0xFFFF, "Режим вывода данных");
+        answerValues.addValue(data.getShort(147) & 0xFFFF, "Период вывода (с)");
         return answerValues;
     }
 

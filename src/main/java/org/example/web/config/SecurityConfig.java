@@ -32,9 +32,9 @@ public class SecurityConfig {
 
     @Profile("srv-offline")
     @Bean
-    public UserDetailsService userDetailsServiceOffline (){
+    public UserDetailsService userDetailsServiceOffline (UserRepository repository){
         System.out.println("Try find MyUserDetailService in userDetailsServiceOffline");
-        return new MyUserDetailServiceOffline();
+        return new MyUserDetailServiceOffline(repository);
     }
 
     @Profile("srv-online")
@@ -62,8 +62,8 @@ public class SecurityConfig {
 
     @Profile("srv-offline")
     @Bean
-    public AuthenticationProvider authenticationProviderOffline(){
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsServiceOffline());
+    public AuthenticationProvider authenticationProviderOffline(UserDetailsService userDetailsService){
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
         return provider;
     }

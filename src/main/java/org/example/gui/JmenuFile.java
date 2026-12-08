@@ -17,6 +17,7 @@ import org.example.gui.devices.arduino.feeboard.control.FeeBoardMain;
 import org.example.gui.devices.arduino.feeboard.emulation.FeeBoardTestFrame;
 import org.example.gui.devices.binder.camera.control.BinderControlPanel;
 import org.example.gui.devices.binder.camera.emulation.BinderEmulatorFrame;
+import org.example.gui.devices.belead.control.BeLeadControlFrame;
 import org.example.gui.devices.belead.emulation.BeLeadEmulatorFrame;
 import org.example.gui.devices.bkm4.control.Bkm4Main;
 import org.example.gui.devices.bkm4.emulation.Bkm4EmulatorFrame;
@@ -733,10 +734,12 @@ public class JmenuFile {
         bkm4Menu.add(bkm4Emulation);
         bkm4Menu.add(bkm4Info);
 
-        // BeLead → NDIR-датчик (бинарный протокол, 57600 8N1)
+        // BeLead → NDIR-датчик (бинарный протокол, 38400 8N1)
         JMenu beLeadMenu = new JMenu("BeLead");
+        JMenuItem beLeadControl = new JMenuItem("Панель управления");
         JMenuItem beLeadEmulation = new JMenuItem("Панель эмуляции");
         JMenuItem beLeadInfo = new JMenuItem("Справочная информация");
+        beLeadMenu.add(beLeadControl);
         beLeadMenu.add(beLeadEmulation);
         beLeadMenu.add(beLeadInfo);
 
@@ -1034,6 +1037,11 @@ public class JmenuFile {
                     JOptionPane.INFORMATION_MESSAGE);
         });
 
+        beLeadControl.addActionListener(e -> {
+            System.out.println("BeLead Control Panel");
+            new BeLeadControlFrame().setVisible(true);
+        });
+
         beLeadEmulation.addActionListener(e -> {
             System.out.println("BeLead Emulation Panel");
             new BeLeadEmulatorFrame().setVisible(true);
@@ -1041,7 +1049,7 @@ public class JmenuFile {
 
         beLeadInfo.addActionListener(e -> {
             JOptionPane.showMessageDialog(null,
-                    "NDIR-датчик BeLead (бинарный протокол, 57600 8N1).\n" +
+                    "NDIR-датчик BeLead (бинарный протокол, 38400 8N1).\n" +
                             "Запрос: A5 <команда> <id> <8 байт данных> 10 1F <4 полубайта CS>.\n" +
                             "Ответ данных: A5 1A <len> <payload> 10 1F <2 байта CS>.\n" +
                             "Команды: getAllData (RD 0x01), getSimpleData (RD 0x06),\n" +
