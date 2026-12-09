@@ -4,7 +4,7 @@ import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.GraphDataRepository;
 import org.example.services.connectionPool.AnyPoolService;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;

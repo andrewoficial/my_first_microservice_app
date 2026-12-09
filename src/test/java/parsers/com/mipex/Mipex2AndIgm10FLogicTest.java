@@ -2,7 +2,7 @@ package parsers.com.mipex;
 
 import org.example.protocols.mipex.parsers.ZERO2Parser;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

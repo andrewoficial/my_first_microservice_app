@@ -35,7 +35,7 @@ import java.util.Properties;
  */
 @SpringBootApplication(scanBasePackages = {
         "org.example.services",
-        "org.example.utilites.properties",
+        "org.example.transport",
         "org.example.web"
 })
 @Import({
@@ -51,7 +51,7 @@ public class Main {
 
         String startupProfile = readStartupProfile();
         log.info("Профиль запуска: {}", startupProfile);
-        log.info("Component scan: org.example.services, utilites.properties, web (+ Import: MainLeftPanelStateCollection)");
+        log.info("Component scan: org.example.services, transport, web (+ Import: MainLeftPanelStateCollection)");
 
         // gui-only excludes (JPA/Hikari/Security/Web) are applied by GuiOnlyEnvironmentPostProcessor
         // — Spring Boot 4 package names + early Environment hook. Do not use Boot 2/3 class names

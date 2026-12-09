@@ -3,7 +3,7 @@ package org.example.protocols;
 import org.example.plugins.api.DeviceCatalog;
 import org.example.protocols.mipex.Mipex2CommandRegistry;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -515,13 +515,13 @@ class BuiltInCatalogExtraProtocolsTest {
     @DisplayName("Mipex4: отдельный протокол — дефолты 57600 8N1, регистрация в фабрике и каталоге")
     void mipex4ProtocolDefaults() {
         org.example.protocols.mipex.Mipex4 device = new org.example.protocols.mipex.Mipex4();
-        assertEquals(org.example.services.transport.serial.BaudRatesList.B57600,
+        assertEquals(org.example.transport.serial.BaudRatesList.B57600,
                 device.getDefaultBaudRate());
-        assertEquals(org.example.services.transport.serial.ParityList.P_NO,
+        assertEquals(org.example.transport.serial.ParityList.P_NO,
                 device.getDefaultParity());
-        assertEquals(org.example.services.transport.serial.DataBitsList.B8,
+        assertEquals(org.example.transport.serial.DataBitsList.B8,
                 device.getDefaultDataBit());
-        assertEquals(org.example.services.transport.serial.StopBitsList.S1,
+        assertEquals(org.example.transport.serial.StopBitsList.S1,
                 device.getDefaultStopBit());
 
         // Регистрация в фабрике протоколов (GUI-выпадающий список строится из неё)

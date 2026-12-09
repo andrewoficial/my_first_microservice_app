@@ -1,6 +1,6 @@
 package org.example.web.service.myUserDetailService;
 
-//import org.example.utilites.SpringLoader;
+//import org.example.services.utilites.SpringLoader;
 import lombok.extern.slf4j.Slf4j;
 import org.example.web.config.myUserDetails.MyUserDetails;
 import org.example.web.entity.MyUser;

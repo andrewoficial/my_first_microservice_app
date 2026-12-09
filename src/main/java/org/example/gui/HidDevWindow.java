@@ -1,8 +1,8 @@
 package org.example.gui;
 
 import org.example.gui.components.StyledTableFactory;
-import org.example.services.transport.hid.HidDeviceEntry;
-import org.example.services.transport.hid.HidDeviceScanner;
+import org.example.transport.hid.HidDeviceEntry;
+import org.example.transport.hid.HidDeviceScanner;
 import org.hid4java.HidDevice;
 
 import javax.swing.*;

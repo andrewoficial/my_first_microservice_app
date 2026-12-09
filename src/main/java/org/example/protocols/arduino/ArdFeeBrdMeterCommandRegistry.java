@@ -1,7 +1,7 @@
 package org.example.protocols.arduino;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static org.example.utilites.MyUtilities.*;
+import static org.example.services.utilites.MyUtilities.*;
 
 /**
  * Command registry for ARD_FEE_BRD_METER (CCM Fee Board / CurMeter).

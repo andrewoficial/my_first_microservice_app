@@ -2,7 +2,7 @@ package org.example.web.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.example.services.TabService;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.example.web.service.FilePathService;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Controller;

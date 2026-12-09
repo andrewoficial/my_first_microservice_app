@@ -1,8 +1,8 @@
 package org.example.services;
 
 import org.example.services.LauncherUpdateCheckService.Status;
-import org.example.utilites.properties.MyProperties;
-import org.example.utilites.update.LauncherUpdater;
+import org.example.services.properties.MyProperties;
+import org.example.services.update.LauncherUpdater;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

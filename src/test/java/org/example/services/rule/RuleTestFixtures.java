@@ -1,6 +1,6 @@
 package org.example.services.rule;
 
-import org.example.device.SomeDevice;
+import org.example.protocols.device.SomeDevice;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
 import org.example.services.pooling.behavior.algorythms.serial.RuleType;

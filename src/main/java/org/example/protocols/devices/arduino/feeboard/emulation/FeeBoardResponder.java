@@ -1,6 +1,6 @@
 package org.example.protocols.devices.arduino.feeboard.emulation;
 
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;

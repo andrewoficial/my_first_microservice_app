@@ -3,8 +3,8 @@ package org.example.gui.main.left;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
-import org.example.services.transport.hid.HidDeviceEntry;
-import org.example.services.transport.hid.HidDeviceTypeFilter;
+import org.example.transport.hid.HidDeviceEntry;
+import org.example.transport.hid.HidDeviceTypeFilter;
 
 import javax.swing.*;
 import java.awt.*;

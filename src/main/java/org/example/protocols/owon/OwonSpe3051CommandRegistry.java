@@ -2,7 +2,7 @@ package org.example.protocols.owon;
 
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;

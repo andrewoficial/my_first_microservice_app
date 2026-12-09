@@ -4,9 +4,9 @@ import blecore.Adapter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.connectionPool.BlePoolService;
-import org.example.services.transport.ble.BleDeviceEntry;
-import org.example.services.transport.ble.BleTransportService;
-import org.example.utilites.properties.MyProperties;
+import org.example.transport.ble.BleDeviceEntry;
+import org.example.transport.ble.BleTransportService;
+import org.example.services.properties.MyProperties;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;

@@ -3,7 +3,7 @@ package parsers.com.dvk;
 import org.example.protocols.dvk.Dvk4rdCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

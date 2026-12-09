@@ -1,7 +1,7 @@
 package org.example.web.config;
 
 
-//import org.example.utilites.SpringLoader;
+//import org.example.services.utilites.SpringLoader;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

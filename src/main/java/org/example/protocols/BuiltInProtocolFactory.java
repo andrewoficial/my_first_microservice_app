@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.SomeDevice;
 import org.example.protocols.arduino.ARD_CUR_LOOP_METER;
 import org.example.protocols.arduino.ARD_FEE_BRD_METER;
 import org.example.protocols.arduino.ARD_MIPEX_EMU;

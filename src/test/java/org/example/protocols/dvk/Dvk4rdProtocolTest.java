@@ -1,12 +1,12 @@
 package org.example.protocols.dvk;
 
-import org.example.device.ProtocolComPort;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
 import org.example.protocols.BuiltInProtocolFactory;
-import org.example.services.transport.serial.BaudRatesList;
-import org.example.services.transport.serial.DataBitsList;
-import org.example.services.transport.serial.ParityList;
-import org.example.services.transport.serial.StopBitsList;
+import org.example.transport.serial.BaudRatesList;
+import org.example.transport.serial.DataBitsList;
+import org.example.transport.serial.ParityList;
+import org.example.transport.serial.StopBitsList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

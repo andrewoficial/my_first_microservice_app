@@ -3,11 +3,11 @@ package org.example.protocols.arduino;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandListClass;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.SomeDevice;
 import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.transport.serial.*;
+import org.example.transport.serial.*;
 
 @Slf4j
 public class ARD_CUR_LOOP_METER implements SomeDevice {

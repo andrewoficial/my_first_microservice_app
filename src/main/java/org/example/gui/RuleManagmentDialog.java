@@ -10,7 +10,7 @@ import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.example.services.pooling.behavior.algorythms.ParamMetadata;
 import org.example.services.pooling.behavior.algorythms.RuleFactory;
 import org.example.services.pooling.behavior.algorythms.RuleStorage;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import javax.swing.*;
 import java.awt.*;
 import java.lang.reflect.InvocationTargetException;

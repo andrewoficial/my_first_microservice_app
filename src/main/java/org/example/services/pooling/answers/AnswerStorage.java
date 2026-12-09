@@ -4,7 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.services.DeviceAnswer;
 import org.example.services.GraphDataRepository;
 import org.example.services.TabAnswerPart;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.*;

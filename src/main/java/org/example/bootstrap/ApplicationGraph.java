@@ -8,7 +8,7 @@ import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.springframework.context.ApplicationContext;
 
 /**

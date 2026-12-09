@@ -5,7 +5,7 @@ import org.example.protocols.cubic.CubicCommandRegistry;
 import org.example.services.pooling.answers.AnswerValues;
 import org.junit.jupiter.api.Test;
 
-import static org.example.utilites.MyUtilities.getCubicUnits;
+import static org.example.services.utilites.MyUtilities.getCubicUnits;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Slf4j

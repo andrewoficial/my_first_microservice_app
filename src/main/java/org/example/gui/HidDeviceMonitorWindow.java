@@ -1,7 +1,7 @@
 package org.example.gui;
 
-import org.example.utilites.Constants;
-import org.example.utilites.HexSequence;
+import org.example.core.utilites.Constants;
+import org.example.core.utilites.HexSequence;
 import org.hid4java.HidDevice;
 
 import javax.swing.*;

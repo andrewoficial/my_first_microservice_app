@@ -7,8 +7,8 @@ import org.example.protocols.BuiltInProtocolFactory;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.behavior.sync.AnswerSaverSync;
 import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.transport.ble.BleLink;
-import org.example.services.transport.ble.BleTransportService;
+import org.example.transport.ble.BleLink;
+import org.example.transport.ble.BleTransportService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;

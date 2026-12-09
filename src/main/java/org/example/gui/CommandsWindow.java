@@ -2,8 +2,8 @@ package org.example.gui;
 
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
-import org.example.device.SomeDevice;
-import org.example.device.DeviceCommandListClass;
+import org.example.protocols.device.SomeDevice;
+import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.command.SingleCommand;
 import org.example.plugins.api.CommandSpec;
 import org.example.plugins.api.DeviceCatalog;
@@ -18,7 +18,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.HashMap;
 
-import static org.example.utilites.MyUtilities.createDeviceByProtocol;
+import static org.example.services.utilites.MyUtilities.createDeviceByProtocol;
 
 public class CommandsWindow extends JDialog {
 

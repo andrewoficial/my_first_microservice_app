@@ -3,7 +3,7 @@ package org.example.services;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

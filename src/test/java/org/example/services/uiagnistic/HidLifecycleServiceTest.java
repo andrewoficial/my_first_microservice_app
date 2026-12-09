@@ -1,9 +1,9 @@
 package org.example.services.uiagnistic;
 
-import org.example.services.transport.hid.HidDeviceEntry;
-import org.example.services.transport.hid.HidDeviceTypeFilter;
-import org.example.services.transport.hid.HidPort;
-import org.example.utilites.Constants;
+import org.example.transport.hid.HidDeviceEntry;
+import org.example.transport.hid.HidDeviceTypeFilter;
+import org.example.transport.hid.HidPort;
+import org.example.core.utilites.Constants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

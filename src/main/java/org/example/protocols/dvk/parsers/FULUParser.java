@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 
-import static org.example.utilites.MyUtilities.isCorrectNumberF;
+import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
 
 public class FULUParser {
     private static final Logger log = LoggerFactory.getLogger(FULUParser.class);

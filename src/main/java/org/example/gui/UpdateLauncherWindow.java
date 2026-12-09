@@ -3,7 +3,7 @@ package org.example.gui;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
-import org.example.utilites.update.LauncherUpdater;
+import org.example.services.update.LauncherUpdater;
 
 import javax.swing.*;
 import java.awt.*;

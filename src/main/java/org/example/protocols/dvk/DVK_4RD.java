@@ -2,20 +2,20 @@ package org.example.protocols.dvk;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
-import org.example.services.transport.serial.*;
+import org.example.transport.serial.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import org.example.device.DeviceCommandListClass;
-import org.example.device.ProtocolComPort;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
 import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.transport.serial.BaudRatesList;
-import org.example.services.transport.serial.DataBitsList;
-import org.example.services.transport.serial.ParityList;
-import org.example.services.transport.serial.StopBitsList;
+import org.example.transport.serial.BaudRatesList;
+import org.example.transport.serial.DataBitsList;
+import org.example.transport.serial.ParityList;
+import org.example.transport.serial.StopBitsList;
 
 
 public class DVK_4RD  implements SomeDevice, ProtocolComPort {

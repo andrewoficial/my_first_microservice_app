@@ -2,10 +2,10 @@ package org.example.services.uiagnistic;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.services.transport.hid.HidDeviceEntry;
-import org.example.services.transport.hid.HidDeviceTypeFilter;
-import org.example.services.transport.hid.HidPort;
-import org.example.utilites.Constants;
+import org.example.transport.hid.HidDeviceEntry;
+import org.example.transport.hid.HidDeviceTypeFilter;
+import org.example.transport.hid.HidPort;
+import org.example.core.utilites.Constants;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

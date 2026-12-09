@@ -1,8 +1,8 @@
 package org.example.services.loggers;
 
-import org.example.device.SomeDevice;
+import org.example.protocols.device.SomeDevice;
 import org.example.services.DeviceAnswer;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

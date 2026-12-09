@@ -11,7 +11,7 @@ import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.WebSocketDataCollector;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.services.loggers.DeviceLogger;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.client.WebSocketClient;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;

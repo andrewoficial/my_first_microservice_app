@@ -2,7 +2,7 @@ package org.example.services.pooling.behavior.algorythms.serial;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.SomeDevice;
 import org.example.protocols.owon.OWON_SPE3051;
 import java.util.UUID;
 

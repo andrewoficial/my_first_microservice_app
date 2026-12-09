@@ -2,10 +2,10 @@ package org.example.services;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.SomeDevice;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.utilites.MyUtilities;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.utilites.MyUtilities;
+import org.example.services.properties.MyProperties;
 
 import java.time.LocalDateTime;
 

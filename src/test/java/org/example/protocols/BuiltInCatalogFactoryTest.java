@@ -7,7 +7,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
@@ -21,7 +21,7 @@ import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.CommandSpec;
 import org.example.plugins.api.DeviceCatalog;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

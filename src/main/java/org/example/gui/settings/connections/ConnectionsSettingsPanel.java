@@ -5,8 +5,8 @@ import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.Getter;
 import org.example.services.SettingsService;
-import org.example.services.transport.ble.BleTransportService;
-import org.example.services.transport.hid.HidDeviceScanner;
+import org.example.transport.ble.BleTransportService;
+import org.example.transport.hid.HidDeviceScanner;
 import org.hid4java.jna.HidApi;
 
 import javax.swing.*;

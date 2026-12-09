@@ -12,11 +12,11 @@ import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
-import org.example.device.*;
+import org.example.protocols.device.*;
 import org.example.services.pooling.behavior.algorythms.RuleStorage;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
-import org.example.services.transport.serial.StringEndianList;
-import org.example.utilites.properties.MyProperties;
+import org.example.transport.serial.StringEndianList;
+import org.example.services.properties.MyProperties;
 import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.DeviceCatalog;
 import org.example.protocols.BuiltInCatalogFactory;
@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.IntConsumer;
 
-import static org.example.utilites.MyUtilities.createDeviceByProtocol;
+import static org.example.services.utilites.MyUtilities.createDeviceByProtocol;
 
 @Slf4j
 public class ComDataCollector implements Runnable{

@@ -2,9 +2,9 @@ package org.example.services;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.utilites.ProgramUpdater;
-import org.example.utilites.properties.MyProperties;
-import org.example.utilites.update.SourceChangelog;
+import org.example.services.update.ProgramUpdater;
+import org.example.services.properties.MyProperties;
+import org.example.services.update.SourceChangelog;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;

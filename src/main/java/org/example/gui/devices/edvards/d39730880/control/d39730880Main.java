@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.edwards.EdwardsCommunicationService;
 import org.example.protocols.edwards.EdwardsD397CommandRegistry;
 import org.example.gui.devices.edvards.d39730880.util.EdwardsDevicesSearch;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import java.awt.*;

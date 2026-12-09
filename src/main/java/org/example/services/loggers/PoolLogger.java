@@ -6,7 +6,7 @@ package org.example.services.loggers;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.DeviceAnswer;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

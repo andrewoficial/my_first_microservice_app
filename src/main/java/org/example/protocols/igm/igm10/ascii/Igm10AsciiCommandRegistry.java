@@ -2,7 +2,7 @@ package org.example.protocols.igm.igm10.ascii;
 
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
@@ -13,8 +13,8 @@ import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CoderResult;
 import java.util.ArrayList;
 import java.util.Arrays;
-import static org.example.utilites.MyUtilities.isCorrectNumberF;
-import static org.example.utilites.MyUtilities.isCorrectNumberFExceptMinus;
+import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
+import static org.example.services.utilites.MyUtilities.isCorrectNumberFExceptMinus;
 
 @Slf4j
 public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {

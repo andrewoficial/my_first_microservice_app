@@ -1,16 +1,16 @@
 package org.example.protocols.cubic;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 
 import java.util.*;
 
-import static org.example.utilites.MyUtilities.getCubicUnits;
+import static org.example.services.utilites.MyUtilities.getCubicUnits;
 
 @Slf4j
 public class CubicCommandRegistry extends DeviceCommandRegistry {

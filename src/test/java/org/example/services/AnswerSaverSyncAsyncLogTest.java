@@ -4,7 +4,7 @@ import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
 import org.example.services.pooling.behavior.sync.AnswerSaverSync;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

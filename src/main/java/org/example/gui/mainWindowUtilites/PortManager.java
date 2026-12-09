@@ -3,7 +3,7 @@ package org.example.gui.mainWindowUtilites;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 
 import java.net.ConnectException;
 

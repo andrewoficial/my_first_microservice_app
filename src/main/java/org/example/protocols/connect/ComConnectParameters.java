@@ -2,7 +2,7 @@ package org.example.protocols.connect;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.example.services.transport.serial.*;
+import org.example.transport.serial.*;
 
 public class ComConnectParameters {
 

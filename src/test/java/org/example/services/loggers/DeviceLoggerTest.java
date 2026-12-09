@@ -3,7 +3,7 @@ package org.example.services.loggers;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;

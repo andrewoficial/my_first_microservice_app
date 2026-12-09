@@ -7,8 +7,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 
-import static org.example.utilites.MyUtilities.isCorrectNumberF;
-import static org.example.utilites.MyUtilities.parseAsciiDigits;
+import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
+import static org.example.services.utilites.MyUtilities.parseAsciiDigits;
 
 public class FULSParser {
     private static final Logger log = LoggerFactory.getLogger(FULSParser.class);

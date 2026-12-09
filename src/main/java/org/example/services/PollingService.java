@@ -5,8 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
-import org.example.services.transport.serial.StringEndianList;
-import org.example.utilites.properties.MyProperties;
+import org.example.transport.serial.StringEndianList;
+import org.example.services.properties.MyProperties;
 import org.springframework.stereotype.Service;
 
 import java.net.ConnectException;

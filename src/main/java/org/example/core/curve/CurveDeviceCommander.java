@@ -3,7 +3,7 @@ package org.example.core.curve;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.utilites.MyUtilities;
+import org.example.core.utilites.AsciiBytes;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.IntConsumer;
@@ -27,7 +27,7 @@ public class CurveDeviceCommander {
     public String pingDevice(){
         if(!isPortConsistent()) return "Порт не инициализирован";
 
-        byte[] testCommand = MyUtilities.strToByte("*IDN?", '\r');
+        byte[] testCommand = AsciiBytes.strToByte("*IDN?", '\r');
         try {
             comPort.writeBytes(testCommand, testCommand.length);
         } catch (Exception ex) {
@@ -69,7 +69,7 @@ public class CurveDeviceCommander {
         int percentOfAsking = 0;
         for (int i = 1; i < READ_LIMIT; i++) {
             String cmdToSend= "CRVHDR? " + i;
-            byte[] curveInfoAsk = MyUtilities.strToByte("CRVHDR? " + i, '\r');
+            byte[] curveInfoAsk = AsciiBytes.strToByte("CRVHDR? " + i, '\r');
             try {
                 comPort.writeBytes(curveInfoAsk, curveInfoAsk.length);
             } catch (Exception ex) {
@@ -180,7 +180,7 @@ public class CurveDeviceCommander {
             for (int pointIndex = 1; pointIndex <= MAX_POINTS; pointIndex++) {
                 // Формируем команду для запроса точки
                 String cmd = "CRVPT? " + curveAddress + "," + pointIndex;
-                byte[] commandBytes = MyUtilities.strToByte(cmd, '\r');
+                byte[] commandBytes = AsciiBytes.strToByte(cmd, '\r');
 
                 // Отправка команды
                 comPort.writeBytes(commandBytes, commandBytes.length);

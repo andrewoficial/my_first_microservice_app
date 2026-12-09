@@ -5,8 +5,8 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.extern.slf4j.Slf4j;
-import org.example.services.transport.ble.BleLink;
-import org.example.services.transport.ble.BleTransportService;
+import org.example.transport.ble.BleLink;
+import org.example.transport.ble.BleTransportService;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;

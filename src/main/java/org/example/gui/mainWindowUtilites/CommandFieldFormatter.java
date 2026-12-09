@@ -1,7 +1,7 @@
 package org.example.gui.mainWindowUtilites;
 
-import org.example.device.TemplatedAscii;
-import org.example.utilites.MyUtilities;
+import org.example.protocols.device.TemplatedAscii;
+import org.example.services.utilites.MyUtilities;
 
 import java.nio.charset.StandardCharsets;
 

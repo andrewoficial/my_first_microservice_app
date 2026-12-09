@@ -81,7 +81,7 @@ public class ArdFCommandParsersTest {
 
         // Use the REAL CRC function so that CRC checks inside the parsers pass
         if (bytes.length > 70) {
-            byte realCrc = org.example.utilites.MyUtilities.calculateCRCforF(bytes);
+            byte realCrc = org.example.services.utilites.MyUtilities.calculateCRCforF(bytes);
             bytes[70] = realCrc;
         }
         return bytes;
@@ -175,7 +175,7 @@ public class ArdFCommandParsersTest {
             }
         }
 
-        r[70] = org.example.utilites.MyUtilities.calculateCRCforF(r);
+        r[70] = org.example.services.utilites.MyUtilities.calculateCRCforF(r);
         return r;
     }
 
@@ -209,7 +209,7 @@ public class ArdFCommandParsersTest {
     void numberFormatEdges(String raw, boolean expectValidForStrictF) throws Exception {
         byte[] data = raw.getBytes();
         // We test the shared utility that all these F parsers ultimately rely on
-        boolean result = org.example.utilites.MyUtilities.isCorrectNumberF(data);
+        boolean result = org.example.services.utilites.MyUtilities.isCorrectNumberF(data);
         assertEquals(expectValidForStrictF, result, "isCorrectNumberF for '" + raw + "'");
     }
 

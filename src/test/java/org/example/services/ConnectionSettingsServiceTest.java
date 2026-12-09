@@ -1,10 +1,10 @@
 package org.example.services;
 
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.transport.serial.DataBitsList;
-import org.example.services.transport.serial.StopBitsList;
-import org.example.services.transport.serial.StringEndianList;
-import org.example.utilites.properties.MyProperties;
+import org.example.transport.serial.DataBitsList;
+import org.example.transport.serial.StopBitsList;
+import org.example.transport.serial.StringEndianList;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

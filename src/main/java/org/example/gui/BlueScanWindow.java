@@ -3,8 +3,8 @@ package org.example.gui;
 import blecore.Adapter;
 import blecore.ScanDevice;
 import org.example.gui.components.StyledTableFactory;
-import org.example.services.transport.ble.BleLink;
-import org.example.services.transport.ble.BleTransportService;
+import org.example.transport.ble.BleLink;
+import org.example.transport.ble.BleTransportService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

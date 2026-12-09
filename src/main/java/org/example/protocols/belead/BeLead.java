@@ -3,15 +3,15 @@ package org.example.protocols.belead;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandListClass;
-import org.example.device.NonAscii;
-import org.example.device.ProtocolComPort;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.NonAscii;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.transport.serial.*;
-import org.example.utilites.MyUtilities;
+import org.example.transport.serial.*;
+import org.example.services.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -99,6 +99,14 @@ public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
             bytesList.add(commandRegistry.buildReadCommand((byte) 0x01, null));
         } else if ("getSimpleData".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand((byte) 0x06, null));
+        } else if ("readLive".equals(cmdName)) {
+            bytesList.add(commandRegistry.buildReadCommand((byte) 0x05, null));
+        } else if ("readConfig".equals(cmdName)) {
+            bytesList.add(commandRegistry.buildReadCommand((byte) 0x12, null));
+        } else if ("configEnter".equals(cmdName)) {
+            bytesList.add(commandRegistry.buildReadCommand((byte) 0x10, null));
+        } else if ("configExit".equals(cmdName)) {
+            bytesList.add(commandRegistry.buildReadCommand((byte) 0x11, null));
         } else if ("setZero".equals(cmdName)) {
             bytesList.add(commandRegistry.buildWriteCommand((byte) 0x02, null));
         } else if ("setConc".equals(cmdName)) {

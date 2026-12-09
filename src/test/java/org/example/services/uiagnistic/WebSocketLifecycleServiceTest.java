@@ -3,7 +3,7 @@ package org.example.services.uiagnistic;
 import org.example.services.connectionPool.DataUpdateListener;
 import org.example.services.connectionPool.WebSocketDataCollector;
 import org.example.services.pooling.answers.AnswerStorage;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

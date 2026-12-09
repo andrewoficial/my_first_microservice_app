@@ -1,7 +1,7 @@
 package org.example.protocols.mipex;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
@@ -10,7 +10,7 @@ import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import static org.example.utilites.MyUtilities.*;
+import static org.example.services.utilites.MyUtilities.*;
 
 @Slf4j
 public class Mipex2CommandRegistry extends DeviceCommandRegistry {

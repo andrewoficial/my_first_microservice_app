@@ -3,15 +3,15 @@ package org.example.services.connectionPool;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.SomeDevice;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
-import org.example.services.transport.ble.BleLink;
-import org.example.utilites.properties.MyProperties;
+import org.example.transport.ble.BleLink;
+import org.example.services.properties.MyProperties;
 
 import java.net.ConnectException;
 import java.time.Instant;
@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntConsumer;
 
-import static org.example.utilites.MyUtilities.createDeviceByProtocol;
+import static org.example.services.utilites.MyUtilities.createDeviceByProtocol;
 
 /**
  * Поток опроса одного BLE-соединения — аналог {@link ComDataCollector} для транспорта

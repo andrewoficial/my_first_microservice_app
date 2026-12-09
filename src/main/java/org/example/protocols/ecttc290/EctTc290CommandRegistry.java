@@ -1,11 +1,11 @@
 package org.example.protocols.ecttc290;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.pooling.answers.AnswerValues;
 import java.util.Arrays;
-import static org.example.utilites.MyUtilities.isCorrectNumberWithDot;
+import static org.example.services.utilites.MyUtilities.isCorrectNumberWithDot;
 
 @Slf4j
 public class EctTc290CommandRegistry extends DeviceCommandRegistry {

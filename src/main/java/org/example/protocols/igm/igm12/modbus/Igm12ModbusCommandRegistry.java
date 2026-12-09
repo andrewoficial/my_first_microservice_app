@@ -1,13 +1,13 @@
 package org.example.protocols.igm.igm12.modbus;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.gas.Igm12Gas;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.*;

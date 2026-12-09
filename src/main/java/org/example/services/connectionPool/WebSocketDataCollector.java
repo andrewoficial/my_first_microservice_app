@@ -2,14 +2,14 @@ package org.example.services.connectionPool;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.SomeDevice;
 import org.example.protocols.vega.VEGA_WAN;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.loggers.PoolLogger;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.WebSocketSession;

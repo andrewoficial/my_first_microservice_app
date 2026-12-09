@@ -1,6 +1,6 @@
 package org.example.services.pooling.behavior.algorythms.serial;
 
-import org.example.device.SomeDevice;
+import org.example.protocols.device.SomeDevice;
 
 public class MipexZeroingRule implements ComRule {
     @Override

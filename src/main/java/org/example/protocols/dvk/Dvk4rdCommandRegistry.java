@@ -1,12 +1,12 @@
 package org.example.protocols.dvk;
 
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
 import java.util.Arrays;
-import static org.example.utilites.MyUtilities.*;
-import static org.example.utilites.MyUtilities.isCorrectNumberF;
+import static org.example.services.utilites.MyUtilities.*;
+import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
 import org.example.protocols.dvk.parsers.FULUParser;
 import org.example.protocols.dvk.parsers.FULSParser;
 import org.slf4j.Logger;

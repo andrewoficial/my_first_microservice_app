@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.example.core.ConnectionType;
 
-import static org.example.utilites.Constants.Gui.Windows.DEVICE_NAME_LIMIT;
+import static org.example.core.utilites.Constants.Gui.Windows.DEVICE_NAME_LIMIT;
 
 @Setter
 @Getter

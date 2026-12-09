@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.connectionPool.AnyPoolService;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 
 
 @Slf4j

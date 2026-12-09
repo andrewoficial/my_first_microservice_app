@@ -219,7 +219,7 @@
       **Осталось:** после стабилизации убрать глобальный legacy-путь
       (`ARD_CUR_LOOP_METER` исключён из плана железа по решению автора 2026-12-08).
 
-- [ ] **7. Нормальные пакеты** (2–4 дня, маленькими коммитами)
+- [x] **7. Нормальные пакеты** ✅ ЗАКРЫТ 2026-12-09 (3 транша, 1318 тестов зелёные)
       `core/`, `transport/`, `protocols/`, `services/`, `gui/`, `web/`.
       Сначала инфраструктура (`command`, `command.normalizers`, `connect`, `api`),
       затем вендоры по одному: Arduino, OWON, БКМ-4, дальше остальные.
@@ -231,6 +231,28 @@
       удалён; список и индексы теперь берутся из реестра.
       **Готово, когда:** остаются только `core/transport/services/gui/web`.
       Это следующий большой шаг.
+      **Срез 2026-12-09 (транши п.7, 1318 тестов зелёные):**
+      - `services/transport` → верхнеуровневый **`transport/`** (ble/hid/serial,
+        15 классов); `org.example.transport` добавлен в `scanBasePackages`
+        (BleTransportService — @Service, ComPort/HidPort — @Component).
+      - **`device/` расформирован**: интерфейсы SomeDevice/DeviceCommandRegistry/
+        DeviceCommandListClass/ProtocolComPort/NonAscii/Answerable/
+        SlaveAddressable/TemplatedAscii → **`protocols/device`** (по правилам
+        ArchUnit `core` — чистый домен без зависимостей, а этим классам нужны
+        protocols.command и services.pooling); мёртвый `device/LORADIF.java`
+        (целиком закомментирован) удалён.
+      - **`utilites/` расформирован** (23 класса): `properties` → services/properties,
+        `update` + ProgramUpdater → services/update, `i18n` → services/i18n,
+        MyUtilities → services/utilites, чистые утилиты (Constants, HexSequence,
+        LittleEndianUtils, ListenerUtils, DeviceNameShortener, ParseException) →
+        **`core/utilites`**; `AsciiBytes.strToByte` вынесена в ядро — этим снят
+        нарушенный `coreIsPure` (core/curve тянул сервисный MyUtilities).
+      - Тестовые пакеты перенесены зеркально; проверка «package == каталог» —
+        0 несоответствий; stray-пакет `service` (LeftPanelServiceTest) влит в
+        `services`.
+      - Остаются: `core/transport/services/gui/web` + `protocols/plugins`
+        (по плану) и инфраструктурные `bootstrap/config` (Spring-клей, 3 класса —
+        оставлены осознанно).
 
 - [x] **8. Проверка на железе** ✅ ЗАКРЫТ 2026-12-08
       Arduino, OWON и БКМ-4 на реальных портах: выбор прибора, опрос, команды,
@@ -280,7 +302,16 @@
       Старый debug-DLL больше не используется. Проверка на реальном BLE-железе —
       отдельный smoke.
 
-- [ ] **12. Эмулятор BeLead** (создан 2026-12-07, ждёт проверки)
+- [x] **12. Эмулятор BeLead** ✅ ЗАКРЫТ 2026-12-08
+      Создан 2026-12-07, доведён 2026-12-08 до полной совместимости с
+      официальной утилитой SomeProgramm (декомпиляция, EN-сборка exe):
+      опрос `13 05` (DAT 55, payload 48), конфиг-цикл `13 10/12/11`
+      (DAT 153 = struct SensorConfig 146 Б), записи ACK, 校零/校准 меняют
+      концентрацию, тип газа CH4/C3H8/C4H10 с заводскими коэффициентами.
+      Панель управления слона (чтение конфига, ноль/калибровка, живой опрос),
+      команды реестра `readLive`/`readConfig`/`configEnter`/`configExit`.
+      Написание конфигурации в сенсор из панели — опциональное продолжение.
+      Подробности: `belead_protocol.md`, `hw-check.md`.
       Панель `gui/devices/belead/emulation` + модель/ответчик/сборщик кадров/COM-транспорт
       в `protocols/devices/belead/emulation`. Меню: «BeLead → Панель эмуляции».
       `getAllData` умеет 20 байт payload (кадр 27 — как у прибора) и 32 байта

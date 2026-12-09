@@ -3,10 +3,10 @@ package org.example.protocols.mgu.usbadcten;
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.transport.serial.BaudRatesList;
-import org.example.services.transport.serial.DataBitsList;
-import org.example.services.transport.serial.ParityList;
-import org.example.services.transport.serial.StopBitsList;
+import org.example.transport.serial.BaudRatesList;
+import org.example.transport.serial.DataBitsList;
+import org.example.transport.serial.ParityList;
+import org.example.transport.serial.StopBitsList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

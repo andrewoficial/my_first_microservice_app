@@ -1,9 +1,9 @@
 package org.example.services.connectionPool;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.device.Answerable;
-import org.example.device.NonAscii;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.Answerable;
+import org.example.protocols.device.NonAscii;
+import org.example.protocols.device.SomeDevice;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.answers.AnswerStorage;
@@ -11,9 +11,9 @@ import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.PoolLogger;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
-import org.example.services.transport.serial.StringEndianList;
-import org.example.utilites.MyUtilities;
-import org.example.utilites.properties.MyProperties;
+import org.example.transport.serial.StringEndianList;
+import org.example.services.utilites.MyUtilities;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

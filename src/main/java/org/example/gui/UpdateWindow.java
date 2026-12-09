@@ -4,9 +4,9 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import org.example.gui.components.CustomScrollBarUI;
-import org.example.utilites.*;
-import org.example.utilites.properties.MyProperties;
-import org.example.utilites.update.*;
+import org.example.services.utilites.*;
+import org.example.services.properties.MyProperties;
+import org.example.services.update.*;
 
 import javax.swing.*;
 import java.awt.*;

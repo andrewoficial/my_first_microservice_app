@@ -6,7 +6,7 @@ import org.example.protocols.vega.VEGA_WAN;
 import org.example.services.connectionPool.DataUpdateListener;
 import org.example.services.connectionPool.WebSocketDataCollector;
 import org.example.services.pooling.answers.AnswerStorage;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.springframework.stereotype.Service;
 
 import java.net.ConnectException;

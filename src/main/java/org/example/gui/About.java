@@ -4,7 +4,7 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 
 import javax.swing.*;
 import javax.swing.plaf.FontUIResource;

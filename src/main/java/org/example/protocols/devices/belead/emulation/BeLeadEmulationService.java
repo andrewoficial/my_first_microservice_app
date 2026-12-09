@@ -2,7 +2,7 @@ package org.example.protocols.devices.belead.emulation;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.extern.slf4j.Slf4j;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;

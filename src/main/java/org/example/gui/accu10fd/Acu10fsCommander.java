@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.acu10fd.Acu10fdFrames;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Arrays;

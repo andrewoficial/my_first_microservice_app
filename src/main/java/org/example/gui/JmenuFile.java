@@ -58,7 +58,7 @@ import org.example.plugins.PluginFolderScanner;
 import org.example.plugins.PluginManager;
 import org.example.plugins.PluginStateStore;
 import org.example.services.connectionPool.AnyPoolService;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 
 
 @Slf4j

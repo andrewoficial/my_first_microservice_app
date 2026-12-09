@@ -1,18 +1,18 @@
 package org.example.protocols.fnirsi;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandRegistry;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
-import static org.example.utilites.MyUtilities.getAnyNumber;
+import static org.example.services.utilites.MyUtilities.getAnyNumber;
 
 @Slf4j
 public class FnirsiDps150CommandRegistry extends DeviceCommandRegistry {

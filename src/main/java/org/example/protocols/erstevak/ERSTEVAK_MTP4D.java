@@ -4,14 +4,14 @@ package org.example.protocols.erstevak;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.ProtocolComPort;
-import org.example.device.DeviceCommandListClass;
-import org.example.device.SlaveAddressable;
-import org.example.device.SomeDevice;
-import org.example.device.TemplatedAscii;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.SlaveAddressable;
+import org.example.protocols.device.SomeDevice;
+import org.example.protocols.device.TemplatedAscii;
 import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.transport.serial.*;
+import org.example.transport.serial.*;
 
 @Slf4j
 public class ERSTEVAK_MTP4D implements SomeDevice, ProtocolComPort, TemplatedAscii, SlaveAddressable {

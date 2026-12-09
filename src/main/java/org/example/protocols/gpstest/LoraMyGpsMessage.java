@@ -2,7 +2,7 @@ package org.example.protocols.gpstest;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.utilites.MyUtilities;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class LoraMyGpsMessage {

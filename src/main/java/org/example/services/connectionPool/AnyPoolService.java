@@ -7,9 +7,9 @@ import org.example.protocols.BuiltInProtocolFactory;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.behavior.sync.AnswerSaverSync;
 import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.transport.serial.ComPort;
-import org.example.utilites.MyUtilities;
-import org.example.utilites.properties.MyProperties;
+import org.example.transport.serial.ComPort;
+import org.example.services.utilites.MyUtilities;
+import org.example.services.properties.MyProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

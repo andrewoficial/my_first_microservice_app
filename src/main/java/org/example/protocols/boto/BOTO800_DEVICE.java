@@ -3,13 +3,13 @@ package org.example.protocols.boto;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.device.DeviceCommandListClass;
-import org.example.device.ProtocolComPort;
-import org.example.device.SomeDevice;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.transport.serial.*;
+import org.example.transport.serial.*;
 
 /**
  * Термокамера <b>B-TH-800 F</b> — протокол {@code BOTO-800 Modbus}

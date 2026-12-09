@@ -5,7 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import static org.example.utilites.LittleEndianUtils.bytesToHex;
+import static org.example.core.utilites.LittleEndianUtils.bytesToHex;
 
 @Slf4j
 public class ModbusResponder {

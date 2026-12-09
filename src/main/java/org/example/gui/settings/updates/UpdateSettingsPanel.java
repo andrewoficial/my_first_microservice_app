@@ -6,10 +6,10 @@ import com.intellij.uiDesigner.core.Spacer;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.SettingsService;
-import org.example.utilites.ProgramUpdater;
-import org.example.utilites.update.Release;
-import org.example.utilites.update.SourceChangelog;
-import org.example.utilites.update.UpdateSource;
+import org.example.services.update.ProgramUpdater;
+import org.example.services.update.Release;
+import org.example.services.update.SourceChangelog;
+import org.example.services.update.UpdateSource;
 
 import javax.swing.*;
 import java.awt.*;

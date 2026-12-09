@@ -2,7 +2,7 @@ package parsers.com.mipex;
 
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.mipex.Mipex2;
-import org.example.device.TemplatedAscii;
+import org.example.protocols.device.TemplatedAscii;
 import org.example.gui.mainWindowUtilites.CommandFieldFormatter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

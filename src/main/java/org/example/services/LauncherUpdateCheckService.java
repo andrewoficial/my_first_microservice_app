@@ -2,8 +2,8 @@ package org.example.services;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.utilites.properties.MyProperties;
-import org.example.utilites.update.LauncherUpdater;
+import org.example.services.properties.MyProperties;
+import org.example.services.update.LauncherUpdater;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.Path;

@@ -4,7 +4,7 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import org.example.gui.devices.esp32.kantser.emu.ble.LampIndicator;
-import org.example.services.transport.ble.BleDeviceEntry;
+import org.example.transport.ble.BleDeviceEntry;
 
 import javax.swing.*;
 import java.awt.*;

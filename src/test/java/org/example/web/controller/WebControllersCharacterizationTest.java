@@ -8,7 +8,7 @@ import org.example.services.GraphSample;
 import org.example.services.PollingService;
 import org.example.services.TabAnswerPart;
 import org.example.services.TabService;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.example.web.entity.MyUser;
 import org.example.web.service.FilePathService;
 import org.junit.jupiter.api.AfterEach;

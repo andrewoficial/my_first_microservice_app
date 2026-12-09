@@ -4,7 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 

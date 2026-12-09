@@ -3,9 +3,9 @@ package org.example.gui.mainWindowUtilites;
 import lombok.extern.slf4j.Slf4j;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.transport.serial.BaudRatesList;
-import org.example.services.transport.serial.DataBitsList;
-import org.example.services.transport.serial.StopBitsList;
+import org.example.transport.serial.BaudRatesList;
+import org.example.transport.serial.DataBitsList;
+import org.example.transport.serial.StopBitsList;
 import javax.swing.*;
 import java.util.concurrent.atomic.AtomicInteger;
 

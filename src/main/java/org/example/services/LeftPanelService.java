@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.protocols.ProtocolEntry;
-import org.example.services.transport.serial.BaudRatesList;
+import org.example.transport.serial.BaudRatesList;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.springframework.stereotype.Service;
 

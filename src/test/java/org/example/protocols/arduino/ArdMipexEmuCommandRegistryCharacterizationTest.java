@@ -52,7 +52,7 @@ class ArdMipexEmuCommandRegistryCharacterizationTest {
             byte[] digits = ascii(values[i]);
             System.arraycopy(digits, 0, frame, fields[i][0], digits.length);
         }
-        frame[70] = org.example.utilites.MyUtilities.calculateCRCforF(frame);
+        frame[70] = org.example.services.utilites.MyUtilities.calculateCRCforF(frame);
         return frame;
     }
 

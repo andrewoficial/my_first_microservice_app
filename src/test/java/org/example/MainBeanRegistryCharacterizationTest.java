@@ -2,7 +2,7 @@ package org.example;
 
 import org.example.bootstrap.RestartCoordinator;
 import org.example.services.pooling.answers.AnswerStorage;
-import org.example.utilites.properties.MyProperties;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
