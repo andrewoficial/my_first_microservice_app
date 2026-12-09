@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Плагины — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .summary { font-size: 14px; margin: 8px 0; }
+        .hint { color: #b26b00; font-size: 12px; margin-bottom: 10px; }
+        table.plugins { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+        table.plugins th, table.plugins td { border-bottom: 1px solid #ddd; padding: 6px 10px; text-align: left; vertical-align: top; }
+        table.plugins th { background: #e1f0fa; }
+        table.plugins td.state.compatible { color: #0a7d32; }
+        table.plugins td.state.disabled { color: #666; }
+        table.plugins td.state.problem { color: #b3261e; }
+        .actions { margin: 10px 0; display: flex; gap: 8px; }
+        .status { min-height: 18px; font-size: 12px; margin-top: 8px; }
+        .status.ok { color: #0a7d32; } .status.err { color: #b3261e; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="wrap">
+    <h2 style="margin-top:0">Плагины из папки <span id="folder">plugins</span></h2>
+    <div class="summary" id="summary">—</div>
+    <div class="hint">Отключение не удаляет jar: решение сохраняется в config/plugins.properties
+        и применяется после перезапуска приложения.</div>
+
+    <div class="actions">
+        <button id="add">Добавить плагин (jar)</button>
+        <input type="file" id="upload-file" accept=".jar" style="display: none;">
+        <button id="refresh">Обновить</button>
+        <button id="enable">Включить</button>
+        <button id="disable">Отключить</button>
+    </div>
+
+    <table class="plugins">
+        <thead>
+        <tr><th></th><th>Плагин</th><th>Файл</th><th>Версия</th><th>Описание</th><th>Состояние</th></tr>
+        </thead>
+        <tbody id="rows">
+        <tr><td colspan="6" class="muted">—</td></tr>
+        </tbody>
+    </table>
+    <div class="status" id="status"></div>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+let selectedCardId = null;
+
+async function load() {
+    try {
+        const view = await fetch("/api/v1/plugins").then((r) => {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+        });
+        $("folder").textContent = view.folder || "plugins";
+        $("summary").textContent = view.summary || "—";
+
+        const body = $("rows");
+        body.innerHTML = "";
+        selectedCardId = null;
+        for (const row of view.rows) {
+            const tr = document.createElement("tr");
+            const problem = ["INCOMPATIBLE", "NOT_A_PLUGIN", "BROKEN", "NO_FOLDER",
+                "EMPTY_FOLDER", "UNREADABLE_FOLDER"].includes(row.statusCode);
+            const stateClass = row.statusCode === "COMPATIBLE" ? "compatible"
+                    : (row.statusCode === "DISABLED" ? "disabled" : "problem");
+            tr.innerHTML =
+                "<td><input type='radio' name='plugin-row'></td>" +
+                "<td>" + row.title + "</td>" +
+                "<td>" + row.fileName + "</td>" +
+                "<td>" + row.version + "</td>" +
+                "<td>" + row.description + "</td>" +
+                "<td class='state " + stateClass + "'>" + row.stateText + "</td>";
+            if (row.toggleable) {
+                tr.addEventListener("click", () => {
+                    document.querySelectorAll("table.plugins tr").forEach((el) =>
+                        el.style.background = "");
+                    tr.style.background = "#eef6fd";
+                    selectedCardId = row.cardId;
+                });
+            }
+            body.appendChild(tr);
+        }
+    } catch (e) {
+        setStatus(false, e.message);
+    }
+}
+
+async function setEnabled(enabled) {
+    if (!selectedCardId) {
+        setStatus(false, "Выберите плагин в таблице");
+        return;
+    }
+    try {
+        await fetch("/api/v1/plugins/state", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({cardId: selectedCardId, enabled: enabled})
+        }).then((r) => {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+        });
+        setStatus(true, enabled ? "Включён (применится после перезапуска)"
+                                : "Отключён (применится после перезапуска)");
+        load();
+    } catch (e) {
+        setStatus(false, "Не удалось сохранить состояние плагина: " + e.message);
+    }
+}
+
+function setStatus(ok, text) {
+    const el = $("status");
+    el.textContent = text;
+    el.className = "status " + (ok ? "ok" : "err");
+}
+
+$("refresh").addEventListener("click", load);
+$("enable").addEventListener("click", () => setEnabled(true));
+$("disable").addEventListener("click", () => setEnabled(false));
+
+$("add").addEventListener("click", () => $("upload-file").click());
+$("upload-file").addEventListener("change", async () => {
+    const file = $("upload-file").files[0];
+    $("upload-file").value = "";
+    if (!file) return;
+    const form = new FormData();
+    form.append("file", file);
+    setStatus(true, "Загрузка " + file.name + "…");
+    try {
+        const response = await fetch("/api/v1/plugins/upload", { method: "POST", body: form });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || ("HTTP " + response.status));
+        setStatus(true, "Добавлен: " + (body.fileName || file.name)
+            + ". Для загрузки классов перезапустите приложение.");
+        load();
+    } catch (e) {
+        setStatus(false, "Не удалось загрузить: " + e.message);
+    }
+});
+
+load();
+</script>
+</body>
+</html>

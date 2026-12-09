@@ -104,6 +104,30 @@ public class SettingsServiceTest {
         assertFalse(service.isOfflineMode());
     }
 
+    @Test
+    @DisplayName("isOfflineMode: по умолчанию (пустой/незаданный драйвер) — offline, состояние запоминается")
+    public void isOfflineModeDefaultsToOffline() {
+        when(properties.getDrv()).thenReturn(null);
+        assertTrue(service.isOfflineMode(), "null-драйвер → офлайн");
+
+        when(properties.getDrv()).thenReturn("");
+        assertTrue(service.isOfflineMode(), "пустой драйвер → офлайн");
+
+        // состояние запоминается: сохранили online → галочка снята
+        when(properties.getDrv()).thenReturn("org.postgresql.Driver");
+        SettingsService.ServerSettings saved = service.saveServerSettings(
+                new SettingsService.ServerSettings("8080", false, "", "user", "pass"));
+        assertFalse(saved.offlineMode());
+        assertFalse(service.isOfflineMode());
+
+        // сохранили offline → драйвер записался как H2 → галочка снова стоит
+        saved = service.saveServerSettings(
+                new SettingsService.ServerSettings("8080", true, "", "user", "pass"));
+        assertTrue(saved.offlineMode());
+        when(properties.getDrv()).thenReturn(SettingsService.H2_DRIVER);
+        assertTrue(service.isOfflineMode());
+    }
+
     // ------------------------------------------------------------------
     // Опрос
     // ------------------------------------------------------------------

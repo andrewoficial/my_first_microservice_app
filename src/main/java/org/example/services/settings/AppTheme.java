@@ -1,4 +1,4 @@
-package org.example.gui.theme;
+package org.example.services.settings;
 
 /**
  * Доступные темы оформления приложения.

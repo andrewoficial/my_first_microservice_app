@@ -57,7 +57,7 @@ class WebControllersCharacterizationTest {
     private final StateMeasureController stateController = new StateMeasureController(
             tabService, pollingService, answerStorage, graphDataRepository);
     private final TerminalController terminalController =
-            new TerminalController(filePathService, tabService, myProperties);
+            new TerminalController(filePathService, tabService);
     private final MapController mapController = new MapController();
 
     @BeforeEach

@@ -1,7 +1,7 @@
 body {
     font-family: Arial, sans-serif;
     margin: 0;
-    padding: 0;
+    padding: 0 0 64px 0;
     background-color: #f4faff;
     color: #333;
 }
@@ -13,6 +13,8 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 0;
+    position: relative;
+    z-index: 1000;
 }
 
 .header-container h1 {
@@ -103,7 +105,7 @@ body {
     position: fixed;
     width: 100%;
     bottom: 0;
-    z-index: 999;
+    z-index: 500;
 }
 
 .footer-container p {
@@ -122,6 +124,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    z-index: 500;
 }
 
 .footer-container p {

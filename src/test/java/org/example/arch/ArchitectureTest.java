@@ -125,4 +125,20 @@ public class ArchitectureTest {
     static final ArchRule noSpringBusinessBeansInGui = noClasses().that().resideInAPackage(GUI + "..")
             .should().beAnnotatedWith(Service.class)
             .orShould().beAnnotatedWith(Component.class);
+
+    /**
+     * Настройки приложения оба UI читают только через SettingsService:
+     * ни окно настроек Swing, ни web-контроллеры не трогают MyProperties
+     * напрямую (иначе веб-дубль обрастает собственными бизнес-правилами).
+     */
+    @ArchTest
+    static final ArchRule settingsViewsGoThroughSettingsService = noClasses().that()
+            .resideInAnyPackage("org.example.gui.settings..", WEB)
+            .should().dependOnClassesThat(new DescribedPredicate<JavaClass>(
+                    "reside in services.properties") {
+                @Override
+                public boolean test(JavaClass c) {
+                    return c.getPackageName().startsWith("org.example.services.properties");
+                }
+            });
 }

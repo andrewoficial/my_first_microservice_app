@@ -5,8 +5,14 @@ import ch.qos.logback.classic.Logger;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.properties.MyProperties;
+import org.example.services.settings.AppTheme;
+import org.example.transport.ble.BleTransportService;
+import org.example.transport.hid.HidDeviceScanner;
+import org.hid4java.jna.HidApi;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * Сценарий настроек приложения для обоих UI: Swing и Web.
@@ -105,7 +111,9 @@ public class SettingsService {
 
     public boolean isOfflineMode() {
         String driver = properties.getDrv();
-        return driver != null && driver.toLowerCase().contains("h2");
+        // Дефолт — офлайн: пустой/незаданный драйвер (свежий конфиг) означает
+        // встроенную H2; сохранённый Postgres переключает галочку в online.
+        return driver == null || driver.isBlank() || driver.toLowerCase().contains("h2");
     }
 
     public String currentWebPort() {
@@ -191,9 +199,44 @@ public class SettingsService {
         properties.setBleScanOnStartup(enabled);
     }
 
+    /**
+     * Состояние BLE-стека одной строкой (для отображения в UI).
+     * Логика совпадает с панелью настроек Swing: при выключенном стеке
+     * важно, загружено ли ядро до выключения — оно выгрузится при перезапуске.
+     */
+    public String bleState() {
+        if (!isBleStackEnabled()) {
+            return BleTransportService.isCoreLoaded()
+                    ? "Стек отключён — загруженное ядро будет выгружено после перезапуска."
+                    : "Стек отключён — нативное ядро не загружается.";
+        }
+        return BleTransportService.describeCoreState() + ".";
+    }
+
+    /**
+     * Состояние HID-стека одной строкой (для отображения в UI): версия hidapi
+     * или причина, по которой стек ещё не инициализирован.
+     */
+    public String hidState() {
+        if (!isHidStackEnabled()) {
+            return "Стек отключён — hidapi не инициализируется.";
+        }
+        HidDeviceScanner scanner = HidDeviceScanner.getInstance();
+        if (scanner.isEnabled()) {
+            return "hidapi " + HidApi.getVersion() + " — стек инициализирован.";
+        }
+        // Сканер — singleton, созданный при выключенной настройке: перечитать нельзя
+        return "Стек будет инициализирован при следующем запуске приложения.";
+    }
+
     // ------------------------------------------------------------------
     // Внешний вид
     // ------------------------------------------------------------------
+
+    /** Доступные темы для выпадающего списка (key — значение в настройках). */
+    public List<AppTheme> themeOptions() {
+        return List.of(AppTheme.values());
+    }
 
     public String loadThemeKey() {
         return properties.getGuiTheme();

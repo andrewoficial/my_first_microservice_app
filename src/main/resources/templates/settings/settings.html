@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Настройки — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+        .section-card { border: 1px solid #ccc; border-radius: 8px; padding: 12px 14px; background: #fff; }
+        .section-card h3 { margin: 0 0 10px 0; }
+        .section-card label { display: block; margin-top: 8px; font-size: 13px; }
+        .section-card input[type=text], .section-card input[type=password], .section-card select {
+            width: 100%; box-sizing: border-box; padding: 4px 6px; }
+        .section-card .row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
+        .section-card .actions { margin-top: 10px; display: flex; gap: 8px; }
+        .status { min-height: 18px; font-size: 12px; margin-top: 6px; }
+        .status.ok { color: #0a7d32; } .status.err { color: #b3261e; }
+        .checkbox-grid .row { justify-content: flex-start; }
+        table.log-files { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+        table.log-files th, table.log-files td { border-bottom: 1px solid #ddd; padding: 3px 6px; text-align: left; }
+        table.log-files td.num { text-align: right; }
+        .danger { background: #b3261e; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+        .muted { color: #666; font-size: 12px; }
+        .stack-state { font-size: 13px; color: #333; background: #f0f7ff; border: 1px solid #d5e6f7;
+            border-radius: 6px; padding: 6px 8px; margin-top: 2px; }
+        .update-flag { font-weight: bold; }
+        .update-flag.has { color: #b3261e; } .update-flag.actual { color: #0a7d32; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main style="padding: 12px 20px;">
+    <h2 style="margin-top:0">Настройки приложения</h2>
+
+    <div class="sections">
+        <!-- Сервер -->
+        <div class="section-card">
+            <h3>Сервер / база данных</h3>
+            <label>Порт веб-интерфейса</label>
+            <input type="text" id="srv-port">
+            <div class="row"><input type="checkbox" id="srv-offline"> Офлайн-режим (встроенная H2)</div>
+            <label>URL базы данных</label>
+            <input type="text" id="srv-url">
+            <label>Логин БД</label>
+            <input type="text" id="srv-login">
+            <label>Пароль БД</label>
+            <input type="password" id="srv-pwd">
+            <div class="actions"><button id="srv-save">Сохранить</button></div>
+            <div class="status" id="srv-status"></div>
+        </div>
+
+        <!-- Опрос -->
+        <div class="section-card">
+            <h3>Опрос (сверка ответов)</h3>
+            <div class="row"><input type="checkbox" id="poll-sync"> Сверка синхронных ответов</div>
+            <label>Допустимая разница в ответах, мс</label>
+            <input type="text" id="poll-delta">
+            <label>Макс. время пропуска ответов, мс</label>
+            <input type="text" id="poll-window">
+            <div class="actions"><button id="poll-save">Сохранить</button></div>
+            <div class="status" id="poll-status"></div>
+        </div>
+
+        <!-- Соединения -->
+        <div class="section-card">
+            <h3>Соединения (транспорты)</h3>
+            <div class="checkbox-grid">
+                <div class="row"><input type="checkbox" id="con-hid"> HID-стек включён (применится после перезапуска)</div>
+                <div class="row"><input type="checkbox" id="con-ble"> BLE-стек включён (применится после перезапуска)</div>
+                <div class="row"><input type="checkbox" id="con-ble-scan"> Фоновый BLE-скан при запуске</div>
+                <div class="row"><input type="checkbox" id="con-hid-all"> Показывать все HID-устройства</div>
+            </div>
+            <label>Состояние BLE-ядра</label>
+            <div class="stack-state" id="con-ble-state">—</div>
+            <label>Состояние HID (hidapi)</label>
+            <div class="stack-state" id="con-hid-state">—</div>
+            <div class="actions"><button id="con-save">Сохранить</button></div>
+            <div class="status" id="con-status"></div>
+        </div>
+
+        <!-- Внешний вид + уровень лога -->
+        <div class="section-card">
+            <h3>Внешний вид и логирование</h3>
+            <label>Тема оформления (Swing, применяется при следующем запуске)</label>
+            <select id="app-theme"></select>
+            <div class="actions"><button id="app-save">Сохранить тему</button></div>
+            <div class="status" id="app-status"></div>
+            <label>Уровень логирования (применяется сразу)</label>
+            <select id="loglevel-select">
+                <option>TRACE</option><option>DEBUG</option><option>INFO</option>
+                <option>WARN</option><option>ERROR</option>
+            </select>
+            <div class="actions"><button id="loglevel-save">Применить уровень</button></div>
+            <div class="status" id="loglevel-status"></div>
+        </div>
+
+        <!-- Лог данных -->
+        <div class="section-card" style="grid-column: 1 / -1;">
+            <h3>Лог данных</h3>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div>
+                    <strong>Отладочный лог</strong>
+                    <div class="row"><input type="checkbox" id="dbg-enabled"> Включён</div>
+                    <label>Разделитель</label>
+                    <input type="text" id="dbg-separator">
+                    <div class="row"><input type="checkbox" id="dbg-out-ascii"> Output ASCII</div>
+                    <div class="row"><input type="checkbox" id="dbg-out-hex"> Output HEX</div>
+                    <div class="row"><input type="checkbox" id="dbg-in-parsed"> Input parsed</div>
+                    <div class="row"><input type="checkbox" id="dbg-in-ascii"> Input ASCII</div>
+                    <div class="row"><input type="checkbox" id="dbg-in-hex"> Input HEX</div>
+                </div>
+                <div>
+                    <strong>Обычный лог (CSV)</strong>
+                    <div class="row"><input type="checkbox" id="csv-enabled"> Включён</div>
+                    <label>Разделитель</label>
+                    <input type="text" id="csv-separator">
+                    <div class="row"><input type="checkbox" id="csv-out-ascii"> Output ASCII</div>
+                    <div class="row"><input type="checkbox" id="csv-in-parsed"> Input parsed</div>
+                    <div class="row"><input type="checkbox" id="csv-in-ascii"> Input ASCII</div>
+                </div>
+            </div>
+            <div class="actions"><button id="log-save">Сохранить лог данных</button></div>
+            <div class="status" id="log-status"></div>
+        </div>
+
+        <!-- Обновления -->
+        <div class="section-card">
+            <h3>Обновление программы</h3>
+            <p class="muted">Только просмотр и проверка наличия. Токены и запись настроек
+                обновления доступны в настольной версии.</p>
+            <div>Текущая версия: <span id="upd-current">—</span></div>
+            <div>Последняя найденная: <span id="upd-latest">—</span>
+                <span id="upd-flag" class="update-flag"></span></div>
+            <div class="actions"><button id="upd-check">Проверить наличие обновления</button></div>
+            <div class="status" id="upd-status"></div>
+        </div>
+
+        <!-- Логи -->
+        <div class="section-card">
+            <h3>Папка логов</h3>
+            <div class="actions" style="margin-top:0">
+                <a href="/api/v1/logs/download"><button>Скачать все логи (zip)</button></a>
+                <button class="danger" id="logs-clear">Очистить папку логов</button>
+            </div>
+            <table class="log-files">
+                <thead><tr><th>Файл</th><th>Размер, Б</th><th>Изменён</th></tr></thead>
+                <tbody id="log-files-body"><tr><td colspan="3" class="muted">—</td></tr></tbody>
+            </table>
+            <div class="status" id="logs-status"></div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+
+function setStatus(id, ok, text) {
+    const el = $(id);
+    el.textContent = text;
+    el.className = "status " + (ok ? "ok" : "err");
+}
+
+async function api(url, options) {
+    const response = await fetch(url, options);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        throw new Error(body.error || ("HTTP " + response.status));
+    }
+    return body;
+}
+
+async function saveSection(url, payload, statusId, okText) {
+    try {
+        await api(url, { method: "POST", headers: {"Content-Type": "application/json"},
+                         body: JSON.stringify(payload) });
+        setStatus(statusId, true, okText);
+    } catch (e) {
+        setStatus(statusId, false, e.message);
+    }
+}
+
+function fill(data) {
+    $("srv-port").value = data.server.webPort || "";
+    $("srv-offline").checked = data.server.offlineMode;
+    $("srv-url").value = data.server.dbUrl || "";
+    $("srv-login").value = data.server.dbLogin || "";
+    $("srv-pwd").value = data.server.dbPassword || "";
+
+    $("poll-sync").checked = data.polling.syncEnabled;
+    $("poll-delta").value = data.polling.allowedDeltaMs;
+    $("poll-window").value = data.polling.windowMs;
+
+    $("con-hid").checked = data.connections.hidStackEnabled;
+    $("con-ble").checked = data.connections.bleStackEnabled;
+    $("con-ble-scan").checked = data.connections.bleScanOnStartup;
+    $("con-hid-all").checked = data.connections.showAllHidDevices;
+
+    const themeSelect = $("app-theme");
+    const current = (data.appearance && data.appearance.themeKey) || "";
+    if (themeSelect.options.length === 0 && data.appearance && data.appearance.themes) {
+        for (const t of data.appearance.themes) {
+            const option = document.createElement("option");
+            option.value = t.key;
+            option.textContent = t.title;
+            themeSelect.appendChild(option);
+        }
+    }
+    themeSelect.value = current;
+    if (themeSelect.selectedIndex < 0 && themeSelect.options.length > 0) {
+        themeSelect.selectedIndex = 0;
+    }
+
+    $("con-ble-state").textContent = (data.connections && data.connections.bleState) || "—";
+    $("con-hid-state").textContent = (data.connections && data.connections.hidState) || "—";
+
+    $("dbg-enabled").checked = data.log.debug.enabled;
+    $("dbg-separator").value = data.log.debug.separator || "";
+    $("dbg-out-ascii").checked = data.log.debug.outputAscii;
+    $("dbg-out-hex").checked = data.log.debug.outputHex;
+    $("dbg-in-parsed").checked = data.log.debug.inputParsed;
+    $("dbg-in-ascii").checked = data.log.debug.inputAscii;
+    $("dbg-in-hex").checked = data.log.debug.inputHex;
+
+    $("csv-enabled").checked = data.log.normal.enabled;
+    $("csv-separator").value = data.log.normal.separator || "";
+    $("csv-out-ascii").checked = data.log.normal.outputAscii;
+    $("csv-in-parsed").checked = data.log.normal.inputParsed;
+    $("csv-in-ascii").checked = data.log.normal.inputAscii;
+
+    $("loglevel-select").value = data.logLevel || "INFO";
+
+    $("upd-current").textContent = data.updates.currentVersion || "—";
+    $("upd-latest").textContent = data.updates.latestVersion || "—";
+    const flag = $("upd-flag");
+    flag.textContent = data.updates.hasUpdate ? "доступно обновление"
+            : (data.updates.pending ? "проверка…" : "актуальная версия");
+    flag.className = "update-flag " + (data.updates.hasUpdate ? "has" : "actual");
+}
+
+async function loadSettings() {
+    try {
+        fill(await api("/api/v1/settings"));
+    } catch (e) {
+        setStatus("srv-status", false, "Не удалось загрузить настройки: " + e.message);
+    }
+}
+
+async function refreshLogFiles() {
+    try {
+        const files = await api("/api/v1/logs/files");
+        const body = $("log-files-body");
+        body.innerHTML = "";
+        if (!files.length) {
+            body.innerHTML = '<tr><td colspan="3" class="muted">папка пуста</td></tr>';
+            return;
+        }
+        for (const f of files) {
+            const row = document.createElement("tr");
+            const size = f.sizeBytes >= 1048576
+                ? (f.sizeBytes / 1048576).toFixed(1) + " МБ"
+                : (f.sizeBytes / 1024).toFixed(1) + " КБ";
+            row.innerHTML = "<td>" + f.name + "</td><td class='num'>" + size
+                + "</td><td>" + (f.modifiedIso || "").replace("T", " ") + "</td>";
+            body.appendChild(row);
+        }
+    } catch (e) {
+        setStatus("logs-status", false, e.message);
+    }
+}
+
+$("srv-save").addEventListener("click", () => saveSection("/api/v1/settings/server", {
+    webPort: $("srv-port").value,
+    offlineMode: $("srv-offline").checked,
+    dbUrl: $("srv-url").value,
+    dbLogin: $("srv-login").value,
+    dbPassword: $("srv-pwd").value
+}, "srv-status", "Сохранено (порт/БД применятся при перезапуске сервера)"));
+
+$("poll-save").addEventListener("click", () => saveSection("/api/v1/settings/polling", {
+    syncEnabled: $("poll-sync").checked,
+    allowedDeltaMs: $("poll-delta").value,
+    windowMs: $("poll-window").value
+}, "poll-status", "Сохранено"));
+
+$("con-save").addEventListener("click", () => saveSection("/api/v1/settings/connections", {
+    showAllHidDevices: $("con-hid-all").checked,
+    hidStackEnabled: $("con-hid").checked,
+    bleStackEnabled: $("con-ble").checked,
+    bleScanOnStartup: $("con-ble-scan").checked
+}, "con-status", "Сохранено"));
+
+$("app-save").addEventListener("click", () => saveSection("/api/v1/settings/appearance", {
+    themeKey: $("app-theme").value
+}, "app-status", "Сохранено (тема применится при следующем запуске)"));
+
+$("log-save").addEventListener("click", () => saveSection("/api/v1/settings/log", {
+    debug: {
+        enabled: $("dbg-enabled").checked,
+        separator: $("dbg-separator").value,
+        outputAscii: $("dbg-out-ascii").checked,
+        outputHex: $("dbg-out-hex").checked,
+        inputParsed: $("dbg-in-parsed").checked,
+        inputAscii: $("dbg-in-ascii").checked,
+        inputHex: $("dbg-in-hex").checked
+    },
+    normal: {
+        enabled: $("csv-enabled").checked,
+        separator: $("csv-separator").value,
+        outputAscii: $("csv-out-ascii").checked,
+        inputParsed: $("csv-in-parsed").checked,
+        inputAscii: $("csv-in-ascii").checked
+    }
+}, "log-status", "Сохранено"));
+
+$("loglevel-save").addEventListener("click", () => saveSection("/api/v1/settings/loglevel", {
+    level: $("loglevel-select").value
+}, "loglevel-status", "Уровень применён"));
+
+$("upd-check").addEventListener("click", async () => {
+    setStatus("upd-status", true, "Проверка запущена…");
+    try {
+        await api("/api/v1/settings/updates/check", { method: "POST" });
+    } catch (e) {
+        setStatus("upd-status", false, e.message);
+        return;
+    }
+    // Проверка на сервере асинхронная (ходят запросы к репозиториям):
+    // опрашиваем состояние, пока isPending не станет false (до ~45 с).
+    for (let attempt = 0; attempt < 30; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        let view;
+        try {
+            view = await api("/api/v1/settings/updates");
+        } catch (ignored) {
+            continue; // разовый сбой сети — просто продолжаем опрос
+        }
+        $("upd-current").textContent = view.currentVersion || "—";
+        $("upd-latest").textContent = view.latestVersion || "—";
+        if (!view.pending) {
+            const flag = $("upd-flag");
+            flag.textContent = view.hasUpdate ? "доступно обновление" : "актуальная версия";
+            flag.className = "update-flag " + (view.hasUpdate ? "has" : "actual");
+            setStatus("upd-status", true, view.hasUpdate
+                ? "Доступно обновление: " + (view.latestVersion || "?")
+                : "Актуальная версия");
+            return;
+        }
+        setStatus("upd-status", true, "Проверка идёт" + ".".repeat((attempt % 3) + 1));
+    }
+    setStatus("upd-status", false, "Проверка не завершилась за 45 с — обновите страницу позже");
+});
+
+$("logs-clear").addEventListener("click", async () => {
+    if (!confirm("Удалить файлы логов? Занятые приложением файлы останутся.")) return;
+    try {
+        const r = await api("/api/v1/logs/clear", { method: "POST" });
+        setStatus("logs-status", true, "Удалено: " + r.deleted
+            + (r.locked ? ", занято приложением: " + r.locked : ""));
+        refreshLogFiles();
+    } catch (e) {
+        setStatus("logs-status", false, e.message);
+    }
+});
+
+loadSettings();
+refreshLogFiles();
+</script>
+</body>
+</html>

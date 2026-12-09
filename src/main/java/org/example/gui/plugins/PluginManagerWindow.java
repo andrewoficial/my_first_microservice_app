@@ -76,13 +76,16 @@ public final class PluginManagerWindow extends JDialog {
 
     private JPanel buildFooter() {
         JButton refreshButton = new JButton("Обновить");
+        JButton addJarButton = new JButton("Добавить плагин");
         JButton closeButton = new JButton("Закрыть");
         refreshButton.addActionListener(event -> refresh());
+        addJarButton.addActionListener(event -> addPluginJar());
         enableButton.addActionListener(event -> setSelectedEnabled(true));
         disableButton.addActionListener(event -> setSelectedEnabled(false));
         closeButton.addActionListener(event -> dispose());
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.add(addJarButton);
         buttons.add(refreshButton);
         buttons.add(enableButton);
         buttons.add(disableButton);
@@ -110,6 +113,34 @@ public final class PluginManagerWindow extends JDialog {
         }
         summary.setText(summaryText(listings));
         updateButtons();
+    }
+
+    /**
+     * Кнопка «Добавить плагин»: проводник с фильтром jar, выбранный файл
+     * копируется в папку плагинов (перезапись запрещена). После добавления —
+     * обновление таблицы: сканер сразу покажет состояние нового jar.
+     */
+    private void addPluginJar() {
+        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
+        chooser.setDialogTitle("Выберите jar-файл плагина");
+        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
+                "Плагин (.jar)", "jar"));
+        if (chooser.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        java.io.File selected = chooser.getSelectedFile();
+        try {
+            java.nio.file.Path added = manager.installJar(selected.toPath());
+            JOptionPane.showMessageDialog(this,
+                    "Плагин добавлен: " + added.getFileName()
+                            + ".\nДля загрузки классов перезапустите приложение.",
+                    "Плагины", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                    "Не удалось добавить плагин: " + e.getMessage(),
+                    "Плагины", JOptionPane.ERROR_MESSAGE);
+        }
+        refresh();
     }
 
     private void setSelectedEnabled(boolean enabled) {

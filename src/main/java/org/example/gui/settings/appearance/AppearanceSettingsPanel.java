@@ -4,7 +4,7 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.Getter;
-import org.example.gui.theme.AppTheme;
+import org.example.services.settings.AppTheme;
 import org.example.gui.theme.ThemeManager;
 import org.example.services.SettingsService;
 

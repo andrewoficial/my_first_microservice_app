@@ -5,7 +5,7 @@ import org.example.bootstrap.ApplicationGraph;
 import org.example.bootstrap.RestartCoordinator;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.gui.main.MainWindow;
-import org.example.gui.theme.AppTheme;
+import org.example.services.settings.AppTheme;
 import org.example.gui.theme.ThemeManager;
 import org.example.plugins.FilePluginStateStore;
 import org.example.plugins.PluginFolderScanner;

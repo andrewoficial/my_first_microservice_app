@@ -1,6 +1,7 @@
 package org.example.gui;
 
 import javax.swing.*;
+import java.awt.Dimension;
 import java.awt.KeyboardFocusManager;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
@@ -479,8 +480,8 @@ public class JmenuFile {
         // добавим все в меню
         utilitiesMenu.add(hidDevices);
         utilitiesMenu.add(bleScan);
-        utilitiesMenu.add(grabber);
         utilitiesMenu.add(commandList);
+        utilitiesMenu.add(grabber);
         utilitiesMenu.add(tabMarkersSetting);
         utilitiesMenu.add(webSocket);
         utilitiesMenu.add(customRules);
@@ -488,20 +489,20 @@ public class JmenuFile {
         utilitiesMenu.add(acuTenFd);
 
 
+        // Serial-трафик (Grabber) — окно в разработке; вместо него заглушка
         grabber.addActionListener(new ActionListener()
         {
             @Override
             public void actionPerformed(ActionEvent arg0) {
-                System.out.println("Grabber Window");
-                GrabberWindow grabberWindow = new GrabberWindow();
-                grabberWindow.setName("Grabber Window");
-                grabberWindow.setTitle("Grabber Window");
-                grabberWindow.pack();
-                grabberWindow.setVisible(true);
-                grabberWindow.renderData();
-                System.out.println(grabberWindow.isShowing());
-                //chartWindow.isEnabled();
-                thPool.submit(new RenderThread(grabberWindow));
+                JDialog stub = new JDialog();
+                stub.setTitle("Serial-трафик (Grabber) — в разработке");
+                JLabel label = new JLabel("Окно находится в разработке.", SwingConstants.CENTER);
+                label.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+                stub.add(label);
+                stub.pack();
+                stub.setMinimumSize(new Dimension(360, 160));
+                stub.setLocationRelativeTo(null);
+                stub.setVisible(true);
             }
         });
         hidDevices.addActionListener(new ActionListener()
