@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>BLE-устройства — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .panel { border: 1px solid #c8d4e0; border-radius: 8px; background: #f6fafd; padding: 10px 14px; margin: 10px 0; font-size: 13px; }
+        .panel .row { display: flex; gap: 18px; flex-wrap: wrap; }
+        .muted { color: #5A6472; }
+        .ok { color: #0a7d32; }
+        .warn { color: #8a5a1a; }
+        .err { color: #b3261e; }
+        .toolbar { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+        table.ble { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; margin-bottom: 12px; }
+        table.ble th, table.ble td { border-bottom: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+        table.ble th { background: #e1f0fa; }
+        td.actions-cell { white-space: nowrap; }
+        td.actions-cell button { margin-right: 4px; }
+        .terminal { border: 1px solid #c8d4e0; border-radius: 8px; background: #fff; padding: 10px 12px; }
+        .term-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; margin-bottom: 8px; }
+        .term-head .spacer { flex: 1; }
+        .terminal pre.log {
+            height: 260px; overflow: auto; margin: 0 0 8px; padding: 8px 10px;
+            background: #0f1720; color: #d7e4ef; border-radius: 6px;
+            font-family: Consolas, "Courier New", monospace; font-size: 12px; white-space: pre-wrap;
+        }
+        .log .tx { color: #7fd1a6; }
+        .log .rx { color: #9ecbff; }
+        .log .info { color: #c9b26a; }
+        .log .error { color: #ff9a8f; }
+        .send-row { display: flex; gap: 8px; }
+        .send-row input { flex: 1; padding: 6px 8px; }
+        .status { min-height: 18px; font-size: 12px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="wrap">
+    <h2 style="margin-top:0">BLE-устройства</h2>
+
+    <div class="panel">
+        <div class="row">
+            <div><span class="muted">Адаптер:</span> <span id="adapter-text">…</span></div>
+            <div><span class="muted">Ядро:</span> <span id="version-text">…</span></div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <button id="scan-start">Сканировать</button>
+        <button id="scan-stop" disabled>Остановить</button>
+        <button id="refresh-adapters">Обновить адаптеры</button>
+        <span id="scan-status" class="muted">Список ещё не загружен</span>
+    </div>
+
+    <table class="ble">
+        <thead>
+        <tr>
+            <th>Тип</th><th>Адрес</th><th>Имя</th><th>RSSI</th><th></th>
+        </tr>
+        </thead>
+        <tbody id="device-rows">
+        <tr><td colspan="5" class="muted">—</td></tr>
+        </tbody>
+    </table>
+
+    <section class="terminal">
+        <div class="term-head">
+            <strong>NUS-терминал</strong>
+            <span id="term-state" class="muted">Не подключено</span>
+            <span class="spacer"></span>
+            <label><input type="checkbox" id="append-cr" checked> CR (\r) в конце</label>
+            <span class="muted">↑/↓ — история</span>
+            <button id="disconnect" disabled>Отключить</button>
+            <button id="clear">Очистить</button>
+        </div>
+        <pre class="log" id="log"></pre>
+        <div class="send-row">
+            <input type="text" id="command" placeholder="Команда" disabled>
+            <button id="send" disabled>Отправить</button>
+        </div>
+    </section>
+
+    <div class="status" id="status"></div>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script th:inline="javascript">
+    const CAN_CONTROL = /*[[${canControl}]]*/ false;
+</script>
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const state = { lastSeq: 0, scanning: false, connected: false, connecting: false, terminalBusy: false };
+const commandHistory = [];
+let historyCursor = -1;
+
+function setStatus(kind, text) {
+    const el = $("status");
+    el.textContent = text;
+    el.className = "status " + (kind === "err" ? "err" : kind === "ok" ? "ok" : "muted");
+}
+
+async function api(url, options) {
+    const response = await fetch(url, options);
+    if (response.status === 403) {
+        throw new Error("Недостаточно прав (нужен администратор)");
+    }
+    const text = await response.text();
+    let body = null;
+    if (text) {
+        try { body = JSON.parse(text); } catch (e) { body = text; }
+    }
+    if (!response.ok) {
+        const message = body && (body.error || body.detail || body.message) ? (body.error || body.detail || body.message)
+            : (typeof body === "string" && body ? body : "HTTP " + response.status);
+        throw new Error(message);
+    }
+    return body;
+}
+
+function display(value) {
+    return value === null || value === undefined || value === "" ? "—" : value;
+}
+
+function updateScanButtons() {
+    $("scan-start").disabled = !CAN_CONTROL || state.scanning;
+    $("scan-stop").disabled = !CAN_CONTROL || !state.scanning;
+}
+
+function renderAdapter(status) {
+    const adapter = status.adapter || {};
+    $("adapter-text").textContent = display(adapter.text);
+    $("adapter-text").className = adapter.available ? "ok" : "warn";
+    $("adapter-text").title = adapter.tooltip || "";
+    $("version-text").textContent = display(status.version);
+}
+
+function renderTerminalState(terminal) {
+    state.connected = !!terminal.connected;
+    state.connecting = !!terminal.connecting;
+    const el = $("term-state");
+    if (state.connecting) {
+        el.textContent = "Подключение " + display(terminal.address) + "…";
+        el.className = "warn";
+    } else if (state.connected) {
+        el.textContent = "Подключено · " + display(terminal.summary);
+        el.className = "ok";
+    } else {
+        el.textContent = terminal.lastError ? "Ошибка: " + terminal.lastError : "Не подключено";
+        el.className = terminal.lastError ? "err" : "muted";
+    }
+    $("command").disabled = !state.connected;
+    $("send").disabled = !state.connected || !CAN_CONTROL;
+    $("disconnect").disabled = (!state.connected && !state.connecting) || !CAN_CONTROL;
+}
+
+async function loadStatus(forceRefresh) {
+    const status = await api("/api/v1/ble/status" + (forceRefresh ? "?refresh=true" : ""));
+    renderAdapter(status);
+    renderTerminalState(status.terminal);
+    state.scanning = !!status.scanning;
+    updateScanButtons();
+}
+
+async function refreshAdapters() {
+    try {
+        await loadStatus(true);
+        setStatus("ok", "Адаптеры обновлены");
+    } catch (e) {
+        setStatus("err", "Адаптеры: " + e.message);
+    }
+}
+
+async function loadDevices() {
+    const data = await api("/api/v1/ble/devices");
+    const body = $("device-rows");
+    body.innerHTML = "";
+    if (!data.devices.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.className = "muted";
+        td.textContent = data.scanning ? "Идёт сканирование…" : "Устройства не найдены";
+        tr.appendChild(td);
+        body.appendChild(tr);
+    } else {
+        for (const device of data.devices) {
+            body.appendChild(deviceRow(device));
+        }
+    }
+    state.scanning = !!data.scanning;
+    $("scan-status").textContent = data.scanning
+        ? "Идёт сканирование… найдено: " + data.count
+        : "Найдено: " + data.count;
+    updateScanButtons();
+}
+
+function deviceRow(device) {
+    const tr = document.createElement("tr");
+
+    const type = document.createElement("td");
+    type.textContent = display(device.type);
+    tr.appendChild(type);
+
+    const address = document.createElement("td");
+    address.textContent = display(device.address);
+    tr.appendChild(address);
+
+    const name = document.createElement("td");
+    name.textContent = display(device.name);
+    tr.appendChild(name);
+
+    const rssi = document.createElement("td");
+    rssi.textContent = device.rssi + " dBm";
+    tr.appendChild(rssi);
+
+    const actions = document.createElement("td");
+    actions.className = "actions-cell";
+
+    const connect = document.createElement("button");
+    connect.type = "button";
+    connect.textContent = "Подключить";
+    connect.disabled = !CAN_CONTROL;
+    connect.addEventListener("click", () => connectTo(device.address));
+    actions.appendChild(connect);
+
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Копировать";
+    copy.addEventListener("click", () => copyAddress(device.address));
+    actions.appendChild(copy);
+
+    tr.appendChild(actions);
+    return tr;
+}
+
+function appendLine(line) {
+    const log = $("log");
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    const span = document.createElement("span");
+    const kind = (line.kind || "").toLowerCase();
+    span.className = kind;
+    span.textContent = formatTime(line.epochMs) + "  " + (line.kind || "") + "  " + line.text + "\n";
+    log.appendChild(span);
+    if (atBottom) {
+        log.scrollTop = log.scrollHeight;
+    }
+}
+
+function formatTime(epochMs) {
+    const date = new Date(epochMs);
+    const pad = (n, size) => String(n).padStart(size, "0");
+    return pad(date.getHours(), 2) + ":" + pad(date.getMinutes(), 2) + ":" + pad(date.getSeconds(), 2)
+        + "." + pad(date.getMilliseconds(), 3);
+}
+
+async function loadTerminal() {
+    if (state.terminalBusy) {
+        return;
+    }
+    state.terminalBusy = true;
+    try {
+        const snapshot = await api("/api/v1/ble/terminal?since=" + state.lastSeq);
+        renderTerminalState(snapshot.state);
+        for (const line of (snapshot.lines || [])) {
+            appendLine(line);
+        }
+        state.lastSeq = snapshot.lastSeq;
+    } finally {
+        state.terminalBusy = false;
+    }
+}
+
+async function refresh() {
+    const results = await Promise.allSettled([loadStatus(), loadDevices(), loadTerminal()]);
+    const failure = results.find((result) => result.status === "rejected");
+    if (failure) {
+        setStatus("err", "BLE: " + failure.reason.message);
+    }
+}
+
+async function startScan() {
+    try {
+        const result = await api("/api/v1/ble/scan/start", { method: "POST" });
+        if (!result.ok) {
+            throw new Error(result.error || "скан не запустился");
+        }
+        setStatus("ok", "Сканирование запущено");
+        await refresh();
+    } catch (e) {
+        setStatus("err", "Скан: " + e.message);
+    }
+}
+
+async function stopScan() {
+    try {
+        await api("/api/v1/ble/scan/stop", { method: "POST" });
+        setStatus("ok", "Сканирование остановлено");
+        await refresh();
+    } catch (e) {
+        setStatus("err", "Остановка скана: " + e.message);
+    }
+}
+
+async function connectTo(address) {
+    try {
+        setStatus("muted", "Подключение к " + address + "…");
+        await api("/api/v1/ble/connect?address=" + encodeURIComponent(address), { method: "POST" });
+        await loadTerminal();
+    } catch (e) {
+        setStatus("err", "Подключение: " + e.message);
+    }
+}
+
+async function disconnect() {
+    try {
+        await api("/api/v1/ble/disconnect", { method: "POST" });
+        setStatus("ok", "Отключено");
+        await loadTerminal();
+    } catch (e) {
+        setStatus("err", "Отключение: " + e.message);
+    }
+}
+
+async function sendCommand() {
+    const text = $("command").value;
+    if (!text) {
+        return;
+    }
+    try {
+        await api("/api/v1/ble/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: text, appendCr: $("append-cr").checked })
+        });
+        rememberCommand(text);
+        $("command").value = "";
+        await loadTerminal();
+    } catch (e) {
+        setStatus("err", "Отправка: " + e.message);
+    }
+}
+
+function rememberCommand(text) {
+    if (commandHistory[commandHistory.length - 1] !== text) {
+        commandHistory.push(text);
+        if (commandHistory.length > 50) {
+            commandHistory.shift();
+        }
+    }
+    historyCursor = commandHistory.length;
+}
+
+function stepHistory(delta) {
+    if (!commandHistory.length) {
+        return;
+    }
+    const next = Math.min(commandHistory.length, Math.max(0, historyCursor + delta));
+    historyCursor = next;
+    $("command").value = next >= commandHistory.length ? "" : commandHistory[next];
+}
+
+function onCommandKey(event) {
+    if (event.key === "Enter") {
+        sendCommand();
+    } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        stepHistory(-1);
+    } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        stepHistory(1);
+    }
+}
+
+async function clearLog() {
+    try {
+        await api("/api/v1/ble/terminal/clear", { method: "POST" });
+        $("log").innerHTML = "";
+        await loadTerminal();
+    } catch (e) {
+        setStatus("err", "Очистка: " + e.message);
+    }
+}
+
+function copyAddress(address) {
+    const text = address === null || address === undefined ? "" : String(address);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+            .then(() => setStatus("ok", "Адрес скопирован: " + text))
+            .catch(() => fallbackCopy(text));
+    } else {
+        fallbackCopy(text);
+    }
+}
+
+function fallbackCopy(text) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    try {
+        document.execCommand("copy");
+        setStatus("ok", "Адрес скопирован: " + text);
+    } catch (e) {
+        setStatus("err", "Не удалось скопировать: " + e.message);
+    } finally {
+        area.remove();
+    }
+}
+
+$("scan-start").addEventListener("click", startScan);
+$("scan-stop").addEventListener("click", stopScan);
+$("refresh-adapters").addEventListener("click", refreshAdapters);
+$("disconnect").addEventListener("click", disconnect);
+$("clear").addEventListener("click", clearLog);
+$("send").addEventListener("click", sendCommand);
+$("command").addEventListener("keydown", onCommandKey);
+
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>

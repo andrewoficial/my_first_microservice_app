@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Serial-трафик (Grabber) — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .stub {
+            max-width: 720px;
+            background: #fff;
+            border: 1px solid #d6e3ec;
+            border-radius: 8px;
+            padding: 20px 24px;
+        }
+        .badge {
+            display: inline-block;
+            background: #fff3cd;
+            color: #7a5b00;
+            border: 1px solid #ffe08a;
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 12px;
+        }
+        h2 { margin-top: 0; }
+        p { line-height: 1.5; }
+        .hint { color: #5A6472; font-size: 13px; }
+        .back { display: inline-block; margin-top: 12px; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="wrap">
+    <h2>Serial-трафик (Grabber)</h2>
+
+    <div class="stub">
+        <span class="badge">в разработке</span>
+        <p>
+            Раздел «Serial-трафик (Grabber)» (бывший «Перехват трафика») пока не
+            реализован — ни в Swing, ни в вебе.
+        </p>
+        <p class="hint">
+            Пункт добавлен в меню, чтобы веб-меню совпадало с меню Swing. Когда
+            появится рабочий захват и просмотр Serial-трафика, эта страница станет
+            его веб-версией; отдельного API сейчас нет.
+        </p>
+        <a class="back" href="/">← На главную</a>
+    </div>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

@@ -1,36 +1,34 @@
 package org.example.gui;
 
-import blecore.Adapter;
-import blecore.ScanDevice;
 import org.example.gui.components.StyledTableFactory;
-import org.example.transport.ble.BleLink;
-import org.example.transport.ble.BleTransportService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.example.services.uiagnistic.BleLifecycleService;
+import org.example.services.uiagnistic.BleTerminalService;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.datatransfer.StringSelection;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.datatransfer.StringSelection;
-import java.nio.charset.StandardCharsets;
-import java.time.LocalTime;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.List;
-import java.util.Locale;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
- * Утилита «BLE - устройства» в стиле HidDevWindow: сканирование эфира,
- * список устройств, двойной клик — NUS-терминал (подключение, ASCII-обмен).
+ * Утилита «BLE - устройства»: сканирование эфира, список устройств,
+ * NUS-терминал (подключение, ASCII-обмен).
+ *
+ * <p>Скан/адаптеры — в {@link BleLifecycleService}, сессия NUS — в
+ * {@link BleTerminalService}. Окно только рисует состояние и передаёт
+ * действия; те же сервисы питают веб-страницу «BLE-устройства».</p>
  */
 public class BlueScanWindow extends JFrame {
-
-    private static final Logger log = LoggerFactory.getLogger(BlueScanWindow.class);
 
     private static final Color MUTED = new Color(0x5A6472);
     private static final Color ERROR = new Color(0x8A2F2F);
@@ -40,35 +38,62 @@ public class BlueScanWindow extends JFrame {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
     private static final int SCAN_TIMEOUT_MS = 6000;
 
-    private JComboBox<String> adapterComboBox;
+    private final BleLifecycleService bleLifecycleService;
+    private final BleTerminalService bleTerminalService;
+    private final Consumer<BleTerminalService.BleLine> lineListener = this::onTerminalLine;
+    private final Deque<String> commandHistory = new ArrayDeque<>();
+
+    private final JComboBox<String> adapterComboBox = new JComboBox<>();
+    private final JTextArea terminalArea = new JTextArea();
+    private final JTextField inputField = new JTextField();
+    private final JCheckBox appendCrCheckBox = new JCheckBox("CR (\\r) в конце", true);
+    private final JButton scanButton = new JButton("Сканировать");
+    private final JButton stopButton = new JButton("Остановить");
+    private final JButton connectButton = new JButton("Подключить NUS");
+    private final JButton disconnectButton = new JButton("Отключить");
+    private final JButton sendButton = new JButton("Отправить");
+    private final JLabel summaryLabel = new JLabel("Список ещё не загружен");
+    private final JLabel statusLabel = new JLabel("Готово");
+
     private DefaultTableModel tableModel;
     private JTable deviceTable;
-    private JTextArea terminalArea;
-    private JTextField inputField;
-    private JCheckBox appendCrCheckBox;
-    private JButton scanButton;
-    private JButton stopButton;
-    private JButton connectButton;
-    private JButton disconnectButton;
-    private JButton sendButton;
-    private JLabel summaryLabel;
-    private JLabel statusLabel;
-
-    private final BleTransportService transport = new BleTransportService();
-    private BleLink link;
-    private volatile boolean isScanning = false;
-    private volatile boolean connecting = false;
-    private final Deque<String> commandHistory = new ArrayDeque<>();
     private String historyCursor = null;
+    private String lastStateKey = "";
+    private final Timer stateTimer;
 
-    public BlueScanWindow() {
+    public BlueScanWindow(BleLifecycleService bleLifecycleService,
+                          BleTerminalService bleTerminalService) {
+        this.bleLifecycleService = Objects.requireNonNull(bleLifecycleService, "bleLifecycleService");
+        this.bleTerminalService = Objects.requireNonNull(bleTerminalService, "bleTerminalService");
+
         setTitle("BLE-устройства");
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(buildContent());
         setMinimumSize(new Dimension(900, 600));
         setPreferredSize(new Dimension(1000, 680));
-        setLocationRelativeTo(null);
+
+        renderTerminalHistory();
+        bleTerminalService.addLineListener(lineListener);
+        initBluetooth();
+        updateTable();
+        updateScanControls();
+
+        stateTimer = new Timer(300, e -> refreshState());
+        stateTimer.start();
+        refreshState();
+
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                stateTimer.stop();
+                bleTerminalService.removeLineListener(lineListener);
+                // сессия NUS — общая с вебом, поэтому окно её не рвёт;
+                // для этого есть явная кнопка «Отключить».
+            }
+        });
     }
+
+    // --- построение UI --------------------------------------------------------
 
     private JPanel buildContent() {
         JPanel root = new JPanel(new BorderLayout(8, 8));
@@ -86,7 +111,6 @@ public class BlueScanWindow extends JFrame {
         JLabel adapterLabel = new JLabel("Адаптер:");
         adapterLabel.setForeground(MUTED);
         panel.add(adapterLabel);
-        adapterComboBox = new JComboBox<>();
         adapterComboBox.setPreferredSize(new Dimension(240, adapterComboBox.getPreferredSize().height));
         panel.add(adapterComboBox);
 
@@ -94,11 +118,9 @@ public class BlueScanWindow extends JFrame {
         refreshAdapters.addActionListener(e -> initBluetooth());
         panel.add(refreshAdapters);
 
-        scanButton = new JButton("Сканировать");
         scanButton.addActionListener(e -> startScanning());
         panel.add(scanButton);
 
-        stopButton = new JButton("Остановить");
         stopButton.setEnabled(false);
         stopButton.addActionListener(e -> stopScanning());
         panel.add(stopButton);
@@ -123,12 +145,13 @@ public class BlueScanWindow extends JFrame {
         deviceTable = StyledTableFactory.create(tableModel,
                 column -> column == 0 || column == 3,
                 (event, table) -> {
-                    ScanDevice device = deviceForViewRow(table.rowAtPoint(event.getPoint()));
-                    if (device == null) {
+                    String address = addressAt(table.rowAtPoint(event.getPoint()));
+                    if (address == null) {
                         return null;
                     }
-                    return "id: " + device.id() + " · " + (device.meta().connectable()
-                            ? "подключаемое" : "не подключаемое");
+                    BleLifecycleService.BleDeviceRow row = findRow(address);
+                    return row == null ? null : "id: " + row.id() + " · "
+                            + (row.connectable() ? "подключаемое" : "не подключаемое");
                 });
         StyledTableFactory.setWidths(deviceTable, 110, 150, 420, 90);
 
@@ -167,21 +190,17 @@ public class BlueScanWindow extends JFrame {
                 BorderFactory.createLineBorder(StyledTableFactory.BORDER),
                 "NUS-терминал (стандартные RX/TX 6E400002/3)"));
 
-        terminalArea = new JTextArea();
         terminalArea.setEditable(false);
         terminalArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
         terminalArea.setLineWrap(false);
-        JScrollPane logScroll = new JScrollPane(terminalArea);
-        panel.add(logScroll, BorderLayout.CENTER);
+        panel.add(new JScrollPane(terminalArea), BorderLayout.CENTER);
 
         JPanel sendRow = new JPanel(new BorderLayout(6, 4));
 
         JPanel options = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
-        connectButton = new JButton("Подключить NUS");
         connectButton.setToolTipText("Подключение к устройству, выбранному в таблице (или двойной клик)");
         connectButton.addActionListener(e -> connectSelected());
         options.add(connectButton);
-        appendCrCheckBox = new JCheckBox("CR (\\r) в конце", true);
         appendCrCheckBox.setToolTipText("Nordic UART и большинство BLE-UART плат ждут команду, завершённую CR");
         options.add(appendCrCheckBox);
         JLabel historyHint = new JLabel("↑/↓ — история команд");
@@ -191,11 +210,12 @@ public class BlueScanWindow extends JFrame {
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
         JButton clearButton = new JButton("Очистить");
-        clearButton.addActionListener(e -> terminalArea.setText(""));
-        disconnectButton = new JButton("Отключить");
+        clearButton.addActionListener(e -> {
+            terminalArea.setText("");
+            bleTerminalService.clear();
+        });
         disconnectButton.setEnabled(false);
-        disconnectButton.addActionListener(e -> disconnectLink(true));
-        sendButton = new JButton("Отправить");
+        disconnectButton.addActionListener(e -> disconnect());
         sendButton.setEnabled(false);
         sendButton.addActionListener(e -> sendFromInput());
         buttons.add(clearButton);
@@ -203,7 +223,6 @@ public class BlueScanWindow extends JFrame {
         buttons.add(sendButton);
         sendRow.add(buttons, BorderLayout.EAST);
 
-        inputField = new JTextField();
         inputField.setEnabled(false);
         inputField.addKeyListener(new KeyAdapter() {
             @Override
@@ -226,65 +245,58 @@ public class BlueScanWindow extends JFrame {
     private JPanel buildStatusBar() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 2));
-        statusLabel = new JLabel("Готово");
         statusLabel.setForeground(MUTED);
         panel.add(statusLabel, BorderLayout.WEST);
-        summaryLabel = new JLabel("Список ещё не загружен");
         summaryLabel.setForeground(MUTED);
         panel.add(summaryLabel, BorderLayout.EAST);
         return panel;
     }
 
-    /** Заполняет список адаптеров, показывает версию ядра. */
+    // --- адаптеры -------------------------------------------------------------
+
     private void initBluetooth() {
+        BleLifecycleService.AdapterStatus status;
         try {
-            adapterComboBox.removeAllItems();
-            List<Adapter> adapters = transport.adapters();
-            if (adapters.isEmpty()) {
-                adapterComboBox.addItem("Bluetooth-радио не найдено");
-                statusLabel.setForeground(WARN);
-                statusLabel.setText("BLE: радио не найдено");
-            } else {
-                for (Adapter adapter : adapters) {
-                    adapterComboBox.addItem(adapter.toString());
-                }
-                statusLabel.setForeground(OK);
-                statusLabel.setText("Ядро: " + transport.version());
-            }
-            summaryLabel.setText(transport.version());
-        } catch (Throwable e) {
+            status = bleLifecycleService.refreshAdapterStatus();
+        } catch (RuntimeException | LinkageError e) {
             adapterComboBox.removeAllItems();
             adapterComboBox.addItem("BLE недоступно");
             statusLabel.setForeground(ERROR);
             statusLabel.setText("Ошибка: " + e.getMessage());
-            log.warn("BLE: не удалось опросить адаптеры", e);
+            return;
         }
+        adapterComboBox.removeAllItems();
+        adapterComboBox.addItem(status.text());
+        adapterComboBox.setToolTipText(status.tooltip());
+        summaryLabel.setText(status.available()
+                ? "Ядро: " + safe(bleLifecycleService.version())
+                : status.tooltip());
+        statusLabel.setForeground(status.available() ? OK : WARN);
+        statusLabel.setText(status.available()
+                ? "Ядро: " + safe(bleLifecycleService.version())
+                : status.text());
     }
 
-    // --- скан ---------------------------------------------------------------
+    // --- скан -----------------------------------------------------------------
 
     private void startScanning() {
-        if (isScanning) {
+        if (bleLifecycleService.isScanning()) {
             return;
         }
         try {
-            isScanning = true;
             tableModel.setRowCount(0);
-            scanButton.setEnabled(false);
-            stopButton.setEnabled(true);
             statusLabel.setForeground(MUTED);
             statusLabel.setText("Сканирование…");
-            transport.startDeviceScan(SCAN_TIMEOUT_MS,
-                    device -> SwingUtilities.invokeLater(() -> upsertRow(device)),
+            summaryLabel.setText("Сканирование…");
+            bleLifecycleService.startScan(SCAN_TIMEOUT_MS,
+                    row -> SwingUtilities.invokeLater(() -> upsertRow(row)),
                     () -> SwingUtilities.invokeLater(this::onScanFinished));
+            updateScanControls();
         } catch (Throwable e) {
             // включая LinkageError от нативной библиотеки — иначе клик «пропадает» молча
-            isScanning = false;
-            scanButton.setEnabled(true);
-            stopButton.setEnabled(false);
+            updateScanControls();
             statusLabel.setForeground(ERROR);
             statusLabel.setText("Ошибка скана: " + e.getMessage());
-            log.warn("BLE: скан не запустился", e);
             JOptionPane.showMessageDialog(this,
                     "Скан не запустился:\n" + e,
                     "BLE", JOptionPane.ERROR_MESSAGE);
@@ -292,21 +304,18 @@ public class BlueScanWindow extends JFrame {
     }
 
     private void stopScanning() {
-        if (!isScanning) {
-            return;
-        }
         try {
-            transport.stopScan();
+            bleLifecycleService.stopScan();
         } catch (RuntimeException e) {
-            log.warn("BLE: ошибка остановки скана: {}", e.getMessage());
+            statusLabel.setForeground(ERROR);
+            statusLabel.setText("Ошибка остановки скана: " + e.getMessage());
         }
+        updateScanControls();
     }
 
     private void onScanFinished() {
-        isScanning = false;
-        scanButton.setEnabled(true);
-        stopButton.setEnabled(false);
-        int count = transport.lastResults().size();
+        updateTable();
+        int count = bleLifecycleService.scanResults().size();
         if (count == 0) {
             statusLabel.setForeground(WARN);
             statusLabel.setText("Устройства не найдены (устройство в режиме рекламы?)");
@@ -315,41 +324,55 @@ public class BlueScanWindow extends JFrame {
             statusLabel.setText("Скан завершён");
         }
         summaryLabel.setText("Устройств: " + count);
-        updateTable();
+        updateScanControls();
     }
 
-    /** Добавляет или обновляет строку устройства по MAC-адресу (EDT). */
-    private void upsertRow(ScanDevice device) {
-        String address = device.meta().address();
-        String type = device.meta().connectable() ? "connectable" : shortType(device);
+    private void updateScanControls() {
+        boolean scanning = bleLifecycleService.isScanning();
+        scanButton.setEnabled(!scanning);
+        stopButton.setEnabled(scanning);
+    }
+
+    private void updateTable() {
+        String selected = selectedAddress();
+        tableModel.setRowCount(0);
+        for (BleLifecycleService.BleDeviceRow row : bleLifecycleService.scanResults()) {
+            tableModel.addRow(new Object[]{row.type(), row.address(), displayName(row),
+                    row.rssi() + " dBm"});
+        }
+        restoreSelection(selected);
+        summaryLabel.setText("Устройств: " + tableModel.getRowCount());
+    }
+
+    /** Добавляет или обновляет строку устройства по адресу (EDT). */
+    private void upsertRow(BleLifecycleService.BleDeviceRow device) {
         for (int i = 0; i < tableModel.getRowCount(); i++) {
-            if (address.equals(tableModel.getValueAt(i, 1))) {
-                tableModel.setValueAt(type, i, 0);
+            if (device.address().equals(tableModel.getValueAt(i, 1))) {
+                tableModel.setValueAt(device.type(), i, 0);
                 tableModel.setValueAt(displayName(device), i, 2);
                 tableModel.setValueAt(device.rssi() + " dBm", i, 3);
                 return;
             }
         }
-        tableModel.addRow(new Object[]{type, address, displayName(device),
+        tableModel.addRow(new Object[]{device.type(), device.address(), displayName(device),
                 device.rssi() + " dBm"});
+        summaryLabel.setText("Устройств: " + tableModel.getRowCount());
     }
 
-    private void updateTable() {
-        tableModel.setRowCount(0);
-        for (ScanDevice device : transport.lastResults()) {
-            upsertRow(device);
+    private BleLifecycleService.BleDeviceRow findRow(String address) {
+        for (BleLifecycleService.BleDeviceRow row : bleLifecycleService.scanResults()) {
+            if (address.equalsIgnoreCase(row.address())) {
+                return row;
+            }
         }
+        return null;
     }
 
-    private static String displayName(ScanDevice device) {
-        return device.name().isEmpty() ? "(без имени)" : device.name();
+    private static String displayName(BleLifecycleService.BleDeviceRow row) {
+        return row.name() == null || row.name().isEmpty() ? "(без имени)" : row.name();
     }
 
-    private static String shortType(ScanDevice device) {
-        return device.meta().advType().toString().toLowerCase(Locale.ROOT);
-    }
-
-    // --- контекстное меню таблицы -------------------------------------------
+    // --- контекстное меню таблицы --------------------------------------------
 
     private void showPopup(MouseEvent event) {
         if (!event.isPopupTrigger()) {
@@ -376,17 +399,32 @@ public class BlueScanWindow extends JFrame {
         menu.show(deviceTable, event.getX(), event.getY());
     }
 
-    // --- NUS-подключение ------------------------------------------------------
+    // --- NUS-подключение/терминал --------------------------------------------
 
-    /** MAC-адрес устройства, выбранного в таблице (или null). */
     private String selectedAddress() {
-        int viewRow = deviceTable.getSelectedRow();
-        if (viewRow < 0) {
+        int viewRow = deviceTable == null ? -1 : deviceTable.getSelectedRow();
+        return addressAt(viewRow);
+    }
+
+    private String addressAt(int viewRow) {
+        if (viewRow < 0 || deviceTable == null) {
             return null;
         }
         int row = deviceTable.convertRowIndexToModel(viewRow);
-        Object value = tableModel.getValueAt(row, 1);
+        Object value = row >= 0 && row < tableModel.getRowCount() ? tableModel.getValueAt(row, 1) : null;
         return value == null ? null : String.valueOf(value);
+    }
+
+    private void restoreSelection(String address) {
+        if (address == null) {
+            return;
+        }
+        for (int viewRow = 0; viewRow < deviceTable.getRowCount(); viewRow++) {
+            if (address.equalsIgnoreCase(addressAt(viewRow))) {
+                deviceTable.setRowSelectionInterval(viewRow, viewRow);
+                return;
+            }
+        }
     }
 
     private void connectSelected() {
@@ -396,132 +434,78 @@ public class BlueScanWindow extends JFrame {
             statusLabel.setText("Выберите устройство (или найдите сканом)");
             return;
         }
-        if (connecting) {
-            return;
+        try {
+            bleTerminalService.connect(address);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            statusLabel.setForeground(ERROR);
+            statusLabel.setText(e.getMessage());
+        } catch (LinkageError e) {
+            statusLabel.setForeground(ERROR);
+            statusLabel.setText("BLE-ядро недоступно: " + e.getMessage());
         }
-        if (link != null && link.isConnected()) {
-            statusLabel.setForeground(WARN);
-            statusLabel.setText("Сначала отключите текущее соединение");
-            return;
-        }
-        ensureLink();
-
-        // Важно: не звать transport.stopScan() на EDT — это блокирующий нативный
-        // вызов (stop + ожидание dispatcher'а), он подвешивал UI при открытии NUS.
-        connecting = true;
-        connectButton.setEnabled(false);
-        scanButton.setEnabled(false);
-        stopButton.setEnabled(false);
-        setConnectedUi(false, transport.isScanning()
-                ? "Останавливаю скан и подключаюсь к " + address + "…"
-                : "Подключение к " + address + "…");
-        appendLine("TX " + LocalTime.now().format(TIME) + "  подключение NUS к " + address + "…");
-        new SwingWorker<Boolean, Void>() {
-            @Override
-            protected Boolean doInBackground() {
-                if (transport.isScanning()) {
-                    try {
-                        transport.stopScan();
-                    } catch (RuntimeException e) {
-                        log.warn("BLE: не удалось остановить скан перед подключением: {}", e.getMessage());
-                    }
-                }
-                link.setDeviceAddress(address);
-                return link.connectByAddress(address, 30_000);
-            }
-
-            @Override
-            protected void done() {
-                connecting = false;
-                try {
-                    if (get()) {
-                        setConnectedUi(true, null);
-                        appendLine("RX " + LocalTime.now().format(TIME)
-                                + "  NUS готов: " + link.getLinkSummary());
-                    } else {
-                        setConnectedUi(false, null);
-                        appendLine("RX " + LocalTime.now().format(TIME)
-                                + "  ошибка подключения: " + link.getLastError());
-                    }
-                } catch (Throwable ex) {
-                    log.warn("BLE: ошибка подключения", ex);
-                    setConnectedUi(false, null);
-                    appendLine("ОШИБКА " + LocalTime.now().format(TIME) + "  " + ex.getMessage());
-                }
-            }
-        }.execute();
+        refreshState();
     }
 
-    private void ensureLink() {
-        if (link != null) {
-            return;
-        }
-        link = transport.createLink();
-        link.addDataListener(data -> SwingUtilities.invokeLater(() ->
-                appendLine("RX " + LocalTime.now().format(TIME) + "  "
-                        + new String(data, StandardCharsets.ISO_8859_1))));
-        link.setConnectionStatusListener(status -> SwingUtilities.invokeLater(() -> {
-            if ("LINKLOST".equals(status)) {
-                appendLine("RX " + LocalTime.now().format(TIME)
-                        + "  линк потерян (Windows может восстановить)…");
-            } else if ("DISCONNECTED".equals(status)) {
-                appendLine("RX " + LocalTime.now().format(TIME) + "  отключено");
-                setConnectedUi(false, null);
-            } else if (status != null && status.startsWith("CONNECTED")) {
-                setConnectedUi(true, null);
-            }
-        }));
+    private void disconnect() {
+        bleTerminalService.disconnect();
+        refreshState();
     }
-
-    private void disconnectLink(boolean notify) {
-        if (link != null) {
-            link.disconnect();
-        }
-        setConnectedUi(false, null);
-        if (notify) {
-            appendLine("TX " + LocalTime.now().format(TIME) + "  отключено пользователем");
-        }
-    }
-
-    /** Доступность контролов терминала. */
-    private void setConnectedUi(boolean connected, String message) {
-        connectButton.setEnabled(!connected);
-        disconnectButton.setEnabled(connected);
-        inputField.setEnabled(connected);
-        sendButton.setEnabled(connected);
-        if (connected) {
-            statusLabel.setForeground(OK);
-            statusLabel.setText("Подключено · " + (link != null ? link.getLinkSummary() : ""));
-            setTitle("BLE-устройства — " + (link != null ? link.getDeviceAddress() : ""));
-        } else {
-            boolean pending = message != null
-                    && (message.contains("Подключение") || message.contains("Останавливаю"));
-            statusLabel.setForeground(pending ? MUTED : ERROR);
-            statusLabel.setText(message != null ? message : "Не подключено");
-            setTitle("BLE-устройства");
-        }
-    }
-
-    // --- отправка -------------------------------------------------------------
 
     private void sendFromInput() {
-        if (link == null || !link.isConnected()) {
-            return;
-        }
         String text = inputField.getText();
         if (text == null || text.isEmpty()) {
             return;
         }
-        if (appendCrCheckBox.isSelected()) {
-            link.sendCommand(text);
-        } else {
-            link.sendRaw(text.getBytes(StandardCharsets.US_ASCII));
+        try {
+            bleTerminalService.send(text, appendCrCheckBox.isSelected());
+            rememberHistory(text);
+            inputField.setText("");
+        } catch (IllegalStateException e) {
+            statusLabel.setForeground(ERROR);
+            statusLabel.setText(e.getMessage());
         }
-        appendLine("TX " + LocalTime.now().format(TIME) + "  "
-                + text + (appendCrCheckBox.isSelected() ? " ⏎" : ""));
-        rememberHistory(text);
-        inputField.setText("");
     }
+
+    /** Кнопки/статус/заголовок по состоянию сервиса — единый источник истины. */
+    private void refreshState() {
+        BleTerminalService.BleTerminalState state = bleTerminalService.state();
+        boolean connected = state.connected();
+        boolean connecting = state.connecting();
+        connectButton.setEnabled(!connected && !connecting);
+        disconnectButton.setEnabled(connected || connecting);
+        inputField.setEnabled(connected);
+        sendButton.setEnabled(connected);
+        updateScanControls();
+
+        // скан мог быть запущен из веба — подтягиваем новые строки без push-канала окна
+        if (bleLifecycleService.isScanning()
+                && bleLifecycleService.scanResults().size() != tableModel.getRowCount()) {
+            updateTable();
+        }
+
+        String stateKey = connected + "|" + connecting + "|" + safe(state.lastError());
+        if (!stateKey.equals(lastStateKey)) {
+            lastStateKey = stateKey;
+            if (connecting) {
+                statusLabel.setForeground(MUTED);
+                statusLabel.setText("Подключение к " + safe(state.address()) + "…");
+            } else if (connected) {
+                statusLabel.setForeground(OK);
+                statusLabel.setText("Подключено · " + safe(state.summary()));
+            } else if (state.lastError() != null && !state.lastError().isBlank()) {
+                statusLabel.setForeground(ERROR);
+                statusLabel.setText("Ошибка: " + firstLine(state.lastError()));
+            } else {
+                statusLabel.setForeground(ERROR);
+                statusLabel.setText("Не подключено");
+            }
+        }
+        setTitle(connected && !state.address().isBlank()
+                ? "BLE-устройства — " + state.address()
+                : "BLE-устройства");
+    }
+
+    // --- история команд -------------------------------------------------------
 
     private void rememberHistory(String command) {
         commandHistory.remove(command);
@@ -532,7 +516,6 @@ public class BlueScanWindow extends JFrame {
         historyCursor = null;
     }
 
-    /** Стрелки вверх/вниз — история команд. */
     private void stepHistory(int direction) {
         if (commandHistory.isEmpty()) {
             return;
@@ -559,37 +542,34 @@ public class BlueScanWindow extends JFrame {
         return -1;
     }
 
-    /** Добавляет строку в терминал (как в HID-мониторе: TX/RX/ОШИБКА + время). */
-    private void appendLine(String text) {
-        terminalArea.append(text + "\n");
+    // --- терминал -------------------------------------------------------------
+
+    private void renderTerminalHistory() {
+        for (BleTerminalService.BleLine line : bleTerminalService.snapshot(0).lines()) {
+            appendLine(line);
+        }
+    }
+
+    private void onTerminalLine(BleTerminalService.BleLine line) {
+        SwingUtilities.invokeLater(() -> appendLine(line));
+    }
+
+    private void appendLine(BleTerminalService.BleLine line) {
+        terminalArea.append(time(line.epochMs()) + "  " + line.kind() + "  " + line.text() + "\n");
         terminalArea.setCaretPosition(terminalArea.getDocument().getLength());
     }
 
-    @Override
-    public void dispose() {
-        try {
-            if (link != null) {
-                link.disconnect();
-            }
-            transport.stopScan();
-        } catch (RuntimeException ignored) {
-            // окно закрывается — тишина важнее диагностики
-        }
-        super.dispose();
+    private static String time(long epochMs) {
+        return Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
+                .toLocalTime().format(TIME);
     }
 
-    private ScanDevice deviceForViewRow(int viewRow) {
-        if (viewRow < 0) {
-            return null;
-        }
-        int row = deviceTable.convertRowIndexToModel(viewRow);
-        Object address = row >= 0 && row < tableModel.getRowCount()
-                ? tableModel.getValueAt(row, 1) : null;
-        return address == null ? null : transport.findByAddress(String.valueOf(address));
+    private static String firstLine(String text) {
+        int index = text.indexOf('\n');
+        return index < 0 ? text : text.substring(0, index);
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new BlueScanWindow().setVisible(true));
+    private static String safe(String value) {
+        return value == null ? "" : value;
     }
-
 }

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>HID-устройства — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .filters { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin: 10px 0; }
+        .filters label { font-size: 12px; color: #5A6472; display: flex; flex-direction: column; gap: 3px; }
+        .filters input { width: 130px; padding: 4px 6px; }
+        .summary { font-size: 13px; color: #5A6472; margin: 8px 0; }
+        table.hid { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+        table.hid th, table.hid td { border-bottom: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+        table.hid th { background: #e1f0fa; }
+        td.actions-cell { white-space: nowrap; }
+        td.actions-cell button { margin-right: 4px; }
+        .status { min-height: 18px; font-size: 12px; margin-top: 8px; }
+        .status.ok { color: #0a7d32; } .status.err { color: #b3261e; }
+        .info { margin-top: 14px; border: 1px solid #ccc; border-radius: 8px; padding: 12px 14px; background: #fff; }
+        .info.hidden { display: none; }
+        .info pre { font-family: Consolas, monospace; font-size: 12px; margin: 8px 0; white-space: pre-wrap; }
+        .muted { color: #666; }
+        .monitor { margin-top: 16px; border: 1px solid #c8d4e0; border-radius: 8px; background: #fff; padding: 10px 12px; }
+        .mon-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; margin-bottom: 8px; }
+        .mon-head .spacer { flex: 1; }
+        .mon-grid { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1.2fr); gap: 12px; }
+        .mon-cmd label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6472; }
+        .mon-cmd textarea { font-family: Consolas, monospace; font-size: 13px; padding: 6px 8px; }
+        .mon-opts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12px; margin: 8px 0; }
+        .mon-opts label { flex-direction: row; align-items: center; gap: 4px; }
+        .mon-opts input[type=text] { width: 60px; padding: 3px 5px; }
+        .mon-actions { display: flex; gap: 10px; align-items: center; }
+        .mon-actions .ok { color: #0a7d32; }
+        .mon-actions .warn { color: #8a5a1a; }
+        .mon-actions .err { color: #b3261e; }
+        .mon-log-wrap { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+        .log { height: 300px; overflow: auto; margin: 0; padding: 8px 10px; background: #0f1720; color: #d7e4ef; border-radius: 6px; font-family: Consolas, "Courier New", monospace; font-size: 12px; white-space: pre-wrap; }
+        .log .tx { color: #7fd1a6; }
+        .log .rx { color: #9ecbff; }
+        .log .info { color: #c9b26a; }
+        .log .error { color: #ff9a8f; }
+        @media (max-width: 900px) { .mon-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="wrap">
+    <h2 style="margin-top:0">HID-устройства</h2>
+
+    <div class="filters">
+        <label>Vendor ID
+            <input type="text" id="vendor" placeholder="1234 или 0x1234">
+        </label>
+        <label>Product ID
+            <input type="text" id="product" placeholder="5754 или 0x5754">
+        </label>
+        <button id="apply">Применить</button>
+        <button id="reset">Сбросить</button>
+        <button id="refresh">Обновить список</button>
+    </div>
+
+    <div class="summary" id="summary">Список ещё не загружен</div>
+
+    <table class="hid">
+        <thead>
+        <tr>
+            <th>Тип</th><th>VID</th><th>PID</th><th>Производитель</th>
+            <th>Устройство</th><th>Серийный номер</th><th></th>
+        </tr>
+        </thead>
+        <tbody id="rows">
+        <tr><td colspan="7" class="muted">—</td></tr>
+        </tbody>
+    </table>
+
+    <div class="status" id="status"></div>
+
+    <div class="info hidden" id="info-panel">
+        <h3 style="margin:0">Информация о HID-устройстве</h3>
+        <pre id="info-text"></pre>
+        <button id="info-close">Закрыть</button>
+    </div>
+
+    <section class="monitor" id="monitor-panel">
+        <div class="mon-head">
+            <strong>HID-монитор</strong>
+            <span id="mon-title" class="muted">Устройство не открыто</span>
+            <span class="spacer"></span>
+            <button id="mon-close" disabled>Закрыть устройство</button>
+            <button id="mon-clear">Очистить журнал</button>
+        </div>
+        <div class="mon-grid">
+            <div class="mon-cmd">
+                <label>HEX-команда
+                    <textarea id="mon-input" rows="5"
+                              placeholder="01 00 09 55 ...  (пробел, запятая или слитно)"></textarea>
+                </label>
+                <div class="mon-opts">
+                    <label><input type="checkbox" id="mon-first-byte" checked> Первый байт — Report ID</label>
+                    <label>Report ID <input type="text" id="mon-report-id" value="01" disabled></label>
+                    <label><input type="checkbox" id="mon-pad" checked> Дополнить payload до 63 байт</label>
+                    <label>Таймаут, мс <input type="text" id="mon-timeout" value="1000"></label>
+                </div>
+                <div class="mon-actions">
+                    <button id="mon-send" disabled>Отправить</button>
+                    <span id="mon-state" class="muted">Не открыто</span>
+                </div>
+            </div>
+            <div class="mon-log-wrap">
+                <span class="muted">Журнал TX/RX</span>
+                <pre class="log" id="mon-log"></pre>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script th:inline="javascript">
+    const CAN_CONTROL = /*[[${canControl}]]*/ false;
+</script>
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const monitor = { open: false, busy: false, lastSeq: 0, busyFetching: false };
+
+function display(value) {
+    return value === null || value === undefined || value === "" ? "—" : value;
+}
+
+function hex4(value) {
+    return Number(value).toString(16).toUpperCase().padStart(4, "0");
+}
+
+function appendCell(tr, value, title) {
+    const td = document.createElement("td");
+    td.textContent = display(value);
+    if (title) {
+        td.title = title;
+    }
+    tr.appendChild(td);
+    return td;
+}
+
+function actionButton(label, handler) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", handler);
+    return button;
+}
+
+async function api(url, options) {
+    const response = await fetch(url, options);
+    if (response.status === 403) {
+        throw new Error("Недостаточно прав (нужен администратор)");
+    }
+    const text = await response.text();
+    let body = null;
+    if (text) {
+        try { body = JSON.parse(text); } catch (e) { body = text; }
+    }
+    if (!response.ok) {
+        const message = body && (body.error || body.detail || body.message)
+            ? (body.error || body.detail || body.message)
+            : (typeof body === "string" && body ? body : "HTTP " + response.status);
+        throw new Error(message);
+    }
+    return body;
+}
+
+async function load() {
+    const params = new URLSearchParams({
+        vendor: $("vendor").value.trim(),
+        product: $("product").value.trim()
+    });
+    try {
+        const result = await api("/api/v1/hid/devices?" + params.toString());
+        render(result);
+        $("summary").textContent = "Показано: " + result.devices.length
+            + " из " + result.total + " · обновлено " + new Date().toLocaleTimeString();
+        setStatus(true, "Список обновлён");
+    } catch (e) {
+        setStatus(false, "Не удалось получить список HID: " + e.message);
+    }
+}
+
+function render(result) {
+    const body = $("rows");
+    body.innerHTML = "";
+    if (!result.devices.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.className = "muted";
+        td.textContent = "Устройства не найдены";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+    }
+
+    for (const row of result.devices) {
+        const tr = document.createElement("tr");
+        appendCell(tr, row.typeCode, row.typeLabel);
+        appendCell(tr, hex4(row.vendorId));
+        appendCell(tr, hex4(row.productId));
+        appendCell(tr, row.manufacturer);
+        appendCell(tr, row.product);
+        appendCell(tr, row.serialNumber);
+
+        const actions = document.createElement("td");
+        actions.className = "actions-cell";
+        const monitorButton = actionButton("Монитор", () => openMonitor(row.path));
+        monitorButton.disabled = !CAN_CONTROL;
+        actions.appendChild(monitorButton);
+        actions.appendChild(actionButton("Инфо", () => showInfo(row.path)));
+        actions.appendChild(actionButton("Путь", () =>
+            copyToClipboard(row.path, "Путь скопирован")));
+        actions.appendChild(actionButton("VID:PID", () =>
+            copyToClipboard(hex4(row.vendorId) + ":" + hex4(row.productId), "VID:PID скопирован")));
+        tr.appendChild(actions);
+
+        body.appendChild(tr);
+    }
+}
+
+async function showInfo(path) {
+    try {
+        const info = await api("/api/v1/hid/devices/info?path=" + encodeURIComponent(path));
+        $("info-text").textContent = formatInfo(info);
+        $("info-panel").classList.remove("hidden");
+        setStatus(true, "Информация: " + display(info.product));
+    } catch (e) {
+        setStatus(false, "Не удалось прочитать устройство: " + e.message);
+    }
+}
+
+function formatInfo(info) {
+    const lines = [
+        "Тип:            " + display(info.typeLabel),
+        "VID:            " + "0x" + hex4(info.vendorId) + " (" + info.vendorId + ")",
+        "PID:            " + "0x" + hex4(info.productId) + " (" + info.productId + ")",
+        "Производитель:  " + display(info.manufacturer),
+        "Устройство:     " + display(info.product),
+        "Серийный номер: " + display(info.serialNumber),
+        "Путь:           " + display(info.path),
+        "Usage:          " + "0x" + hex4(info.usage),
+        "Usage page:     " + "0x" + hex4(info.usagePage),
+        "Интерфейс:      " + info.interfaceNumber,
+        "Release:        " + "0x" + hex4(info.releaseNumber),
+        "Состояние:      " + (info.open ? "открыто" : "закрыто")
+    ];
+    if (info.lastError) {
+        lines.push("Последняя ошибка: " + info.lastError);
+    }
+    return lines.join("\n");
+}
+
+// --- HID-монитор ------------------------------------------------------------
+
+async function openMonitor(path) {
+    try {
+        const state = await api("/api/v1/hid/monitor/open?path=" + encodeURIComponent(path),
+            { method: "POST" });
+        renderMonitorState(state);
+        setStatus(true, "HID-монитор открыт: " + display(state.title));
+        await loadMonitorLines();
+        $("mon-input").focus();
+    } catch (e) {
+        setStatus(false, "Не удалось открыть HID-монитор: " + e.message);
+    }
+}
+
+async function closeMonitor() {
+    try {
+        const state = await api("/api/v1/hid/monitor/close", { method: "POST" });
+        renderMonitorState(state);
+        setStatus(true, "HID-устройство закрыто");
+        await loadMonitorLines();
+    } catch (e) {
+        setStatus(false, "Не удалось закрыть устройство: " + e.message);
+    }
+}
+
+async function sendPacket() {
+    const hex = $("mon-input").value.trim();
+    if (!hex) {
+        setStatus(false, "Введите HEX-последовательность");
+        return;
+    }
+    try {
+        await api("/api/v1/hid/monitor/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                hex: hex,
+                firstByteReportId: $("mon-first-byte").checked,
+                reportId: $("mon-report-id").value.trim(),
+                padToPacket: $("mon-pad").checked,
+                timeout: $("mon-timeout").value.trim()
+            })
+        });
+        await loadMonitorState();
+        await loadMonitorLines();
+    } catch (e) {
+        setStatus(false, "Отправка: " + e.message);
+    }
+}
+
+async function clearMonitorLog() {
+    try {
+        $("mon-log").innerHTML = "";
+        await api("/api/v1/hid/monitor/clear", { method: "POST" });
+        await loadMonitorLines();
+    } catch (e) {
+        setStatus(false, "Очистка журнала: " + e.message);
+    }
+}
+
+async function loadMonitorState() {
+    try {
+        const state = await api("/api/v1/hid/monitor");
+        renderMonitorState(state);
+        return state;
+    } catch (e) {
+        $("mon-state").textContent = "Нет связи: " + e.message;
+        $("mon-state").className = "err";
+        return null;
+    }
+}
+
+function renderMonitorState(state) {
+    if (!state) {
+        return;
+    }
+    monitor.open = !!state.open;
+    monitor.busy = !!state.busy;
+    $("mon-title").textContent = state.title ? ("HID-монитор — " + state.title) : "Устройство не открыто";
+    $("mon-title").title = state.path || "";
+    $("mon-send").disabled = !CAN_CONTROL || !state.open || state.busy;
+    $("mon-close").disabled = !CAN_CONTROL || !state.open || state.busy;
+    $("mon-clear").disabled = !CAN_CONTROL;
+    $("mon-input").disabled = !CAN_CONTROL;
+
+    const el = $("mon-state");
+    if (state.busy) {
+        el.textContent = "Отправка...";
+        el.className = "muted";
+    } else if (state.lastError) {
+        el.textContent = "Ошибка: " + firstLine(state.lastError);
+        el.className = "err";
+    } else if (state.lastMessage) {
+        el.textContent = state.lastMessage;
+        el.className = state.lastMessage.includes("ответа нет") ? "warn" : "ok";
+    } else if (state.open) {
+        el.textContent = "Готово";
+        el.className = "ok";
+    } else {
+        el.textContent = "Не открыто";
+        el.className = "muted";
+    }
+}
+
+async function loadMonitorLines() {
+    if (monitor.busyFetching) {
+        return;
+    }
+    monitor.busyFetching = true;
+    try {
+        const snapshot = await api("/api/v1/hid/monitor/lines?since=" + monitor.lastSeq);
+        renderMonitorState(snapshot.state);
+        for (const line of (snapshot.lines || [])) {
+            appendMonitorLine(line);
+        }
+        monitor.lastSeq = snapshot.lastSeq;
+    } finally {
+        monitor.busyFetching = false;
+    }
+}
+
+function appendMonitorLine(line) {
+    const log = $("mon-log");
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    const span = document.createElement("span");
+    span.className = (line.kind || "").toLowerCase();
+    span.textContent = formatTime(line.epochMs) + "  " + line.kind + "  " + line.text + "\n";
+    log.appendChild(span);
+    if (atBottom) {
+        log.scrollTop = log.scrollHeight;
+    }
+}
+
+function formatTime(epochMs) {
+    const date = new Date(epochMs);
+    const pad = (n, size) => String(n).padStart(size, "0");
+    return pad(date.getHours(), 2) + ":" + pad(date.getMinutes(), 2) + ":" + pad(date.getSeconds(), 2)
+        + "." + pad(date.getMilliseconds(), 3);
+}
+
+function firstLine(text) {
+    const index = text.indexOf("\n");
+    return index < 0 ? text : text.substring(0, index);
+}
+
+function copyToClipboard(value, label) {
+    const text = value === null || value === undefined ? "" : String(value);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+            .then(() => setStatus(true, label + ": " + text))
+            .catch(() => fallbackCopy(text, label));
+    } else {
+        fallbackCopy(text, label);
+    }
+}
+
+function fallbackCopy(text, label) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    try {
+        document.execCommand("copy");
+        setStatus(true, label + ": " + text);
+    } catch (e) {
+        setStatus(false, "Не удалось скопировать: " + e.message);
+    } finally {
+        area.remove();
+    }
+}
+
+function setStatus(ok, text) {
+    const el = $("status");
+    el.textContent = text;
+    el.className = "status " + (ok ? "ok" : "err");
+}
+
+$("apply").addEventListener("click", load);
+$("reset").addEventListener("click", () => {
+    $("vendor").value = "";
+    $("product").value = "";
+    load();
+});
+$("refresh").addEventListener("click", load);
+$("vendor").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") load();
+});
+$("product").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") load();
+});
+$("info-close").addEventListener("click", () => $("info-panel").classList.add("hidden"));
+
+$("mon-close").addEventListener("click", closeMonitor);
+$("mon-clear").addEventListener("click", clearMonitorLog);
+$("mon-send").addEventListener("click", sendPacket);
+$("mon-first-byte").addEventListener("change", () =>
+    $("mon-report-id").disabled = $("mon-first-byte").checked);
+$("mon-input").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        sendPacket();
+    }
+});
+
+load();
+loadMonitorState();
+loadMonitorLines();
+setInterval(async () => {
+    await loadMonitorState();
+    await loadMonitorLines();
+}, 700);
+</script>
+</body>
+</html>

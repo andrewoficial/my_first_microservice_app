@@ -5,7 +5,10 @@ import org.example.services.*;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.uiagnistic.BleLifecycleService;
+import org.example.services.uiagnistic.BleTerminalService;
+import org.example.services.uiagnistic.CommandCatalogService;
 import org.example.services.uiagnistic.HidLifecycleService;
+import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.services.properties.MyProperties;
@@ -26,7 +29,10 @@ public record ApplicationGraph(
         ConnectionSettingsService connectionSettingsService,
         SerialLifecycleService serialLifecycleService,
         BleLifecycleService bleLifecycleService,
+        BleTerminalService bleTerminalService,
         HidLifecycleService hidLifecycleService,
+        HidMonitorService hidMonitorService,
+        CommandCatalogService commandCatalogService,
         WebSocketLifecycleService webSocketLifecycleService,
         PollingService pollingService,
         TabService tabService,
@@ -44,7 +50,10 @@ public record ApplicationGraph(
                 context.getBean(ConnectionSettingsService.class),
                 context.getBean(SerialLifecycleService.class),
                 context.getBean(BleLifecycleService.class),
+                context.getBean(BleTerminalService.class),
                 context.getBean(HidLifecycleService.class),
+                context.getBean(HidMonitorService.class),
+                context.getBean(CommandCatalogService.class),
                 context.getBean(WebSocketLifecycleService.class),
                 context.getBean(PollingService.class),
                 context.getBean(TabService.class),

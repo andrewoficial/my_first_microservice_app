@@ -2,6 +2,10 @@ package org.example.services.uiagnistic;
 
 import blecore.Adapter;
 import blecore.AdapterState;
+import blecore.AddressType;
+import blecore.AdvType;
+import blecore.ScanDevice;
+import blecore.ScanMeta;
 import org.example.services.connectionPool.BlePoolService;
 import org.example.transport.ble.BleTransportService;
 import org.example.services.properties.MyProperties;
@@ -167,5 +171,51 @@ class BleLifecycleServiceTest {
         service.saveAddressForTab("AA:BB:CC:DD:EE:FF", 2);
 
         verify(properties).setPortForTab("AA:BB:CC:DD:EE:FF", 2);
+    }
+
+    @Test
+    @DisplayName("scanResults: отдаёт строки с типом рекламы и connectable")
+    void scanResultsMapsDevices() {
+        ScanDevice connectable = new ScanDevice("id-1", "Sensor", -42,
+                new ScanMeta("AA:BB:CC:DD:EE:01", AddressType.PUBLIC,
+                        AdvType.CONNECTABLE_UNDIRECTED, true, true, false, false, 1000L));
+        ScanDevice advertiser = new ScanDevice("id-2", "", -80,
+                new ScanMeta("AA:BB:CC:DD:EE:02", AddressType.RANDOM,
+                        AdvType.SCANNABLE_UNDIRECTED, false, true, false, false, 2000L));
+        when(transport.lastResults()).thenReturn(List.of(connectable, advertiser));
+
+        List<BleLifecycleService.BleDeviceRow> rows = service.scanResults();
+
+        assertEquals(2, rows.size());
+        assertEquals("connectable", rows.get(0).type());
+        assertEquals("AA:BB:CC:DD:EE:01", rows.get(0).address());
+        assertEquals("Sensor", rows.get(0).name());
+        assertEquals(-42, rows.get(0).rssi());
+        assertTrue(rows.get(0).connectable());
+        assertEquals("scannable_undirected", rows.get(1).type());
+        assertFalse(rows.get(1).connectable());
+    }
+
+    @Test
+    @DisplayName("version/stopScan делегируют в транспорт")
+    void transportHelpersDelegate() {
+        when(transport.version()).thenReturn("blecore 0.4.0");
+
+        assertEquals("blecore 0.4.0", service.version());
+        service.stopScan();
+        verify(transport).stopScan();
+    }
+
+    @Test
+    @DisplayName("getAdapterStatus: повторный опрос в окне кэша не трогает нативный стек")
+    void adapterStatusCached() {
+        when(transport.getLoadFailure()).thenReturn(null);
+        when(transport.adapters()).thenReturn(List.of());
+
+        BleLifecycleService.AdapterStatus first = service.getAdapterStatus();
+        BleLifecycleService.AdapterStatus second = service.getAdapterStatus();
+
+        assertSame(first, second);
+        verify(transport, times(1)).adapters();
     }
 }

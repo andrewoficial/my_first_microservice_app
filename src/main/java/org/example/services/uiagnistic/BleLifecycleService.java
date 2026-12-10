@@ -1,6 +1,7 @@
 package org.example.services.uiagnistic;
 
 import blecore.Adapter;
+import blecore.ScanDevice;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.connectionPool.BlePoolService;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -28,7 +30,17 @@ public class BleLifecycleService {
     private final BlePoolService blePoolService;
     private final MyProperties properties;
 
+    /** Опрос адаптеров — нативный вызов; страница поллит статус, поэтому кэшируем. */
+    private static final long ADAPTER_CACHE_MS = 5_000;
+    private volatile AdapterStatus cachedAdapterStatus;
+    private volatile long cachedAdapterAt;
+
     public record AdapterStatus(String text, String tooltip, boolean available) {
+    }
+
+    /** Строка таблицы BLE-устройств — общая модель для Swing и Web. */
+    public record BleDeviceRow(String id, String address, String name, int rssi,
+                               boolean connectable, String type) {
     }
 
     public List<BleDeviceEntry> getCachedDevices() {
@@ -37,6 +49,37 @@ public class BleLifecycleService {
             result.add(new BleDeviceEntry(device));
         }
         return result;
+    }
+
+    /** Снимок последнего скана для веб-таблицы (с типом рекламы). */
+    public List<BleDeviceRow> scanResults() {
+        List<BleDeviceRow> rows = new ArrayList<>();
+        for (ScanDevice device : bleTransportService.lastResults()) {
+            rows.add(toRow(device));
+        }
+        return rows;
+    }
+
+    /** Строка для UI по результату скана. */
+    public static BleDeviceRow toRow(ScanDevice device) {
+        return new BleDeviceRow(
+                device.id(),
+                device.meta().address(),
+                device.name(),
+                device.rssi(),
+                device.meta().connectable(),
+                device.meta().connectable()
+                        ? "connectable"
+                        : device.meta().advType().toString().toLowerCase(Locale.ROOT));
+    }
+
+    /** Версия нативного ядра BLE (либо текст ошибки загрузки). */
+    public String version() {
+        return bleTransportService.version();
+    }
+
+    public void stopScan() {
+        bleTransportService.stopScan();
     }
 
     public boolean isScanning() {
@@ -48,11 +91,40 @@ public class BleLifecycleService {
     }
 
     public void startScan(int timeoutMs, Runnable onFinished) {
+        startScan(timeoutMs, null, onFinished);
+    }
+
+    /**
+     * Скан с живой выдачей строк в UI (Swing-окно обновляет таблицу без таймера).
+     * {@code onDevice} вызывается на потоке ble-core.
+     */
+    public void startScan(int timeoutMs, Consumer<BleDeviceRow> onDevice, Runnable onFinished) {
         bleTransportService.startDeviceScan(timeoutMs, device -> {
+            if (onDevice != null) {
+                onDevice.accept(toRow(device));
+            }
         }, onFinished);
     }
 
     public AdapterStatus getAdapterStatus() {
+        AdapterStatus cached = cachedAdapterStatus;
+        if (cached != null && System.currentTimeMillis() - cachedAdapterAt < ADAPTER_CACHE_MS) {
+            return cached;
+        }
+        AdapterStatus status = readAdapterStatus();
+        cachedAdapterStatus = status;
+        cachedAdapterAt = System.currentTimeMillis();
+        return status;
+    }
+
+    /** Принудительный опрос адаптеров (кнопка «Обновить адаптеры» в UI). */
+    public AdapterStatus refreshAdapterStatus() {
+        cachedAdapterStatus = null;
+        cachedAdapterAt = 0;
+        return getAdapterStatus();
+    }
+
+    private AdapterStatus readAdapterStatus() {
         String failure = bleTransportService.getLoadFailure();
         if (failure != null) {
             return new AdapterStatus("ядро не загрузилось", failure, false);
@@ -70,7 +142,7 @@ public class BleLifecycleService {
                 text.append(adapter.name()).append(" [").append(adapter.state()).append("]");
             }
             return new AdapterStatus(text.toString(), bleTransportService.version(), true);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
             log.warn("BLE: не удалось опросить адаптеры: {}", e.getMessage());
             return new AdapterStatus("недоступно", e.getMessage(), false);
         }

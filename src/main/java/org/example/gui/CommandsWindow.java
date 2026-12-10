@@ -2,89 +2,59 @@ package org.example.gui;
 
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
-import org.example.protocols.device.SomeDevice;
-import org.example.protocols.device.DeviceCommandListClass;
-import org.example.protocols.command.SingleCommand;
-import org.example.plugins.api.CommandSpec;
-import org.example.plugins.api.DeviceCatalog;
-import org.example.protocols.BuiltInCatalogFactory;
-import org.example.protocols.BuiltInProtocolFactory;
-import org.example.protocols.ProtocolEntry;
-import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.uiagnistic.CommandCatalogService;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.util.HashMap;
 
-import static org.example.services.utilites.MyUtilities.createDeviceByProtocol;
-
+/**
+ * Утилита «Список команд»: выбор протокола и справочник его команд.
+ * <p>
+ * Вся выдача «протокол → команды» живёт в {@link CommandCatalogService} —
+ * то же самое показывает веб-страница {@code /commands}. Окно только рисует
+ * выпадающий список и текст, про конкретные протоколы ничего не знает.
+ */
 public class CommandsWindow extends JDialog {
 
     private JComboBox CB_Protocol;
     private JScrollPane SP_Field;
     private JPanel mainPanel;
     private JTextPane TP_Field;
-    private final AnswerStorage answerStorage;
+    private final CommandCatalogService commandCatalogService;
 
     public CommandsWindow() {
-        this(null);
+        this(new CommandCatalogService());
     }
 
-    /** @param answerStorage привязка «серийник → вкладка»; null — каталог команд без привязки */
-    public CommandsWindow(AnswerStorage answerStorage) {
-        this.answerStorage = answerStorage;
+    public CommandsWindow(CommandCatalogService commandCatalogService) {
+        this.commandCatalogService = commandCatalogService != null
+                ? commandCatalogService
+                : new CommandCatalogService();
         setModal(false);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(mainPanel);
-        for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
-            CB_Protocol.addItem(entry.id());
+
+        CB_Protocol.removeAllItems();
+        for (CommandCatalogService.ProtocolOption option : this.commandCatalogService.protocols()) {
+            CB_Protocol.addItem(option.id());
         }
-
-        CB_Protocol.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                String protocolId = BuiltInProtocolFactory.idAt(CB_Protocol.getSelectedIndex());
-                if (protocolId.isBlank()) {
-                    return;
-                }
-                DeviceCatalog catalog = BuiltInCatalogFactory.catalog(protocolId);
-                if (catalog != null) {
-                    showCatalogCommands(catalog);
-                    return;
-                }
-
-                SomeDevice someDevice = createDeviceByProtocol(protocolId, answerStorage);
-                DeviceCommandListClass deviceCommandListClass = someDevice.getCommandListClass();
-                if (deviceCommandListClass == null) {
-                    TP_Field.setText("Класс с командами не определен для протокола " + protocolId);
-                    return;
-                }
-                HashMap<String, SingleCommand> commandHashMap = deviceCommandListClass.getCommandPool();
-                if (commandHashMap == null || commandHashMap.isEmpty()) {
-                    TP_Field.setText("В классе с командами для протокола " + protocolId + " список команд пуст");
-                    return;
-                }
-                StringBuilder sb = new StringBuilder();
-                for (SingleCommand value : commandHashMap.values()) {
-                    sb.append(value.getMapKey());
-                    sb.append(" - \t - ");
-                    sb.append(value.getDescription());
-                    sb.append("\r\n");
-                }
-                TP_Field.setText(sb.toString());
-            }
-        });
+        CB_Protocol.addActionListener(e -> renderCommands());
+        if (CB_Protocol.getItemCount() > 0) {
+            CB_Protocol.setSelectedIndex(0);
+        }
+        renderCommands();
     }
 
-    private void showCatalogCommands(DeviceCatalog catalog) {
-        if (catalog.commands().isEmpty()) {
-            TP_Field.setText("В каталоге протокола " + catalog.id() + " список команд пуст");
+    private void renderCommands() {
+        Object selected = CB_Protocol.getSelectedItem();
+        CommandCatalogService.CommandList list =
+                commandCatalogService.commands(selected == null ? "" : selected.toString());
+        if (list.message() != null && !list.message().isBlank()) {
+            TP_Field.setText(list.message());
             return;
         }
         StringBuilder sb = new StringBuilder();
-        for (CommandSpec command : catalog.commands()) {
+        for (CommandCatalogService.CommandEntry command : list.commands()) {
             sb.append(command.id());
             sb.append(" - \t - ");
             sb.append(command.title());
@@ -127,5 +97,3 @@ public class CommandsWindow extends JDialog {
     }
 
 }
-
-

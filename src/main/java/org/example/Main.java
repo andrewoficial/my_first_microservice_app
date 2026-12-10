@@ -72,7 +72,10 @@ public class Main {
                 startupGraph.connectionSettingsService(),
                 startupGraph.serialLifecycleService(),
                 startupGraph.bleLifecycleService(),
+                startupGraph.bleTerminalService(),
                 startupGraph.hidLifecycleService(),
+                startupGraph.hidMonitorService(),
+                startupGraph.commandCatalogService(),
                 startupGraph.webSocketLifecycleService(),
                 startupGraph.pollingService(),
                 startupGraph.tabService(),
@@ -102,7 +105,10 @@ public class Main {
                     restartedGraph.graphDataRepository(),
                     restartedGraph.serialLifecycleService(),
                     restartedGraph.bleLifecycleService(),
+                    restartedGraph.bleTerminalService(),
                     restartedGraph.hidLifecycleService(),
+                    restartedGraph.hidMonitorService(),
+                    restartedGraph.commandCatalogService(),
                     restartedGraph.webSocketLifecycleService()
             ));
         }

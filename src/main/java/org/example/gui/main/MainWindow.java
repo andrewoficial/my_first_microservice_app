@@ -47,7 +47,10 @@ import org.example.transport.serial.StopBitsList;
 import org.example.transport.serial.StringEndianList;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.uiagnistic.BleLifecycleService;
+import org.example.services.uiagnistic.BleTerminalService;
+import org.example.services.uiagnistic.CommandCatalogService;
 import org.example.services.uiagnistic.HidLifecycleService;
+import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.services.utilites.*;
@@ -88,7 +91,10 @@ public class MainWindow extends JFrame implements Rendeble {
     private ConnectionSettingsService connectionSettingsService;
     private SerialLifecycleService serialLifecycleService;
     private BleLifecycleService bleLifecycleService;
+    private BleTerminalService bleTerminalService;
     private HidLifecycleService hidLifecycleService;
+    private HidMonitorService hidMonitorService;
+    private CommandCatalogService commandCatalogService;
     private WebSocketLifecycleService webSocketLifecycleService;
     private PollingService pollingService;
     private SettingsService settingsService;
@@ -218,7 +224,10 @@ public class MainWindow extends JFrame implements Rendeble {
         }
 
         JMenuBar menuBar = new JMenuBar();
-        menu = new JmenuFile(prop, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, graphDataRepository, settingsService);
+        menu = new JmenuFile(prop, anyPoolService, answerStorage, updateCheckService,
+                launcherUpdateCheckService, graphDataRepository, settingsService,
+                hidLifecycleService, hidMonitorService, commandCatalogService,
+                bleLifecycleService, bleTerminalService);
         menuBar.add(menu.createFileMenu());
         menuBar.add(menu.createSettingsMenu());
         menuBar.add(menu.createViewMenu(uiThPool));
@@ -711,7 +720,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return selected instanceof ConnectionType ct ? ct : ConnectionType.COM;
     }
 
-    public MainWindow(MyProperties myProperties, SettingsService settingsService, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, SerialLifecycleService serialLifecycleService, BleLifecycleService bleLifecycleService, HidLifecycleService hidLifecycleService, WebSocketLifecycleService webSocketLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService) {
+    public MainWindow(MyProperties myProperties, SettingsService settingsService, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, SerialLifecycleService serialLifecycleService, BleLifecycleService bleLifecycleService, BleTerminalService bleTerminalService, HidLifecycleService hidLifecycleService, HidMonitorService hidMonitorService, CommandCatalogService commandCatalogService, WebSocketLifecycleService webSocketLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService) {
         if (leftPanelStateCollection == null) {
             log.warn("В конструктор MainWindow передан null leftPanelStateCollection");
         }
@@ -731,7 +740,10 @@ public class MainWindow extends JFrame implements Rendeble {
         this.connectionSettingsService = connectionSettingsService;
         this.serialLifecycleService = serialLifecycleService;
         this.bleLifecycleService = bleLifecycleService;
+        this.bleTerminalService = bleTerminalService;
         this.hidLifecycleService = hidLifecycleService;
+        this.hidMonitorService = hidMonitorService;
+        this.commandCatalogService = commandCatalogService;
         this.webSocketLifecycleService = webSocketLifecycleService;
         this.pollingService = pollingService;
         this.settingsService = settingsService;
@@ -1776,7 +1788,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return true;
     }
 
-    public void updateServices(MyProperties newProps, SettingsService newSettingsService, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, SerialLifecycleService newSerialLifecycleService, BleLifecycleService newBleLifecycleService, HidLifecycleService newHidLifecycleService, WebSocketLifecycleService newWebSocketLifecycleService) {
+    public void updateServices(MyProperties newProps, SettingsService newSettingsService, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, SerialLifecycleService newSerialLifecycleService, BleLifecycleService newBleLifecycleService, BleTerminalService newBleTerminalService, HidLifecycleService newHidLifecycleService, HidMonitorService newHidMonitorService, CommandCatalogService newCommandCatalogService, WebSocketLifecycleService newWebSocketLifecycleService) {
         this.prop = newProps;
         this.settingsService = newSettingsService;
         this.anyPoolService = newService;
@@ -1788,8 +1800,15 @@ public class MainWindow extends JFrame implements Rendeble {
         }
         this.serialLifecycleService = newSerialLifecycleService;
         this.bleLifecycleService = newBleLifecycleService;
+        this.bleTerminalService = newBleTerminalService;
         this.hidLifecycleService = newHidLifecycleService;
+        this.hidMonitorService = newHidMonitorService;
+        this.commandCatalogService = newCommandCatalogService;
         this.webSocketLifecycleService = newWebSocketLifecycleService;
+        if (menu != null) {
+            menu.updateUiServices(newBleLifecycleService, newBleTerminalService,
+                    newHidLifecycleService, newHidMonitorService, newCommandCatalogService);
+        }
         if (bleLifecycleService != null) {
             bleLifecycleService.setLogFileStartedListener(this::onLogFileStarted);
             bleLifecycleService.setMessageListener(this::addBleMessage);

@@ -1,67 +1,80 @@
 package org.example.gui;
 
-import org.example.core.utilites.Constants;
-import org.example.core.utilites.HexSequence;
-import org.hid4java.HidDevice;
+import org.example.services.uiagnistic.HidMonitorService;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.time.LocalTime;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
-import java.util.Objects;
-import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 /**
- * Ручной HID-монитор в духе старого Device Monitor: HEX-команда, отправка,
- * ответ устройства. Окно не знает, откуда взялся {@link HidDevice}, и закрывает
- * его только если само открыло.
+ * Ручной HID-монитор: HEX-команда, отправка, ответ устройства.
+ *
+ * <p>Вся бизнес-логика (открытие устройства, разбор HEX/Report ID/pad,
+ * обмен, буфер журнала, ошибки) живёт в {@link HidMonitorService} — окно
+ * только показывает состояние и передаёт действия. Тот же сервис питает
+ * веб-страницу «HID-устройства», поэтому поведение вьюх совпадает.</p>
  */
 public class HidDeviceMonitorWindow extends JFrame {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
-    /**
-     * hid4java сам добавляет Report ID к массиву: максимум 63 байта payload,
-     * иначе по шине уйдёт 65 байт и устройство/драйвер могут отвергнуть пакет.
-     */
-    private static final int PAYLOAD_SIZE = Constants.HidCommunication.HID_PACKET_SIZE - 1;
-    private static final int RESPONSE_BUFFER_SIZE = Constants.HidCommunication.HID_PACKET_SIZE;
-    private static final int MAX_RESPONSE_BYTES = 4096;
-    /** После последнего пакета ждём тишину, чтобы добрать страницы многостраничного ответа. */
-    private static final int RESPONSE_QUIET_MS = 200;
+    private static final Color MUTED = new Color(0x5A6472);
+    private static final Color ERROR = new Color(0x8A2F2F);
+    private static final Color OK = new Color(0x2F6F4E);
+    private static final Color WARN = new Color(0x8A5A1A);
 
-    private final HidDevice device;
-    private final boolean closeDeviceOnExit;
+    private final HidMonitorService monitorService;
+    private final String sessionPath;
 
     private final JTextArea inputArea = new JTextArea(5, 48);
     private final JTextArea responseArea = new JTextArea(16, 48);
     private final JTextField reportIdField = new JTextField("01", 4);
     private final JTextField timeoutField = new JTextField("1000", 6);
     private final JCheckBox firstByteReportId = new JCheckBox("Первый байт — Report ID", true);
-    private final JCheckBox padToPacket = new JCheckBox("Дополнить payload до 63 байт (+ Report ID)", true);
+    private final JCheckBox padToPacket = new JCheckBox(
+            "Дополнить payload до " + HidMonitorService.PAYLOAD_SIZE + " байт (+ Report ID)", true);
     private final JButton sendButton = new JButton("Отправить");
     private final JButton closeDeviceButton = new JButton("Закрыть устройство");
     private final JLabel statusLabel = new JLabel("Готово");
+    private final JLabel deviceStateLabel = new JLabel("Состояние: —");
+    private final Consumer<HidMonitorService.Line> lineListener = this::onLine;
+    private final Timer stateTimer;
 
-    public HidDeviceMonitorWindow(HidDevice device, boolean closeDeviceOnExit) {
-        this.device = Objects.requireNonNull(device, "device");
-        this.closeDeviceOnExit = closeDeviceOnExit;
+    public HidDeviceMonitorWindow(HidMonitorService monitorService) {
+        this.monitorService = monitorService;
 
-        setTitle(deviceTitle(device));
+        HidMonitorService.MonitorState state = monitorService.state();
+        this.sessionPath = state.path();
+        setTitle(title(state));
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(buildContent());
         setMinimumSize(new Dimension(720, 560));
         setSize(820, 640);
         setLocationRelativeTo(null);
 
+        renderHistory();
+        monitorService.addLineListener(lineListener);
+        stateTimer = new Timer(200, e -> refreshState());
+        stateTimer.start();
+        refreshState();
+
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
-                closeOwnedDevice();
+                stateTimer.stop();
+                monitorService.removeLineListener(lineListener);
+                try {
+                    // закрываем сессию, только если веб/другое окно её не перехватило
+                    if (sessionPath != null && sessionPath.equals(monitorService.state().path())) {
+                        monitorService.close();
+                    }
+                } catch (RuntimeException ex) {
+                    // окно уже закрывается — молчание важнее диагностики
+                }
             }
         });
     }
@@ -77,17 +90,18 @@ public class HidDeviceMonitorWindow extends JFrame {
 
     private JPanel buildHeader() {
         JPanel panel = new JPanel(new BorderLayout(4, 2));
-        JLabel title = new JLabel(deviceTitle(device));
+        JLabel title = new JLabel(title(monitorService.state()));
         title.setFont(title.getFont().deriveFont(Font.BOLD, 15f));
         panel.add(title, BorderLayout.NORTH);
-        JLabel path = new JLabel("Путь: " + safe(device.getPath()));
-        path.setForeground(new Color(0x5A6472));
+        JLabel path = new JLabel("Путь: " + display(monitorService.state().path()));
+        path.setForeground(MUTED);
         panel.add(path, BorderLayout.SOUTH);
         return panel;
     }
 
     private JComponent buildCenter() {
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, buildCommandPanel(), buildResponsePanel());
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
+                buildCommandPanel(), buildResponsePanel());
         split.setResizeWeight(0.42);
         split.setBorder(null);
         return split;
@@ -98,7 +112,7 @@ public class HidDeviceMonitorWindow extends JFrame {
         panel.setBorder(BorderFactory.createTitledBorder("Команда"));
 
         JLabel hint = new JLabel("HEX: 01 00 09 55 ...  (можно вставлять через пробел, запятую или слитно)");
-        hint.setForeground(new Color(0x5A6472));
+        hint.setForeground(MUTED);
         panel.add(hint, BorderLayout.NORTH);
 
         inputArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
@@ -122,7 +136,10 @@ public class HidDeviceMonitorWindow extends JFrame {
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
         JButton clearButton = new JButton("Очистить");
-        clearButton.addActionListener(e -> responseArea.setText(""));
+        clearButton.addActionListener(e -> {
+            responseArea.setText("");
+            monitorService.clear();
+        });
         sendButton.addActionListener(e -> sendSequence());
         closeDeviceButton.addActionListener(e -> closeDevice());
         buttons.add(clearButton);
@@ -147,199 +164,100 @@ public class HidDeviceMonitorWindow extends JFrame {
     private JPanel buildStatusBar() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 2));
-        statusLabel.setForeground(new Color(0x2F6F4E));
+        statusLabel.setForeground(OK);
         panel.add(statusLabel, BorderLayout.WEST);
-        JLabel deviceState = new JLabel("Состояние: " + (device.isOpen() ? "открыто" : "закрыто"));
-        deviceState.setForeground(new Color(0x5A6472));
-        panel.add(deviceState, BorderLayout.EAST);
+        deviceStateLabel.setForeground(MUTED);
+        panel.add(deviceStateLabel, BorderLayout.EAST);
         return panel;
     }
 
     private void sendSequence() {
-        final byte[] raw;
         try {
-            raw = HexSequence.parse(inputArea.getText());
-        } catch (IllegalArgumentException e) {
+            monitorService.send(
+                    inputArea.getText(),
+                    firstByteReportId.isSelected(),
+                    reportIdField.getText(),
+                    padToPacket.isSelected(),
+                    timeoutField.getText());
+        } catch (IllegalArgumentException | IllegalStateException e) {
             showInputError(e.getMessage());
-            return;
         }
-        if (raw.length == 0) {
-            showInputError("Введите HEX-последовательность.");
-            return;
-        }
-
-        final byte reportId;
-        final byte[] payload;
-        final int timeoutMs;
-        try {
-            if (firstByteReportId.isSelected()) {
-                reportId = raw[0];
-                payload = Arrays.copyOfRange(raw, 1, raw.length);
-            } else {
-                reportId = parseReportId(reportIdField.getText());
-                payload = raw;
-            }
-            if (payload.length == 0) {
-                throw new IllegalArgumentException(
-                        "После Report ID нужен хотя бы один байт payload.");
-            }
-            if (payload.length > PAYLOAD_SIZE) {
-                throw new IllegalArgumentException(
-                        "Слишком длинная команда: " + payload.length + " байт, максимум " + PAYLOAD_SIZE
-                                + " (Report ID передаётся отдельно)");
-            }
-            timeoutMs = parseTimeout(timeoutField.getText());
-        } catch (IllegalArgumentException e) {
-            showInputError(e.getMessage());
-            return;
-        }
-
-        final byte[] outgoing = padToPacket.isSelected() && payload.length < PAYLOAD_SIZE
-                ? Arrays.copyOf(payload, PAYLOAD_SIZE)
-                : payload;
-
-        append("TX " + LocalTime.now().format(TIME)
-                + "  report=0x" + String.format("%02X", reportId & 0xFF)
-                + ", " + outgoing.length + " байт\n"
-                + HexSequence.format(outgoing, outgoing.length) + "\n");
-
-        sendButton.setEnabled(false);
-        statusLabel.setForeground(new Color(0x2F6F4E));
-        statusLabel.setText("Отправка...");
-
-        new SwingWorker<ReadResult, Void>() {
-            @Override
-            protected ReadResult doInBackground() throws Exception {
-                int written = device.write(outgoing, outgoing.length, reportId);
-                if (written < 1) {
-                    throw new IOException("Ошибка записи: " + safe(device.getLastErrorMessage()));
-                }
-
-                ByteArrayOutputStream data = new ByteArrayOutputStream();
-                int packets = 0;
-                long deadline = System.currentTimeMillis() + timeoutMs;
-                long lastDataAt = 0;
-                while (System.currentTimeMillis() < deadline && data.size() < MAX_RESPONSE_BYTES) {
-                    byte[] buffer = new byte[RESPONSE_BUFFER_SIZE];
-                    long remaining = Math.max(1, deadline - System.currentTimeMillis());
-                    int read = device.read(buffer, (int) Math.min(RESPONSE_QUIET_MS, remaining));
-                    if (read < 0) {
-                        throw new IOException("Ошибка чтения: " + safe(device.getLastErrorMessage()));
-                    }
-                    if (read == 0) {
-                        if (packets > 0 && System.currentTimeMillis() - lastDataAt >= RESPONSE_QUIET_MS) {
-                            break;
-                        }
-                        Thread.sleep(10);
-                        continue;
-                    }
-                    data.write(buffer, 0, read);
-                    packets++;
-                    lastDataAt = System.currentTimeMillis();
-                }
-                return new ReadResult(written, data.toByteArray(), packets);
-            }
-
-            @Override
-            protected void done() {
-                sendButton.setEnabled(true);
-                try {
-                    ReadResult result = get();
-                    if (result.data().length == 0) {
-                        append("RX " + LocalTime.now().format(TIME)
-                                + "  ответа нет (0 байт, записано " + result.bytesWritten() + ")\n\n");
-                        statusLabel.setForeground(new Color(0x8A5A1A));
-                        statusLabel.setText("Команда отправлена, ответа нет");
-                    } else {
-                        append("RX " + LocalTime.now().format(TIME)
-                                + "  " + result.packets() + " пакет(ов), "
-                                + result.data().length + " байт\n"
-                                + HexSequence.format(result.data(), result.data().length) + "\n\n");
-                        statusLabel.setForeground(new Color(0x2F6F4E));
-                        statusLabel.setText("Получено " + result.data().length + " байт");
-                    }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    appendError("Отправка прервана");
-                } catch (ExecutionException e) {
-                    appendError(e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
-                }
-            }
-        }.execute();
     }
 
     private void closeDevice() {
-        if (device.isOpen()) {
-            device.close();
-        }
-        sendButton.setEnabled(false);
-        closeDeviceButton.setEnabled(false);
-        statusLabel.setForeground(new Color(0x8A2F2F));
-        statusLabel.setText("Устройство закрыто");
-    }
-
-    private void closeOwnedDevice() {
-        if (closeDeviceOnExit && device.isOpen()) {
-            device.close();
+        try {
+            monitorService.close();
+        } catch (IllegalStateException e) {
+            showInputError(e.getMessage());
         }
     }
 
     private void showInputError(String message) {
-        statusLabel.setForeground(new Color(0x8A2F2F));
+        statusLabel.setForeground(ERROR);
         statusLabel.setText(message);
         JOptionPane.showMessageDialog(this, message, "Проверьте команду", JOptionPane.WARNING_MESSAGE);
     }
 
-    private void appendError(String message) {
-        append("ОШИБКА " + LocalTime.now().format(TIME) + "  " + safe(message) + "\n\n");
-        statusLabel.setForeground(new Color(0x8A2F2F));
-        statusLabel.setText("Ошибка обмена");
+    /** Состояние кнопок/статуса по данным сервиса (общий источник истины). */
+    private void refreshState() {
+        HidMonitorService.MonitorState state = monitorService.state();
+        sendButton.setEnabled(state.open() && !state.busy());
+        closeDeviceButton.setEnabled(state.open() && !state.busy());
+        deviceStateLabel.setText("Состояние: " + (state.open() ? "открыто" : "закрыто"));
+        if (!state.title().isBlank()) {
+            setTitle(title(state));
+        }
+
+        if (state.busy()) {
+            statusLabel.setForeground(MUTED);
+            statusLabel.setText("Отправка...");
+        } else if (state.lastError() != null && !state.lastError().isBlank()) {
+            statusLabel.setForeground(ERROR);
+            statusLabel.setText("Ошибка обмена: " + firstLine(state.lastError()));
+        } else if (!state.lastMessage().isBlank()) {
+            boolean noAnswer = state.lastMessage().contains("ответа нет");
+            statusLabel.setForeground(noAnswer ? WARN : OK);
+            statusLabel.setText(state.lastMessage());
+        } else if (state.open()) {
+            statusLabel.setForeground(OK);
+            statusLabel.setText("Готово");
+        } else {
+            statusLabel.setForeground(ERROR);
+            statusLabel.setText("Устройство закрыто");
+        }
     }
 
-    private void append(String text) {
-        responseArea.append(text);
+    private void onLine(HidMonitorService.Line line) {
+        SwingUtilities.invokeLater(() -> appendLine(line));
+    }
+
+    private void renderHistory() {
+        for (HidMonitorService.Line line : monitorService.snapshot(0).lines()) {
+            appendLine(line);
+        }
+    }
+
+    private void appendLine(HidMonitorService.Line line) {
+        responseArea.append(time(line.epochMs()) + "  " + line.kind() + "  " + line.text() + "\n");
         responseArea.setCaretPosition(responseArea.getDocument().getLength());
     }
 
-    private static byte parseReportId(String text) {
-        String normalized = text == null ? "" : text.trim().replace("0x", "").replace("0X", "");
-        if (normalized.isEmpty()) {
-            return 0;
-        }
-        int value;
-        try {
-            value = Integer.parseInt(normalized, 16);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Report ID должен быть HEX-числом от 00 до FF.");
-        }
-        if (value < 0 || value > 0xFF) {
-            throw new IllegalArgumentException("Report ID должен быть от 00 до FF.");
-        }
-        return (byte) value;
+    private static String time(long epochMs) {
+        return Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalTime().format(TIME);
     }
 
-    private static int parseTimeout(String text) {
-        int value;
-        try {
-            value = Integer.parseInt(text == null ? "" : text.trim());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Таймаут должен быть целым числом миллисекунд.");
-        }
-        if (value < 1 || value > 30_000) {
-            throw new IllegalArgumentException("Таймаут должен быть от 1 до 30000 мс.");
-        }
-        return value;
+    private static String title(HidMonitorService.MonitorState state) {
+        return state.title() == null || state.title().isBlank()
+                ? "HID-монитор"
+                : "HID-монитор — " + state.title();
     }
 
-    private static String deviceTitle(HidDevice device) {
-        return String.format("HID-монитор — %04X:%04X  %s",
-                device.getVendorId(), device.getProductId(), safe(device.getProduct()));
+    private static String firstLine(String text) {
+        int index = text.indexOf('\n');
+        return index < 0 ? text : text.substring(0, index);
     }
 
-    private static String safe(String value) {
+    private static String display(String value) {
         return value == null || value.isBlank() ? "—" : value;
-    }
-
-    private record ReadResult(int bytesWritten, byte[] data, int packets) {
     }
 }

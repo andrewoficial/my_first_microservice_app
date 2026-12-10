@@ -60,6 +60,11 @@ import org.example.plugins.PluginManager;
 import org.example.plugins.PluginStateStore;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.properties.MyProperties;
+import org.example.services.uiagnistic.BleLifecycleService;
+import org.example.services.uiagnistic.BleTerminalService;
+import org.example.services.uiagnistic.CommandCatalogService;
+import org.example.services.uiagnistic.HidLifecycleService;
+import org.example.services.uiagnistic.HidMonitorService;
 
 
 @Slf4j
@@ -73,6 +78,12 @@ public class JmenuFile {
     private final UpdateCheckService updateCheckService;
     private final LauncherUpdateCheckService launcherUpdateCheckService;
     private SettingsService settingsService;
+    private HidLifecycleService hidLifecycleService;
+    private HidMonitorService hidMonitorService;
+    private BleLifecycleService bleLifecycleService;
+    private BleTerminalService bleTerminalService;
+    /** Справочник команд общий с веб-страницей /commands; сервис без состояния. */
+    private CommandCatalogService commandCatalogService;
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage){
         this(extProp, anyPoolService, answerStorage, null, null, null, null);
@@ -93,7 +104,8 @@ public class JmenuFile {
                       UpdateCheckService updateCheckService,
                       LauncherUpdateCheckService launcherUpdateCheckService,
                       GraphDataRepository graphDataRepository){
-        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, graphDataRepository, null);
+        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
+                graphDataRepository, null, null, null, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
@@ -101,6 +113,20 @@ public class JmenuFile {
                       LauncherUpdateCheckService launcherUpdateCheckService,
                       GraphDataRepository graphDataRepository,
                       SettingsService settingsService){
+        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
+                graphDataRepository, settingsService, null, null, null, null, null);
+    }
+
+    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
+                      UpdateCheckService updateCheckService,
+                      LauncherUpdateCheckService launcherUpdateCheckService,
+                      GraphDataRepository graphDataRepository,
+                      SettingsService settingsService,
+                      HidLifecycleService hidLifecycleService,
+                      HidMonitorService hidMonitorService,
+                      CommandCatalogService commandCatalogService,
+                      BleLifecycleService bleLifecycleService,
+                      BleTerminalService bleTerminalService){
         super();
         this.prop = extProp;
         this.anyPoolService = anyPoolService;
@@ -112,6 +138,11 @@ public class JmenuFile {
         this.settingsService = settingsService != null
                 ? settingsService
                 : (extProp != null ? new SettingsService(extProp) : null);
+        this.hidLifecycleService = hidLifecycleService;
+        this.hidMonitorService = hidMonitorService;
+        this.commandCatalogService = commandCatalogService;
+        this.bleLifecycleService = bleLifecycleService;
+        this.bleTerminalService = bleTerminalService;
         if(anyPoolService == null){
             log.warn("В конструктор JmenuFile передан null anyPoolService");
         }
@@ -129,6 +160,19 @@ public class JmenuFile {
         for (ChartWindow chartWindow : chartWindows) {
             chartWindow.updateServices(newAnswerStorage, newGraphDataRepository);
         }
+    }
+
+    /** Перезапуск профиля: подменяем UI-сервисы (BLE/HID/команды) для будущих окон. */
+    public void updateUiServices(BleLifecycleService newBleLifecycleService,
+                                 BleTerminalService newBleTerminalService,
+                                 HidLifecycleService newHidLifecycleService,
+                                 HidMonitorService newHidMonitorService,
+                                 CommandCatalogService newCommandCatalogService) {
+        this.bleLifecycleService = newBleLifecycleService;
+        this.bleTerminalService = newBleTerminalService;
+        this.hidLifecycleService = newHidLifecycleService;
+        this.hidMonitorService = newHidMonitorService;
+        this.commandCatalogService = newCommandCatalogService;
     }
 
 
@@ -509,7 +553,13 @@ public class JmenuFile {
         {
             @Override
             public void actionPerformed(ActionEvent arg0) {
-                HidDevWindow window = new HidDevWindow();
+                if (hidLifecycleService == null || hidMonitorService == null) {
+                    JOptionPane.showMessageDialog(null,
+                            "HID-сервисы недоступны в текущем профиле.",
+                            "HID-устройства", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                HidDevWindow window = new HidDevWindow(hidLifecycleService, hidMonitorService);
                 window.setName("HidDevWindow");
                 window.setTitle("HID-устройства");
                 window.pack();
@@ -539,7 +589,7 @@ public class JmenuFile {
             @Override
             public void actionPerformed(ActionEvent arg0) {
                 System.out.println("Command List Window");
-                CommandsWindow commandsWindow = new CommandsWindow(answerStorage);
+                CommandsWindow commandsWindow = new CommandsWindow(commandCatalogService);
                 commandsWindow.setName("Command List Window");
                 commandsWindow.setTitle("Command List Window");
                 commandsWindow.pack();
@@ -554,16 +604,17 @@ public class JmenuFile {
         {
             @Override
             public void actionPerformed(ActionEvent arg0) {
-                System.out.println("BLE_SCAN Window");
-                BlueScanWindow blueScanWindow = new BlueScanWindow();
+                if (bleLifecycleService == null || bleTerminalService == null) {
+                    JOptionPane.showMessageDialog(null,
+                            "BLE-сервисы недоступны в текущем профиле.",
+                            "BLE-устройства", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                BlueScanWindow blueScanWindow = new BlueScanWindow(bleLifecycleService, bleTerminalService);
                 blueScanWindow.setName("BLE List");
                 blueScanWindow.setTitle("BLE List");
                 blueScanWindow.pack();
                 blueScanWindow.setVisible(true);
-                //commandsWindow.renderData();
-                System.out.println(blueScanWindow.isShowing());
-                //chartWindow.isEnabled();
-                //thPool.submit(new RenderThread(commandsWindow));
             }
         });
         tabMarkersSetting.addActionListener(new ActionListener()

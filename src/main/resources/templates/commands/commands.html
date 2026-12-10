@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Список команд — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .controls { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin: 10px 0; }
+        .controls label { font-size: 12px; color: #5A6472; display: flex; flex-direction: column; gap: 3px; }
+        .controls select { min-width: 280px; padding: 4px 6px; }
+        .controls input { width: 220px; padding: 4px 6px; }
+        .summary { font-size: 13px; color: #5A6472; margin: 8px 0; }
+        table.commands { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+        table.commands th, table.commands td { border-bottom: 1px solid #ddd; padding: 6px 10px; text-align: left; vertical-align: top; }
+        table.commands th { background: #e1f0fa; position: sticky; top: 0; }
+        table.commands td.id { font-family: Consolas, "Courier New", monospace; white-space: nowrap; }
+        table.commands td.title { white-space: pre-wrap; }
+        .status { min-height: 18px; font-size: 12px; margin-top: 8px; }
+        .status.ok { color: #0a7d32; } .status.err { color: #b3261e; }
+        .muted { color: #666; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="wrap">
+    <h2 style="margin-top:0">Список команд</h2>
+
+    <div class="controls">
+        <label>Протокол
+            <select id="protocol"></select>
+        </label>
+        <label>Поиск по команде
+            <input type="text" id="filter" placeholder="например, F или setConc">
+        </label>
+        <button id="refresh">Обновить</button>
+    </div>
+
+    <div class="summary" id="summary">Список ещё не загружен</div>
+
+    <table class="commands">
+        <thead>
+        <tr>
+            <th>#</th><th>Команда</th><th>Описание</th>
+        </tr>
+        </thead>
+        <tbody id="rows">
+        <tr><td colspan="3" class="muted">—</td></tr>
+        </tbody>
+    </table>
+
+    <div class="status" id="status"></div>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+let current = { protocolId: "", commands: [] };
+
+async function api(url) {
+    const response = await fetch(url);
+    const text = await response.text();
+    let body = null;
+    if (text) {
+        try { body = JSON.parse(text); } catch (e) { body = text; }
+    }
+    if (!response.ok) {
+        const message = body && (body.error || body.detail || body.message)
+            ? (body.error || body.detail || body.message)
+            : (typeof body === "string" && body ? body : "HTTP " + response.status);
+        throw new Error(message);
+    }
+    return body;
+}
+
+async function loadProtocols() {
+    try {
+        const protocols = await api("/api/v1/commands/protocols");
+        const select = $("protocol");
+        select.innerHTML = "";
+        for (const option of protocols) {
+            const item = document.createElement("option");
+            item.value = option.id;
+            item.textContent = option.title && option.title !== option.id
+                ? option.title + " (" + option.id + ")"
+                : option.id;
+            select.appendChild(item);
+        }
+        if (protocols.length) {
+            select.value = current.protocolId || protocols[0].id;
+            await loadCommands(select.value);
+        } else {
+            setStatus(false, "Встроенные протоколы не найдены");
+        }
+    } catch (e) {
+        setStatus(false, "Не удалось получить список протоколов: " + e.message);
+    }
+}
+
+async function loadCommands(protocolId) {
+    if (!protocolId) {
+        return;
+    }
+    try {
+        const result = await api("/api/v1/commands?protocol=" + encodeURIComponent(protocolId));
+        current = { protocolId: result.protocolId, commands: result.commands || [] };
+        render();
+        if (result.message) {
+            setStatus(false, result.message);
+        } else {
+            setStatus(true, "Команд: " + current.commands.length
+                + " · протокол " + result.protocolId);
+        }
+    } catch (e) {
+        current = { protocolId, commands: [] };
+        render();
+        setStatus(false, "Не удалось получить команды: " + e.message);
+    }
+}
+
+function render() {
+    const rows = $("rows");
+    rows.innerHTML = "";
+    const filter = $("filter").value.trim().toLowerCase();
+    const visible = filter
+        ? current.commands.filter((command) =>
+            (command.id || "").toLowerCase().includes(filter)
+            || (command.title || "").toLowerCase().includes(filter))
+        : current.commands;
+
+    $("summary").textContent = current.protocolId
+        ? "Протокол " + current.protocolId + " · показано " + visible.length
+            + " из " + current.commands.length
+        : "Протокол не выбран";
+
+    if (!visible.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 3;
+        td.className = "muted";
+        td.textContent = current.commands.length
+            ? "Ничего не найдено по фильтру"
+            : "Команды не найдены";
+        tr.appendChild(td);
+        rows.appendChild(tr);
+        return;
+    }
+
+    visible.forEach((command, index) => {
+        const tr = document.createElement("tr");
+
+        const number = document.createElement("td");
+        number.textContent = String(index + 1);
+        tr.appendChild(number);
+
+        const id = document.createElement("td");
+        id.className = "id";
+        id.textContent = command.id || "—";
+        tr.appendChild(id);
+
+        const title = document.createElement("td");
+        title.className = "title";
+        title.textContent = command.title || "—";
+        tr.appendChild(title);
+
+        rows.appendChild(tr);
+    });
+}
+
+function setStatus(ok, text) {
+    const el = $("status");
+    el.textContent = text;
+    el.className = "status " + (ok ? "ok" : "err");
+}
+
+$("protocol").addEventListener("change", () => loadCommands($("protocol").value));
+$("filter").addEventListener("input", render);
+$("refresh").addEventListener("click", () => loadCommands($("protocol").value));
+
+loadProtocols();
+</script>
+</body>
+</html>

@@ -533,20 +533,36 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
                 // ╨Я╨╛╤Б╨╗╨╡ ╤Г╤Б╨┐╨╡╤И╨╜╨╛╨│╨╛ ╤З╤В╨╡╨╜╨╕╤П
                 SwingUtilities.invokeLater(() -> {
-                    jlbStatus.setText("╨б╤З╨╕╤В╤Л╨▓╨░╨╜╨╕╨╡ ╨╖╨░╨▓╨╡╤А╤И╨╡╨╜╨╛ ╤Г╤Б╨┐╨╡╤И╨╜╨╛! ╨в╨╛╤З╨╡╨║: " + curvePoints.size());
-                    jpbCommandSending.setValue(100);
-                    log.info("╨Я╤А╨╛╤З╨╕╤В╨░╨╜╨╛ ╤В╨╛╤З╨╡╨║: " + curvePoints.size());
-                    CurveData readetCurveData = new CurveData();
-                    curve.setNumberOfBreakpoints(curvePoints.size());
-                    readetCurveData.setCurveMetaData(curve);
-                    readetCurveData.setCurvePoints(curvePoints);
-                    curveStorage.addOrUpdateCurve("FromDevice", readetCurveData);
-                    // 11. ╨Ю╨▒╨╜╨╛╨▓╨╗╨╡╨╜╨╕╨╡ ╤В╨░╨▒╨╗╨╕╤Ж╤Л ╨╕ ╨│╤А╨░╤Д╨╕╨║╨░
-                    // TODO: ╨Ф╨╛╨┐. ╨┐╤А╨╛╨▓╨╡╤А╨║╨╕
-                    buildGraph(curveStorage.getCurve("FromDevice"), fromDeviceSeries);
-                    updateDataTable(curveStorage.getCurve("FromDevice"), jtbFromDevicePreview);
-                    updateCurveInfoFromDevice(curveStorage.getCurve("FromDevice").getCurveMetaData());
-                    setCurveButtons(true);
+                    try {
+                        if (curvePoints == null || curvePoints.isEmpty()) {
+                            throw new IllegalStateException("Устройство вернуло пустую кривую");
+                        }
+
+                        jlbStatus.setText("Считывание завершено успешно! Точек: " + curvePoints.size());
+                        jpbCommandSending.setValue(100);
+                        log.info("Прочитано точек: {}", curvePoints.size());
+
+                        curve.setNumberOfBreakpoints(curvePoints.size());
+                        CurveData readCurveData = new CurveData();
+                        readCurveData.setCurveMetaData(curve);
+                        readCurveData.setCurvePoints(curvePoints);
+                        curveStorage.addOrUpdateCurve("FromDevice", readCurveData);
+
+                        CurveData storedCurve = curveStorage.getCurve("FromDevice");
+                        if (storedCurve == null || storedCurve.getCurveMetaData() == null
+                                || storedCurve.getCurvePoints() == null || storedCurve.getCurvePoints().isEmpty()) {
+                            throw new IllegalStateException("Не удалось сохранить прочитанную кривую");
+                        }
+
+                        buildGraph(storedCurve, fromDeviceSeries);
+                        updateDataTable(storedCurve, jtbFromDevicePreview);
+                        updateCurveInfoFromDevice(storedCurve.getCurveMetaData());
+                    } catch (Exception e) {
+                        log.warn("Ошибка после чтения кривой: {}", e.getMessage());
+                        doErrorMessage("Ошибка чтения: " + e.getMessage(), "Ошибка чтения кривой");
+                    } finally {
+                        setCurveButtons(true);
+                    }
 
                 });
             } catch (Exception e) {
