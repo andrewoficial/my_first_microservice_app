@@ -198,7 +198,14 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         $$$setupUI$$$();
         fileHandler = new FileHandler();
         this.prop = prop;
-        setContentPane(mainPane);
+        setTitle("Полиномы TC290 — хрупкое, в веб пока не переносится");
+        JLabel fragility = new JLabel(
+                "Хрупкое окно: обмен с ECT TC290. В веб не переносить до сверки с прибором или эмулятором.");
+        fragility.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        JPanel frame = new JPanel(new BorderLayout());
+        frame.add(fragility, BorderLayout.NORTH);
+        frame.add(mainPane, BorderLayout.CENTER);
+        setContentPane(frame);
 
         curvesContainerStandart = new JPanel();
         curvesContainerStandart.setLayout(new BoxLayout(curvesContainerStandart, BoxLayout.Y_AXIS));

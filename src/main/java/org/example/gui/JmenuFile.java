@@ -551,6 +551,8 @@ public class JmenuFile {
         JMenuItem bleScan  = new JMenuItem("BLE-устройства");
         JMenuItem customRules = new JMenuItem("Пользовательские правила");
         JMenuItem curveWindow = new JMenuItem("Полиномы TC290");
+        curveWindow.setToolTipText(
+                "Хрупкое окно обмена с ECT TC290. В веб пока не переносится.");
         JMenuItem acuTenFd = new JMenuItem("Расходомер ACU10FD-MM");
 
 
