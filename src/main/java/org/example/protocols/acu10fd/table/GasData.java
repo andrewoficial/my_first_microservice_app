@@ -1,4 +1,4 @@
-package org.example.gui.accu10fd.table;
+package org.example.protocols.acu10fd.table;
 
 public class GasData {
     private final String name;

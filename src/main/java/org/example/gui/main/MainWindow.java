@@ -49,6 +49,7 @@ import org.example.services.loggers.DeviceLogger;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
+import org.example.services.uiagnistic.Acu10fdService;
 import org.example.services.uiagnistic.CustomRulesService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
@@ -102,6 +103,7 @@ public class MainWindow extends JFrame implements Rendeble {
     private WebSocketLifecycleService webSocketLifecycleService;
     private VegaConsoleService vegaConsoleService;
     private CustomRulesService customRulesService;
+    private Acu10fdService acu10fdService;
     private PollingService pollingService;
     private SettingsService settingsService;
     private TabService tabService;
@@ -234,7 +236,7 @@ public class MainWindow extends JFrame implements Rendeble {
                 launcherUpdateCheckService, graphDataRepository, settingsService,
                 hidLifecycleService, hidMonitorService, commandCatalogService,
                 tabRedirectService, bleLifecycleService, bleTerminalService,
-                vegaConsoleService, customRulesService);
+                vegaConsoleService, customRulesService, acu10fdService);
         menuBar.add(menu.createFileMenu());
         menuBar.add(menu.createSettingsMenu());
         menuBar.add(menu.createViewMenu(uiThPool));
@@ -727,7 +729,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return selected instanceof ConnectionType ct ? ct : ConnectionType.COM;
     }
 
-    public MainWindow(MyProperties myProperties, SettingsService settingsService, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, SerialLifecycleService serialLifecycleService, BleLifecycleService bleLifecycleService, BleTerminalService bleTerminalService, HidLifecycleService hidLifecycleService, HidMonitorService hidMonitorService, CommandCatalogService commandCatalogService, TabRedirectService tabRedirectService, WebSocketLifecycleService webSocketLifecycleService, VegaConsoleService vegaConsoleService, CustomRulesService customRulesService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService) {
+    public MainWindow(MyProperties myProperties, SettingsService settingsService, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, SerialLifecycleService serialLifecycleService, BleLifecycleService bleLifecycleService, BleTerminalService bleTerminalService, HidLifecycleService hidLifecycleService, HidMonitorService hidMonitorService, CommandCatalogService commandCatalogService, TabRedirectService tabRedirectService, WebSocketLifecycleService webSocketLifecycleService, VegaConsoleService vegaConsoleService, CustomRulesService customRulesService, Acu10fdService acu10fdService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService) {
         if (leftPanelStateCollection == null) {
             log.warn("В конструктор MainWindow передан null leftPanelStateCollection");
         }
@@ -755,6 +757,7 @@ public class MainWindow extends JFrame implements Rendeble {
         this.webSocketLifecycleService = webSocketLifecycleService;
         this.vegaConsoleService = vegaConsoleService;
         this.customRulesService = customRulesService;
+        this.acu10fdService = acu10fdService;
         this.pollingService = pollingService;
         this.settingsService = settingsService;
         this.tabService = tabService;
@@ -1798,7 +1801,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return true;
     }
 
-    public void updateServices(MyProperties newProps, SettingsService newSettingsService, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, SerialLifecycleService newSerialLifecycleService, BleLifecycleService newBleLifecycleService, BleTerminalService newBleTerminalService, HidLifecycleService newHidLifecycleService, HidMonitorService newHidMonitorService, CommandCatalogService newCommandCatalogService, TabRedirectService newTabRedirectService, WebSocketLifecycleService newWebSocketLifecycleService, VegaConsoleService newVegaConsoleService, CustomRulesService newCustomRulesService) {
+    public void updateServices(MyProperties newProps, SettingsService newSettingsService, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, SerialLifecycleService newSerialLifecycleService, BleLifecycleService newBleLifecycleService, BleTerminalService newBleTerminalService, HidLifecycleService newHidLifecycleService, HidMonitorService newHidMonitorService, CommandCatalogService newCommandCatalogService, TabRedirectService newTabRedirectService, WebSocketLifecycleService newWebSocketLifecycleService, VegaConsoleService newVegaConsoleService, CustomRulesService newCustomRulesService, Acu10fdService newAcu10fdService) {
         this.prop = newProps;
         this.settingsService = newSettingsService;
         this.anyPoolService = newService;
@@ -1818,10 +1821,12 @@ public class MainWindow extends JFrame implements Rendeble {
         this.webSocketLifecycleService = newWebSocketLifecycleService;
         this.vegaConsoleService = newVegaConsoleService;
         this.customRulesService = newCustomRulesService;
+        this.acu10fdService = newAcu10fdService;
         if (menu != null) {
             menu.updateUiServices(newBleLifecycleService, newBleTerminalService,
                     newHidLifecycleService, newHidMonitorService, newCommandCatalogService,
-                    newTabRedirectService, newVegaConsoleService, newCustomRulesService);
+                    newTabRedirectService, newVegaConsoleService, newCustomRulesService,
+                    newAcu10fdService);
         }
         if (bleLifecycleService != null) {
             bleLifecycleService.setLogFileStartedListener(this::onLogFileStarted);

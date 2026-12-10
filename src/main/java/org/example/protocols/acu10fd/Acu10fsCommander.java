@@ -1,4 +1,4 @@
-package org.example.gui.accu10fd;
+package org.example.protocols.acu10fd;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;

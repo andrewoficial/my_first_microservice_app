@@ -7,6 +7,7 @@ import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
+import org.example.services.uiagnistic.Acu10fdService;
 import org.example.services.uiagnistic.CustomRulesService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
@@ -59,6 +60,7 @@ class ApplicationGraphTest {
         WebSocketLifecycleService webSocketLifecycle = mock(WebSocketLifecycleService.class);
         VegaConsoleService vegaConsole = mock(VegaConsoleService.class);
         CustomRulesService customRules = mock(CustomRulesService.class);
+        Acu10fdService acu10fd = mock(Acu10fdService.class);
         PollingService polling = mock(PollingService.class);
         TabService tabs = mock(TabService.class);
         AnswerStorage answers = mock(AnswerStorage.class);
@@ -80,6 +82,7 @@ class ApplicationGraphTest {
         when(context.getBean(WebSocketLifecycleService.class)).thenReturn(webSocketLifecycle);
         when(context.getBean(VegaConsoleService.class)).thenReturn(vegaConsole);
         when(context.getBean(CustomRulesService.class)).thenReturn(customRules);
+        when(context.getBean(Acu10fdService.class)).thenReturn(acu10fd);
         when(context.getBean(PollingService.class)).thenReturn(polling);
         when(context.getBean(TabService.class)).thenReturn(tabs);
         when(context.getBean(AnswerStorage.class)).thenReturn(answers);
@@ -103,6 +106,7 @@ class ApplicationGraphTest {
         assertSame(webSocketLifecycle, graph.webSocketLifecycleService());
         assertSame(vegaConsole, graph.vegaConsoleService());
         assertSame(customRules, graph.customRulesService());
+        assertSame(acu10fd, graph.acu10fdService());
         assertSame(polling, graph.pollingService());
         assertSame(tabs, graph.tabService());
         assertSame(answers, graph.answerStorage());

@@ -1,33 +1,26 @@
 package org.example.gui.accu10fd;
 
-import com.fazecast.jSerialComm.SerialPort;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.acu10fd.AcuStatusLog;
 import org.example.gui.Rendeble;
-import org.example.gui.accu10fd.table.AcuTableCreator;
-import org.example.gui.accu10fd.table.AcuTableFileHandler;
-import org.example.gui.accu10fd.table.GasData;
 import org.example.gui.components.DecimalSpinner;
-import org.example.core.curve.file.Serialization;
+import org.example.services.properties.MyProperties;
+import org.example.services.uiagnistic.Acu10fdService;
 import org.example.transport.serial.BaudRatesList;
 import org.example.transport.serial.ParityList;
-import org.example.services.utilites.MyUtilities;
-import org.example.services.properties.MyProperties;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.IOException;
 import java.util.List;
 import java.util.function.IntFunction;
 
 @Slf4j
 public class Acu10fdWindow extends JFrame implements Rendeble {
     private final MyProperties prop;
-    private final Serialization ser = new Serialization();
+    private final Acu10fdService session;
 
     private JPanel mainPane;
     private JPanel comConnection;
@@ -62,31 +55,21 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
     private JScrollPane jtaStatusScroll;
     private JButton очиститьButton;
 
-    private final AcuStatusLog statusLog = new AcuStatusLog();
-    private SerialPort comPort;
-    private final AcuTableFileHandler acuTableFileHandler;
-    private double calculatedCoefficient;
-    private boolean poolState;
-    private Acu10fsCommander acu10fsCommander;
-
     public Acu10fdWindow(MyProperties prop) {
-        $$$setupUI$$$();
-        this.prop = prop;
-        setContentPane(mainPane);
-        try {
-            AcuTableCreator.createDefaultIfNotExists();
-        } catch (IOException e) {
-            doErrorMessage(e.getMessage(), "Ошибка работы с файлом коэффициентов");
-        }
-        AcuTableFileHandler tmpAcu = null;
-        try {
-            tmpAcu = new AcuTableFileHandler();
-        } catch (IOException e) {
-            doErrorMessage(e.getMessage(), "Разбора файла коэффициентов");
-        }
-        acuTableFileHandler = tmpAcu;
-        tmpAcu = null;
+        this(new Acu10fdService(prop));
+    }
 
+    public Acu10fdWindow(Acu10fdService session) {
+        if (session == null) {
+            throw new IllegalArgumentException("Acu10fdService is null");
+        }
+        $$$setupUI$$$();
+        this.session = session;
+        this.prop = session.properties();
+        setContentPane(mainPane);
+        for (Acu10fdService.Notice notice : session.loadNotices()) {
+            doErrorMessage(notice.message(), notice.title());
+        }
 
         updateComPortList();
         //Заполнение полей комбо-боксов
@@ -102,14 +85,15 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
                 ControlMod.values(),
                 i -> String.valueOf(ControlMod.getNameLikeArray(i)));
 
-        if (acuTableFileHandler != null) {
+        List<String> gasNames = session.gasNames();
+        if (!gasNames.isEmpty()) {
             initComboBoxStrings(jcbFirstComponentName,
-                    acuTableFileHandler.getAllNames(),
-                    i -> acuTableFileHandler.getAllNames().get(i));
+                    gasNames,
+                    i -> gasNames.get(i));
 
             initComboBoxStrings(jcbSecondComponentName,
-                    acuTableFileHandler.getAllNames(),
-                    i -> acuTableFileHandler.getAllNames().get(i));
+                    gasNames,
+                    i -> gasNames.get(i));
         }
 
 
@@ -126,28 +110,16 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
         jcbBackgroundDataPool.addActionListener(this::changePoolState);
         jbSearch.addActionListener(this::testComPortSpeedsHandler);
         jbCmdCalculateZeroGas.addActionListener(this::calculateZeroGas);
-        очиститьButton.addActionListener(event -> {
-            statusLog.clear();
-            showStatus("");
-        });
+        очиститьButton.addActionListener(event -> showRendered(session.clearStatus()));
         jtaStatus.setEditable(false);
         jtaStatus.setLineWrap(true);
         jtaStatus.setWrapStyleWord(true);
-        acu10fsCommander = new Acu10fsCommander(comPort);
 
         this.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent windowEvent) {
                 log.info("Закрытие окна работы с расходомером:");
-                poolState = false;
-                if (comPort != null && comPort.isOpen()) {
-                    comPort.closePort();
-                }
-
-                if (acu10fsCommander != null && acu10fsCommander.getComPort() != null) {
-                    acu10fsCommander.getComPort().closePort();
-                }
-
+                session.closeForExit();
             }
         });
 
@@ -180,228 +152,67 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
 
     private void changePoolState(ActionEvent actionEvent) {
         log.info("Change pool state");
-        if (poolState == false) {
-            if (acu10fsCommander.isPortConsistent()) {
-                poolState = jcbBackgroundDataPool.isSelected();
-            } else {
-                jcbBackgroundDataPool.setSelected(false);
-            }
-        } else {
-            poolState = jcbBackgroundDataPool.isSelected();
-        }
-
+        jcbBackgroundDataPool.setSelected(session.changePool(jcbBackgroundDataPool.isSelected()));
     }
 
     private void calculateZeroGas(ActionEvent actionEvent) {
         double conc1 = (Double) jsFirstComponentConcentration.getValue();
-        double conc2 = 100.0 - conc1;
-        jsSecondComponentConcentration.setValue(conc2);
+        jsSecondComponentConcentration.setValue(session.complementConcentration(conc1));
     }
 
     private void backgroundPool() {
-        if (poolState == false) {
-            return;
-        }
-        if (!acu10fsCommander.isPortConsistent()) {
-            poolState = false;
+        Acu10fdService.PollOutcome poll = session.poll();
+        if (poll.clearPool()) {
             jcbBackgroundDataPool.setSelected(false);
-            return;
         }
-        String firstAskResult = null;
-        String firstAskError = null;
-        String secondAskResult = null;
-        String secondAskError = null;
-
-        if (acu10fsCommander.isBusy()) return;
-        try {
-            firstAskResult = String.valueOf(acu10fsCommander.readCumulativeFlow());
-        } catch (Exception e) {
-            firstAskError = "Ошибка запроса в фоне CumulativeFlow \n" + e.getMessage();
-            log.info(firstAskError);
+        if (poll.text() != null) {
+            showRendered(poll.text());
         }
-
-        try {
-            secondAskResult = String.valueOf(acu10fsCommander.readInstantaneousFlow());
-        } catch (Exception e) {
-            secondAskError = "Ошибка запроса в фоне InstantaneousFlow \n" + e.getMessage();
-            log.info(secondAskError);
-        }
-
-        String resultOne;
-        String resultSecond;
-        if (firstAskResult != null) {
-            resultOne = "Текущий накопленный расход: \n" + firstAskResult;
-        } else if (firstAskError != null) {
-            resultOne = "Текущий накопленный расход \nне был считан: \n" + firstAskError;
-        } else {
-            resultOne = "Текущий накопленный расход \nне был считан: \n(неизвестная ошибка)";
-        }
-
-        if (secondAskResult != null) {
-            resultSecond = "\nТекущий мгновенный расход: \n" + secondAskResult;
-        } else if (secondAskError != null) {
-            resultSecond = "\nТекущий мгновенный расход \nне был считан: \n" + secondAskError;
-        } else {
-            resultSecond = "\nТекущий мгновенный расход \nне был считан: \n(неизвестная ошибка)";
-        }
-
-        showStatus(resultOne + resultSecond);
-
     }
 
     private void openPortActionHandler(ActionEvent actionEvent) {
-        Integer selectedBaudRate = null;
-        Integer selectedParity = null;
-
-        showStatus("Открываю");
-        if (comPort != null) {
-            if (comPort.isOpen()) {
-                comPort.closePort();
-                showStatus("Переоткрываю...");
-            }
+        Acu10fdService.OpenOutcome opened = session.open(
+                jcbComPortNumber.getSelectedIndex(),
+                jcbComSpeed.getSelectedIndex(),
+                jcbComBarity.getSelectedIndex());
+        showRendered(opened.text());
+        for (Acu10fdService.Notice notice : opened.notices()) {
+            doErrorMessage(notice.message(), notice.title());
         }
-        try {
-            // Получаем выбранные параметры
-            selectedBaudRate = BaudRatesList.getNameLikeArray(jcbComSpeed.getSelectedIndex());
-            log.info("SelectedBaudRate = " + selectedBaudRate);
-            selectedParity = ParityList.getValueKikeArray(jcbComBarity.getSelectedIndex());
-            log.info("SelectedParity = " + selectedParity);
-
-            SerialPort[] ports = SerialPort.getCommPorts();
-            if (ports.length == 0 || jcbComPortNumber.getSelectedIndex() >= ports.length) {
-                showStatus("Выбранный порт не найден в системе о.о");
-                return;
-            }
-
-            comPort = ports[jcbComPortNumber.getSelectedIndex()];
-            if (comPort == null) {
-                showStatus("Выбранный порт оказался null");
-                return;
-            }
-        } catch (Exception e) {
-            showStatus("Ошибка разбора параметров");
-            log.error("Ошибка разбора параметров", e);
-            JOptionPane.showMessageDialog(
-                    null,
-                    "Ошибка разбора параметров: " + e.getMessage(),
-                    "Ошибка разбора параметров",
-                    JOptionPane.ERROR_MESSAGE
-            );
-        }
-        try {
-            // Проверка на заполненность
-            if (selectedBaudRate == null || selectedParity == null || comPort == null) {
-                throw new IllegalArgumentException("Не все параметры порта выбраны");
-            }
-
-
-            // Устанавливаем параметры соединения
-            comPort.setComPortParameters(
-                    selectedBaudRate,  // Скорость
-                    8,                               // Биты данных (фиксировано)
-                    SerialPort.ONE_STOP_BIT,         // Стоп-биты (фиксировано)
-                    selectedParity       // Четность
-            );
-
-            // Устанавливаем таймауты (значения по умолчанию)
-            int readTimeout = 80;  // 1 секунда
-            int writeTimeout = 120;  // 1 секунда
-            comPort.setComPortTimeouts(
-                    SerialPort.TIMEOUT_NONBLOCKING,
-                    readTimeout,
-                    writeTimeout
-            );
-
-            // Открываем порт
-            boolean opened = comPort.openPort(readTimeout);
-
-            if (opened) {
-                showStatus("Порт " + comPort.getDescriptivePortName() + " открыт");
-            } else {
-                doErrorMessage("Не удалось открыть порт. Код ошибки: " + comPort.getLastErrorCode(), "Такое иногда случается...");
-            }
-        } catch (Exception e) {
-            showStatus("Ошибка открытия порта");
-            log.error("Ошибка при открытии COM-порта", e);
-            doErrorMessage("Ошибка открытия порта:" + e.getMessage(), "Такое иногда случается...");
-        }
-        acu10fsCommander.setComPort(comPort);
-        prop.setPortAcu10fd(jcbComPortNumber.getSelectedIndex());
-        prop.setSpeedAcu10fd(jcbComSpeed.getSelectedIndex());
     }
 
     private void closePortActionHandler(ActionEvent actionEvent) {
-        if (comPort != null && comPort.isOpen()) {
-            comPort.closePort();
-            showStatus("Порт закрыт");
-            poolState = false;
-            jcbBackgroundDataPool.setSelected(false);
+        Acu10fdService.CloseOutcome closed = session.close();
+        if (closed.text() != null) {
+            showRendered(closed.text());
         }
-        if (acu10fsCommander != null && acu10fsCommander.getComPort() != null) {
-            acu10fsCommander.getComPort().closePort();
+        if (closed.clearPool()) {
+            jcbBackgroundDataPool.setSelected(false);
         }
     }
 
     private void cmdCalculate(ActionEvent actionEvent) {
-        // Получаем введенные концентрации
         double conc1 = (Double) jsFirstComponentConcentration.getValue();
         double conc2 = (Double) jsSecondComponentConcentration.getValue();
-        double totalConc = conc1 + conc2;
-        if (totalConc != 100) {
+        Acu10fdService.CalculateOutcome result = session.calculate(
+                (String) jcbFirstComponentName.getSelectedItem(),
+                conc1,
+                jcbFirstComponentName.getSelectedIndex(),
+                (String) jcbSecondComponentName.getSelectedItem(),
+                conc2,
+                jcbSecondComponentName.getSelectedIndex());
+        if (!result.sumIsHundred()) {
             doErrorMessage("Сумма объемов должна быть 100", "Ошибка введённых данных!");
         }
-        // Получаем данные газов
-        GasData firstGas = acuTableFileHandler.getByName((String) jcbFirstComponentName.getSelectedItem());
-        GasData secondGas = acuTableFileHandler.getByName((String) jcbSecondComponentName.getSelectedItem());
-
-        // Рассчитываем доли компонентов
-        double w1 = conc1 / totalConc;
-        double w2 = conc2 / totalConc;
-
-        // Определяем молекулярные коэффициенты N (на основе типа молекул)
-        double N1 = getMolecularCoefficient(firstGas.getName());
-        double N2 = getMolecularCoefficient(secondGas.getName());
-
-        // Рассчитываем коэффициент преобразования
-        double numerator = 0.3106 * (N1 * w1 + N2 * w2);
-        double denominator = (firstGas.getDensity() * firstGas.getSpecificHeat() * w1)
-                + (secondGas.getDensity() * secondGas.getSpecificHeat() * w2);
-
-        calculatedCoefficient = numerator / denominator;
-
-        // Выводим результат
-        log.info("Calculated coefficient: " + calculatedCoefficient);
-        prop.setFirstGasAcu10fdConcentration(conc1);
-        prop.setSecondGasAcu10fdConcentration(conc2);
-        prop.setFirstGasAcu10fd(jcbFirstComponentName.getSelectedIndex());
-        prop.setSecondGasAcu10fd(jcbSecondComponentName.getSelectedIndex());
-
-
-        jtfCalculateResult.setText(String.valueOf(calculatedCoefficient));
-    }
-
-    // Метод для определения молекулярного коэффициента N
-    private double getMolecularCoefficient(String gasName) {
-        // Определяем тип молекулы по названию газа
-        return switch (gasName) {
-            case "Ar", "He" -> 1.01;    // Одноатомные
-            case "CO", "N2" -> 1.00;     // Двухатомные
-            case "CO2", "NO2" -> 0.94;   // Трехатомные
-            default -> 0.88;              // Многоатомные (по умолчанию)
-        };
+        log.info("Calculated coefficient: " + result.coefficient());
+        jtfCalculateResult.setText(String.valueOf(result.coefficient()));
     }
 
     private void setCoefficient(ActionEvent actionEvent) {
-        if (calculatedCoefficient <= 0.0) {
-            doErrorMessage("Не нужно задавать коэффициент равный или меньше нуля", "Ошибочка");
-            return;
-        }
-        log.info("Double " + calculatedCoefficient);
-
-        float coefficient = (float) calculatedCoefficient;
-        log.info("Float " + coefficient);
         try {
-            acu10fsCommander.setGasCoefficient(coefficient);
+            session.setGasCoefficient();
+        } catch (IllegalArgumentException e) {
+            doErrorMessage(e.getMessage(), "Ошибочка");
         } catch (Exception e) {
             doErrorMessage(e.getMessage(), "Err");
             throw new RuntimeException(e);
@@ -409,30 +220,28 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
     }
 
     private void readInstantaneousFlow(ActionEvent actionEvent) {
-        float result = 5f;
         try {
-            result = acu10fsCommander.readInstantaneousFlow();
+            float result = session.readInstantaneousFlow();
+            showStatus("Мгновенный расход: \n" + result);
         } catch (Exception e) {
             doErrorMessage(e.getMessage(), "Err");
             throw new RuntimeException(e);
         }
-        showStatus("Мгновенный расход: \n" + result);
     }
 
     private void readCumulativeFlow(ActionEvent actionEvent) {
-        float result = 5f;
         try {
-            result = acu10fsCommander.readCumulativeFlow();
+            float result = session.readCumulativeFlow();
+            showStatus("Накопленный расход \n" + result);
         } catch (Exception e) {
             doErrorMessage(e.getMessage(), "Err");
             throw new RuntimeException(e);
         }
-        showStatus("Накопленный расход \n" + result);
     }
 
     private void clearCumulativeFlow(ActionEvent actionEvent) {
         try {
-            acu10fsCommander.resetCumulativeFlow();
+            session.resetCumulativeFlow();
         } catch (Exception e) {
             doErrorMessage(e.getMessage(), "Err");
             throw new RuntimeException(e);
@@ -441,33 +250,28 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
     }
 
     private void setControlMode(ActionEvent actionEvent) {
-        if (jcbControlMode.getSelectedItem().equals(ControlMod.ANALOG.getName())) {
-            log.info("Set " + ControlMod.ANALOG + " mode");
-            try {
-                acu10fsCommander.setAnalogControlMode();
-            } catch (Exception e) {
-                doErrorMessage(e.getMessage(), "Err");
-                throw new RuntimeException(e);
+        try {
+            if (jcbControlMode.getSelectedItem().equals(ControlMod.ANALOG.getName())) {
+                log.info("Set " + ControlMod.ANALOG + " mode");
+                session.setAnalogControlMode();
+                showStatus("Установлен ANALOG режим работы\n");
+            } else if (jcbControlMode.getSelectedItem().equals(ControlMod.DIGITAL.getName())) {
+                log.info("Set " + ControlMod.DIGITAL + " mode");
+                session.setDigitalControlMode();
+                showStatus("Установлен DIGITAL режим работы\n");
+            } else {
+                doErrorMessage("Неизвестный тип работы", "Ошибка");
             }
-            showStatus("Установлен ANALOG режим работы\n");
-        } else if (jcbControlMode.getSelectedItem().equals(ControlMod.DIGITAL.getName())) {
-            log.info("Set " + ControlMod.DIGITAL + " mode");
-            try {
-                acu10fsCommander.setDigitalControlMode();
-            } catch (Exception e) {
-                doErrorMessage(e.getMessage(), "Err");
-                throw new RuntimeException(e);
-            }
-            showStatus("Установлен DIGITAL режим работы\n");
-        } else {
-            doErrorMessage("Неизвестный тип работы", "Ошибка");
+        } catch (Exception e) {
+            doErrorMessage(e.getMessage(), "Err");
+            throw new RuntimeException(e);
         }
     }
 
     private void setZeroPoint(ActionEvent actionEvent) {
         log.info("Set zero point mode");
         try {
-            acu10fsCommander.setZeroPoint();
+            session.setZeroPoint();
         } catch (Exception e) {
             doErrorMessage(e.getMessage(), "Err");
             throw new RuntimeException(e);
@@ -478,7 +282,7 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
     private void cancelZeroPoint(ActionEvent actionEvent) {
         log.info("Cancel zero point mode");
         try {
-            acu10fsCommander.cancelZeroPoint();
+            session.cancelZeroPoint();
         } catch (Exception e) {
             doErrorMessage(e.getMessage(), "Err");
             throw new RuntimeException(e);
@@ -486,36 +290,28 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
         showStatus("Отменён нулевой уровень расхода\n");
     }
 
-
     private void testComPortSpeedsHandler(ActionEvent actionEvent) {
-        if (comPort == null || !comPort.isOpen()) {
+        Acu10fdService.SearchOutcome found = session.searchBaud();
+        if (!found.portWasOpen()) {
             JOptionPane.showMessageDialog(this,
                     "Порт не открыт! Сначала откройте порт",
                     "Ошибка",
                     JOptionPane.ERROR_MESSAGE);
             return;
         }
-
-        Acu10fsCommander commander = new Acu10fsCommander(comPort);
-        int foundBaud = commander.autoDetectBaudRate();
-
-        if (foundBaud > 0) {
-            // Применяем найденную скорость
-            commander.applyOptimalBaudRate();
-
-            // Обновляем UI
-            int index = findBaudRateIndex(foundBaud);
+        if (found.text() != null) {
+            showRendered(found.text());
+        }
+        if (found.baud() > 0) {
+            int index = findBaudRateIndex(found.baud());
             if (index >= 0) {
                 jcbComSpeed.setSelectedIndex(index);
             }
-
-            showStatus("Найдена скорость: " + foundBaud + " бод");
             JOptionPane.showMessageDialog(this,
-                    "Устройство найдено на скорости " + foundBaud + " бод",
+                    "Устройство найдено на скорости " + found.baud() + " бод",
                     "Успех",
                     JOptionPane.INFORMATION_MESSAGE);
         } else {
-            showStatus("Устройство не найдено");
             JOptionPane.showMessageDialog(this,
                     "Не удалось определить скорость подключения",
                     "Ошибка",
@@ -533,17 +329,12 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
         return -1;
     }
 
-    // Вспомогательная функция для преобразования байтов в HEX-строку
-    private static String bytesToHex(byte[] bytes) {
-        StringBuilder sb = new StringBuilder();
-        for (byte b : bytes) {
-            sb.append(String.format("%02X ", b));
-        }
-        return sb.toString().trim();
+    private void showStatus(String text) {
+        showRendered(session.show(text));
     }
 
-    private void showStatus(String text) {
-        jtaStatus.setText(statusLog.append(text));
+    private void showRendered(String rendered) {
+        jtaStatus.setText(rendered);
         jtaStatus.setCaretPosition(jtaStatus.getDocument().getLength());
     }
 
@@ -574,12 +365,12 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
 
     private void updateComPortList() {
         jcbComPortNumber.removeAllItems();
-        for (int i = 0; i < SerialPort.getCommPorts().length; i++) {
-            SerialPort currentPort = SerialPort.getCommPorts()[i];
-            jcbComPortNumber.addItem(currentPort.getSystemPortName() + " (" + MyUtilities.removeComWord(currentPort.getPortDescription()) + ")");
-            if (currentPort.getSystemPortName().equals(prop.getPorts()[0])) {
-                jcbComPortNumber.setSelectedIndex(i);
-            }
+        Acu10fdService.PortList ports = session.ports();
+        for (String label : ports.labels()) {
+            jcbComPortNumber.addItem(label);
+        }
+        if (ports.selectedIndex() >= 0) {
+            jcbComPortNumber.setSelectedIndex(ports.selectedIndex());
         }
     }
 

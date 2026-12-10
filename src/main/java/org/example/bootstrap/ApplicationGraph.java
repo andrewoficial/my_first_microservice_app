@@ -7,6 +7,7 @@ import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
+import org.example.services.uiagnistic.Acu10fdService;
 import org.example.services.uiagnistic.CustomRulesService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
@@ -40,6 +41,7 @@ public record ApplicationGraph(
         WebSocketLifecycleService webSocketLifecycleService,
         VegaConsoleService vegaConsoleService,
         CustomRulesService customRulesService,
+        Acu10fdService acu10fdService,
         PollingService pollingService,
         TabService tabService,
         AnswerStorage answerStorage,
@@ -64,6 +66,7 @@ public record ApplicationGraph(
                 context.getBean(WebSocketLifecycleService.class),
                 context.getBean(VegaConsoleService.class),
                 context.getBean(CustomRulesService.class),
+                context.getBean(Acu10fdService.class),
                 context.getBean(PollingService.class),
                 context.getBean(TabService.class),
                 context.getBean(AnswerStorage.class),

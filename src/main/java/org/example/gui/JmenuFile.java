@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.concurrent.ExecutorService;
 import lombok.extern.slf4j.Slf4j;
 import org.example.gui.accu10fd.Acu10fdWindow;
+import org.example.services.uiagnistic.Acu10fdService;
 import org.example.gui.curve.CurveHandlerWindow;
 import org.example.gui.devices.arduino.emulator.mipex.MipexEmuMain;
 import org.example.gui.devices.arduino.feeboard.control.FeeBoardMain;
@@ -97,6 +98,7 @@ public class JmenuFile {
 
     /** Пользовательские правила — общий сценарий Swing-окна и страницы /rules. */
     private CustomRulesService customRulesService;
+    private Acu10fdService acu10fdService;
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage){
         this(extProp, anyPoolService, answerStorage, null, null, null, null);
@@ -118,7 +120,7 @@ public class JmenuFile {
                       LauncherUpdateCheckService launcherUpdateCheckService,
                       GraphDataRepository graphDataRepository){
         this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
-                graphDataRepository, null, null, null, null, null, null, null, null, null);
+                graphDataRepository, null, null, null, null, null, null, null, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
@@ -127,7 +129,7 @@ public class JmenuFile {
                       GraphDataRepository graphDataRepository,
                       SettingsService settingsService){
         this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
-                graphDataRepository, settingsService, null, null, null, null, null, null, null, null);
+                graphDataRepository, settingsService, null, null, null, null, null, null, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
@@ -142,7 +144,8 @@ public class JmenuFile {
                       BleLifecycleService bleLifecycleService,
                       BleTerminalService bleTerminalService,
                       VegaConsoleService vegaConsoleService,
-                      CustomRulesService customRulesService){
+                      CustomRulesService customRulesService,
+                      Acu10fdService acu10fdService){
         super();
         this.prop = extProp;
         this.anyPoolService = anyPoolService;
@@ -166,6 +169,7 @@ public class JmenuFile {
         this.bleTerminalService = bleTerminalService;
         this.vegaConsoleService = vegaConsoleService;
         this.customRulesService = customRulesService;
+        this.acu10fdService = acu10fdService;
         if(anyPoolService == null){
             log.warn("В конструктор JmenuFile передан null anyPoolService");
         }
@@ -193,7 +197,8 @@ public class JmenuFile {
                                  CommandCatalogService newCommandCatalogService,
                                  TabRedirectService newTabRedirectService,
                                  VegaConsoleService newVegaConsoleService,
-                                 CustomRulesService newCustomRulesService) {
+                                 CustomRulesService newCustomRulesService,
+                                 Acu10fdService newAcu10fdService) {
         this.bleLifecycleService = newBleLifecycleService;
         this.bleTerminalService = newBleTerminalService;
         this.hidLifecycleService = newHidLifecycleService;
@@ -205,6 +210,9 @@ public class JmenuFile {
         }
         if (newCustomRulesService != null) {
             this.customRulesService = newCustomRulesService;
+        }
+        if (newAcu10fdService != null) {
+            this.acu10fdService = newAcu10fdService;
         }
     }
 
@@ -712,7 +720,8 @@ public class JmenuFile {
             public void actionPerformed(ActionEvent arg0) {
                 System.out.println("arguments [" + arg0.toString() + "] ");
                 System.out.println("acuTenFd");
-                Acu10fdWindow acu10fdWindow = new Acu10fdWindow(prop);
+                Acu10fdService flow = acu10fdService != null ? acu10fdService : new Acu10fdService(prop);
+                Acu10fdWindow acu10fdWindow = new Acu10fdWindow(flow);
                 acu10fdWindow.pack();
                 acu10fdWindow.setVisible(true);
                 //commandsWindow.renderData();

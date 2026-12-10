@@ -1,0 +1,110 @@
+package org.example.services.uiagnistic;
+
+import org.example.protocols.acu10fd.Acu10fsCommander;
+import org.example.protocols.acu10fd.AcuGasMix;
+import org.example.protocols.acu10fd.table.GasData;
+import org.example.services.properties.MyProperties;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class Acu10fdServiceTest {
+
+    private MyProperties properties;
+    private Acu10fsCommander commander;
+    private Acu10fdService service;
+
+    @BeforeEach
+    void setUp() {
+        properties = mock(MyProperties.class);
+        commander = mock(Acu10fsCommander.class);
+        service = new Acu10fdService(properties, commander, List.of(
+                new GasData("Ar", "004", 1.0, 2.0, 9.0),
+                new GasData("N2", "013", 1.0, 4.0, 8.0)));
+    }
+
+    @Test
+    @DisplayName("расчёт пишет настройки и не требует суммы 100")
+    void calculateKeepsGoingWhenSumIsNotHundred() throws Exception {
+        IllegalArgumentException unset = assertThrows(
+                IllegalArgumentException.class, service::setGasCoefficient);
+        assertEquals("Не нужно задавать коэффициент равный или меньше нуля", unset.getMessage());
+
+        Acu10fdService.CalculateOutcome odd = service.calculate("Ar", 40, 0, "N2", 40, 1);
+
+        assertFalse(odd.sumIsHundred());
+        assertTrue(odd.coefficient() > 0);
+        assertEquals(AcuGasMix.conversionCoefficient(40, 40, "Ar", 2, 1, "N2", 4, 1), odd.coefficient());
+        verify(properties).setFirstGasAcu10fdConcentration(40);
+        verify(properties).setSecondGasAcu10fdConcentration(40);
+        verify(properties).setFirstGasAcu10fd(0);
+        verify(properties).setSecondGasAcu10fd(1);
+
+        Acu10fdService.CalculateOutcome even = service.calculate("ar", 50, 0, "n2", 50, 1);
+        assertTrue(even.sumIsHundred());
+        service.setGasCoefficient();
+        verify(commander).setGasCoefficient((float) even.coefficient());
+    }
+
+    @Test
+    @DisplayName("фон включается только на открытом порту и пишет оба расхода")
+    void poolAndPoll() throws Exception {
+        assertFalse(service.changePool(true));
+        assertNull(service.poll().text());
+
+        when(commander.isPortConsistent()).thenReturn(true);
+        assertTrue(service.changePool(true));
+        when(commander.isBusy()).thenReturn(true);
+        assertNull(service.poll().text());
+
+        when(commander.isBusy()).thenReturn(false);
+        when(commander.readCumulativeFlow()).thenReturn(1.5f);
+        when(commander.readInstantaneousFlow()).thenReturn(2.5f);
+        Acu10fdService.PollOutcome poll = service.poll();
+        assertFalse(poll.clearPool());
+        assertTrue(poll.text().contains("1.5"));
+        assertTrue(poll.text().contains("2.5"));
+        assertTrue(poll.text().contains("Текущий накопленный расход"));
+    }
+
+    @Test
+    @DisplayName("потеря порта в фоне снимает опрос, закрытый порт не ищет скорость")
+    void lostPortAndClosedSearch() throws Exception {
+        when(commander.isPortConsistent()).thenReturn(true);
+        service.changePool(true);
+        when(commander.isPortConsistent()).thenReturn(false);
+
+        Acu10fdService.PollOutcome poll = service.poll();
+        assertTrue(poll.clearPool());
+        assertNull(poll.text());
+
+        Acu10fdService.SearchOutcome search = service.searchBaud();
+        assertFalse(search.portWasOpen());
+        assertEquals(-1, search.baud());
+        assertNull(search.text());
+    }
+
+    @Test
+    @DisplayName("ошибка чтения фона остаётся в тексте статуса")
+    void pollKeepsReadError() throws Exception {
+        when(commander.isPortConsistent()).thenReturn(true);
+        when(commander.readCumulativeFlow()).thenThrow(new Exception("timeout"));
+        when(commander.readInstantaneousFlow()).thenReturn(0.0f);
+        service.changePool(true);
+
+        String text = service.poll().text();
+        assertTrue(text.contains("timeout"));
+        assertTrue(text.contains("CumulativeFlow"));
+    }
+}
