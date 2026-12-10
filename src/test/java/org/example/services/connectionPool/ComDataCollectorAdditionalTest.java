@@ -35,7 +35,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
- * Дополнительные сценарии для {@link ComDataCollector}, собранные из очереди в TODO.md (п. 1.2/5).
+ * Дополнительные сценарии для {@link ComDataCollector}, собранные из очереди в docs/todo.md (архив: docs/backlog-details.md) (п. 1.2/5).
  * Production-код не меняется: найденные особенности лишь фиксируются тестами.
  */
 class ComDataCollectorAdditionalTest {

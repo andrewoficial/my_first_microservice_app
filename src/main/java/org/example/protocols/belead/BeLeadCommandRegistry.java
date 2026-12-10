@@ -388,7 +388,7 @@ public class BeLeadCommandRegistry extends DeviceCommandRegistry {
 
     /**
      * Конфигурация сенсора (DAT 153, DATA_LEN=146) — struct SensorConfig из
-     * официальной утилиты, little-endian. Порядок полей см. belead_protocol.md.
+     * официальной утилиты, little-endian. Порядок полей см. docs/devices/belead-protocol.md.
      */
     private AnswerValues parseConfigResponse(byte[] response) {
         if (response.length < 153) {

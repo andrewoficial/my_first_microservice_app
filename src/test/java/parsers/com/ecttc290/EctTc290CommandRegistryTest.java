@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * ВАЖНО (текущее поведение): direct-команды зарегистрированы с хвостовым пробелом
  * ("CRDG? "), но getCommand ищет через TrimNormalizer и возвращает broadcast-команду —
  * direct-парсеры недостижимы через getCommand. В тестах они берутся из commandPool
- * по точному ключу (см. TODO.md, баг №5).
+ * по точному ключу (см. docs/backlog-details.md, баг №5).
  */
 public class EctTc290CommandRegistryTest {
 

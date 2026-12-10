@@ -73,7 +73,7 @@ mvn test -Dtest=BleStackSmokeTest -Dble.smoke=true
 
 ## Проверка на железе
 
-Живой журнал с портами, линиями, сырыми TX/RX и выводами — [hw-check.md](hw-check.md).
+Живой журнал с портами, линиями, сырыми TX/RX и выводами — [hw-check.md](docs/hw-check.md).
 
 | Устройство | Протокол | Что проверено | Дата |
 |---|---|---|---|

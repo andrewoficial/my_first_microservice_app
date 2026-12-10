@@ -76,7 +76,7 @@ public class DVK_4RD  implements SomeDevice, ProtocolComPort {
         this.enable();
     }
 
-    /** 57600 8N1 — линия, на которой DVK-4RD реально отвечает (см. hw-check). */
+    /** 57600 8N1 — линия, на которой DVK-4RD реально отвечает (см. docs/hw-check.md). */
     private void applyDefaultComParameters() {
         comParameters.setDataBits(defaultDataBit);
         comParameters.setParity(defaultParity);

@@ -18,12 +18,12 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Ручная проверка ARD_MIPEX_EMU на реальном порту (TODO п.6/п.8, журнал hw-check.md).
+ * Ручная проверка ARD_MIPEX_EMU на реальном порту (TODO п.6/п.8, журнал docs/hw-check.md).
  *
  * <p>Повторяет логику контракта {@code ComDataCollector}: legacy-кадр (текст + CR)
  * сравнивается с кадром каталога {@code BuiltInCatalogFactory}, ответ разбирается
  * старым парсером реестра и {@code Codec.decode}; в консоль выводятся TX/RX и
- * вердикты «совпал/расходится» — материал для hw-check.md.</p>
+ * вердикты «совпал/расходится» — материал для docs/hw-check.md.</p>
  *
  * <p>Запуск: {@code mvn test -Dtest=ArdMipexEmuHardwareTest -Dhw.smoke=true -Dhw.port=COM91}.
  * Только read-only команды (MMES — разовое измерение, GMOD — запрос статуса задачи),

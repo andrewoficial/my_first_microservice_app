@@ -1,0 +1,62 @@
+# Backlog — краткий список закрытых задач
+
+> Формат: `дата | цель | задача`. Подробности — [backlog-details.md](backlog-details.md).
+> Живые задачи — [todo.md](todo.md).
+
+## 2026-11-29 / 11-30
+
+- 11-29 | R5 | Инвентаризация TODO/FIXME и аудита тестов; старт Фазы 1
+- 11-30 | R5 | Фаза 1: автотесты 332 → 1163, сервисный слой 13% → 82%; JaCoCo подключён
+- 11-30 | R5 | Настройки: v2-файл + миграция (HEX-значения, массивы key.N)
+- 11-30 | R5 | DI-шов 1: composition root + restart (прогон 33)
+- 11-30 | R5 | SPI-каркас + spi-arch.md написан с нуля; лицензия CC BY-NC 4.0 в LICENSE
+- 11-30 | R5 | Фаза 2.1: mgstest удалён (85 файлов); Фаза 2.2: LoRa/protArdBadVlt/protArdTerm (9 файлов)
+- 11-30 | R4 | BLE-стек выбран: elephant-ble (WinRT/JNA), Linux-bluez удалён из pom
+- 12-01 | R5 | Фаза 1: баг-бэклог №1–42 закрыт (characterization нашёл)
+- 12-01 | R5 | DI-шов 2: SpringContextHolder удалён; Фаза 3: AnswerSaverSync async, ComDataCollector race, MyProperties deprecated (DI)
+- 12-01 | R4 | BLE консолидирован: единый транспорт + панель + пул; NUS-терминал; опрос по воздуху
+- 12-01 | R2 | Старый реестр удалён (ProtocolsList + switch); BuiltInProtocolFactory; версия 2.0.1
+
+## 2026-12-02 / 12-04
+
+- 12-02 | R5 | mvn -B verify: 1171 тест, CI success
+- 12-04 | R5 | LeftPanelService: сценарий вкладок/соединений вынесен из Swing
+- 12-04 | R2 | П.11: ble-core 0.4.0 release-сборка, local-mvn
+
+## 2026-12-05 / 12-06
+
+- 12-05 | R1 | SettingsService: логика окна настроек вынесена из Swing; 7 панелей стали тонкими
+- 12-05 | R5 | БКМ-4 проверен на реальном COM85; pom 2.0.2 + флаг контракта LEGACY|COMPARE|NEW
+- 12-06 | R3 | MSK_MGU_UsbAdc10 каталог; проверен в COMPARE и NEW
+- 12-06 | R3 | БКМ-4 в NEW (&V? &F? &G?, запись &G0/&G1)
+- 12-06 | R3 | Каталоги у всех 27 встроенных протоколов; usesCatalogDecode=true у всех; ComDataCollector поддержал текстовые каналы
+- 12-06 | R5 | Передача на другой ПК задокументирована (hw-check.md)
+
+## 2026-12-07 / 12-08
+
+- 12-07 | R3 | OWON SPE3051 проверен на COM89 (чтение/запись/лимиты/OUTPut)
+- 12-07 | R3 | ARD_FEE_BRD_METER проверена на COM90 (F/MMESU/CONC?/FPWR/SLAS/SDAS)
+- 12-07 | R2 | Dynament: фикс DLE-stuffing в live-кадре getConc; golden-тесты по реальным COM9 кадрам
+- 12-08 | R3 | ARD_MIPEX_EMU проверен на COM91 в NEW; п.8 «Проверка на железе» закрыт
+- 12-08 | R2 | Эмулятор BeLead создан и доведён до официальной утилиты SomeProgramm (декомпиляция, EN-сборка); полный стек эмуляции в protocols/devices/belead/emulation
+
+## 2026-12-09
+
+- 12-09 | R5 | П.7 «Нормальные пакеты» закрыт: transport/ наверху, device/ → protocols/device, utilites/ растворён; ArchUnit coreIsPure + правило настроек
+- 12-09 | R2 | П.12 «Эмулятор BeLead» закрыт: 校零/校准 с физикой, газы CH4/C3H8/C4H10, панель управления слона, команды readLive/readConfig/configEnter/configExit
+- 12-09 | R1 | Настройки: веб-дубль /settings (server/polling/log/appearance/connections/loglevel), LogFolderService (список/очистка/zip), офлайн-режим по умолчанию, тема выпадающим списком, фикс перекрытия меню
+- 12-09 | R2 | Плагины: веб-дубль /plugins (таблица, вкл/выкл, ADMIN), «Добавить плагин (jar)» в GUI и Web (installJar с .part-стейджингом)
+- 12-09 | R1 | Меню «Утилиты»: порядок HID/BLE/Список команд; Serial-трафик — заглушка «в разработке»
+
+## 2026-12-10
+
+- 12-10 | R1 | HID-устройства + HID-монитор → веб (HidLifecycleService, HidMonitorService, /hid)
+- 12-10 | R1 | BLE-устройства + NUS-терминал → веб (BleLifecycleService, BleTerminalService, /ble)
+- 12-10 | R1 | Список команд → веб (CommandCatalogService, /commands)
+- 12-10 | R1 | Serial-трафик → веб-заглушка /serialTraffic
+- 12-10 | R1 | Переадресация вкладок → веб (TabRedirectService, /tabRedirect; починено ядро AnswerStorage/MyProperties)
+- 12-10 | R1 | WebSocket (Vega) → веб (VegaConsoleService, /vega)
+- 12-10 | R1 | Пользовательские правила → веб (CustomRulesService, /rules; фикс RuleFactory long)
+- 12-10 | R1 | Меню Web ↔ Swing гармонизировано (мёртвые ссылки убраны)
+- 12-10 | R1 | ACU10FD-MM: вынос сценария начат (protocols.acu10fd, Acu10fdService, characterization)
+- 12-10 | R5 | Документы разложены по ролям: roadmap/todo/backlog(+details), файл ≤200 строк
