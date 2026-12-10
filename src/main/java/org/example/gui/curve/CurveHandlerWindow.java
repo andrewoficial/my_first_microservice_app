@@ -186,8 +186,8 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
     private CurveStorage curveStorage = new CurveStorage();
     private ArrayList<CurveMetaData> curveMetaDtataInDeviceList = new ArrayList<>();
     private final Map<JButton, CurveMetaData> buttonCurveMap = new HashMap<>();
-    private JPanel curvesContainerStandart; // ╨Ъ╨╛╨╜╤В╨╡╨╣╨╜╨╡╤А ╨┤╨╗╤П ╨║╨╜╨╛╨┐╨╛╨║
-    private JPanel curvesContainerUsers; // ╨Ъ╨╛╨╜╤В╨╡╨╣╨╜╨╡╤А ╨┤╨╗╤П ╨║╨╜╨╛╨┐╨╛╨║
+    private JPanel curvesContainerStandart; // Контейнер для кнопок
+    private JPanel curvesContainerUsers; // Контейнер для кнопок
     private final ArrayList<CurveMetaData> curveMetaDataInDeviceList = new ArrayList<>();
     private SerialPort comPort = null;
     private StateWords currentState = StateWords.S04;
@@ -208,7 +208,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         curvesContainerUsers.setLayout(new BoxLayout(curvesContainerUsers, BoxLayout.Y_AXIS));
         jspReadetNamesUsersCurves.setViewportView(curvesContainerUsers);
         updateComPortList();
-        //╨Ч╨░╨┐╨╛╨╗╨╜╨╡╨╜╨╕╨╡ ╨┐╨╛╨╗╨╡╨╣ ╨║╨╛╨╝╨▒╨╛-╨▒╨╛╨║╤Б╨╛╨▓
+        //Заполнение полей комбо-боксов
         initComboBox(jcbComBarity,
                 ParityList.values(),
                 i -> String.valueOf(ParityList.getNameLikeArray(i)));
@@ -261,15 +261,15 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         Integer selectedBaudRate = null;
         Integer selectedParity = null;
 
-        jlbStatus.setText("╨Ю╤В╨║╤А╤Л╨▓╨░╤О");
+        jlbStatus.setText("Открываю");
         if (comPort != null) {
             if (comPort.isOpen()) {
                 comPort.closePort();
-                jlbStatus.setText("╨Я╨╡╤А╨╡╨╛╤В╨║╤А╤Л╨▓╨░╤О...");
+                jlbStatus.setText("Переоткрываю...");
             }
         }
         try {
-            // ╨Я╨╛╨╗╤Г╤З╨░╨╡╨╝ ╨▓╤Л╨▒╤А╨░╨╜╨╜╤Л╨╡ ╨┐╨░╤А╨░╨╝╨╡╤В╤А╤Л
+            // Получаем выбранные параметры
             selectedBaudRate = BaudRatesList.getNameLikeArray(jcbComSpeed.getSelectedIndex());
             log.info("SelectedBaudRate = " + selectedBaudRate);
             selectedParity = ParityList.getValueKikeArray(jcbComBarity.getSelectedIndex());
@@ -277,63 +277,63 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
             SerialPort[] ports = SerialPort.getCommPorts();
             if (ports.length == 0 || jcbComPortNumber.getSelectedIndex() >= ports.length) {
-                jlbStatus.setText("╨Т╤Л╨▒╤А╨░╨╜╨╜╤Л╨╣ ╨┐╨╛╤А╤В ╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜ ╨▓ ╤Б╨╕╤Б╤В╨╡╨╝╨╡ ╨╛.╨╛");
+                jlbStatus.setText("Выбранный порт не найден в системе о.о");
                 return;
             }
 
             comPort = ports[jcbComPortNumber.getSelectedIndex()];
             if (comPort == null) {
-                jlbStatus.setText("╨Т╤Л╨▒╤А╨░╨╜╨╜╤Л╨╣ ╨┐╨╛╤А╤В ╨╛╨║╨░╨╖╨░╨╗╤Б╤П null");
+                jlbStatus.setText("Выбранный порт оказался null");
                 return;
             }
         } catch (Exception e) {
-            jlbStatus.setText("╨Ю╤И╨╕╨▒╨║╨░ ╤А╨░╨╖╨▒╨╛╤А╨░ ╨┐╨░╤А╨░╨╝╨╡╤В╤А╨╛╨▓");
-            log.error("╨Ю╤И╨╕╨▒╨║╨░ ╤А╨░╨╖╨▒╨╛╤А╨░ ╨┐╨░╤А╨░╨╝╨╡╤В╤А╨╛╨▓", e);
+            jlbStatus.setText("Ошибка разбора параметров");
+            log.error("Ошибка разбора параметров", e);
             JOptionPane.showMessageDialog(
                     null,
-                    "╨Ю╤И╨╕╨▒╨║╨░ ╤А╨░╨╖╨▒╨╛╤А╨░ ╨┐╨░╤А╨░╨╝╨╡╤В╤А╨╛╨▓: " + e.getMessage(),
-                    "╨Ю╤И╨╕╨▒╨║╨░ ╤А╨░╨╖╨▒╨╛╤А╨░ ╨┐╨░╤А╨░╨╝╨╡╤В╤А╨╛╨▓",
+                    "Ошибка разбора параметров: " + e.getMessage(),
+                    "Ошибка разбора параметров",
                     JOptionPane.ERROR_MESSAGE
             );
         }
         try {
-            // ╨Я╤А╨╛╨▓╨╡╤А╨║╨░ ╨╜╨░ ╨╖╨░╨┐╨╛╨╗╨╜╨╡╨╜╨╜╨╛╤Б╤В╤М
+            // Проверка на заполненность
             if (selectedBaudRate == null || selectedParity == null || comPort == null) {
-                throw new IllegalArgumentException("╨Э╨╡ ╨▓╤Б╨╡ ╨┐╨░╤А╨░╨╝╨╡╤В╤А╤Л ╨┐╨╛╤А╤В╨░ ╨▓╤Л╨▒╤А╨░╨╜╤Л");
+                throw new IllegalArgumentException("Не все параметры порта выбраны");
             }
 
 
-            // ╨г╤Б╤В╨░╨╜╨░╨▓╨╗╨╕╨▓╨░╨╡╨╝ ╨┐╨░╤А╨░╨╝╨╡╤В╤А╤Л ╤Б╨╛╨╡╨┤╨╕╨╜╨╡╨╜╨╕╤П
+            // Устанавливаем параметры соединения
             comPort.setComPortParameters(
-                    selectedBaudRate,  // ╨б╨║╨╛╤А╨╛╤Б╤В╤М
-                    8,                               // ╨С╨╕╤В╤Л ╨┤╨░╨╜╨╜╤Л╤Е (╤Д╨╕╨║╤Б╨╕╤А╨╛╨▓╨░╨╜╨╛)
-                    SerialPort.ONE_STOP_BIT,         // ╨б╤В╨╛╨┐-╨▒╨╕╤В╤Л (╤Д╨╕╨║╤Б╨╕╤А╨╛╨▓╨░╨╜╨╛)
-                    selectedParity       // ╨з╨╡╤В╨╜╨╛╤Б╤В╤М
+                    selectedBaudRate,  // Скорость
+                    8,                               // Биты данных (фиксировано)
+                    SerialPort.ONE_STOP_BIT,         // Стоп-биты (фиксировано)
+                    selectedParity       // Четность
             );
 
-            // ╨г╤Б╤В╨░╨╜╨░╨▓╨╗╨╕╨▓╨░╨╡╨╝ ╤В╨░╨╣╨╝╨░╤Г╤В╤Л (╨╖╨╜╨░╤З╨╡╨╜╨╕╤П ╨┐╨╛ ╤Г╨╝╨╛╨╗╤З╨░╨╜╨╕╤О)
-            int readTimeout = 80;  // 1 ╤Б╨╡╨║╤Г╨╜╨┤╨░
-            int writeTimeout = 120;  // 1 ╤Б╨╡╨║╤Г╨╜╨┤╨░
+            // Устанавливаем таймауты (значения по умолчанию)
+            int readTimeout = 80;  // 1 секунда
+            int writeTimeout = 120;  // 1 секунда
             comPort.setComPortTimeouts(
                     SerialPort.TIMEOUT_NONBLOCKING,
                     readTimeout,
                     writeTimeout
             );
 
-            // ╨Ю╤В╨║╤А╤Л╨▓╨░╨╡╨╝ ╨┐╨╛╤А╤В
+            // Открываем порт
             boolean opened = comPort.openPort(readTimeout);
 
             if (opened) {
-                jlbStatus.setText("╨Я╨╛╤А╤В " + comPort.getDescriptivePortName() + " ╨╛╤В╨║╤А╤Л╤В");
+                jlbStatus.setText("Порт " + comPort.getDescriptivePortName() + " открыт");
             } else {
-                doErrorMessage("╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨╛╤В╨║╤А╤Л╤В╤М ╨┐╨╛╤А╤В. ╨Ъ╨╛╨┤ ╨╛╤И╨╕╨▒╨║╨╕: " + comPort.getLastErrorCode(), "╨в╨░╨║╨╛╨╡ ╨╕╨╜╨╛╨│╨┤╨░ ╤Б╨╗╤Г╤З╨░╨╡╤В╤Б╤П...");
-                throw new ConnectException("╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨╛╤В╨║╤А╤Л╤В╤М ╨┐╨╛╤А╤В. ╨Ъ╨╛╨┤ ╨╛╤И╨╕╨▒╨║╨╕: " + comPort.getLastErrorCode());
+                doErrorMessage("Не удалось открыть порт. Код ошибки: " + comPort.getLastErrorCode(), "Такое иногда случается...");
+                throw new ConnectException("Не удалось открыть порт. Код ошибки: " + comPort.getLastErrorCode());
             }
 
         } catch (Exception e) {
-            jlbStatus.setText("╨Ю╤И╨╕╨▒╨║╨░ ╨╛╤В╨║╤А╤Л╤В╨╕╤П ╨┐╨╛╤А╤В╨░");
-            log.error("╨Ю╤И╨╕╨▒╨║╨░ ╨┐╤А╨╕ ╨╛╤В╨║╤А╤Л╤В╨╕╨╕ COM-╨┐╨╛╤А╤В╨░", e);
-            doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░ ╨╛╤В╨║╤А╤Л╤В╨╕╤П ╨┐╨╛╤А╤В╨░:" + e.getMessage(), "╨в╨░╨║╨╛╨╡ ╨╕╨╜╨╛╨│╨┤╨░ ╤Б╨╗╤Г╤З╨░╨╡╤В╤Б╤П...");
+            jlbStatus.setText("Ошибка открытия порта");
+            log.error("Ошибка при открытии COM-порта", e);
+            doErrorMessage("Ошибка открытия порта:" + e.getMessage(), "Такое иногда случается...");
         }
 
 
@@ -346,7 +346,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
     private void closePortActionHandler(ActionEvent actionEvent) {
         if (comPort != null && comPort.isOpen()) {
             comPort.closePort();
-            jlbStatus.setText("╨Я╨╛╤А╤В ╨╖╨░╨║╤А╤Л╤В");
+            jlbStatus.setText("Порт закрыт");
         }
     }
 
@@ -357,7 +357,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             jlbStatus.setText(status);
             return status;
         } else {
-            return "╨Ю╤И╨╕╨▒╨║╨░ 001. ╨Я╨╛╤А╤В ╨╜╨╡ ╨╛╤В╨║╤А╤Л╤В.";
+            return "Ошибка 001. Порт не открыт.";
         }
     }
 
@@ -368,14 +368,14 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             try {
                 status = curveDeviceCommander.getState();
             } catch (Exception e) {
-                doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░ ╨┐╤А╨╕ ╨╖╨░╨┐╤А╨╛╤Б╨╡ ╤Б╨╛╤Б╤В╨╛╤П╨╜╨╕╤П ╨┐╤А╨╕╨▒╨╛╤А╨░:"+e.getMessage(), "╨Ю╤И╨╕╨▒╨║╨░ ╨╖╨░╨┐╤А╨╛╤Б╨░ ╤Б╨╛╤Б╤В╨╛╤П╨╜╨╕╤П");
-                jlbStatus.setText("╨Ю╤И╨╕╨▒╨║╨░ ╨┐╤А╨╕ ╨╖╨░╨┐╤А╨╛╤Б╨╡ ╤Б╨╛╤Б╤В╨╛╤П╨╜╨╕╤П ╨┐╤А╨╕╨▒╨╛╤А╨░:"+e.getMessage());
+                doErrorMessage("Ошибка при запросе состояния прибора:"+e.getMessage(), "Ошибка запроса состояния");
+                jlbStatus.setText("Ошибка при запросе состояния прибора:"+e.getMessage());
             }
             currentState = status;
-            jlbStatus.setText("╨в╨╡╨║╤Г╤Й╨╡╨╡ ╤Б╨╛╤Б╤В╨╛╤П╨╜╨╕╨╡ ╨┐╤А╨╕╨▒╨╛╤А╨░: " + status.getName());
+            jlbStatus.setText("Текущее состояние прибора: " + status.getName());
         } else {
-            doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░. ╨Я╨╛╤А╤В ╨╜╨╡ ╨╕╨╜╨╕╤Ж╨╕╨░╨╗╨╕╨╖╨╕╤А╨╛╨▓╨░╨╜." , "╨Ю╤И╨╕╨▒╨║╨░ ╨╖╨░╨┐╤А╨╛╤Б╨░ ╤Б╨╛╤Б╤В╨╛╤П╨╜╨╕╤П");
-            jlbStatus.setText( "╨Ю╤И╨╕╨▒╨║╨░ 001. ╨Я╨╛╤А╤В ╨╜╨╡ ╨╛╤В╨║╤А╤Л╤В.");
+            doErrorMessage("Ошибка. Порт не инициализирован." , "Ошибка запроса состояния");
+            jlbStatus.setText( "Ошибка 001. Порт не открыт.");
         }
     }
 
@@ -385,14 +385,14 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             try {
                 curveDeviceCommander.sendSleep();
             } catch (Exception e) {
-                doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░ ╨┐╤А╨╕ ╨╛╤В╨┐╤А╨░╨▓╨║╨╡ ╨║╨╛╨╝╨░╨╜╨┤╤Л SLEEP ╨┐╤А╨╕╨▒╨╛╤А╨░:"+e.getMessage(), "╨Ю╤И╨╕╨▒╨║╨░ ╨╛╤В╨┐╤А╨░╨▓╨║╨╕ ╨║╨╛╨╝╨░╨╜╨┤╤Л");
-                jlbStatus.setText("╨Ю╤И╨╕╨▒╨║╨░ ╨┐╤А╨╕ ╨╛╤В╨┐╤А╨░╨▓╨║╨╡ ╨║╨╛╨╝╨░╨╜╨┤╤Л SLEEP ╨┐╤А╨╕╨▒╨╛╤А╨░:"+e.getMessage());
+                doErrorMessage("Ошибка при отправке команды SLEEP прибора:"+e.getMessage(), "Ошибка отправки команды");
+                jlbStatus.setText("Ошибка при отправке команды SLEEP прибора:"+e.getMessage());
             }
-            jlbStatus.setText("╨Ю╤В╨┐╤А╨░╨▓╨╗╨╡╨╜╨░ ╨║╨╛╨╝╨░╨╜╨┤╨░ SLEEP");
+            jlbStatus.setText("Отправлена команда SLEEP");
             getStateCmdActionHandler(null);
         } else {
-            doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░. ╨Я╨╛╤А╤В ╨╜╨╡ ╨╕╨╜╨╕╤Ж╨╕╨░╨╗╨╕╨╖╨╕╤А╨╛╨▓╨░╨╜." , "╨Ю╤И╨╕╨▒╨║╨░ ╨╛╤В╨┐╤А╨░╨▓╨║╨╕ SLEEP");
-            jlbStatus.setText( "╨Ю╤И╨╕╨▒╨║╨░ 001. ╨Я╨╛╤А╤В ╨╜╨╡ ╨╛╤В╨║╤А╤Л╤В.");
+            doErrorMessage("Ошибка. Порт не инициализирован." , "Ошибка отправки SLEEP");
+            jlbStatus.setText( "Ошибка 001. Порт не открыт.");
         }
     }
 
@@ -402,20 +402,20 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             try {
                 curveDeviceCommander.sendWakeUp();
             } catch (Exception e) {
-                doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░ ╨┐╤А╨╕ ╨╛╤В╨┐╤А╨░╨▓╨║╨╡ ╨║╨╛╨╝╨░╨╜╨┤╤Л WAKEUP ╨┐╤А╨╕╨▒╨╛╤А╨░:"+e.getMessage(), "╨Ю╤И╨╕╨▒╨║╨░ ╨╛╤В╨┐╤А╨░╨▓╨║╨╕ ╨║╨╛╨╝╨░╨╜╨┤╤Л");
-                jlbStatus.setText("╨Ю╤И╨╕╨▒╨║╨░ ╨┐╤А╨╕ ╨╛╤В╨┐╤А╨░╨▓╨║╨╡ ╨║╨╛╨╝╨░╨╜╨┤╤Л WAKEUP ╨┐╤А╨╕╨▒╨╛╤А╨░:"+e.getMessage());
+                doErrorMessage("Ошибка при отправке команды WAKEUP прибора:"+e.getMessage(), "Ошибка отправки команды");
+                jlbStatus.setText("Ошибка при отправке команды WAKEUP прибора:"+e.getMessage());
             }
-            jlbStatus.setText("╨Ю╤В╨┐╤А╨░╨▓╨╗╨╡╨╜╨░ ╨║╨╛╨╝╨░╨╜╨┤╨░ WAKEUP");
+            jlbStatus.setText("Отправлена команда WAKEUP");
             getStateCmdActionHandler(null);
         } else {
-            doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░. ╨Я╨╛╤А╤В ╨╜╨╡ ╨╕╨╜╨╕╤Ж╨╕╨░╨╗╨╕╨╖╨╕╤А╨╛╨▓╨░╨╜." , "╨Ю╤И╨╕╨▒╨║╨░ ╨╛╤В╨┐╤А╨░╨▓╨║╨╕ WAKEUP");
-            jlbStatus.setText( "╨Ю╤И╨╕╨▒╨║╨░ 001. ╨Я╨╛╤А╤В ╨╜╨╡ ╨╛╤В╨║╤А╤Л╤В.");
+            doErrorMessage("Ошибка. Порт не инициализирован." , "Ошибка отправки WAKEUP");
+            jlbStatus.setText( "Ошибка 001. Порт не открыт.");
         }
     }
     private String getListOfCurvesInDevice() {
-        log.debug("╨Э╨░╤З╨╕╨╜╨░╤О ╨╛╤В╨╛╨▒╤А╨░╨╢╨╡╨╜╨╕╨╡ ╤Б╨┐╨╕╤Б╨║╨░ ╨║╤А╨╕╨▓╤Л╤Е");
+        log.debug("Начинаю отображение списка кривых");
 
-        // ╨Э╨░╤Б╤В╤А╨╛╨╣╨║╨░ ╨┐╤А╨╛╨│╤А╨╡╤Б╤Б-╨▒╨░╤А╨░
+        // Настройка прогресс-бара
         jpDataTranserProggres.setVisible(true);
         jpbCommandSending.setValue(0);
         jpbCommandSending.setStringPainted(true);
@@ -427,22 +427,22 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
                 final ArrayList<CurveMetaData> resultHolder = curveDeviceCommander.getListOfCurvesInDevice(progress -> {
                     SwingUtilities.invokeLater(() -> {
                         jpbCommandSending.setValue(progress);
-                        jlbStatus.setText("╨з╤В╨╡╨╜╨╕╨╡... " + progress + "%");
-                        log.error("╨з╤В╨╡╨╜╨╕╨╡... " + progress + "%");
+                        jlbStatus.setText("Чтение... " + progress + "%");
+                        log.error("Чтение... " + progress + "%");
                     });
                 });
 
                 SwingUtilities.invokeLater(() -> {
-                    jlbStatus.setText("╨б╤З╨╕╤В╤Л╨▓╨░╨╜╨╕╨╡ ╨╖╨░╨▓╨╡╤А╤И╨╡╨╜╨╛ ╤Г╤Б╨┐╨╡╤И╨╜╨╛!");
+                    jlbStatus.setText("Считывание завершено успешно!");
                     jpbCommandSending.setValue(100);
-                    log.warn("╨Т ╨║╨╛╨╗╨╗╨╡╨║╤Ж╨╕╨╕ " + resultHolder.size());
+                    log.warn("В коллекции " + resultHolder.size());
 
                     curvesContainerUsers.removeAll();
                     curvesContainerStandart.removeAll();
-                    // ╨Ф╨╛╨▒╨░╨▓╨╗╤П╨╡╨╝ ╨║╨╜╨╛╨┐╨║╨╕ ╨┤╨╗╤П ╨▓╤Б╨╡╤Е ╨║╤А╨╕╨▓╤Л╤Е
-                    log.error("╨Э╨░╤З╨╕╨╜╨░╤О ╨┐╨╡╤А╨╡╨▒╨╛╤А ╨║╨╛╨╗╨╗╨╡╨║╤Ж╨╕╨╕");
+                    // Добавляем кнопки для всех кривых
+                    log.error("Начинаю перебор коллекции");
                     for (CurveMetaData curve : resultHolder) {
-                        //log.error("╨Я╤А╨╛╤Б╨╝╨░╤В╤А╨╕╨▓╨░╤О ╨║╤А╨╕╨▓╤Г╤О " + curve.getSensorModel());
+                        //log.error("Просматриваю кривую " + curve.getSensorModel());
                         if (curve.getIsUserCurve() != null && curve.getIsUserCurve()) {
                             curvesContainerUsers.add(createCurveButton(curve));
                         } else {
@@ -450,47 +450,47 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
                         }
                     }
 
-                    // ╨б╨╛╤Е╤А╨░╨╜╤П╨╡╨╝ ╤А╨╡╨╖╤Г╨╗╤М╤В╨░╤В ╨▓ ╨╛╤Б╨╜╨╛╨▓╨╜╨╛╨╝ ╤Б╨┐╨╕╤Б╨║╨╡
+                    // Сохраняем результат в основном списке
                     curveMetaDataInDeviceList.clear();
                     curveMetaDataInDeviceList.addAll(resultHolder);
 
-                    // ╨Я╤А╨╕╨╜╤Г╨┤╨╕╤В╨╡╨╗╤М╨╜╨╛╨╡ ╨╛╨▒╨╜╨╛╨▓╨╗╨╡╨╜╨╕╨╡ GUI
+                    // Принудительное обновление GUI
                     curvesContainerUsers.revalidate();
                     curvesContainerUsers.repaint();
                     curvesContainerStandart.revalidate();
                     curvesContainerStandart.repaint();
 
-                    // ╨г╨▒╨╡╨╢╨┤╨░╨╡╨╝╤Б╤П, ╤З╤В╨╛ ╤Б╨║╤А╨╛╨╗╨╗╨┐╨╡╨╣╨╜ ╨▓╨╕╨┤╨╕╨╝
+                    // Убеждаемся, что скроллпейн видим
                     jspReadetNamesStandartCurves.setVisible(true);
 
                 });
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> {
-                    jlbStatus.setText("╨Ю╤И╨╕╨▒╨║╨░ ╨╖╨░╨┐╨╕╤Б╨╕: " + ex.getMessage());
-                    log.error("╨Ю╤И╨╕╨▒╨║╨░ ╨╖╨░╨┐╨╕╤Б╨╕ ╨▓ ╤Г╤Б╤В╤А╨╛╨╣╤Б╤В╨▓╨╛", ex);
+                    jlbStatus.setText("Ошибка записи: " + ex.getMessage());
+                    log.error("Ошибка записи в устройство", ex);
                 });
             }
         }).start();
 
-        return "╨Ч╨░╨▓╨╡╤А╤И╨╡╨╜╨╛ ╨┐╨╛╨╗╤Г╤З╨╡╨╜╨╕╨╡ ╤Б╨┐╨╕╤Б╨║╨░ ╨║╤А╨╕╨▓╤Л╤Е";
+        return "Завершено получение списка кривых";
     }
 
     private JButton createCurveButton(CurveMetaData curve) {
-        //log.info("╨б╨╛╨╖╨┤╨░╤О ╨║╨╜╨╛╨┐╨║╤Г ╨║╤А╨╕╨▓╨╛╨╕╠Ж " + curve.getSensorModel());
+        //log.info("Создаю кнопку кривой " + curve.getSensorModel());
         String buttonText = String.format("%s -- %s (SN: %s)",
                 curve.getNumberInDeviceMemory(), curve.getSensorModel(), curve.getSerialNumber());
 
         JButton curveButton = new JButton(buttonText);
-        curveButton.setAlignmentX(Component.LEFT_ALIGNMENT); // ╨Т╤Л╤А╨░╨▓╨╜╨╕╨▓╨░╨╜╨╕╨╡ ╨┐╨╛ ╨╗╨╡╨▓╨╛╨╝╤Г ╨║╤А╨░╤О
+        curveButton.setAlignmentX(Component.LEFT_ALIGNMENT); // Выравнивание по левому краю
         curveButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, curveButton.getPreferredSize().height));
 
-        // ╨б╨╛╤Е╤А╨░╨╜╤П╨╡╨╝ ╤Б╨▓╤П╨╖╤М ╨║╨╜╨╛╨┐╨║╨╕ ╤Б ╨┤╨░╨╜╨╜╤Л╨╝╨╕ ╨║╤А╨╕╨▓╨╛╨╣
+        // Сохраняем связь кнопки с данными кривой
         buttonCurveMap.put(curveButton, curve);
 
-        // ╨Ф╨╛╨▒╨░╨▓╨╗╤П╨╡╨╝ ╨▓╤Б╨┐╨╗╤Л╨▓╨░╤О╤Й╤Г╤О ╨┐╨╛╨┤╤Б╨║╨░╨╖╨║╤Г ╤Б ╨┤╨╡╤В╨░╨╗╤П╨╝╨╕
+        // Добавляем всплывающую подсказку с деталями
         curveButton.setToolTipText(createTooltip(curve));
 
-        // ╨Ю╨▒╤А╨░╨▒╨╛╤В╤З╨╕╨║ ╨║╨╗╨╕╨║╨░
+        // Обработчик клика
         curveButton.addActionListener(e -> {
             CurveMetaData selectedCurve = buttonCurveMap.get(e.getSource());
             if (selectedCurve != null) {
@@ -514,24 +514,24 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         setAddressForWrite(curve.getNumberInDeviceMemory());
         jpDataTranserProggres.setVisible(true);
         jpbCommandSending.setValue(0);
-        jlbStatus.setText("╨Э╨░╤З╨░╤В╨╛ ╤З╤В╨╡╨╜╨╕╨╡ ╨║╤А╨╕╨▓╨╛╨╣...");
+        jlbStatus.setText("Начато чтение кривой...");
         new Thread(() -> {
-            log.warn("╨С╤Г╨┤╨╡╤В ╨╛╤В╨┐╤А╨░╨▓╨╗╨╡╨╜╨░ ╨║╨╛╨╝╨░╨╜╨┤╨░ CRVPT? " + curve.getNumberInDeviceMemory() + ",1");
+            log.warn("Будет отправлена команда CRVPT? " + curve.getNumberInDeviceMemory() + ",1");
             CurveDeviceCommander curveDeviceCommander = new CurveDeviceCommander(comPort);
 
             try {
                 List<Map.Entry<Double, Double>> curvePoints = curveDeviceCommander.readCurveFromDevice(
                         curve.getNumberInDeviceMemory(),
                         progress -> {
-                            // ╨Ю╨▒╨╜╨╛╨▓╨╗╤П╨╡╨╝ ╨┐╤А╨╛╨│╤А╨╡╤Б╤Б ╨▓ ╨┐╨╛╤В╨╛╨║╨╡ GUI
+                            // Обновляем прогресс в потоке GUI
                             SwingUtilities.invokeLater(() -> {
                                 jpbCommandSending.setValue(progress);
-                                jlbStatus.setText("╨з╤В╨╡╨╜╨╕╨╡ ╨┐╨╛╨╗╨╕╨╜╨╛╨╝╨░... " + progress + "%");
-                                log.info("╨Я╤А╨╛╨│╤А╨╡╤Б╤Б ╤З╤В╨╡╨╜╨╕╤П: " + progress + "%");
+                                jlbStatus.setText("Чтение полинома... " + progress + "%");
+                                log.info("Прогресс чтения: " + progress + "%");
                             });
                         });
 
-                // ╨Я╨╛╤Б╨╗╨╡ ╤Г╤Б╨┐╨╡╤И╨╜╨╛╨│╨╛ ╤З╤В╨╡╨╜╨╕╤П
+                // После успешного чтения
                 SwingUtilities.invokeLater(() -> {
                     try {
                         if (curvePoints == null || curvePoints.isEmpty()) {
@@ -567,15 +567,15 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
                 });
             } catch (Exception e) {
                 setCurveButtons(true);
-                doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░ ╤З╤В╨╡╨╜╨╕╤П: " + e.getMessage(), "╨Ю╤И╨╕╨▒╨║╨░ ╤З╤В╨╡╨╜╨╕╤П ╨║╤А╨╕╨▓╨╛╨╣");
+                doErrorMessage("Ошибка чтения: " + e.getMessage(), "Ошибка чтения кривой");
             }
-        }).start(); // ╨Ч╨░╨┐╤Г╤Б╨║╨░╨╡╨╝ ╤Д╨╛╨╜╨╛╨▓╤Л╨╣ ╨┐╨╛╤В╨╛╨║
+        }).start(); // Запускаем фоновый поток
 
 
     }
 
     private String createTooltip(CurveMetaData curve) {
-        return String.format("<html>╨Ь╨╛╨┤╨╡╨╗╤М: %s<br>╨б/╨╜: %s<br>╨д╨╛╤А╨╝╨░╤В: %s<br>╨Ь╨░╨║╤Б.╤В╨╡╨╝╨┐.: %dK</html>",
+        return String.format("<html>Модель: %s<br>С/н: %s<br>Формат: %s<br>Макс.темп.: %dK</html>",
                 curve.getSensorModel(),
                 curve.getSerialNumber(),
                 curve.getDataFormat().getName(),
@@ -583,7 +583,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
     }
 
 
-    // ╨Т╤Б╨┐╨╛╨╝╨╛╨│╨░╤В╨╡╨╗╤М╨╜╤Л╨╣ ╨╝╨╡╤В╨╛╨┤ ╨┤╨╗╤П ╨┐╨╛╨╕╤Б╨║╨░ ╨║╤А╨╕╨▓╨╛╨╣
+    // Вспомогательный метод для поиска кривой
     private CurveMetaData findCurveBySerial(String serial) {
         for (CurveMetaData curve : curveMetaDtataInDeviceList) {
             if (curve.getSerialNumber().equals(serial)) {
@@ -597,8 +597,8 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         CurveDeviceCommander devCommander = new CurveDeviceCommander(comPort);
 
         if (!devCommander.isPortConsistent()) {
-            log.warn("╨Я╨╛╤А╤В ╨╜╨╡ ╨╕╨╜╨╕╤Ж╨╕╨░╨╗╨╕╨╖╨╕╤А╨╛╨▓╨░╨╜");
-            jlbStatus.setText("╨Я╨╛╤А╤В ╨╜╨╡ ╨╜╨╕╤Ж╨╕╨░╨╗╨╕╨╖╨╕╤А╨╛╨▓╨░╨╜");
+            log.warn("Порт не инициализирован");
+            jlbStatus.setText("Порт не нициализирован");
             return;
         }
         String status = devCommander.pingDevice();
@@ -607,9 +607,9 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             jlbStatus.setText(status);
             return;
         }
-        // ╨Ю╨┐╤А╨╡╨┤╨╡╨╗╨╡╨╜╨╕╨╡ ╨░╨┤╤А╨╡╤Б╨░ ╨┐╨░╨╝╤П╤В╨╕. ╨Ф╨╛╤Б╤В╤Г╨┐╨╜╤Л ╨░╨┤╤А╨╡╤Б╨░ ╤Б 21 ╨┐╨╛ 64.
+        // Определение адреса памяти. Доступны адреса с 21 по 64.
         int memoryAddress = jcbMemoryAddres.getSelectedIndex() + 21;
-        // ╨Ю╨┐╤А╨╡╨┤╨╡╨╗╨╡╨╜╨╕╨╡ ╨║╤А╨╕╨▓╨╛╨╣ ╨┤╨╗╤П ╨╖╨░╨┐╨╕╤Б╨╕
+        // Определение кривой для записи
         String curveType;
         if(jcbFileSourceForWrite.getSelectedIndex() == 0){
             curveType = "FromFile";
@@ -618,24 +618,24 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         }else if(jcbFileSourceForWrite.getSelectedIndex() == 2){
             curveType = "FromCalculated";
         }else{
-            doErrorMessage("╨Э╨╡╨▓╨╡╤А╨╜╨╛ ╤Г╨║╨░╨╖╨░╨╜ ╨╕╤Б╤В╨╛╤З╨╜╨╕╨║ ╨┤╨░╨╜╨╜╤Л╤Е ╨┤╨╗╤П ╨╖╨░╨┐╨╕╤Б╨╕ ╨▓ ╨┐╤А╨╕╨▒╨╛╤А", "╨Ю╤И╨╕╨▒╨║╨░ ╨╖╨░╨┐╨╕╤Б╨╕ ╨▓ ╨┐╤А╨╕╨▒╨╛╤А");
+            doErrorMessage("Неверно указан источник данных для записи в прибор", "Ошибка записи в прибор");
             return;
         }
-        log.info("╨Ч╨░╨┐╨╕╤Б╤М {" + curveType + "} ╤Д╨░╨╣╨╗╨░");
+        log.info("Запись {" + curveType + "} файла");
 
         if (!curveStorage.isContains(curveType)) {
-            jlbStatus.setText("╨Ф╨░╨╜╨╜╤Л╨╡ ╨┤╨╗╤П ╨╖╨░╨┐╨╕╤Б╨╕ " + curveType + " ╨║╤А╨╕╨▓╨╛╨╣ ╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜╤Л");
-            doErrorMessage("╨Ф╨░╨╜╨╜╤Л╨╡ ╨┤╨╗╤П ╨╖╨░╨┐╨╕╤Б╨╕ " + curveType + " ╨║╤А╨╕╨▓╨╛╨╣ ╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜╤Л", "╨Ю╤И╨╕╨▒╨╛╤З╨║╨░");
+            jlbStatus.setText("Данные для записи " + curveType + " кривой не найдены");
+            doErrorMessage("Данные для записи " + curveType + " кривой не найдены", "Ошибочка");
             return;
         }
 
         if(currentState != StateWords.SLP) {
-            doErrorMessage("╨Ф╨╗╤П ╨┐╤А╨╕╨╝╨╡╨╜╨╡╨╜╨╕╤П ╨┐╨╛╨╗╨╕╨╜╨╛╨╝╨░ ╨▓ ╨┐╤А╨╕╨▒╨╛╤А ╨╜╨╡╨╛╨▒╤Е╨╛╨┤╨╕╨╝╨╛ ╨╛╤В╨┐╤А╨░╨▓╨╕╤В╤М ╨║╨╛╨╝╨░╨╜╨┤╤Г SLEEP. ╨Ч╨░╨┐╨╕╤Б╤Л╨▓╨░╨╡╨╝╤Л╨╡ ╨┤╨░╨╜╨╜╤Л╨╡ ╨▒╤Г╨┤╤Г╤В ╨┐╤А╨╛╨╕╨│╨╜╨╛╤А╨╕╤А╨╛╨▓╨░╨╜╤Л. ╨в╨╡╨║╤Г╤Й╨╕╨╣ ╤Б╤В╨░╤В╤Г╤Б:" + currentState.getName(), "╨Т╨╜╨╕╨╝╨░╨╜╨╕╨╡!");
+            doErrorMessage("Для применения полинома в прибор необходимо отправить команду SLEEP. Записываемые данные будут проигнорированы. Текущий статус:" + currentState.getName(), "Внимание!");
         }
-        // ╨Я╨╛╨╗╤Г╤З╨╡╨╜╨╕╨╡ ╨┤╨░╨╜╨╜╤Л╤Е ╨║╤А╨╕╨▓╨╛╨╣
+        // Получение данных кривой
         CurveData curve = curveStorage.getCurve(curveType);
 
-        // ╨Э╨░╤Б╤В╤А╨╛╨╣╨║╨░ ╨┐╤А╨╛╨│╤А╨╡╤Б╤Б-╨▒╨░╤А╨░
+        // Настройка прогресс-бара
         jpDataTranserProggres.setVisible(true);
         jpbCommandSending.setValue(0);
         jpbCommandSending.setStringPainted(true);
@@ -643,21 +643,21 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         new Thread(() -> {
             try {
                 devCommander.writeCurveToDevice(curve, memoryAddress, progress -> {
-                    // ╨Ю╨▒╨╜╨╛╨▓╨╗╨╡╨╜╨╕╨╡ UI ╨▓ ╨┐╨╛╤В╨╛╨║╨╡ EDT
+                    // Обновление UI в потоке EDT
                     SwingUtilities.invokeLater(() -> {
                         jpbCommandSending.setValue(progress);
-                        jlbStatus.setText("╨Ч╨░╨┐╨╕╤Б╤М... " + progress + "%");
+                        jlbStatus.setText("Запись... " + progress + "%");
                     });
                 });
 
                 SwingUtilities.invokeLater(() -> {
-                    jlbStatus.setText("╨Ч╨░╨┐╨╕╤Б╤М ╨╖╨░╨▓╨╡╤А╤И╨╡╨╜╨░ ╤Г╤Б╨┐╨╡╤И╨╜╨╛!");
+                    jlbStatus.setText("Запись завершена успешно!");
                     jpbCommandSending.setValue(100);
                 });
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> {
-                    jlbStatus.setText("╨Ю╤И╨╕╨▒╨║╨░ ╨╖╨░╨┐╨╕╤Б╨╕: " + ex.getMessage());
-                    log.error("╨Ю╤И╨╕╨▒╨║╨░ ╨╖╨░╨┐╨╕╤Б╨╕ ╨▓ ╤Г╤Б╤В╤А╨╛╨╣╤Б╤В╨▓╨╛", ex);
+                    jlbStatus.setText("Ошибка записи: " + ex.getMessage());
+                    log.error("Ошибка записи в устройство", ex);
                 });
             }
         }).start();
@@ -675,7 +675,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             count = Integer.parseInt(jtfCalculatedNumbeCounts.getText());
         } catch (NumberFormatException e) {
             jtfCalculatedNumbeCounts.setText(String.valueOf(curveStorage.getCurve("FromCalculated").getCurveMetaData().getNumberOfBreakpoints()));
-            log.warn("╨Ш╤Б╨║╨╗╤О╤З╨╡╨╜╨╕╨╡ ╨▓╨╛ ╨▓╤А╨╡╨╝╤П ╨┐╨╛╨╗╤Г╤З╨╡╨╜╨╕╤П ╤З╨╕╤Б╨╗╨░ ╨╕╨╖ ╤Б╤В╤А╨╛╨║╨╕ CurvePointsCount" + e.getMessage());
+            log.warn("Исключение во время получения числа из строки CurvePointsCount" + e.getMessage());
             //e.printStackTrace();
         }
         if (count != null) {
@@ -686,7 +686,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
     private void updateOnEnterCurveSerialNumber() {
         if (jtfCalculatedSerialNumber.getText() == null || jtfCalculatedSerialNumber.getText().isEmpty()) {
-            log.warn("╨Я╨╛╨┐╤Л╤В╨║╨░ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨║╨╕ null-╤Б╤В╤А╨╛╨║╨╕ ╨║╨░╨║ ╤Б╨╡╤А╨╕╨╣╨╜╤Л╨╣ ╨╜╨╛╨╝╨╡╤А ╤Б╨╡╨╜╤Б╨╛╤А╨░");
+            log.warn("Попытка установки null-строки как серийный номер сенсора");
             jtfCalculatedSerialNumber.setText(curveStorage.getCurve("FromCalculated").getCurveMetaData().getSerialNumber());
         } else {
             curveStorage.getCurve("FromCalculated").getCurveMetaData().setSerialNumber(jtfCalculatedSerialNumber.getText());
@@ -701,7 +701,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
     private void updateOnEnterCurvePointsLimit() {
         if (jtfCalculatedPointLimit.getText() == null || jtfCalculatedPointLimit.getText().isEmpty()) {
-            log.warn("╨Я╨╛╨┐╤Л╤В╨║╨░ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨║╨╕ null-╤Б╤В╤А╨╛╨║╨╕ CurvePointsLimit");
+            log.warn("Попытка установки null-строки CurvePointsLimit");
             jtfCalculatedPointLimit.setText(String.valueOf(curveStorage.getCurve("FromCalculated").getCurveMetaData().getSetPointLimit()));
         } else {
             Integer num = null;
@@ -709,7 +709,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
                 num = Integer.parseInt(jtfCalculatedPointLimit.getText());
             } catch (NumberFormatException ex) {
                 jtfCalculatedPointLimit.setText(String.valueOf(curveStorage.getCurve("FromCalculated").getCurveMetaData().getSetPointLimit()));
-                log.warn("╨Ш╤Б╨║╨╗╤О╤З╨╡╨╜╨╕╨╡ ╨▓╨╛ ╨▓╤А╨╡╨╝╤П ╨┐╨╛╨╗╤Г╤З╨╡╨╜╨╕╤П ╤З╨╕╤Б╨╗╨░ ╨╕╨╖ ╤Б╤В╤А╨╛╨║╨╕ OnEnterCurvePointsLimit" + ex.getMessage());
+                log.warn("Исключение во время получения числа из строки OnEnterCurvePointsLimit" + ex.getMessage());
                 //ex.printStackTrace();
             }
             if (num != null) {
@@ -720,7 +720,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
     private void updateOnEnterCurvePointsCount() {
         if (jtfCalculatedNumbeCounts.getText() == null || jtfCalculatedNumbeCounts.getText().isEmpty()) {
-            log.warn("╨Я╨╛╨┐╤Л╤В╨║╨░ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨║╨╕ null-╤Б╤В╤А╨╛╨║╨╕ CountEdited");
+            log.warn("Попытка установки null-строки CountEdited");
             jtfCalculatedNumbeCounts.setText(String.valueOf(curveStorage.getCurve("FromCalculated").getCurveMetaData().getNumberOfBreakpoints()));
         } else {
             Integer count = null;
@@ -728,7 +728,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
                 count = Integer.parseInt(jtfCalculatedNumbeCounts.getText());
             } catch (NumberFormatException e) {
                 jtfCalculatedNumbeCounts.setText(String.valueOf(curveStorage.getCurve("FromCalculated").getCurveMetaData().getNumberOfBreakpoints()));
-                log.warn("╨Ш╤Б╨║╨╗╤О╤З╨╡╨╜╨╕╨╡ ╨▓╨╛ ╨▓╤А╨╡╨╝╤П ╨┐╨╛╨╗╤Г╤З╨╡╨╜╨╕╤П ╤З╨╕╤Б╨╗╨░ ╨╕╨╖ ╤Б╤В╤А╨╛╨║╨╕ OnEnterCurvePointsCount" + e.getMessage());
+                log.warn("Исключение во время получения числа из строки OnEnterCurvePointsCount" + e.getMessage());
                 //e.printStackTrace();
             }
             if (count != null) {
@@ -739,7 +739,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
     private void updateOnEnterCurveTermKoefType() {
         if (jtfCalculatedTermCoef.getText() == null || jtfCalculatedTermCoef.getText().isEmpty()) {
-            log.warn("╨Я╨╛╨┐╤Л╤В╨║╨░ ╤Г╤Б╤В╨░╨╜╨╛╨▓╨║╨╕ null-╤Б╤В╤А╨╛╨║╨╕ ╨║╨░╨║ ╤В╨╡╨╝╨┐╨╡╤А╨░╤В╤Г╤А╨╜╨╛╨│╨╛ ╨║╨╛╤Н╤Д╤Д╨╕╤Ж╨╕╨╡╨╜╤В╨░");
+            log.warn("Попытка установки null-строки как температурного коэффициента");
             jtfCalculatedTermCoef.setText(curveStorage.getCurve("FromCalculated").getCurveMetaData().getTemperatureCoefficient());
         } else {
             curveStorage.getCurve("FromCalculated").getCurveMetaData().setTemperatureCoefficient(jtfCalculatedTermCoef.getText());
@@ -754,7 +754,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             if (curveStorage.isContains("FromCalculated")){
                 jlpCalculatedPointLimit.setText(String.valueOf(curveStorage.getCurve("FromCalculated").getCurveMetaData().getSetPointLimit()));
             }
-            log.warn("╨Ш╤Б╨║╨╗╤О╤З╨╡╨╜╨╕╨╡ ╨▓╨╛ ╨▓╤А╨╡╨╝╤П ╨┐╨╛╨╗╤Г╤З╨╡╨╜╨╕╤П ╤З╨╕╤Б╨╗╨░ ╨╕╨╖ ╤Б╤В╤А╨╛╨║╨╕ OnEditeCurvePointsLimit" + e.getMessage());
+            log.warn("Исключение во время получения числа из строки OnEditeCurvePointsLimit" + e.getMessage());
         }
         if (num != null) {
             if (curveStorage.isContains("FromCalculated"))
@@ -779,12 +779,12 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
     }
 
 
-    // ╨Ю╨▒╤А╨░╨▒╨╛╤В╤З╨╕╨║ ╨▓╤Л╨▒╨╛╤А╨░ ╤Д╨░╨╣╨╗╨░
+    // Обработчик выбора файла
     private void handleFileSelection(ActionEvent e) {
         try {
             fileHandler.selectFileToOpen();
         } catch (CurveFileAccessException ex) {
-            doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░ ╨┐╤А╨╕ ╨╛╤В╨║╤А╤Л╤В╨╕╨╕ ╤Д╨░╨╣╨╗╨░: ["+ex.getMessage()+"]", "╨Ю╤И╨╕╨▒╨║╨░");
+            doErrorMessage("Ошибка при открытии файла: ["+ex.getMessage()+"]", "Ошибка");
             return;
         }
         if(fileHandler.getSelectedFileToOpen() != null){
@@ -794,16 +794,16 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             try {
                 read = ser.deserializeCurveData(fileHandler.getSelectedFileToOpen());
             } catch (CurveFileSerializationException ex) {
-                doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░ ╨┐╤А╨╕ ╤А╨░╨╖╨▒╨╛╤А╨╡ ╤Д╨░╨╣╨╗╨░: ["+ex.getMessage()+"]", "╨Ю╤И╨╕╨▒╨║╨░");
+                doErrorMessage("Ошибка при разборе файла: ["+ex.getMessage()+"]", "Ошибка");
                 return;
             }
             updateCurveInfoFromFile(read.getCurveMetaData());
             curveStorage.addOrUpdateCurve("FromFile", read);
 
-            // ╨Ю╨▒╨╜╨╛╨▓╨╗╨╡╨╜╨╕╨╡ ╤В╨░╨▒╨╗╨╕╤Ж╤Л
+            // Обновление таблицы
             updateDataTable(read, jtbFromFilePreview);
 
-            // ╨Я╨╛╤Б╤В╤А╨╛╨╡╨╜╨╕╨╡ ╨│╤А╨░╤Д╨╕╨║╨░
+            // Построение графика
             buildGraph(curveStorage.getCurve("FromFile"), fromFileSeries);
         }
     }
@@ -830,13 +830,13 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         try {
             calculatedCurveData = calc.calculateActionHandlerNew(kelvinString, voltsString, selectedCurve);
         } catch (CurveCalculationException ex) {
-            jlbStatus.setText("╨Я╤А╨╛╨╕╨╖╨╛╤И╨╗╨░ ╨╛╤И╨╕╨▒╨║╨░ ╨▓╨╛ ╨▓╤А╨╡╨╝╤П ╤А╨░╤Б╤З╨╡╤В╨░ ╨║╤А╨╕╨▓╨╛╨╣" + ex.getMessage());
-            doErrorMessage("╨Я╤А╨╛╨╕╨╖╨╛╤И╨╗╨░ ╨╛╤И╨╕╨▒╨║╨░ ╨▓╨╛ ╨▓╤А╨╡╨╝╤П ╤А╨░╤Б╤З╨╡╤В╨░ ╨║╤А╨╕╨▓╨╛╨╣: " + ex.getMessage(), "╨Ю╤И╨╕╨▒╨║╨░");
+            jlbStatus.setText("Произошла ошибка во время расчета кривой" + ex.getMessage());
+            doErrorMessage("Произошла ошибка во время расчета кривой: " + ex.getMessage(), "Ошибка");
         }
 
         curveStorage.addOrUpdateCurve("FromCalculated", calculatedCurveData.getCurveData());
-        jlbNearestPoint.setText(String.format("╨С╨╗╨╕╨╢.╤В.: %.2fK", calculatedCurveData.getNearestPoint()));
-        jlbAddingVolts.setText(String.format("╨в╨╛╤З╨║╨╕ ╤Б╨╝╨╡╤Й╨╡╨╜╤Л ╨╜╨░: %.4fV", calculatedCurveData.getShiftSize()));
+        jlbNearestPoint.setText(String.format("Ближ.т.: %.2fK", calculatedCurveData.getNearestPoint()));
+        jlbAddingVolts.setText(String.format("Точки смещены на: %.4fV", calculatedCurveData.getShiftSize()));
         updateCurveInfoCalculated(calculatedCurveData.getCurveData().getCurveMetaData());
         buildGraph(calculatedCurveData.getCurveData(), calculatedSeries);
         updateDataTable(calculatedCurveData.getCurveData(), jtbCalculatedPreview);
@@ -885,7 +885,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             if (!filePath.endsWith(extension)) {
                 selectedFile = new File(filePath + extension);
             }
-            //ToDO ╨▓╤Л╨▒╨╛╤А ╨╕╤Б╤В╨╛╤З╨╜╨╕╨║╨░ ╨┤╨░╨╜╨╜╤Л╤Е
+            //ToDO выбор источника данных
             CurveMetaData metaData = curveStorage.getCurve("FromCalculated").getCurveMetaData();
             List<Map.Entry<Double, Double>> CurveData = curveStorage.getCurve("FromCalculated").getCurvePoints();
 
@@ -911,7 +911,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
                     writer.println("Measurement (Volts)\tTemp (K)");
                 }
 
-                // ╨д╨╛╤А╨╝╨░╤В╨╕╤А╨╛╨▓╨░╨╜╨╕╨╡ ╤З╨╕╤Б╨╡╨╗ ╨▓ ╤Н╨║╤Б╨┐╨╛╨╜╨╡╨╜╤Ж╨╕╨░╨╗╤М╨╜╤Г╤О ╤Д╨╛╤А╨╝╤Г
+                // Форматирование чисел в экспоненциальную форму
                 Function<Double, String> formatExponential = value ->
                         String.format(Locale.US, "%.5E", value)
                                 .replace("E-0", "E-")
@@ -935,7 +935,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
                                 valueStr.length() > 11 ? valueStr.substring(0, 11) : valueStr,
                                 tempStr);
                     } else {
-                        // ╨Ф╨╗╤П curve ╤Д╨╛╤А╨╝╨░╤В╨╕╤А╤Г╨╡╨╝ ╨╛╨▒╨░ ╨╖╨╜╨░╤З╨╡╨╜╨╕╤П ╨▓ ╤Н╨║╤Б╨┐╨╛╨╜╨╡╨╜╤Ж╨╕╨░╨╗╤М╨╜╤Г╤О ╤Д╨╛╤А╨╝╤Г
+                        // Для curve форматируем оба значения в экспоненциальную форму
                         String valueStr = formatExponential.apply(value);
                         String tempStr = formatExponential.apply(temperature);
 
@@ -947,8 +947,8 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
                 jlbSavedFile.setText(selectedFile.getAbsolutePath());
             } catch (FileNotFoundException ex) {
-                log.error("╨Ю╤И╨╕╨▒╨║╨░ ╤Б╨╛╤Е╤А╨░╨╜╨╡╨╜╨╕╤П ╤Д╨░╨╣╨╗╨░", ex);
-                doErrorMessage("╨Ю╤И╨╕╨▒╨║╨░ ╤Б╨╛╤Е╤А╨░╨╜╨╡╨╜╨╕╤П: " + ex.getMessage(), "╨Ю╤И╨╕╨▒╨║╨░");
+                log.error("Ошибка сохранения файла", ex);
+                doErrorMessage("Ошибка сохранения: " + ex.getMessage(), "Ошибка");
             }
         }
     }
@@ -972,7 +972,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         chartPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
         chartPanel.setBackground(Color.white);
 
-        // ╨г╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╨╡ layout ╨┤╨╗╤П jpnGraph
+        // Установите layout для jpnGraph
         jpnGraph.setLayout(new BorderLayout());
         jpnGraph.add(chartPanel, BorderLayout.CENTER);
     }
@@ -991,18 +991,18 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         plot.setRangeGridlinePaint(Color.lightGray);
         plot.setDomainGridlinePaint(Color.lightGray);
 
-        // ╨Э╨░╤Б╤В╤А╨╛╨╣╨║╨░ ╤А╨╡╨╜╨┤╨╡╤А╨╡╤А╨░
+        // Настройка рендерера
         XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer();
-        // ╨Э╨░╤Б╤В╤А╨╛╨╣╨║╨╕ ╨┤╨╗╤П ╨Ъ╨Р╨Ц╨Ф╨Ю╨Щ ╤Б╨╡╤А╨╕╨╕ (0, 1, 2)
-        // ╨б╨╡╤А╨╕╤П 0 (fromFileSeries): ╨б╨╕╨╜╨╕╨╣
+        // Настройки для КАЖДОЙ серии (0, 1, 2)
+        // Серия 0 (fromFileSeries): Синий
         renderer.setSeriesPaint(0, Color.BLUE);
         renderer.setSeriesStroke(0, new BasicStroke(2.0f));
 
-        // ╨б╨╡╤А╨╕╤П 1 (calculatedSeries): ╨Ъ╤А╨░╤Б╨╜╤Л╨╣
+        // Серия 1 (calculatedSeries): Красный
         renderer.setSeriesPaint(1, Color.RED);
         renderer.setSeriesStroke(1, new BasicStroke(2.0f));
 
-        // ╨б╨╡╤А╨╕╤П 2 (fromDeviceSeries): ╨Ч╨╡╨╗╨╡╨╜╤Л╨╣
+        // Серия 2 (fromDeviceSeries): Зеленый
         renderer.setSeriesPaint(2, Color.GREEN);
         renderer.setSeriesStroke(2, new BasicStroke(2.0f));
 
@@ -1101,30 +1101,30 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
     private void updateDataTable(CurveData CurveData, JTable table) {
         if(CurveData == null){
-            doErrorMessage("╨Ф╨╗╤П ╨╛╨▒╨╜╨╛╨▓╨╗╨╡╨╜╨╕╤П ╤В╨░╨▒╨╗╨╕╤Ж╤Л '╨╕╨╖ ╤Д╨░╨╣╨╗╨░' ╨┐╨╡╤А╨╡╨┤╨░╨╜ ╨┐╤Г╤Б╤В╨╛╨╣ ╨╛╨▒╤К╨╡╨║╤В ╨┤╨░╨╜╨╜╤Л╤Е","╨Ю╤И╨╕╨▒╨╛╤З╨║╨░");
+            doErrorMessage("Для обновления таблицы 'из файла' передан пустой объект данных","Ошибочка");
             return;
         }
 
         if(CurveData.getCurveMetaData() == null){
-            doErrorMessage("╨Ф╨╗╤П ╨╛╨▒╨╜╨╛╨▓╨╗╨╡╨╜╨╕╤П ╤В╨░╨▒╨╗╨╕╤Ж╤Л '╨╕╨╖ ╤Д╨░╨╣╨╗╨░' ╨┐╨╡╤А╨╡╨┤╨░╨╜ ╨╛╨▒╤К╨╡╨║╤В ╨┤╨░╨╜╨╜╤Л╤Е null ╨┐╨╛╨╗╨╡╨╝ MetaData","╨Ю╤И╨╕╨▒╨╛╤З╨║╨░");
+            doErrorMessage("Для обновления таблицы 'из файла' передан объект данных null полем MetaData","Ошибочка");
             return;
         }
 
         if(CurveData.getCurveMetaData().getDataFormat() == null){
-            doErrorMessage("╨Ф╨╗╤П ╨╛╨▒╨╜╨╛╨▓╨╗╨╡╨╜╨╕╤П ╤В╨░╨▒╨╗╨╕╤Ж╤Л '╨╕╨╖ ╤Д╨░╨╣╨╗╨░' ╨┐╨╡╤А╨╡╨┤╨░╨╜ ╨╛╨▒╤К╨╡╨║╤В ╨┤╨░╨╜╨╜╤Л╤Е MetaData null ╨┐╨╛╨╗╨╡╨╝ DataFormat","╨Ю╤И╨╕╨▒╨╛╤З╨║╨░");
+            doErrorMessage("Для обновления таблицы 'из файла' передан объект данных MetaData null полем DataFormat","Ошибочка");
             return;
         }
-        // ╨Ч╨░╨│╨╛╨╗╨╛╨▓╨║╨╕ ╤Б╤В╨╛╨╗╨▒╤Ж╨╛╨▓
+        // Заголовки столбцов
         String[] header = CurveData.getCurveMetaData().getDataFormat().getName().split("vs");
 
-        //╨Ч╨░╨┐╨╛╨╗╨╜╨╡╨╜╨╕╨╡ ╤В╨░╨▒╨╗╨╕╤Ж╤Л
-        // ╨Ф╨╛╨▒╨░╨▓╨╗╤П╨╡╨╝ ╨╜╨╛╨▓╤Л╨╡ ╤В╨╛╤З╨║╨╕ ╨┤╨░╨╜╨╜╤Л╤Е ╤З╨╡╤А╨╡╨╖ ╨╗╤П╨╝╨▒╨┤╨╛╤З╨║╤Г
+        //Заполнение таблицы
+        // Добавляем новые точки данных через лямбдочку
         ArrayList<String[]> rowsList = new ArrayList<>();
         CurveData.getCurvePoints().forEach(it -> {
             rowsList.add(new String[]{String.valueOf(it.getKey()), String.valueOf(it.getValue())});
         });
 
-        // ╨г╤Б╤В╨░╨╜╨╛╨▓╨║╨░ ╨╝╨╛╨┤╨╡╨╗╨╕ ╤В╨░╨▒╨╗╨╕╤Ж╤Л
+        // Установка модели таблицы
         table.setModel(new DefaultTableModel(rowsList.toArray(new String[0][0]), header));
     }
 
@@ -1133,11 +1133,11 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         series.clear();
         if(CurveData == null){
             if(series != null){
-                doErrorMessage("╨Т ╨│╤А╨░╤Д╨╕╨║ ╨┐╨╡╤А╨╡╨┤╨░╨╜╤Л null ╨┤╨░╨╜╨╜╤Л╨╡ ╨┤╨╗╤П " + series.getDescription(), "╨г╨╢╨░╤Б╤Л...");
+                doErrorMessage("В график переданы null данные для " + series.getDescription(), "Ужасы...");
             }else{
-                doErrorMessage("╨Т ╨│╤А╨░╤Д╨╕╨║ ╨┐╨╡╤А╨╡╨┤╨░╨╜╤Л null ╨┤╨░╨╜╨╜╤Л╨╡ ╨╕ ╨╕╤Е ╨║╨╛╨╜╤В╨╡╨╣╨╜╨╡╤А", "╨г╨╢╨░╤Б╤Л...");
+                doErrorMessage("В график переданы null данные и их контейнер", "Ужасы...");
             }
-            jlbStatus.setText("╨Э╨╡╤В ╨┤╨░╨╜╨╜╤Л╤Е ╨┤╨╗╤П ╨│╤А╨░╤Д╨╕╨║╨░");
+            jlbStatus.setText("Нет данных для графика");
             return;
 
         }
@@ -1149,14 +1149,14 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
     private void repaintChart() {
         if (chartPanel == null) {
-            System.out.println("╨Я╨╛╨╜╨░╨┤╨╛╨▒╨╕╨╗╨░╤Б╤М ╤А╨╡╨╕╨╜╤Ж╨╕╨░╨╗╨╕╨╖╨░╤Ж╨╕╤П ╨│╤А╨░╤Д╨╕╨║╨░");
+            System.out.println("Понадобилась реинциализация графика");
             initChart();
         }
 
-        // ╨Ю╨▒╨╜╨╛╨▓╨╗╤П╨╡╨╝ ╨│╤А╨░╤Д╨╕╨║
+        // Обновляем график
         chartPanel.repaint();
 
-        // ╨Р╨▓╤В╨╛╨╝╨░╤Б╤И╤В╨░╨▒╨╕╤А╨╛╨▓╨░╨╜╨╕╨╡
+        // Автомасштабирование
         XYPlot plot = chart.getXYPlot();
         plot.getDomainAxis().setAutoRange(true);
         plot.getRangeAxis().setAutoRange(true);
@@ -1183,7 +1183,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
             }
         }
     }
-//╨Ъ╨╛╨╗╨╕╤З╨╡╤Б╤В╨▓╨╛ ╤Б╤В╤А╨╛╨║ 1152
+//Количество строк 1152
 
     /**
      * Method generated by IntelliJ IDEA GUI Designer
@@ -1207,43 +1207,43 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jcbComSpeed = new JComboBox();
         comConnection.add(jcbComSpeed, new GridConstraints(2, 0, 1, 3, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jbOpenComPort = new JButton();
-        jbOpenComPort.setText("╨Ю╤В╨║╤А╤Л╤В╤М com-╨┐╨╛╤А╤В");
+        jbOpenComPort.setText("Открыть com-порт");
         comConnection.add(jbOpenComPort, new GridConstraints(3, 0, 1, 3, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jbCloseComPort = new JButton();
-        jbCloseComPort.setText("╨Ч╨░╨║╤А╤Л╤В╤М com-╨┐╨╛╤А╤В");
+        jbCloseComPort.setText("Закрыть com-порт");
         comConnection.add(jbCloseComPort, new GridConstraints(4, 0, 1, 3, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jpnColorStatus = new JPanel();
         jpnColorStatus.setLayout(new GridLayoutManager(2, 1, new Insets(0, 0, 0, 0), -1, -1));
         comConnection.add(jpnColorStatus, new GridConstraints(6, 0, 1, 3, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
         jlbStatus = new JLabel();
-        jlbStatus.setText("╨У╨╛╤В╨╛╨▓");
+        jlbStatus.setText("Готов");
         jpnColorStatus.add(jlbStatus, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jbCmdGetState = new JButton();
-        jbCmdGetState.setText("╨Ч╨░╨┐╤А╨╛╤Б ╤Б╨╛╤Б╤В╨╛╤П╨╜╨╕╤П");
+        jbCmdGetState.setText("Запрос состояния");
         jpnColorStatus.add(jbCmdGetState, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         tabbedPane1 = new JTabbedPane();
         comConnection.add(tabbedPane1, new GridConstraints(7, 0, 1, 3, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, new Dimension(200, 200), null, 0, false));
         final JPanel panel1 = new JPanel();
         panel1.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
-        tabbedPane1.addTab("╨Я╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╤М╤Б╨║╨╕╨╡", panel1);
+        tabbedPane1.addTab("Пользовательские", panel1);
         jspReadetNamesUsersCurves = new JScrollPane();
         panel1.add(jspReadetNamesUsersCurves, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
         final JPanel panel2 = new JPanel();
         panel2.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
-        tabbedPane1.addTab("╨б╤В╨░╨╜╨┤╨░╤А╤В╨╜╤Л╨╡", panel2);
+        tabbedPane1.addTab("Стандартные", panel2);
         jspReadetNamesStandartCurves = new JScrollPane();
         panel2.add(jspReadetNamesStandartCurves, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
         jbCmdSleep = new JButton();
-        jbCmdSleep.setText("╨Ъ╨╛╨╝╨░╨╜╨┤╨░ SLEEP");
+        jbCmdSleep.setText("Команда SLEEP");
         comConnection.add(jbCmdSleep, new GridConstraints(5, 1, 1, 2, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jbCmdWakeUp = new JButton();
-        jbCmdWakeUp.setText("╨Ъ╨╛╨╝╨░╨╜╨┤╨░ WAKEUP");
+        jbCmdWakeUp.setText("Команда WAKEUP");
         comConnection.add(jbCmdWakeUp, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         fileSelect = new JPanel();
         fileSelect.setLayout(new GridLayoutManager(1, 2, new Insets(0, 0, 0, 0), -1, -1));
         mainPane.add(fileSelect, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
         jbtSelectFile = new JButton();
-        jbtSelectFile.setText("╨Ю╤В╨║╤А╤Л╤В╤М ╤Д╨░╨╣╨╗");
+        jbtSelectFile.setText("Открыть файл");
         fileSelect.add(jbtSelectFile, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final Spacer spacer1 = new Spacer();
         fileSelect.add(spacer1, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
@@ -1256,7 +1256,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jcbFileExtensionForSave = new JComboBox();
         jpFileSave.add(jcbFileExtensionForSave, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jbtSaveFile = new JButton();
-        jbtSaveFile.setText("╨Ч╨░╨┐╨╕╤Б╤В╤М ╨▓ ╤Д╨░╨╣╨╗");
+        jbtSaveFile.setText("Записть в файл");
         jpFileSave.add(jbtSaveFile, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jcbFileSourceForSave = new JComboBox();
         jpFileSave.add(jcbFileSourceForSave, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
@@ -1276,7 +1276,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jcbFileSourceForWrite = new JComboBox();
         jpFileWrite.add(jcbFileSourceForWrite, new GridConstraints(1, 0, 1, 2, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jbtWrite = new JButton();
-        jbtWrite.setText("╨Ч╨░╨┐╨╕╤Б╨░╤В╤М ╨▓ ╨┐╤А╨╕╨▒╨╛╤А");
+        jbtWrite.setText("Записать в прибор");
         jpFileWrite.add(jbtWrite, new GridConstraints(1, 3, 1, 2, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jpEditGraph = new JPanel();
         jpEditGraph.setLayout(new GridLayoutManager(2, 4, new Insets(0, 0, 0, 0), -1, -1));
@@ -1288,35 +1288,35 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jtfVoltsMeasured.setText("0,89586");
         jpEditGraph.add(jtfVoltsMeasured, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, new Dimension(150, -1), null, 0, false));
         jbtCalculate = new JButton();
-        jbtCalculate.setText("╨а╨░╤Б╤Б╤З╨╕╤В╨░╤В╤М");
+        jbtCalculate.setText("Рассчитать");
         jpEditGraph.add(jbtCalculate, new GridConstraints(0, 3, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jlbNearestPoint = new JLabel();
-        jlbNearestPoint.setText("╨в╨╡╨╝╨┐╨╡╤А╨░╤В╤Г╤А╨░");
+        jlbNearestPoint.setText("Температура");
         jpEditGraph.add(jlbNearestPoint, new GridConstraints(1, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jlbAddingVolts = new JLabel();
-        jlbAddingVolts.setText("╨Э╨░╨┐╤А╤П╨╢╨╡╨╜╨╕╨╡");
+        jlbAddingVolts.setText("Напряжение");
         jpEditGraph.add(jlbAddingVolts, new GridConstraints(1, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jcbFileSourceForCalc = new JComboBox();
         final DefaultComboBoxModel defaultComboBoxModel2 = new DefaultComboBoxModel();
         jcbFileSourceForCalc.setModel(defaultComboBoxModel2);
         jpEditGraph.add(jcbFileSourceForCalc, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label1 = new JLabel();
-        label1.setText("╨Ф╨░╨╜╨╜╤Л╨╡");
+        label1.setText("Данные");
         jpEditGraph.add(label1, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jpGraphActions = new JPanel();
         jpGraphActions.setLayout(new GridLayoutManager(1, 4, new Insets(0, 0, 0, 0), -1, -1));
         mainPane.add(jpGraphActions, new GridConstraints(6, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
         jbtClearGraph = new JButton();
-        jbtClearGraph.setText("╨Ю╤З╨╕╤Б╤В╨╕╤В╤М ╨│╤А╨░╤Д╨╕╨║");
+        jbtClearGraph.setText("Очистить график");
         jpGraphActions.add(jbtClearGraph, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jbtAddPolyCalculated = new JButton();
-        jbtAddPolyCalculated.setText("╨Я╨╛╤Б╤В╤А╨╛╨╕╤В╤М ╨╕╨╖ ╤А╨░╤Б╤Б╤З╨╕╤В╨░╨╜╨╜╨╛╨│╨╛");
+        jbtAddPolyCalculated.setText("Построить из рассчитанного");
         jpGraphActions.add(jbtAddPolyCalculated, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jbtAddPolyFromFile = new JButton();
-        jbtAddPolyFromFile.setText("╨Я╨╛╤Б╤В╤А╨╛╨╕╤В╤М ╨╕╨╖ ╤Д╨░╨╣╨╗╨░");
+        jbtAddPolyFromFile.setText("Построить из файла");
         jpGraphActions.add(jbtAddPolyFromFile, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jbtAddPolyFromDevice = new JButton();
-        jbtAddPolyFromDevice.setText("╨Я╨╛╤Б╤В╤А╨╛╨╕╤В╤М ╨╕╨╖ ╨┐╤А╨╕╨▒╨╛╤А╨░");
+        jbtAddPolyFromDevice.setText("Построить из прибора");
         jpGraphActions.add(jbtAddPolyFromDevice, new GridConstraints(0, 3, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jpDataTranserProggres = new JPanel();
         jpDataTranserProggres.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
@@ -1327,7 +1327,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         mainPane.add(jtpFilePreview, new GridConstraints(0, 1, 8, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, new Dimension(200, 200), null, 0, false));
         jtpFromFileCurvePreview = new JPanel();
         jtpFromFileCurvePreview.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
-        jtpFilePreview.addTab("╨Ш╨╖ ╤Д╨░╨╣╨╗╨░", jtpFromFileCurvePreview);
+        jtpFilePreview.addTab("Из файла", jtpFromFileCurvePreview);
         jpFromFileCurvePreview = new JPanel();
         jpFromFileCurvePreview.setLayout(new GridLayoutManager(2, 1, new Insets(0, 0, 0, 0), -1, -1));
         jtpFromFileCurvePreview.add(jpFromFileCurvePreview, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(300, 300), new Dimension(320, -1), new Dimension(350, -1), 0, false));
@@ -1418,7 +1418,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jpFromFileTable.add(spacer9, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
         jtpCalculatedCurvePreview = new JPanel();
         jtpCalculatedCurvePreview.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
-        jtpFilePreview.addTab("╨а╨░╤Б╤Б╤З╨╕╤В╨░╨╜╨╛", jtpCalculatedCurvePreview);
+        jtpFilePreview.addTab("Рассчитано", jtpCalculatedCurvePreview);
         jpCalculatedCurvePreview = new JPanel();
         jpCalculatedCurvePreview.setLayout(new GridLayoutManager(2, 1, new Insets(0, 0, 0, 0), -1, -1));
         jtpCalculatedCurvePreview.add(jpCalculatedCurvePreview, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(300, -1), new Dimension(320, -1), new Dimension(350, -1), 0, false));
@@ -1429,7 +1429,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jpnCalculatedCurveName.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
         jpCalculatedCurveInformation.add(jpnCalculatedCurveName, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(150, -1), new Dimension(200, -1), new Dimension(200, -1), 0, false));
         jlbCalculatedCurveName = new JLabel();
-        jlbCalculatedCurveName.setText("╨Ш╨╝╤П ╨║╤А╨╕╨▓╨╛╨╣");
+        jlbCalculatedCurveName.setText("Имя кривой");
         jpnCalculatedCurveName.add(jlbCalculatedCurveName, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jtfCalculatedCurveName = new JTextField();
         jtfCalculatedCurveName.setEditable(true);
@@ -1441,7 +1441,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jpCalculatedSerialNumber.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
         jpCalculatedCurveInformation.add(jpCalculatedSerialNumber, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(150, -1), new Dimension(200, -1), new Dimension(200, -1), 0, false));
         jlbCalculatedSerialNumber = new JLabel();
-        jlbCalculatedSerialNumber.setText("╨Ш╨╝╤П ╤Б╨╡╨╜╤Б╨╛╤А╨░");
+        jlbCalculatedSerialNumber.setText("Имя сенсора");
         jpCalculatedSerialNumber.add(jlbCalculatedSerialNumber, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jtfCalculatedSerialNumber = new JTextField();
         jtfCalculatedSerialNumber.setEditable(true);
@@ -1453,7 +1453,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jpCalculatedPointLimit.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
         jpCalculatedCurveInformation.add(jpCalculatedPointLimit, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(150, -1), new Dimension(200, -1), new Dimension(200, -1), 0, false));
         jlpCalculatedPointLimit = new JLabel();
-        jlpCalculatedPointLimit.setText("╨Ь╨░╨║╤Б. ╨╖╨╜╨░╤З. (K)");
+        jlpCalculatedPointLimit.setText("Макс. знач. (K)");
         jpCalculatedPointLimit.add(jlpCalculatedPointLimit, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jtfCalculatedPointLimit = new JTextField();
         jtfCalculatedPointLimit.setEditable(true);
@@ -1465,7 +1465,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jpCalculatedCurveFormat.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
         jpCalculatedCurveInformation.add(jpCalculatedCurveFormat, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(150, -1), new Dimension(200, -1), new Dimension(200, -1), 0, false));
         jlbCalculatedCurveFormat = new JLabel();
-        jlbCalculatedCurveFormat.setText("╨д╨╛╤А╨╝╨░╤В ╨║╤А╨╕╨▓╨╛╨╣");
+        jlbCalculatedCurveFormat.setText("Формат кривой");
         jpCalculatedCurveFormat.add(jlbCalculatedCurveFormat, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jcbCalculatedCurveFormat = new JComboBox();
         jcbCalculatedCurveFormat.setEditable(true);
@@ -1477,7 +1477,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jpCalculatedTemperatCoeff.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
         jpCalculatedCurveInformation.add(jpCalculatedTemperatCoeff, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(150, -1), new Dimension(200, -1), new Dimension(200, -1), 0, false));
         jlbCalculatedTermCoef = new JLabel();
-        jlbCalculatedTermCoef.setText("╨Ч╨░╨▓╨╕╤Б╨╕╨╝╨╛╤Б╤В╤М");
+        jlbCalculatedTermCoef.setText("Зависимость");
         jpCalculatedTemperatCoeff.add(jlbCalculatedTermCoef, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jtfCalculatedTermCoef = new JTextField();
         jtfCalculatedTermCoef.setEditable(true);
@@ -1489,7 +1489,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jpCalculatedNumberOfBreakpoints.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
         jpCalculatedCurveInformation.add(jpCalculatedNumberOfBreakpoints, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(150, -1), new Dimension(200, -1), new Dimension(200, -1), 0, false));
         jlbCalculatedNumbeCounts = new JLabel();
-        jlbCalculatedNumbeCounts.setText("╨в╨╛╤З╨╡╨║ ╨▓ ╨║╤А╨╕╨▓╨╛╨╣");
+        jlbCalculatedNumbeCounts.setText("Точек в кривой");
         jpCalculatedNumberOfBreakpoints.add(jlbCalculatedNumbeCounts, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         jtfCalculatedNumbeCounts = new JTextField();
         jtfCalculatedNumbeCounts.setEditable(true);
@@ -1510,7 +1510,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
         jpCalculatedTable.add(spacer17, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
         jtpFromDeviceCurvePreview = new JPanel();
         jtpFromDeviceCurvePreview.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
-        jtpFilePreview.addTab("╨Ш╨╖ ╨┐╤А╨╕╨▒╨╛╤А╨░", jtpFromDeviceCurvePreview);
+        jtpFilePreview.addTab("Из прибора", jtpFromDeviceCurvePreview);
         jpFromDeviceCurvePreview = new JPanel();
         jpFromDeviceCurvePreview.setLayout(new GridLayoutManager(2, 1, new Insets(0, 0, 0, 0), -1, -1));
         jtpFromDeviceCurvePreview.add(jpFromDeviceCurvePreview, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(300, -1), new Dimension(320, -1), new Dimension(350, -1), 0, false));
@@ -1623,7 +1623,7 @@ public class CurveHandlerWindow extends JFrame implements Rendeble {
 
     @Override
     public void renderData() {
-        //ToDo ╨┐╤А╨╕╨┤╤Г╨╝╨░╤В╤М ╤З╤В╨╛ ╨╜╨╕╨▒╤Г╨┤╤М ╨║╤А╨░╤Б╨╕╨▓╨╛╨╡
+        //ToDo придумать что нибудь красивое
     }
 
     @Override

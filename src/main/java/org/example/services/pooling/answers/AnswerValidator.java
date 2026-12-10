@@ -7,7 +7,7 @@ import org.example.services.DeviceAnswer;
 public class AnswerValidator {
     private final AnswerLoader al;
 
-    /** DI-╤И╨╛╨▓ 2: ╨╖╨░╨│╤А╤Г╨╖╤З╨╕╨║ ╤Г╨╢╨╡ ╤Б╨╛╨┤╨╡╤А╨╢╨╕╤В ╨╕╨╜╤К╨╡╨║╤Ж╨╕╤А╨╛╨▓╨░╨╜╨╜╨╛╨╡ AnswerStorage. */
+    /** DI-шов 2: загрузчик уже содержит инъекцированное AnswerStorage. */
     public AnswerValidator(AnswerLoader al) {
         this.al = al;
     }
@@ -28,12 +28,12 @@ public class AnswerValidator {
             return false;
         }
         if(currentFieldCapacity == 0){
-            log.warn("╨Я╨╡╤А╨╡╨┤╨░╨╜ typicalFieldCapacity == 0");
+            log.warn("Передан typicalFieldCapacity == 0");
             currentFieldCapacity = answer.getAnswerReceivedValues().getValues().length;
         }
 
         if(typicalFieldCapacity == 0){
-            log.warn("╨Я╨╡╤А╨╡╨┤╨░╨╜ currentFieldCapacity == 0");
+            log.warn("Передан currentFieldCapacity == 0");
             typicalFieldCapacity = al.getUnitsArrayForSelectedClientOrTab(tab).size();
         }
 

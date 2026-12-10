@@ -4,28 +4,43 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import lombok.extern.slf4j.Slf4j;
-import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.connectionPool.AnyPoolService;
-import org.example.services.pooling.behavior.algorythms.serial.ComRule;
-import org.example.services.pooling.behavior.algorythms.ParamMetadata;
-import org.example.services.pooling.behavior.algorythms.RuleFactory;
-import org.example.services.pooling.behavior.algorythms.RuleStorage;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.properties.MyProperties;
-import javax.swing.*;
-import java.awt.*;
-import java.lang.reflect.InvocationTargetException;
-import java.util.*;
+import org.example.services.uiagnistic.CustomRulesService;
+
+import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Insets;
+import java.awt.Toolkit;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ConcurrentMap;
-import org.example.services.pooling.behavior.algorythms.serial.RuleType;
+import java.util.Map;
+
 import static org.example.gui.utilites.GuiUtilities.changeFont;
 
+/**
+ * Тонкое окно «Пользовательские правила». Шаблоны, создание и связки живут в
+ * {@link CustomRulesService}.
+ */
 @Slf4j
 public class RuleManagmentDialog extends JDialog {
-    private final RuleStorage ruleStorage = RuleStorage.getInstance();
-    private final StringBuilder sb = new StringBuilder();
+    private final CustomRulesService rules;
+
     private JPanel JP_RuleCreate;
     private JComboBox JC_SampleRules;
     private JButton BT_SelectTemplate;
@@ -34,226 +49,187 @@ public class RuleManagmentDialog extends JDialog {
     private JPanel JP_RuleAssociate;
     private JButton BT_Refresh;
     private JComboBox JC_Clients;
-    private JComboBox<String> JC_Rules;
+    private JComboBox<CustomRulesService.RuleRow> JC_Rules;
     private JButton BT_AddPair;
     private JPanel JP_ExistingRules;
-    private JComboBox<String> JC_ExistPair;
+    private JComboBox<CustomRulesService.PairRow> JC_ExistPair;
     private JButton BT_RemovePair;
     private JPanel mainPanel;
 
-    private Map<String, JComponent> currentInputCollection = new ConcurrentHashMap<>();
-    private Map<String, String> currentNeededParameters = new ConcurrentHashMap<>();
-    private List<ParamMetadata> params = null;
-    private RuleType selectedRuleType;
-    private ComRule selectedRule;
-    private ArrayList<Integer> clientsIdGui = new ArrayList<>();
-    private final AnswerStorage answerStorage;
-
-    //Порядковый номер в выпадашке: номер клиента -- правило. Потому что многие ко многим.
-    private HashMap<Integer, Map<Integer, ComRule>> guiPairRuleAndClients = new HashMap<>();
+    private final Map<String, JComponent> inputs = new LinkedHashMap<>();
+    private List<CustomRulesService.FieldSpec> fields = List.of();
+    private String selectedTemplateId;
 
     public RuleManagmentDialog(MyProperties prop, AnyPoolService anyPoolService, AnswerStorage answerStorage) {
-        System.out.println("Run");
+        this(new CustomRulesService(answerStorage));
         if (anyPoolService == null) {
             log.warn("В конструктор RuleManagmentDialog передан null anyPoolService");
         }
-        this.answerStorage = answerStorage;
-        System.out.println("2");
+    }
+
+    public RuleManagmentDialog(CustomRulesService rules) {
+        if (rules == null) {
+            throw new IllegalArgumentException("CustomRulesService is null");
+        }
+        this.rules = rules;
         setModal(false);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(mainPanel);
-        //Обновление
-        refreshGui();
+        installRenderers();
 
-        BT_SelectTemplate.addActionListener(e -> {
-            JP_Arguments.removeAll();
-            JP_Arguments.revalidate();
-            JP_Arguments.repaint();
-
-            params = null;
-            selectedRuleType = (RuleType) JC_SampleRules.getSelectedItem();
-            log.info("Selected rule: " + selectedRuleType);
-            params = ParamMetadata.fromClass(selectedRuleType.getRuleClass());
-
-
-            // Получаем метаданные для выбранного типа правила
-            if (params == null) {
-                log.error("Для выбранного класса не найдены метаданные");
-                return;
-            }
-
-            // Создаем поля ввода для каждого параметра
-            JP_Arguments.setLayout(new BoxLayout(JP_Arguments, BoxLayout.PAGE_AXIS));
-            currentInputCollection.clear();
-
-            for (ParamMetadata param : params) {
-                JLabel label = new JLabel(param.getName() + ":");
-
-                JComponent inputField = createInputField(param);
-                inputField.setName(param.getName());
-                JP_Arguments.add(label);
-                JP_Arguments.add(inputField);
-                System.out.println("inputField: " + inputField.getName());
-                currentInputCollection.put(param.getName(), inputField);
-                log.info("Создано поле ввода для параметра " + param.getName());
-
-            }
-            super.repaint();
-            refreshGui();
-        });
-
-        BT_CreateRule.addActionListener(e -> {
-            log.info("Начинаю создание правила на основе параметров из GUI");
-            if (params == null) {
-                log.warn("Нет списка парметров для считывания из GUI");
-                return;
-            }
-            currentNeededParameters.clear();
-            for (ParamMetadata param : params) {
-                if (currentInputCollection.containsKey(param.getName())) {
-                    JComponent currentInput = currentInputCollection.get(param.getName());
-                    log.info("For parameter: " + param.getName() + " typed like: " + param.getType() + "value: " + getComponentValue(currentInput, param));
-
-                    currentNeededParameters.put(param.getName(), getComponentValue(currentInput, param));
-                } else {
-                    log.warn("Для параметра " + param.getName() + " не было найдено поле ввода");
-                }
-            }
-            log.info("Завершил сбор параметров. Размер коллекции  " + currentNeededParameters.size());
-            //RuleFactory ruleFactory = new RuleFactory();
-            try {
-                selectedRule = RuleFactory.createRule(selectedRuleType.getRuleClass(), currentNeededParameters);
-            } catch (InvocationTargetException ex) {
-                log.error("InvocationTargetException" + ex.getMessage());
-                //throw new RuntimeException(ex);
-            } catch (InstantiationException ex) {
-                log.error("InstantiationException" + ex.getMessage());
-                //throw new RuntimeException(ex);
-            } catch (IllegalAccessException ex) {
-                log.error("IllegalAccessException" + ex.getMessage());
-                //throw new RuntimeException(ex);
-            }
-
-            if (selectedRule == null) {
-                log.error("Empty rule");
-                return;
-            } else {
-                log.info("Создано правило");
-                log.info(selectedRule.getRuleId());
-                log.info(selectedRule.getDescription());
-                log.info(selectedRule.getRuleType() + "");
-            }
-            log.info("Сохраняю правило в коллекцию");
-            ruleStorage.addRule(selectedRule);
-            refreshGui();
-            log.info("Закончил обновление GUI полсе создания правила");
-            ruleStorage.saveRulesToDisk();
-        });
-
-        BT_AddPair.addActionListener(e -> {
-            RuleStorage.getInstance().registryRule(clientsIdGui.get(JC_Clients.getSelectedIndex()), selectedRule);
-            refreshGui();
-        });
-
-        BT_RemovePair.addActionListener(e -> {
-            if (JC_Rules.getSelectedIndex() == -1) return;
-            ruleStorage.unRegistryRule(clientsIdGui.get(JC_Clients.getSelectedIndex()), selectedRule);
-            refreshGui();
-        });
-
-        JC_Rules.addActionListener(e -> {
-            if (JC_Rules.getSelectedIndex() == -1) return;
-            selectedRule = ruleStorage.findRule(JC_Rules.getSelectedIndex());
-        });
+        BT_SelectTemplate.addActionListener(e -> selectTemplate());
+        BT_CreateRule.addActionListener(e -> createRule());
+        BT_AddPair.addActionListener(e -> bindSelected());
+        BT_RemovePair.addActionListener(e -> unbindSelected());
+        BT_Refresh.addActionListener(e -> fillFromSnapshot());
+        fillFromSnapshot();
     }
 
-    private void updateRuleSampleList() {
-        log.info("Вызвано обновление списка шаблонов правил");
+    private void installRenderers() {
+        JC_SampleRules.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                Object shown = value instanceof CustomRulesService.Template template ? template.title() : value;
+                return super.getListCellRendererComponent(list, shown, index, isSelected, cellHasFocus);
+            }
+        });
+        JC_Clients.setRenderer(labelRenderer());
+        JC_Rules.setRenderer(labelRenderer());
+        JC_ExistPair.setRenderer(labelRenderer());
+    }
+
+    private DefaultListCellRenderer labelRenderer() {
+        return new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                String text = value == null ? "" : labelOf(value);
+                return super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
+            }
+        };
+    }
+
+    private static String labelOf(Object value) {
+        if (value instanceof CustomRulesService.ClientRow row) {
+            return row.label();
+        }
+        if (value instanceof CustomRulesService.RuleRow row) {
+            return row.label();
+        }
+        if (value instanceof CustomRulesService.PairRow row) {
+            return row.label();
+        }
+        return String.valueOf(value);
+    }
+
+    private void selectTemplate() {
+        Object selected = JC_SampleRules.getSelectedItem();
+        if (!(selected instanceof CustomRulesService.Template template)) {
+            return;
+        }
+        selectedTemplateId = template.id();
+        JP_Arguments.removeAll();
+        JP_Arguments.setLayout(new BoxLayout(JP_Arguments, BoxLayout.PAGE_AXIS));
+        inputs.clear();
+        try {
+            fields = rules.fields(selectedTemplateId);
+        } catch (IllegalArgumentException ex) {
+            showError(ex);
+            return;
+        }
+        for (CustomRulesService.FieldSpec field : fields) {
+            JComponent input = createInputField(field);
+            if (input == null) {
+                continue;
+            }
+            input.setName(field.name());
+            JP_Arguments.add(new JLabel(field.name() + ":"));
+            JP_Arguments.add(input);
+            inputs.put(field.name(), input);
+        }
+        JP_Arguments.revalidate();
+        JP_Arguments.repaint();
+    }
+
+    private void createRule() {
+        if (selectedTemplateId == null || fields.isEmpty()) {
+            log.warn("Нет списка параметров для считывания из GUI");
+            return;
+        }
+        Map<String, String> values = new LinkedHashMap<>();
+        for (CustomRulesService.FieldSpec field : fields) {
+            JComponent input = inputs.get(field.name());
+            if (input == null) {
+                log.warn("Для параметра " + field.name() + " не было найдено поле ввода");
+                continue;
+            }
+            values.put(field.name(), readInput(input));
+        }
+        try {
+            rules.create(selectedTemplateId, values);
+        } catch (RuntimeException ex) {
+            showError(ex);
+            return;
+        }
+        fillFromSnapshot();
+    }
+
+    private void bindSelected() {
+        CustomRulesService.ClientRow client =
+                (CustomRulesService.ClientRow) JC_Clients.getSelectedItem();
+        CustomRulesService.RuleRow rule =
+                (CustomRulesService.RuleRow) JC_Rules.getSelectedItem();
+        if (client == null || rule == null) {
+            return;
+        }
+        try {
+            rules.bind(client.index(), rule.index());
+        } catch (RuntimeException ex) {
+            showError(ex);
+            return;
+        }
+        fillFromSnapshot();
+    }
+
+    private void unbindSelected() {
+        if (JC_Rules.getSelectedIndex() == -1) {
+            return;
+        }
+        CustomRulesService.ClientRow client =
+                (CustomRulesService.ClientRow) JC_Clients.getSelectedItem();
+        CustomRulesService.RuleRow rule =
+                (CustomRulesService.RuleRow) JC_Rules.getSelectedItem();
+        if (client == null || rule == null) {
+            return;
+        }
+        try {
+            rules.unbind(client.index(), rule.index());
+        } catch (RuntimeException ex) {
+            showError(ex);
+            return;
+        }
+        fillFromSnapshot();
+    }
+
+    private void fillFromSnapshot() {
+        CustomRulesService.Snapshot snapshot = rules.snapshot();
         JC_SampleRules.removeAllItems();
-        for (RuleType value : RuleType.values()) {
-            JC_SampleRules.addItem(value);
+        for (CustomRulesService.Template template : snapshot.templates()) {
+            JC_SampleRules.addItem(template);
         }
-    }
-
-    private void updateClientsList() {
-        log.info("Вызвано обновление списка клиентов");
-
-        JC_Clients.removeAllItems();
-        ConcurrentLinkedQueue<Integer> clientsId = answerStorage.getClientsList();
-
-        System.out.println(clientsId.size());
-        int count = 0;
-        for (Integer id : clientsId) {
-            JC_Clients.addItem("dev" + (count + 1) + " (id:" + id + ")");
-            clientsIdGui.add(id);
-            count++;
-        }
-
-    }
-
-    private void updateRuleList() {
-        log.info("Вызвано обновление списка правил");
         JC_Rules.removeAllItems();
-        List<ComRule> rules = ruleStorage.getAllRules();
-        log.info("Коллекция содержит " + rules.size() + " правил");
-        int num = 0;
-        for (ComRule rule : rules) {
-            JC_Rules.addItem(num + ". Описание: " + rule.getDescription() + " id: " + rule.getRuleId() + " периодичность: " + rule.getNextPoolDelay() + " протокол: " + rule.getTargetDevice().getClass().getSimpleName());
-            num++;
+        for (CustomRulesService.RuleRow rule : snapshot.rules()) {
+            JC_Rules.addItem(rule);
         }
-    }
-
-    private void updateRuleClientPairsList() {
-        log.info("Вызвано обновление списка связок");
+        JC_Clients.removeAllItems();
+        for (CustomRulesService.ClientRow client : snapshot.clients()) {
+            JC_Clients.addItem(client);
+        }
         JC_ExistPair.removeAllItems();
-        updateClientRulePairs();
-    }
-
-    private void updateClientRulePairs() {
-        log.info("Вызвано обновление списка ассоциаций (клиент/правило)");
-        sb.setLength(0);
-        ConcurrentMap<Integer, List<ComRule>> pairs = RuleStorage.getInstance().getAllBounds();
-        log.info("Количество клиентов в хранилище " + pairs.size());
-        int count = 0;
-        for (Integer i : pairs.keySet()) {
-            List<ComRule> rules = pairs.get(i);
-            for (ComRule rule : rules) {
-                sb.setLength(0);
-                sb.append(i).
-                        append(" приписан правилу ").
-                        append(rule.getRuleId()).
-                        append(")\r\n");
-                JC_ExistPair.addItem(sb.toString());
-                Map<Integer, ComRule> pairForClient = new HashMap<>();
-                pairForClient.put(i, rule);
-                guiPairRuleAndClients.put(count, pairForClient);
-                count++;
-            }
+        for (CustomRulesService.PairRow pair : snapshot.pairs()) {
+            JC_ExistPair.addItem(pair);
         }
-
-//        for (Integer i : guiPairRuleAndClients.keySet()) {
-//            Set<Integer> currentClientIdSet = guiPairRuleAndClients.get(i).keySet();
-//            Integer currentClientId = currentClientIdSet.iterator().next();
-//            JC_ExistPair.addItem(
-//                    i +
-//                            " Клиент " +
-//                            currentClientId +
-//                            " приписан правилу " +
-//                            guiPairRuleAndClients.get(i).get(currentClientId).getRuleId() +
-//                            " (" +
-//                            guiPairRuleAndClients.get(i).get(currentClientId).getRuleType() +
-//                            ") "
-//            );
-//        }
-
-    }
-
-    private void refreshGui() {
-
-        updateRuleSampleList();
-        updateRuleList();
-        updateClientsList();
-        updateRuleClientPairsList();
         repaint();
         resizeFrame();
     }
@@ -261,71 +237,46 @@ public class RuleManagmentDialog extends JDialog {
     private void resizeFrame() {
         Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
         this.setSize(dim.width / 2, dim.height / 2);
-        //this.setLocation(dim.width / 4, dim.height / 4);
     }
 
+    private void showError(RuntimeException ex) {
+        log.error(ex.getMessage());
+        JOptionPane.showMessageDialog(this, ex.getMessage() == null ? "Ошибка" : ex.getMessage());
+    }
 
-    private JComponent createInputField(ParamMetadata param) {
-        if (param == null) {
-            log.warn("В методе createInputField передан null param");
+    private JComponent createInputField(CustomRulesService.FieldSpec field) {
+        if (field == null || field.name() == null || field.name().isEmpty() || field.type() == null) {
+            log.warn("Пустое поле параметра");
             return null;
         }
-
-        if (param.getName() == null || param.getName().isEmpty()) {
-            log.warn("Пустое имя параметра");
-            return null;
-        }
-        log.warn("Add for " + param.getName() + " typed " + param.getType());
-        switch (param.getType().toUpperCase()) {
-            case "FLOAT":
-                JSpinner spinner = new JSpinner(new SpinnerNumberModel(
-                        0.1, param.getMin(), param.getMax(), 0.1
-                ));
-
-                return changeFont(spinner);
-
-            case "INT":
-                return new JTextField(10);
-
-            case "BOOLEAN":
-                return new JCheckBox();
-
-            case "ENUM":
-                return new JComboBox<>(param.getOptions());
-
-            default:
-                return new JTextField(20);
-        }
+        return switch (field.type().toUpperCase()) {
+            case "FLOAT" -> changeFont(new JSpinner(new SpinnerNumberModel(
+                    0.1, field.min(), field.max(), 0.1)));
+            case "INT" -> new JTextField(10);
+            case "BOOLEAN" -> new JCheckBox();
+            case "ENUM" -> new JComboBox<>(field.options().toArray(String[]::new));
+            default -> new JTextField(20);
+        };
     }
 
-    private String getComponentValue(JComponent component, ParamMetadata param) {
-        if (component instanceof JSpinner) {
-            return ((JSpinner) component).getValue().toString();
-        } else if (component instanceof JCheckBox) {
-            return ((JCheckBox) component).isSelected() ? "true" : "false";
-        } else if (component instanceof JComboBox) {
-            return ((JComboBox<?>) component).getSelectedItem().toString();
-        } else if (component instanceof JTextField) {
-            String text = ((JTextField) component).getText();
-            return convertTextToType(text, param.getJavaType());
+    private String readInput(JComponent component) {
+        if (component instanceof JSpinner spinner) {
+            return spinner.getValue().toString();
         }
-        return null;
-    }
-
-    private String convertTextToType(String text, Class<?> type) {
-        if (type == String.class) return text;
-        if (type == int.class || type == Integer.class)
-            return String.valueOf(Integer.parseInt(text));//проверка что введено верно
-        if (type == float.class || type == Float.class) return String.valueOf(Float.parseFloat(text));
-        if (type == double.class || type == Double.class) return String.valueOf(Double.parseDouble(text));
-        if (type == boolean.class || type == Boolean.class) return String.valueOf(Boolean.parseBoolean(text));
-        return text;
+        if (component instanceof JCheckBox checkBox) {
+            return checkBox.isSelected() ? "true" : "false";
+        }
+        if (component instanceof JComboBox<?> combo) {
+            Object selected = combo.getSelectedItem();
+            return selected == null ? "" : selected.toString();
+        }
+        if (component instanceof JTextField text) {
+            return text.getText();
+        }
+        return "";
     }
 
     {
-// GUI initializer generated by IntelliJ IDEA GUI Designer
-// >>> IMPORTANT!! <<<
-// DO NOT EDIT OR ADD ANY CODE HERE!
         $$$setupUI$$$();
     }
 
@@ -404,5 +355,4 @@ public class RuleManagmentDialog extends JDialog {
     public JComponent $$$getRootComponent$$$() {
         return mainPanel;
     }
-
 }

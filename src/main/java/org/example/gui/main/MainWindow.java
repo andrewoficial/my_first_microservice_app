@@ -49,10 +49,12 @@ import org.example.services.loggers.DeviceLogger;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
+import org.example.services.uiagnistic.CustomRulesService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.services.uiagnistic.TabRedirectService;
+import org.example.services.uiagnistic.VegaConsoleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.services.utilites.*;
 import org.example.services.connectionPool.ComDataCollector;
@@ -98,6 +100,8 @@ public class MainWindow extends JFrame implements Rendeble {
     private CommandCatalogService commandCatalogService;
     private TabRedirectService tabRedirectService;
     private WebSocketLifecycleService webSocketLifecycleService;
+    private VegaConsoleService vegaConsoleService;
+    private CustomRulesService customRulesService;
     private PollingService pollingService;
     private SettingsService settingsService;
     private TabService tabService;
@@ -229,7 +233,8 @@ public class MainWindow extends JFrame implements Rendeble {
         menu = new JmenuFile(prop, anyPoolService, answerStorage, updateCheckService,
                 launcherUpdateCheckService, graphDataRepository, settingsService,
                 hidLifecycleService, hidMonitorService, commandCatalogService,
-                tabRedirectService, bleLifecycleService, bleTerminalService);
+                tabRedirectService, bleLifecycleService, bleTerminalService,
+                vegaConsoleService, customRulesService);
         menuBar.add(menu.createFileMenu());
         menuBar.add(menu.createSettingsMenu());
         menuBar.add(menu.createViewMenu(uiThPool));
@@ -722,7 +727,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return selected instanceof ConnectionType ct ? ct : ConnectionType.COM;
     }
 
-    public MainWindow(MyProperties myProperties, SettingsService settingsService, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, SerialLifecycleService serialLifecycleService, BleLifecycleService bleLifecycleService, BleTerminalService bleTerminalService, HidLifecycleService hidLifecycleService, HidMonitorService hidMonitorService, CommandCatalogService commandCatalogService, TabRedirectService tabRedirectService, WebSocketLifecycleService webSocketLifecycleService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService) {
+    public MainWindow(MyProperties myProperties, SettingsService settingsService, AnyPoolService anyPoolService, MainLeftPanelStateCollection leftPanelStateCollection, ConnectionSettingsService connectionSettingsService, SerialLifecycleService serialLifecycleService, BleLifecycleService bleLifecycleService, BleTerminalService bleTerminalService, HidLifecycleService hidLifecycleService, HidMonitorService hidMonitorService, CommandCatalogService commandCatalogService, TabRedirectService tabRedirectService, WebSocketLifecycleService webSocketLifecycleService, VegaConsoleService vegaConsoleService, CustomRulesService customRulesService, PollingService pollingService, TabService tabService, AnswerStorage answerStorage, GraphDataRepository graphDataRepository, UpdateCheckService updateCheckService, LauncherUpdateCheckService launcherUpdateCheckService) {
         if (leftPanelStateCollection == null) {
             log.warn("В конструктор MainWindow передан null leftPanelStateCollection");
         }
@@ -748,6 +753,8 @@ public class MainWindow extends JFrame implements Rendeble {
         this.commandCatalogService = commandCatalogService;
         this.tabRedirectService = tabRedirectService;
         this.webSocketLifecycleService = webSocketLifecycleService;
+        this.vegaConsoleService = vegaConsoleService;
+        this.customRulesService = customRulesService;
         this.pollingService = pollingService;
         this.settingsService = settingsService;
         this.tabService = tabService;
@@ -1791,7 +1798,7 @@ public class MainWindow extends JFrame implements Rendeble {
         return true;
     }
 
-    public void updateServices(MyProperties newProps, SettingsService newSettingsService, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, SerialLifecycleService newSerialLifecycleService, BleLifecycleService newBleLifecycleService, BleTerminalService newBleTerminalService, HidLifecycleService newHidLifecycleService, HidMonitorService newHidMonitorService, CommandCatalogService newCommandCatalogService, TabRedirectService newTabRedirectService, WebSocketLifecycleService newWebSocketLifecycleService) {
+    public void updateServices(MyProperties newProps, SettingsService newSettingsService, AnyPoolService newService, MainLeftPanelStateCollection leftPanelStateCollection, AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository, SerialLifecycleService newSerialLifecycleService, BleLifecycleService newBleLifecycleService, BleTerminalService newBleTerminalService, HidLifecycleService newHidLifecycleService, HidMonitorService newHidMonitorService, CommandCatalogService newCommandCatalogService, TabRedirectService newTabRedirectService, WebSocketLifecycleService newWebSocketLifecycleService, VegaConsoleService newVegaConsoleService, CustomRulesService newCustomRulesService) {
         this.prop = newProps;
         this.settingsService = newSettingsService;
         this.anyPoolService = newService;
@@ -1809,10 +1816,12 @@ public class MainWindow extends JFrame implements Rendeble {
         this.commandCatalogService = newCommandCatalogService;
         this.tabRedirectService = newTabRedirectService;
         this.webSocketLifecycleService = newWebSocketLifecycleService;
+        this.vegaConsoleService = newVegaConsoleService;
+        this.customRulesService = newCustomRulesService;
         if (menu != null) {
             menu.updateUiServices(newBleLifecycleService, newBleTerminalService,
                     newHidLifecycleService, newHidMonitorService, newCommandCatalogService,
-                    newTabRedirectService);
+                    newTabRedirectService, newVegaConsoleService, newCustomRulesService);
         }
         if (bleLifecycleService != null) {
             bleLifecycleService.setLogFileStartedListener(this::onLogFileStarted);

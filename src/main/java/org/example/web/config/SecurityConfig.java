@@ -57,6 +57,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/ble/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/hid/monitor/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/tabRedirect/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/vega/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/rules", "/api/v1/rules/**").hasRole("ADMIN")
                         .requestMatchers("/**").authenticated())
                 .formLogin(AbstractAuthenticationFilterConfigurer::permitAll)
                 .formLogin(formLogin -> formLogin.loginProcessingUrl("/login")

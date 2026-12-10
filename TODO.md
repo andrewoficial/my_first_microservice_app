@@ -63,15 +63,18 @@
 > `/api/v1/tabRedirect` (POST — ADMIN); по пути починена и покрыта тестами
 > хрупкая связка «идентификатор ↔ вкладка» (обе карты `AnswerStorage`,
 > сохранение в читаемые ключи, обработка несовпадения длин массивов).
-> Полный прогон: **1678 тестов, 0 падений, 0 ошибок, 6 skipped**; ArchUnit 7/7.
-> Остаток п.9 — остальные утилиты (WebSocket/Vega, «Пользовательские правила»,
-> «Полиномы TC290», «Расходомер ACU10FD-MM»); Serial-трафик формально
+> Полный прогон до выноса Vega: **1678 тестов, 0 падений, 0 ошибок, 6 skipped**; ArchUnit 7/7.
+> Остаток п.9 — остальные утилиты («Полиномы TC290», «Расходомер ACU10FD-MM»);
+> пользовательские правила вынесены 2026-12-10 (`CustomRulesService`, тонкое
+> Swing-окно, страница `/rules`). WebSocket (Vega) вынесен
+> 2026-12-10 (`VegaConsoleService`, тонкое Swing-окно, страница `/vega`).
+> Serial-трафик формально
 > продублирован заглушкой в вебе (функционала нет ни в Swing, ни в вебе).
 > **Открыто:** хвост п.6 (убрать глобальный legacy-путь после стабилизации),
 > остаток п.9 (94 импорта протоколов в gui/ вне настроек, 14 файлов с
 > MyProperties; HID/BLE/«Список команд»/«Переадресация вкладок» в веб закрыты
-> 2026-12-10, там же формальная заглушка Serial-трафика; остались прочие
-> утилиты — чек-лист внутри п.9), затем WebUI. Тесты: 1678 зелёные, ArchUnit 7/7.
+> 2026-12-10, там же формальная заглушка Serial-трафика и вынос WebSocket
+> (Vega); остались прочие утилиты — чек-лист внутри п.9), затем WebUI.
 >
 > **Срез 2026-12-05:** п.1–5, 10 и 11 закрыты; логика окна настроек вынесена
 > из Swing в `services/SettingsService`; БКМ-4 проверен на реальном порту
@@ -407,9 +410,27 @@
                   `TabRedirectPersistenceTest` (3, сквозной save→reload), плюс
                   расширенные `AnswerStorageTest`/`MyPropertiesAdditionalTest`/
                   `MyPropertiesSettingsLoaderAdditionalTest`.
-            - [ ] **Следующая цель: WebSocket (Vega) (`WebSocketWindow`) → веб.**
-            - [ ] Пользовательские правила (`RuleManagmentDialog`) → веб.
-            - [ ] Полиномы TC290 (`CurveHandlerWindow`) → веб.
+            - [x] WebSocket (Vega) (`WebSocketWindow`) → веб ✅ 2026-12-10:
+                  сценарий (соединение, auth/шлюзы/устройства, добавление OTAA/ABP,
+                  удаление, журнал) вынесен в `VegaConsoleService`. Swing-окно
+                  стало тонким. Веб: `VegaController` (`/api/v1/vega/**`, POST —
+                  ADMIN), страница `/vega`, пункт меню «Утилиты → WebSocket (Vega)».
+                  Сессия одна на процесс. В таблицу устройств группа пишется
+                  отдельной колонкой (раньше класс попадал в колонку Group).
+                  `delete_devices_req` уходит настоящим JSON (раньше `asText()`
+                  отправлял пустую строку). Тесты: `VegaConsoleServiceTest`,
+                  `VegaControllerTest`, `VegaPageControllerTest`.
+            - [x] Пользовательские правила (`RuleManagmentDialog`) → веб ✅ 2026-12-10:
+                  сценарий шаблонов, полей, создания, списка и связок вынесен в
+                  `CustomRulesService`. Swing-окно тонкое, кнопка «Обновить окно»
+                  обновляет списки. Веб: `CustomRulesController`
+                  (`/api/v1/rules`, POST — ADMIN), страница `/rules`.
+                  `RuleFactory` для аннотации `INT` и java-типа `long` (интервал
+                  OWON) передаёт `long`, иначе reflection не вызывает конструктор.
+                  Список вкладок больше не копит дубли при каждом обновлении.
+                  Тесты: `CustomRulesServiceTest`, `CustomRulesControllerTest`,
+                  `CustomRulesPageControllerTest`, плюс `RuleFactoryTest` на long.
+            - [ ] **Следующая цель: полиномы TC290 (`CurveHandlerWindow`) → веб.**
             - [ ] Расходомер ACU10FD-MM (`Acu10fdWindow`) → веб.
       - [x] HID-устройства (окно списка HID) → веб ✅ 2026-12-09:
             список/фильтр VID:PID/карточка устройства вынесены в

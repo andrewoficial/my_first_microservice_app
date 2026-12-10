@@ -99,6 +99,16 @@ final class RuleTestFixtures {
         }
     }
 
+    /** INT в аннотации, long в конструкторе — как Interval (ms) у OWON. */
+    public static class LongIntervalRule extends StubRule {
+        final long delay;
+
+        public LongIntervalRule(
+                @RuleParameter(name = "Interval (ms)", type = "INT") long delay) {
+            this.delay = delay;
+        }
+    }
+
     public static class BooleanParamRule extends StubRule {
         final boolean enabled;
 

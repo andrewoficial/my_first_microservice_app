@@ -1,0 +1,20 @@
+package org.example.web.controller;
+
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+
+/**
+ * Страница «WebSocket (Vega)» — веб-дубль окна {@code WebSocketWindow}.
+ */
+@Profile({ "srv-offline", "srv-online" })
+@Controller
+public class VegaPageController {
+
+    @GetMapping("/vega")
+    public String vegaPage(Model model) {
+        model.addAttribute("canControl", TerminalController.currentUserCanSend());
+        return "vega/vega";
+    }
+}

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Пользовательские правила — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .panel { border: 1px solid #c8d4e0; border-radius: 8px; background: #f6fafd; padding: 10px 14px; margin: 10px 0; font-size: 13px; }
+        .toolbar { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin: 8px 0; }
+        .toolbar label, .fields label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5A6472; }
+        .toolbar select, .toolbar input, .fields input { padding: 4px 6px; min-width: 180px; }
+        .fields { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+        table.rules { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+        table.rules th, table.rules td { border-bottom: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+        table.rules th { background: #e1f0fa; }
+        .status { min-height: 18px; font-size: 12px; margin-top: 8px; }
+        .status.ok { color: #0a7d32; } .status.err { color: #b3261e; }
+        .muted { color: #5A6472; }
+        h3 { margin: 12px 0 6px; font-size: 15px; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+<main class="wrap">
+    <h2 style="margin-top:0">Пользовательские правила</h2>
+    <p class="muted">Те же шаблоны, список и связки, что в окне «Утилиты → Пользовательские правила».</p>
+
+    <h3>1. Шаблон</h3>
+    <div class="panel">
+        <div class="toolbar">
+            <label>Шаблон<select id="template"></select></label>
+            <button id="pick">Выбрать</button>
+        </div>
+        <div class="fields" id="fields"></div>
+        <div class="toolbar"><button id="create">Создать правило</button></div>
+    </div>
+
+    <h3>2. Связать вкладку и правило</h3>
+    <div class="panel">
+        <div class="toolbar">
+            <label>Вкладка<select id="client"></select></label>
+            <label>Правило<select id="rule"></select></label>
+            <button id="bind">Связать</button>
+            <button id="unbind">Снять эту связку</button>
+            <button id="reload">Обновить</button>
+        </div>
+    </div>
+
+    <h3>Существующие связки</h3>
+    <table class="rules">
+        <thead><tr><th>Связка</th><th></th></tr></thead>
+        <tbody id="pairs"><tr><td colspan="2" class="muted">—</td></tr></tbody>
+    </table>
+    <div class="status" id="status"></div>
+</main>
+<div th:replace="fragments/footer :: footer"></div>
+<script th:inline="javascript">
+    const CAN_EDIT = /*[[${canEdit}]]*/ false;
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let current = { templates: [], rules: [], clients: [], pairs: [] };
+
+function setStatus(kind, text) {
+    const el = $("status");
+    el.textContent = text || "";
+    el.className = "status " + (kind === "err" ? "err" : "ok");
+}
+
+async function api(url, options) {
+    const response = await fetch(url, options);
+    if (response.status === 403) {
+        throw new Error("Недостаточно прав (нужен администратор)");
+    }
+    const text = await response.text();
+    let body = null;
+    if (text) {
+        try { body = JSON.parse(text); } catch (e) { body = text; }
+    }
+    if (!response.ok) {
+        const message = body && body.error ? body.error : ("HTTP " + response.status);
+        throw new Error(message);
+    }
+    return body;
+}
+
+function post(url, payload) {
+    return api(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+}
+
+function fillSelect(id, items, labelOf, valueOf) {
+    const select = $(id);
+    const previous = select.value;
+    select.replaceChildren();
+    for (const item of items) {
+        const option = document.createElement("option");
+        option.value = valueOf(item);
+        option.textContent = labelOf(item);
+        select.appendChild(option);
+    }
+    if (previous) {
+        select.value = previous;
+    }
+}
+
+function render(snapshot) {
+    current = snapshot;
+    fillSelect("template", snapshot.templates || [], (item) => item.title, (item) => item.id);
+    fillSelect("client", snapshot.clients || [], (item) => item.label, (item) => String(item.index));
+    fillSelect("rule", snapshot.rules || [], (item) => item.label, (item) => String(item.index));
+    const body = $("pairs");
+    body.replaceChildren();
+    const pairs = snapshot.pairs || [];
+    if (!pairs.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 2;
+        td.className = "muted";
+        td.textContent = "—";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+    }
+    for (const pair of pairs) {
+        const tr = document.createElement("tr");
+        const label = document.createElement("td");
+        label.textContent = pair.label;
+        const action = document.createElement("td");
+        const button = document.createElement("button");
+        button.textContent = "Удалить";
+        button.disabled = !CAN_EDIT;
+        button.addEventListener("click", () => removePair(pair));
+        action.appendChild(button);
+        tr.appendChild(label);
+        tr.appendChild(action);
+        body.appendChild(tr);
+    }
+}
+
+async function reload() {
+    render(await api("/api/v1/rules/snapshot"));
+}
+
+$("pick").addEventListener("click", async () => {
+    try {
+        const specs = await api("/api/v1/rules/fields?type=" + encodeURIComponent($("template").value));
+        const box = $("fields");
+        box.replaceChildren();
+        for (const spec of specs) {
+            const label = document.createElement("label");
+            label.textContent = spec.name + (spec.description ? " — " + spec.description : "");
+            const input = document.createElement("input");
+            input.dataset.name = spec.name;
+            if (spec.type === "BOOLEAN") {
+                input.type = "checkbox";
+            } else if (spec.type === "INT" || spec.type === "FLOAT") {
+                input.type = "number";
+                input.step = spec.type === "FLOAT" ? "0.1" : "1";
+            } else {
+                input.type = "text";
+            }
+            label.appendChild(input);
+            box.appendChild(label);
+        }
+    } catch (e) { setStatus("err", e.message); }
+});
+
+$("create").addEventListener("click", async () => {
+    const values = {};
+    for (const input of $("fields").querySelectorAll("input")) {
+        values[input.dataset.name] = input.type === "checkbox" ? String(input.checked) : input.value;
+    }
+    try {
+        render(await post("/api/v1/rules", { templateId: $("template").value, values }));
+        setStatus("ok", "Правило создано");
+    } catch (e) { setStatus("err", e.message); }
+});
+
+function selectedIndexes() {
+    return { clientIndex: Number($("client").value), ruleIndex: Number($("rule").value) };
+}
+
+$("bind").addEventListener("click", async () => {
+    try {
+        render(await post("/api/v1/rules/bind", selectedIndexes()));
+        setStatus("ok", "Связка добавлена");
+    } catch (e) { setStatus("err", e.message); }
+});
+
+$("unbind").addEventListener("click", async () => {
+    try {
+        render(await post("/api/v1/rules/unbind", selectedIndexes()));
+        setStatus("ok", "Связка снята");
+    } catch (e) { setStatus("err", e.message); }
+});
+
+async function removePair(pair) {
+    try {
+        render(await post("/api/v1/rules/pairs/remove", { clientId: pair.clientId, ruleId: pair.ruleId }));
+    } catch (e) { setStatus("err", e.message); }
+}
+
+$("reload").addEventListener("click", () => reload().catch((e) => setStatus("err", e.message)));
+
+for (const id of ["pick", "create", "bind", "unbind"]) {
+    $(id).disabled = !CAN_EDIT;
+}
+reload().catch((e) => setStatus("err", e.message));
+</script>
+</body>
+</html>

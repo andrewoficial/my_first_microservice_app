@@ -63,9 +63,12 @@ import org.example.services.properties.MyProperties;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
+import org.example.services.uiagnistic.CustomRulesService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.TabRedirectService;
+import org.example.services.uiagnistic.VegaConsoleService;
+import org.example.services.uiagnistic.WebSocketLifecycleService;
 
 
 @Slf4j
@@ -89,6 +92,12 @@ public class JmenuFile {
     /** Переадресация вкладок — общий сценарий Swing-окна и веб-страницы /tabRedirect. */
     private TabRedirectService tabRedirectService;
 
+    /** Утилита Vega — общая сессия Swing-окна и веб-страницы /vega. */
+    private VegaConsoleService vegaConsoleService;
+
+    /** Пользовательские правила — общий сценарий Swing-окна и страницы /rules. */
+    private CustomRulesService customRulesService;
+
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage){
         this(extProp, anyPoolService, answerStorage, null, null, null, null);
     }
@@ -109,7 +118,7 @@ public class JmenuFile {
                       LauncherUpdateCheckService launcherUpdateCheckService,
                       GraphDataRepository graphDataRepository){
         this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
-                graphDataRepository, null, null, null, null, null, null, null);
+                graphDataRepository, null, null, null, null, null, null, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
@@ -118,7 +127,7 @@ public class JmenuFile {
                       GraphDataRepository graphDataRepository,
                       SettingsService settingsService){
         this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
-                graphDataRepository, settingsService, null, null, null, null, null, null);
+                graphDataRepository, settingsService, null, null, null, null, null, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
@@ -131,7 +140,9 @@ public class JmenuFile {
                       CommandCatalogService commandCatalogService,
                       TabRedirectService tabRedirectService,
                       BleLifecycleService bleLifecycleService,
-                      BleTerminalService bleTerminalService){
+                      BleTerminalService bleTerminalService,
+                      VegaConsoleService vegaConsoleService,
+                      CustomRulesService customRulesService){
         super();
         this.prop = extProp;
         this.anyPoolService = anyPoolService;
@@ -153,6 +164,8 @@ public class JmenuFile {
                         : null);
         this.bleLifecycleService = bleLifecycleService;
         this.bleTerminalService = bleTerminalService;
+        this.vegaConsoleService = vegaConsoleService;
+        this.customRulesService = customRulesService;
         if(anyPoolService == null){
             log.warn("В конструктор JmenuFile передан null anyPoolService");
         }
@@ -178,13 +191,21 @@ public class JmenuFile {
                                  HidLifecycleService newHidLifecycleService,
                                  HidMonitorService newHidMonitorService,
                                  CommandCatalogService newCommandCatalogService,
-                                 TabRedirectService newTabRedirectService) {
+                                 TabRedirectService newTabRedirectService,
+                                 VegaConsoleService newVegaConsoleService,
+                                 CustomRulesService newCustomRulesService) {
         this.bleLifecycleService = newBleLifecycleService;
         this.bleTerminalService = newBleTerminalService;
         this.hidLifecycleService = newHidLifecycleService;
         this.hidMonitorService = newHidMonitorService;
         this.commandCatalogService = newCommandCatalogService;
         this.tabRedirectService = newTabRedirectService;
+        if (newVegaConsoleService != null) {
+            this.vegaConsoleService = newVegaConsoleService;
+        }
+        if (newCustomRulesService != null) {
+            this.customRulesService = newCustomRulesService;
+        }
     }
 
 
@@ -585,7 +606,10 @@ public class JmenuFile {
             @Override
             public void actionPerformed(ActionEvent arg0) {
                 System.out.println("webSocketWindow Window");
-                WebSocketWindow webSocketWindow = new WebSocketWindow(prop, answerStorage);
+                VegaConsoleService service = vegaConsoleService != null
+                        ? vegaConsoleService
+                        : new VegaConsoleService(new WebSocketLifecycleService(prop, answerStorage));
+                WebSocketWindow webSocketWindow = new WebSocketWindow(service);
                 webSocketWindow.setName("webSocketWindow Window");
                 webSocketWindow.setTitle("webSocketWindow Window");
                 webSocketWindow.pack();
@@ -650,7 +674,10 @@ public class JmenuFile {
          public void actionPerformed(ActionEvent arg0) {
              System.out.println("arguments [" + arg0.toString() + "] ");
              System.out.println("Custom Rules Setting");
-             RuleManagmentDialog ruleManagmentDialog = new RuleManagmentDialog(prop, anyPoolService, answerStorage);
+             CustomRulesService service = customRulesService != null
+                     ? customRulesService
+                     : new CustomRulesService(answerStorage);
+             RuleManagmentDialog ruleManagmentDialog = new RuleManagmentDialog(service);
              ruleManagmentDialog.setName("Rules Setting");
              ruleManagmentDialog.setTitle("Rules Setting");
              ruleManagmentDialog.pack();

@@ -7,9 +7,11 @@ import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
+import org.example.services.uiagnistic.CustomRulesService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.SerialLifecycleService;
+import org.example.services.uiagnistic.VegaConsoleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
@@ -55,6 +57,8 @@ class ApplicationGraphTest {
         HidMonitorService hidMonitor = mock(HidMonitorService.class);
         CommandCatalogService commandCatalog = mock(CommandCatalogService.class);
         WebSocketLifecycleService webSocketLifecycle = mock(WebSocketLifecycleService.class);
+        VegaConsoleService vegaConsole = mock(VegaConsoleService.class);
+        CustomRulesService customRules = mock(CustomRulesService.class);
         PollingService polling = mock(PollingService.class);
         TabService tabs = mock(TabService.class);
         AnswerStorage answers = mock(AnswerStorage.class);
@@ -74,6 +78,8 @@ class ApplicationGraphTest {
         when(context.getBean(HidMonitorService.class)).thenReturn(hidMonitor);
         when(context.getBean(CommandCatalogService.class)).thenReturn(commandCatalog);
         when(context.getBean(WebSocketLifecycleService.class)).thenReturn(webSocketLifecycle);
+        when(context.getBean(VegaConsoleService.class)).thenReturn(vegaConsole);
+        when(context.getBean(CustomRulesService.class)).thenReturn(customRules);
         when(context.getBean(PollingService.class)).thenReturn(polling);
         when(context.getBean(TabService.class)).thenReturn(tabs);
         when(context.getBean(AnswerStorage.class)).thenReturn(answers);
@@ -95,6 +101,8 @@ class ApplicationGraphTest {
         assertSame(hidMonitor, graph.hidMonitorService());
         assertSame(commandCatalog, graph.commandCatalogService());
         assertSame(webSocketLifecycle, graph.webSocketLifecycleService());
+        assertSame(vegaConsole, graph.vegaConsoleService());
+        assertSame(customRules, graph.customRulesService());
         assertSame(polling, graph.pollingService());
         assertSame(tabs, graph.tabService());
         assertSame(answers, graph.answerStorage());

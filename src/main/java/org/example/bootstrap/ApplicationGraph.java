@@ -7,10 +7,12 @@ import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
+import org.example.services.uiagnistic.CustomRulesService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.services.uiagnistic.TabRedirectService;
+import org.example.services.uiagnistic.VegaConsoleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.services.properties.MyProperties;
 import org.springframework.context.ApplicationContext;
@@ -36,6 +38,8 @@ public record ApplicationGraph(
         CommandCatalogService commandCatalogService,
         TabRedirectService tabRedirectService,
         WebSocketLifecycleService webSocketLifecycleService,
+        VegaConsoleService vegaConsoleService,
+        CustomRulesService customRulesService,
         PollingService pollingService,
         TabService tabService,
         AnswerStorage answerStorage,
@@ -58,6 +62,8 @@ public record ApplicationGraph(
                 context.getBean(CommandCatalogService.class),
                 context.getBean(TabRedirectService.class),
                 context.getBean(WebSocketLifecycleService.class),
+                context.getBean(VegaConsoleService.class),
+                context.getBean(CustomRulesService.class),
                 context.getBean(PollingService.class),
                 context.getBean(TabService.class),
                 context.getBean(AnswerStorage.class),

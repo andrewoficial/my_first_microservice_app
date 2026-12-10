@@ -78,6 +78,8 @@ public class Main {
                 startupGraph.commandCatalogService(),
                 startupGraph.tabRedirectService(),
                 startupGraph.webSocketLifecycleService(),
+                startupGraph.vegaConsoleService(),
+                startupGraph.customRulesService(),
                 startupGraph.pollingService(),
                 startupGraph.tabService(),
                 startupGraph.answerStorage(),
@@ -111,7 +113,9 @@ public class Main {
                     restartedGraph.hidMonitorService(),
                     restartedGraph.commandCatalogService(),
                     restartedGraph.tabRedirectService(),
-                    restartedGraph.webSocketLifecycleService()
+                    restartedGraph.webSocketLifecycleService(),
+                    restartedGraph.vegaConsoleService(),
+                    restartedGraph.customRulesService()
             ));
         }
     }

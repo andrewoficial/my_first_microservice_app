@@ -27,7 +27,7 @@ public class RuleFactory {
         try {
             return switch (meta.getType()) {
                 case "FLOAT" -> Float.parseFloat(value);
-                case "INT" -> Integer.parseInt(value);
+                case "INT" -> toIntOrLong(value, meta);
                 case "BOOLEAN" -> Boolean.parseBoolean(value);
                 default -> value; // STRING и другие
             };
@@ -36,5 +36,18 @@ public class RuleFactory {
                     "Invalid value for parameter '" + meta.getName() + "': " + value, e
             );
         }
+    }
+
+    /**
+     * Аннотация говорит {@code INT}, а конструктор OWON ждёт {@code long}.
+     * {@code Integer} в {@code long} через reflection не подставляется.
+     */
+    private static Object toIntOrLong(String value, ParamMetadata meta) {
+        int parsed = Integer.parseInt(value);
+        Class<?> javaType = meta.getJavaType();
+        if (javaType == long.class || javaType == Long.class) {
+            return (long) parsed;
+        }
+        return parsed;
     }
 }

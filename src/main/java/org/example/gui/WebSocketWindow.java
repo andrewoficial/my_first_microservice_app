@@ -1,46 +1,47 @@
 package org.example.gui;
 
-
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.connectionPool.AnyPoolService;
-import org.example.services.connectionPool.WebSocketDataCollector;
-import org.example.services.uiagnistic.WebSocketLifecycleService;
-import org.example.services.loggers.DeviceLogger;
 import org.example.services.properties.MyProperties;
-import org.springframework.web.socket.WebSocketSession;
-import org.springframework.web.socket.client.WebSocketClient;
-import org.springframework.web.socket.client.standard.StandardWebSocketClient;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
+import org.example.services.uiagnistic.VegaConsoleService;
+import org.example.services.uiagnistic.WebSocketLifecycleService;
 
-import javax.swing.*;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.JTextPane;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.text.BadLocationException;
-import javax.swing.text.Document;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.net.ConnectException;
-import java.text.SimpleDateFormat;
+import java.awt.BorderLayout;
+import java.awt.Checkbox;
+import java.awt.Dimension;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
-import java.util.Date;
+import java.util.List;
 
+/**
+ * Тонкое окно утилиты Vega. Команды, разбор ответов и журнал живут в
+ * {@link VegaConsoleService}; здесь только поля, таблицы и диалоги.
+ */
 @Slf4j
 public class WebSocketWindow extends JDialog implements Rendeble {
-    private MyProperties prop; //Файл настроек
-    private AnyPoolService anyPoolService; //Сервис опросов (разных протоколов)
-    private WebSocketDataCollector webSocketDataCollector;
-    private final WebSocketLifecycleService wsLifecycleService;
+    private final VegaConsoleService console;
 
-    private DeviceLogger deviceLogger;
-    boolean needLog;
     private JPanel panel1;
     private JTextField addressField;
     private JTextField login;
@@ -52,9 +53,6 @@ public class WebSocketWindow extends JDialog implements Rendeble {
     private JButton closeButton;
     private JPanel settingsPane;
 
-    private WebSocketClient client = new StandardWebSocketClient();  // Чистый WebSocket
-    private WebSocketSession webSocketSession;  // Сессия WebSocket
-    private String currentToken;
     private DefaultTableModel gatewaysTableModel;
     private DefaultTableModel devicesTableModel;
     private JTable gatewaysTable;
@@ -62,127 +60,36 @@ public class WebSocketWindow extends JDialog implements Rendeble {
     private JButton addDeviceButton;
     private JButton removeDeviceButton;
     private Checkbox needLogCheckbox;
-    JComboBox<String> groupComboBox;
-    private final AnswerStorage answerStorage;
-    StringBuilder history = new StringBuilder(); //ToDo переделать
+    private long shownErrorSeq;
 
     public WebSocketWindow(MyProperties myProperties, AnswerStorage answerStorage) {
-        this(myProperties, answerStorage, new WebSocketLifecycleService(myProperties, answerStorage));
+        this(new VegaConsoleService(new WebSocketLifecycleService(myProperties, answerStorage)));
     }
 
-    public WebSocketWindow(MyProperties myProperties, AnswerStorage answerStorage, WebSocketLifecycleService wsLifecycleService) {
-
+    public WebSocketWindow(VegaConsoleService console) {
+        if (console == null) {
+            throw new IllegalArgumentException("VegaConsoleService is null");
+        }
+        this.console = console;
         setModal(false);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(panel1);
-        prop = myProperties;
-        this.answerStorage = answerStorage;
-        this.wsLifecycleService = wsLifecycleService;
         restoreParameters();
 
-        connectButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                updateTextInPane1(wsLifecycleService.reopen(webSocketDataCollector, 99));
-            }
-        });
+        connectButton.addActionListener(e -> console.reopen());
+        loginButton.addActionListener(e -> console.login(
+                addressField.getText(), login.getText(), new String(passwordField.getPassword())));
+        closeButton.addActionListener(e -> console.close());
+        getDataButton.addActionListener(e -> console.refresh());
 
-        loginButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-
-                // Создаем JSON команду
-                ObjectMapper mapper = new ObjectMapper();
-                ObjectNode rootNode = mapper.createObjectNode();
-                rootNode.put("cmd", "auth_req");
-                rootNode.put("login", login.getText());
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < passwordField.getPassword().length; i++) {
-                    sb.append(passwordField.getPassword()[i]);
-                }
-                rootNode.put("password", sb.toString());
-                wsLifecycleService.saveAddress(addressField.getText());
-                prop.setVegaPassword(sb.toString());
-                wsLifecycleService.saveLogin(login.getText());
-
-                String jsonString;
-                jsonString = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(rootNode);
-                updateTextInPane1("Отправляем команду: " + jsonString);
-                wsLifecycleService.sendOnce(webSocketDataCollector, jsonString, 99, true);
-            }
-        });
-
-        closeButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-
-                try {
-                    updateTextInPane1(wsLifecycleService.close(webSocketDataCollector, 99));
-                } catch (ConnectException ioException) {
-                    updateTextInPane1("Ошибка при закрытии соединения к сокету" + ioException.getMessage());
-                }
-            }
-        });
-
-        try {
-            webSocketDataCollector = wsLifecycleService.connect(prop.getVegaAddress(), 1000, true, 99,
-                    (clientId, action, data, cmd, payload) -> handleDataUpdate(clientId, action, data, cmd, payload),
-                    SwingUtilities::invokeLater);
-        } catch (ConnectException e) {
-            log.warn("Ошибка создания подключение" + e.getMessage());
-        }
-        // Создаем таблицы
+        console.addListener(() -> SwingUtilities.invokeLater(this::paintSnapshot));
         createTables();
-        renderData();
+        console.connect();
+        paintSnapshot();
     }
-
-
-    public void handleDataUpdate(String clientId, String action, String data, String cmd, JsonNode payload) {
-        // Прямое обновление UI компонентов
-        log.warn("Событие в соединении!");
-        if (clientId == null || clientId.isEmpty()) {
-            clientId = "null";
-        }
-
-        if (action == null || action.isEmpty()) {
-            action = "null";
-        }
-
-        if (data == null || data.isEmpty()) {
-            data = "null";
-        }
-        history.append("Event: ").append(new Date()).append(" : [").append(clientId).append("] ").append(" action: [").append(action).append("] data [").
-                append(data).append("] ").append(" cmd [").append(cmd).append("] \n");
-        textPane1.setText(history.toString());
-        //dataTableModel.updateData(clientId, data);
-
-        //String payload = message.getPayload();
-
-
-        JsonNode rootNode = payload;
-
-
-        if ("auth_resp".equals(cmd) && rootNode.get("status").asBoolean()) {
-            currentToken = rootNode.get("token").asText();
-            sendGetGatewaysRequest();
-            sendGetDevicesRequest();
-        } else if ("get_gateways_resp".equals(cmd)) {
-            processGatewaysResponse(rootNode);
-        } else if ("get_devices_resp".equals(cmd)) {
-            processDevicesResponse(rootNode);
-        } else if ("delete_devices_resp".equals(cmd)) {
-            handleDeleteResponse(rootNode);
-        } else if ("manage_devices_resp".equals(cmd)) {
-            if (rootNode.get("status").asBoolean()) {
-                sendGetDevicesRequest(); // Обновляем список после добавления
-            }
-        }
-    }
-
 
     private void createTables() {
         setLayout(new BorderLayout());
-        // Таблица для шлюзов
         gatewaysTableModel = new DefaultTableModel();
         gatewaysTableModel.addColumn("Gateway ID");
         gatewaysTableModel.addColumn("Комментарий");
@@ -190,7 +97,6 @@ public class WebSocketWindow extends JDialog implements Rendeble {
         gatewaysTableModel.addColumn("Статус");
         gatewaysTable = new JTable(gatewaysTableModel);
 
-        // Таблица для устройств
         devicesTableModel = new DefaultTableModel();
         devicesTableModel.addColumn("Device name");
         devicesTableModel.addColumn("DevEUI");
@@ -199,11 +105,8 @@ public class WebSocketWindow extends JDialog implements Rendeble {
         devicesTableModel.addColumn("Class");
         devicesTable = new JTable(devicesTableModel);
 
-        // Панель с кнопкой добавления
-        //Панель с таблицей
         JPanel devicesPanel = new JPanel(new BorderLayout());
         devicesPanel.add(new JScrollPane(devicesTable), BorderLayout.CENTER);
-        //Панель с кнопками
         JPanel buttonPanel = new JPanel();
         addDeviceButton = new JButton("Добавить устройство");
         removeDeviceButton = new JButton("Удалить устройство");
@@ -211,151 +114,71 @@ public class WebSocketWindow extends JDialog implements Rendeble {
         buttonPanel.add(addDeviceButton);
         buttonPanel.add(removeDeviceButton);
         buttonPanel.add(needLogCheckbox);
-        //Панель с панелями (лол)
         JPanel devAndBtnPane = new JPanel(new BorderLayout());
         devAndBtnPane.add(devicesPanel, BorderLayout.CENTER);
         devAndBtnPane.add(buttonPanel, BorderLayout.SOUTH);
 
-        // Панель со вкладками
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.addTab("Параметры", new JScrollPane(settingsPane));
         tabbedPane.addTab("Шлюзы", new JScrollPane(gatewaysTable));
         tabbedPane.addTab("Устройства", new JScrollPane(devAndBtnPane));
-
         add(tabbedPane, BorderLayout.CENTER);
 
-        // Обработчик кнопки
         addDeviceButton.addActionListener(e -> showAddDeviceDialog());
         removeDeviceButton.addActionListener(e -> showDeleteDevicesDialog());
-        needLogCheckbox.addItemListener(e -> setNeedLog(needLogCheckbox.getState()));
+        needLogCheckbox.addItemListener(e -> console.setNeedLog(needLogCheckbox.getState()));
     }
-
 
     public void showAddDeviceDialog() {
         new AddDeviceDialog(this).setVisible(true);
     }
 
-
-    //=====================Должно быть в зоне ответственности протокола
-    private void sendGetGatewaysRequest() {
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode request = mapper.createObjectNode();
-        request.put("cmd", "get_gateways_req");
-        String token = wsLifecycleService.getToken(webSocketDataCollector);
-        if (token != null) {
-            request.put("token", token);
-        }
-
-
-        String jsonString;
-
-        jsonString = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(request);
-        updateTextInPane1("Отправляем команду: " + jsonString);
-        wsLifecycleService.sendOnce(webSocketDataCollector, jsonString, 99, true);
-
-
-    }
-
-    public void sendGetDevicesRequest() {
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode request = mapper.createObjectNode();
-        request.put("cmd", "get_devices_req");
-        String token = wsLifecycleService.getToken(webSocketDataCollector);
-        if (currentToken != null && token != null) {
-            request.put("token", token);
-        }
-
-        String jsonString;
-        jsonString = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(request);
-        updateTextInPane1("Отправляем команду: " + jsonString);
-        wsLifecycleService.sendOnce(webSocketDataCollector, jsonString, 99, true);
-
-    }
-
-    private void processGatewaysResponse(JsonNode rootNode) {
-        log.info("Run process  GatewaysResponse");
-        gatewaysTableModel.setRowCount(0);
-        JsonNode gateways = rootNode.get("gateway_list");
-        if (gateways != null && gateways.isArray()) {
-            for (JsonNode gw : gateways) {
-                String id = gw.get("gatewayId").asText();
-                String info = gw.get("extraInfo").asText();
-                String status = gw.get("active").asBoolean() ? "Активен" : "Неактивен";
-                String lastOnline = gw.has("latency") ?
-                        gw.get("latency").asLong() + " мс" : "N/A";
-
-                gatewaysTableModel.addRow(new Object[]{id, info, lastOnline, status});
-            }
-        }
-    }
-
-    private void processDevicesResponse(JsonNode rootNode) {
-        devicesTableModel.setRowCount(0);
-        JsonNode devices = rootNode.get("devices_list");
-        if (devices != null && devices.isArray()) {
-            for (JsonNode dev : devices) {
-                String devEui = dev.get("devEui").asText();
-                String name = dev.get("devName").asText();
-                String group = "N/A";
-                if (dev.has("attributes") && dev.get("attributes").has("group")) {
-                    group = dev.get("attributes").get("group").asText();
-                }
-                String lastData = dev.has("last_data_ts") ?
-                        formatTimestamp(dev.get("last_data_ts").asLong()) : "N/A";
-                String deviceClass = dev.get("class").asText();
-
-                devicesTableModel.addRow(new Object[]{name, devEui, lastData, deviceClass});
-            }
-        }
-    }
-
-    private void handleDeleteResponse(JsonNode rootNode) {
-        if (rootNode.get("status").asBoolean()) {
-            JsonNode statusList = rootNode.get("device_delete_status");
-            statusList.forEach(status -> {
-                String devEui = status.get("devEui").asText();
-                String result = status.get("status").asText();
-                updateTextInPane1("Устройство " + devEui + ": " + result);
-            });
-            sendGetDevicesRequest(); // Обновляем список
-        } else {
-            JOptionPane.showMessageDialog(this, "Ошибка удаления: " + rootNode.get("err_string").asText());
-        }
-    }
-
     private void showDeleteDevicesDialog() {
-        ArrayList<DeviceInfo> devices = new ArrayList<>();
-        for (int i = 0; i < devicesTableModel.getRowCount(); i++) {
-            devices.add(new DeviceInfo(
-                    (String) devicesTableModel.getValueAt(i, 1),
-                    (String) devicesTableModel.getValueAt(i, 0),
-                    (String) devicesTableModel.getValueAt(i, 2)
-            ));
+        ArrayList<DeviceInfo> rows = new ArrayList<>();
+        VegaConsoleService.Snapshot snapshot = console.snapshot(0);
+        for (VegaConsoleService.DeviceRow row : snapshot.devices()) {
+            rows.add(new DeviceInfo(row.devEui(), row.name(), row.lastConnection()));
         }
-
-        new DeleteDevicesDialog(this, devices).setVisible(true);
+        new DeleteDevicesDialog(this, rows).setVisible(true);
     }
 
-    private void setNeedLog(boolean needLog) {
-        this.needLog = needLog;
+    private void paintSnapshot() {
+        VegaConsoleService.Snapshot snapshot = console.snapshot(0);
+        replaceGateways(snapshot.gateways());
+        replaceDevices(snapshot.devices());
+        StringBuilder text = new StringBuilder();
+        for (VegaConsoleService.LogLine line : console.snapshot(0).lines()) {
+            text.append('\n').append(line.text());
+        }
+        textPane1.setText(text.toString());
+        if (snapshot.errorSeq() > shownErrorSeq && snapshot.lastError() != null && !snapshot.lastError().isEmpty()) {
+            shownErrorSeq = snapshot.errorSeq();
+            JOptionPane.showMessageDialog(this, "Ошибка удаления: " + snapshot.lastError());
+        }
     }
 
-    private String formatTimestamp(long timestamp) {
-        return new SimpleDateFormat("dd.MM.yyyy HH:mm:ss").format(new Date(timestamp));
+    private void replaceGateways(List<VegaConsoleService.GatewayRow> rows) {
+        gatewaysTableModel.setRowCount(0);
+        for (VegaConsoleService.GatewayRow row : rows) {
+            gatewaysTableModel.addRow(new Object[]{row.id(), row.info(), row.latency(), row.status()});
+        }
+    }
+
+    private void replaceDevices(List<VegaConsoleService.DeviceRow> rows) {
+        devicesTableModel.setRowCount(0);
+        for (VegaConsoleService.DeviceRow row : rows) {
+            devicesTableModel.addRow(new Object[]{
+                    row.name(), row.devEui(), row.lastConnection(), row.group(), row.deviceClass()});
+        }
     }
 
     @Override
     public void renderData() {
-        // Обновляем таблицы при необходимости
-        String token = wsLifecycleService.getToken(webSocketDataCollector);
-        if (token != null && (!token.isEmpty())) {
-            //log.warn("Render with token:");
-            //log.warn(token);
-            gatewaysTable.repaint();
-            devicesTable.repaint();
+        if (SwingUtilities.isEventDispatchThread()) {
+            paintSnapshot();
+        } else {
+            SwingUtilities.invokeLater(this::paintSnapshot);
         }
-
-
     }
 
     @Override
@@ -363,57 +186,30 @@ public class WebSocketWindow extends JDialog implements Rendeble {
         return true;
     }
 
-    private void updateTextInPane1(String text) {
-        System.out.println(text);
-        Document doc = textPane1.getDocument();
-        //final int maxLength = 25_000_000; // Примерно 50 МБ (25 млн символов)
-        final int maxLength = 10_000; // Примерно 20 МБ (25 млн символов)
-
-
-        try {
-            if (text == null || text.isEmpty()) {
-                return;
-            }
-            text = "\n" + text;
-            int currentLength = doc.getLength();
-            int newTextLength = text.length();
-
-            // Проверяем, не превысит ли общая длина максимальный размер
-            if (currentLength + newTextLength > maxLength) {
-                // Вычисляем, сколько символов нужно удалить
-                int overflow = (currentLength + newTextLength) - maxLength;
-                int removeCount = Math.min(currentLength, overflow + 1024); // Удаляем с запасом
-                doc.remove(0, removeCount);
-            }
-            // Вставляем новый текст
-            doc.insertString(doc.getLength(), text, null);
-
-        } catch (BadLocationException ex) {
-            //ex.printStackTrace(); // Лучше залогировать ошибку
-
-        }
-        doc = null;
-
+    private void restoreParameters() {
+        log.info("Восстанвливаю параметры");
+        this.login.setText(blank(console.savedLogin()));
+        this.passwordField.setText(blank(console.savedPassword()));
+        this.addressField.setText(blank(console.savedAddress()));
     }
 
+    private static String blank(String value) {
+        return value == null ? "" : value;
+    }
 
     class DeleteDevicesDialog extends JDialog {
         private JTable devicesTable;
         private DefaultTableModel model;
-        private WebSocketWindow parent;
 
         DeleteDevicesDialog(WebSocketWindow parent, ArrayList<DeviceInfo> devices) {
             super(parent, "Удаление устройств", true);
             setupUI(devices);
             pack();
             setLocationRelativeTo(parent);
-            this.parent = parent;
         }
 
         private void setupUI(ArrayList<DeviceInfo> devices) {
             JPanel mainPanel = new JPanel(new BorderLayout());
-
-            // Модель таблицы
             model = new DefaultTableModel() {
                 @Override
                 public Class<?> getColumnClass(int column) {
@@ -424,57 +220,34 @@ public class WebSocketWindow extends JDialog implements Rendeble {
             model.addColumn("DevEUI");
             model.addColumn("Имя");
             model.addColumn("Последняя активность");
-
-            // Заполняем данными
             for (DeviceInfo device : devices) {
                 model.addRow(new Object[]{false, device.getDevEui(), device.getName(), device.getLastActivity()});
             }
-
             devicesTable = new JTable(model);
             devicesTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-
-            // Кнопка удаления
             JButton deleteButton = new JButton("Удалить выбранные");
             deleteButton.addActionListener(e -> deleteSelectedDevices());
-
             mainPanel.add(new JScrollPane(devicesTable), BorderLayout.CENTER);
             mainPanel.add(deleteButton, BorderLayout.SOUTH);
-
             add(mainPanel);
         }
 
         private void deleteSelectedDevices() {
-            ArrayList<String> selectedDevEuis = new ArrayList<String>();
+            ArrayList<String> selectedDevEuis = new ArrayList<>();
             for (int i = 0; i < model.getRowCount(); i++) {
-                if ((Boolean) model.getValueAt(i, 0)) {
+                if (Boolean.TRUE.equals(model.getValueAt(i, 0))) {
                     selectedDevEuis.add((String) model.getValueAt(i, 1));
                 }
             }
-
             if (selectedDevEuis.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Выберите хотя бы одно устройство!");
                 return;
             }
-
-            sendDeleteRequest(selectedDevEuis);
+            console.deleteDevices(selectedDevEuis);
             dispose();
         }
-
-        private void sendDeleteRequest(ArrayList<String> devEuis) {
-            ObjectMapper mapper = new ObjectMapper();
-            ObjectNode request = mapper.createObjectNode();
-            request.put("cmd", "delete_devices_req");
-            request.put("token", wsLifecycleService.getToken(webSocketDataCollector));
-
-            ArrayNode devicesArray = mapper.createArrayNode();
-            devEuis.forEach(devicesArray::add);
-            request.set("devices_list", devicesArray);
-            wsLifecycleService.sendOnce(webSocketDataCollector, request.asText(), 99, true);
-        }
-
     }
 
-    // 3. Добавим класс-модель для устройств
     class DeviceInfo {
         @Getter
         @Setter
@@ -491,7 +264,6 @@ public class WebSocketWindow extends JDialog implements Rendeble {
             this.name = name;
             this.lastActivity = lastActivity;
         }
-
     }
 
     class AddDeviceDialog extends JDialog {
@@ -514,124 +286,71 @@ public class WebSocketWindow extends JDialog implements Rendeble {
 
         private void setupUI() {
             JPanel mainPanel = new JPanel(new BorderLayout());
-
-            // Вкладки
             tabbedPane = new JTabbedPane();
             tabbedPane.addTab("OTAA", createOtaaPanel());
             tabbedPane.addTab("ABP", createAbpPanel());
-
-            // Кнопки
             JButton submitButton = new JButton("Добавить");
             submitButton.addActionListener(e -> submitDevice());
-
-            mainPanel.add(tabbedPane, BorderLayout.CENTER);
-            mainPanel.add(submitButton, BorderLayout.SOUTH);
-
             mainPanel.add(createGeneralPanel(), BorderLayout.NORTH);
             mainPanel.add(tabbedPane, BorderLayout.CENTER);
-
+            mainPanel.add(submitButton, BorderLayout.SOUTH);
             add(mainPanel);
         }
 
         private JPanel createGeneralPanel() {
             JPanel panel = new JPanel(new GridLayout(0, 2));
-
-            // Существующие поля
             devNameField = new JTextField(32);
-            groupComboBox = new JComboBox<>(
-                    new String[]{"Группа 1", "Группа 2", "Другая"});
-
+            groupComboBox = new JComboBox<>(new String[]{"Группа 1", "Группа 2", "Другая"});
             panel.add(new JLabel("Имя устройства:"));
             panel.add(devNameField);
             panel.add(new JLabel("Группа:"));
             panel.add(groupComboBox);
-
             return panel;
         }
 
         private JPanel createOtaaPanel() {
             JPanel panel = new JPanel(new GridLayout(0, 2));
-
             devEuiField = new JTextField(32);
             otaaAppEuiField = new JTextField(32);
             otaaAppKeyField = new JTextField(32);
-
             panel.add(new JLabel("DevEUI (16 hex):"));
             panel.add(devEuiField);
             panel.add(new JLabel("AppEUI (16 hex):"));
             panel.add(otaaAppEuiField);
             panel.add(new JLabel("AppKey (32 hex):"));
             panel.add(otaaAppKeyField);
-
             return panel;
         }
 
         private JPanel createAbpPanel() {
             JPanel panel = new JPanel(new GridLayout(0, 2));
-
             abpDevAddressField = new JTextField(32);
             abpAppsKeyField = new JTextField(32);
             abpNwksKeyField = new JTextField(32);
-
             panel.add(new JLabel("DevAddress (8 hex):"));
             panel.add(abpDevAddressField);
             panel.add(new JLabel("AppsKey (32 hex):"));
             panel.add(abpAppsKeyField);
             panel.add(new JLabel("NwksKey (32 hex):"));
             panel.add(abpNwksKeyField);
-
             return panel;
         }
 
         private void submitDevice() {
-            ObjectMapper mapper = new ObjectMapper();
-            ObjectNode deviceNode = mapper.createObjectNode();
-
-            // Общие поля
-            deviceNode.put("devEui", devEuiField.getText().trim());
-
-            deviceNode.put("devName", devNameField.getText().trim());
-
-            // Группа (добавляем как атрибут)
-            ObjectNode attributes = mapper.createObjectNode();
-            attributes.put("group", groupComboBox.getSelectedItem().toString());
-            deviceNode.set("attributes", attributes);
-            // Параметры активации
-            if (tabbedPane.getSelectedIndex() == 0) { // OTAA
-                ObjectNode otaaNode = mapper.createObjectNode();
-                otaaNode.put("appEui", otaaAppEuiField.getText().trim());
-                otaaNode.put("appKey", otaaAppKeyField.getText().trim());
-                deviceNode.set("OTAA", otaaNode);
-            } else { // ABP
-                ObjectNode abpNode = mapper.createObjectNode();
-                abpNode.put("devAddress", abpDevAddressField.getText().trim());
-                abpNode.put("appsKey", abpAppsKeyField.getText().trim());
-                abpNode.put("nwksKey", abpNwksKeyField.getText().trim());
-                deviceNode.set("ABP", abpNode);
-            }
-
-            // Формируем полный запрос
-            ObjectNode request = mapper.createObjectNode();
-            request.put("cmd", "manage_devices_req");
-            request.put("token", wsLifecycleService.getToken(webSocketDataCollector));
-            request.set("devices_list", mapper.createArrayNode().add(deviceNode));
-
-            String jsonString;
-
-            jsonString = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(request);
-            updateTextInPane1("Отправляем команду: " + jsonString);
-            wsLifecycleService.sendOnce(webSocketDataCollector, jsonString, 99, true);
-
-
+            boolean otaa = tabbedPane.getSelectedIndex() == 0;
+            Object group = groupComboBox.getSelectedItem();
+            console.addDevice(new VegaConsoleService.NewDevice(
+                    devEuiField.getText(),
+                    devNameField.getText(),
+                    group == null ? "" : group.toString(),
+                    otaa ? "OTAA" : "ABP",
+                    otaa ? otaaAppEuiField.getText() : "",
+                    otaa ? otaaAppKeyField.getText() : "",
+                    otaa ? "" : abpDevAddressField.getText(),
+                    otaa ? "" : abpAppsKeyField.getText(),
+                    otaa ? "" : abpNwksKeyField.getText()));
             dispose();
         }
-    }
-
-    private void restoreParameters() {
-        log.info("Восстанвливаю параметры");
-        this.login.setText(prop.getVegaLogin());
-        this.passwordField.setText(prop.getVegaPassword());
-        this.addressField.setText(prop.getVegaAddress());
     }
 
     {

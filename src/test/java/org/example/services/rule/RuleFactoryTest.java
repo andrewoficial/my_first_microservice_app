@@ -175,6 +175,15 @@ class RuleFactoryTest {
     }
 
     @Test
+    @DisplayName("createRule: INT с java-типом long передаётся как long, не Integer")
+    void intAnnotationWithLongParameter() throws Exception {
+        RuleTestFixtures.LongIntervalRule rule = (RuleTestFixtures.LongIntervalRule) RuleFactory.createRule(
+                RuleTestFixtures.LongIntervalRule.class, Map.of("Interval (ms)", "1500"));
+
+        assertEquals(1500L, rule.delay);
+    }
+
+    @Test
     @DisplayName("createRule: битой INT — то же сообщение, cause NumberFormatException")
     void invalidIntThrowsIllegalArgumentException() {
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,

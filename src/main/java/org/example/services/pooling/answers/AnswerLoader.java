@@ -12,7 +12,7 @@ public class AnswerLoader {
     private final ConcurrentHashMap<Integer, ArrayList<String>> cache = new ConcurrentHashMap<>();
     private AnswerStorage answerStorage;
 
-    /** DI-╤И╨╛╨▓ 2: ╤Е╤А╨░╨╜╨╕╨╗╨╕╤Й╨╡ ╨┐╤А╨╕╤Е╨╛╨┤╨╕╤В ╨║╨╛╨╜╤Б╤В╤А╤Г╨║╤В╨╛╤А╨╛╨╝, ╨░ ╨╜╨╡ ╨╕╨╖ ╤Б╤В╨░╤В╨╕╤З╨╡╤Б╨║╨╛╨│╨╛ ╨┤╨╛╤Б╤В╤Г╨┐╨░ ╨║ ╨║╨╛╨╜╤В╨╡╨║╤Б╤В╤Г. */
+    /** DI-шов 2: хранилище приходит конструктором, а не из статического доступа к контексту. */
     public AnswerLoader(AnswerStorage answerStorage) {
         this.answerStorage = answerStorage;
     }
@@ -47,7 +47,7 @@ public class AnswerLoader {
         return unitsInAnswer;
     }
 
-    /** ╨б╨╝╨╡╨╜╨░ ╨║╨╛╨╜╤В╨╡╨║╤Б╤В╨░ ╨┐╤А╨╕ ╨┐╨╡╤А╨╡╨╖╨░╨┐╤Г╤Б╨║╨╡ ╨┐╤А╨╛╤Д╨╕╨╗╤П: ╤Б╤В╨░╤А╤Л╨╣ ╨║╤Н╤И ╨╡╨┤╨╕╨╜╨╕╤Ж ╨╕╨╖╨╝╨╡╤А╨╡╨╜╨╕╤П ╨╜╨╡╨┤╨╡╨╣╤Б╤В╨▓╨╕╤В╨╡╨╗╨╡╨╜. */
+    /** Смена контекста при перезапуске профиля: старый кэш единиц измерения недействителен. */
     public void setAnswerStorage(AnswerStorage answerStorage) {
         this.answerStorage = answerStorage;
         invalidateAll();

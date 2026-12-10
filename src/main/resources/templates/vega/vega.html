@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>WebSocket (Vega) — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .panel { border: 1px solid #c8d4e0; border-radius: 8px; background: #f6fafd; padding: 10px 14px; margin: 10px 0; font-size: 13px; }
+        .toolbar { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin: 8px 0; }
+        .toolbar label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5A6472; }
+        .toolbar input, .toolbar select { padding: 4px 6px; min-width: 160px; }
+        table.vega { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; margin-bottom: 8px; }
+        table.vega th, table.vega td { border-bottom: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+        table.vega th { background: #e1f0fa; }
+        pre.log {
+            height: 180px; overflow: auto; margin: 0; padding: 8px 10px;
+            background: #0f1720; color: #d7e4ef; border-radius: 6px;
+            font-family: Consolas, "Courier New", monospace; font-size: 12px; white-space: pre-wrap;
+        }
+        .status { min-height: 18px; font-size: 12px; margin-top: 8px; }
+        .status.ok { color: #0a7d32; } .status.err { color: #b3261e; }
+        .muted { color: #5A6472; }
+        h3 { margin: 14px 0 6px; font-size: 15px; }
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+        @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="wrap">
+    <h2 style="margin-top:0">WebSocket (Vega)</h2>
+    <p class="muted">Одно соединение на процесс — то же, что окно «Утилиты → WebSocket (Vega)».</p>
+
+    <div class="panel">
+        <div class="toolbar">
+            <label>Адрес<input id="address" type="text" autocomplete="off"></label>
+            <label>Логин<input id="login" type="text" autocomplete="username"></label>
+            <label>Пароль<input id="password" type="password" autocomplete="current-password"></label>
+            <button id="connect">Connect</button>
+            <button id="loginBtn">Login</button>
+            <button id="refresh">GetData</button>
+            <button id="close">Close</button>
+            <label><input id="needLog" type="checkbox"> Сохранять логи</label>
+        </div>
+        <pre class="log" id="log"></pre>
+    </div>
+
+    <h3>Шлюзы</h3>
+    <table class="vega">
+        <thead><tr><th>Gateway ID</th><th>Комментарий</th><th>Задержка</th><th>Статус</th></tr></thead>
+        <tbody id="gateways"><tr><td colspan="4" class="muted">—</td></tr></tbody>
+    </table>
+
+    <h3>Устройства</h3>
+    <div class="toolbar">
+        <button id="add">Добавить устройство</button>
+        <button id="remove">Удалить выбранные</button>
+    </div>
+    <table class="vega">
+        <thead><tr><th></th><th>Device name</th><th>DevEUI</th><th>Last connection</th><th>Group</th><th>Class</th></tr></thead>
+        <tbody id="devices"><tr><td colspan="6" class="muted">—</td></tr></tbody>
+    </table>
+
+    <div class="panel" id="addPanel" hidden>
+        <div class="toolbar">
+            <label>Имя<input id="devName" type="text"></label>
+            <label>Группа
+                <select id="group">
+                    <option>Группа 1</option>
+                    <option>Группа 2</option>
+                    <option>Другая</option>
+                </select>
+            </label>
+            <label>Активация
+                <select id="activation">
+                    <option value="OTAA">OTAA</option>
+                    <option value="ABP">ABP</option>
+                </select>
+            </label>
+        </div>
+        <div class="grid2" id="otaaFields">
+            <label>DevEUI (16 hex)<input id="devEui" type="text"></label>
+            <label>AppEUI (16 hex)<input id="appEui" type="text"></label>
+            <label>AppKey (32 hex)<input id="appKey" type="text"></label>
+        </div>
+        <div class="grid2" id="abpFields" hidden>
+            <label>DevEUI (16 hex)<input id="devEuiAbp" type="text"></label>
+            <label>DevAddress (8 hex)<input id="devAddress" type="text"></label>
+            <label>AppsKey (32 hex)<input id="appsKey" type="text"></label>
+            <label>NwksKey (32 hex)<input id="nwksKey" type="text"></label>
+        </div>
+        <div class="toolbar">
+            <button id="submitDevice">Добавить</button>
+            <button id="cancelAdd" type="button">Отмена</button>
+        </div>
+    </div>
+
+    <div class="status" id="status"></div>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script th:inline="javascript">
+    const CAN_CONTROL = /*[[${canControl}]]*/ false;
+</script>
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+let lastSeq = 0;
+let formReady = false;
+
+function setStatus(kind, text) {
+    const el = $("status");
+    el.textContent = text || "";
+    el.className = "status " + (kind === "err" ? "err" : "ok");
+}
+
+async function api(url, options) {
+    const response = await fetch(url, options);
+    if (response.status === 403) {
+        throw new Error("Недостаточно прав (нужен администратор)");
+    }
+    const text = await response.text();
+    let body = null;
+    if (text) {
+        try { body = JSON.parse(text); } catch (e) { body = text; }
+    }
+    if (!response.ok) {
+        const message = body && body.error ? body.error
+            : (typeof body === "string" && body ? body : "HTTP " + response.status);
+        throw new Error(message);
+    }
+    return body;
+}
+
+function post(url, payload) {
+    return api(url, {
+        method: "POST",
+        headers: payload ? { "Content-Type": "application/json" } : undefined,
+        body: payload ? JSON.stringify(payload) : undefined
+    });
+}
+
+function fillRows(bodyId, rows, cells, emptyCols) {
+    const body = $(bodyId);
+    body.replaceChildren();
+    if (!rows || !rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = emptyCols;
+        td.className = "muted";
+        td.textContent = "—";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+    }
+    for (const row of rows) {
+        const tr = document.createElement("tr");
+        for (const cell of cells(row)) {
+            const td = document.createElement("td");
+            if (cell instanceof Node) {
+                td.appendChild(cell);
+            } else {
+                td.textContent = cell == null ? "" : String(cell);
+            }
+            tr.appendChild(td);
+        }
+        body.appendChild(tr);
+    }
+}
+
+function applySnapshot(snapshot, appendLog) {
+    if (!snapshot) {
+        return;
+    }
+    if (!formReady) {
+        $("address").value = snapshot.address || "";
+        $("login").value = snapshot.login || "";
+        $("needLog").checked = !!snapshot.needLog;
+        formReady = true;
+    }
+    fillRows("gateways", snapshot.gateways, (row) => [row.id, row.info, row.latency, row.status], 4);
+    fillRows("devices", snapshot.devices, (row) => {
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.dataset.eui = row.devEui || "";
+        box.disabled = !CAN_CONTROL;
+        return [box, row.name, row.devEui, row.lastConnection, row.group, row.deviceClass];
+    }, 6);
+    const lines = snapshot.lines || [];
+    if (!appendLog) {
+        $("log").textContent = lines.map((line) => line.text).join("\n");
+    } else if (lines.length) {
+        const chunk = lines.map((line) => line.text).join("\n");
+        $("log").textContent = ($("log").textContent ? $("log").textContent + "\n" : "") + chunk;
+    }
+    if (lines.length) {
+        lastSeq = lines[lines.length - 1].seq;
+        $("log").scrollTop = $("log").scrollHeight;
+    }
+    if (snapshot.lastError) {
+        setStatus("err", "Ошибка удаления: " + snapshot.lastError);
+    }
+}
+
+function selectedEuis() {
+    return Array.from(document.querySelectorAll("#devices input[type=checkbox]:checked"))
+        .map((box) => box.dataset.eui)
+        .filter(Boolean);
+}
+
+function lockControls() {
+    if (CAN_CONTROL) {
+        return;
+    }
+    for (const id of ["connect", "loginBtn", "refresh", "close", "needLog", "add", "remove", "submitDevice"]) {
+        $(id).disabled = true;
+    }
+}
+
+async function poll() {
+    try {
+        const snapshot = await api("/api/v1/vega/snapshot?since=" + lastSeq);
+        applySnapshot(snapshot, lastSeq > 0);
+    } catch (e) {
+        setStatus("err", e.message);
+    }
+}
+
+$("activation").addEventListener("change", () => {
+    const abp = $("activation").value === "ABP";
+    $("otaaFields").hidden = abp;
+    $("abpFields").hidden = !abp;
+});
+
+$("connect").addEventListener("click", async () => {
+    try {
+        const result = await post("/api/v1/vega/reopen");
+        setStatus("ok", result.message || "Переподключение");
+        await poll();
+    } catch (e) { setStatus("err", e.message); }
+});
+
+$("close").addEventListener("click", async () => {
+    try {
+        const result = await post("/api/v1/vega/close");
+        setStatus("ok", result.message || "Закрыто");
+        await poll();
+    } catch (e) { setStatus("err", e.message); }
+});
+
+$("loginBtn").addEventListener("click", async () => {
+    try {
+        const snapshot = await post("/api/v1/vega/login", {
+            address: $("address").value,
+            login: $("login").value,
+            password: $("password").value
+        });
+        lastSeq = 0;
+        applySnapshot(snapshot, false);
+        setStatus("ok", "auth_req отправлен");
+    } catch (e) { setStatus("err", e.message); }
+});
+
+$("refresh").addEventListener("click", async () => {
+    try {
+        const snapshot = await post("/api/v1/vega/refresh");
+        lastSeq = 0;
+        applySnapshot(snapshot, false);
+    } catch (e) { setStatus("err", e.message); }
+});
+
+$("needLog").addEventListener("change", async () => {
+    try {
+        await post("/api/v1/vega/log", { needLog: $("needLog").checked });
+    } catch (e) { setStatus("err", e.message); }
+});
+
+$("add").addEventListener("click", () => { $("addPanel").hidden = false; });
+$("cancelAdd").addEventListener("click", () => { $("addPanel").hidden = true; });
+
+$("submitDevice").addEventListener("click", async () => {
+    const abp = $("activation").value === "ABP";
+    try {
+        const snapshot = await post("/api/v1/vega/devices", {
+            devEui: abp ? $("devEuiAbp").value : $("devEui").value,
+            devName: $("devName").value,
+            group: $("group").value,
+            activation: $("activation").value,
+            appEui: abp ? "" : $("appEui").value,
+            appKey: abp ? "" : $("appKey").value,
+            devAddress: abp ? $("devAddress").value : "",
+            appsKey: abp ? $("appsKey").value : "",
+            nwksKey: abp ? $("nwksKey").value : ""
+        });
+        lastSeq = 0;
+        applySnapshot(snapshot, false);
+        $("addPanel").hidden = true;
+        setStatus("ok", "manage_devices_req отправлен");
+    } catch (e) { setStatus("err", e.message); }
+});
+
+$("remove").addEventListener("click", async () => {
+    const devEuis = selectedEuis();
+    if (!devEuis.length) {
+        setStatus("err", "Выберите хотя бы одно устройство");
+        return;
+    }
+    try {
+        const snapshot = await post("/api/v1/vega/devices/delete", { devEuis });
+        lastSeq = 0;
+        applySnapshot(snapshot, false);
+    } catch (e) { setStatus("err", e.message); }
+});
+
+lockControls();
+async function start() {
+    try {
+        const snapshot = await api("/api/v1/vega/snapshot?since=0");
+        applySnapshot(snapshot, false);
+        if (CAN_CONTROL && !snapshot.connected) {
+            await post("/api/v1/vega/connect");
+            lastSeq = 0;
+            applySnapshot(await api("/api/v1/vega/snapshot?since=0"), false);
+        }
+    } catch (e) {
+        setStatus("err", e.message);
+    }
+}
+start();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>
