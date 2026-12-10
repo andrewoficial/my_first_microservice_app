@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -78,7 +79,11 @@ class MyPropertiesAdditionalTest {
     }
 
     private void initialize() throws Exception {
-        Method method = MyProperties.class.getDeclaredMethod("initializeProperties");
+        invokePrivate("initializeProperties");
+    }
+
+    private void invokePrivate(String methodName) throws Exception {
+        Method method = MyProperties.class.getDeclaredMethod(methodName);
         method.setAccessible(true);
         try {
             method.invoke(myProperties);
@@ -202,6 +207,21 @@ class MyPropertiesAdditionalTest {
         verify(answerStorage).registerDeviceTabPair("devB", 1);
         assertNotEquals(-1, stateCollection.getClientIdByTabNumber(0));
         assertNotEquals(-1, stateCollection.getClientIdByTabNumber(1));
+    }
+
+    @Test
+    @DisplayName("initializeProperties: tabCounter больше числа пар не теряет связки")
+    void initializePropertiesPadsAssociationArrays() throws Exception {
+        properties.setProperty("tabCounter", "5");
+        properties.setProperty("tabNumber", "0, 1, 2, 3, 4");
+        properties.setProperty("clientAssociationMarkers", "devA, devB");
+        properties.setProperty("clientAssociationID", "10, 20");
+
+        initialize();
+
+        verify(answerStorage).registerDeviceTabPair("devA", 10);
+        verify(answerStorage).registerDeviceTabPair("devB", 20);
+        verifyNoMoreInteractions(answerStorage);
     }
 
     @Test
@@ -348,16 +368,73 @@ class MyPropertiesAdditionalTest {
     }
 
     @Test
-    @DisplayName("setIdentAndTabBounding: пары пишутся в properties через fileHandler")
+    @DisplayName("setIdentAndTabBounding: пары пишутся в ключи, которые читает initializeProperties")
     void setIdentAndTabBounding() {
         ConcurrentHashMap<Integer, String> pairs = new ConcurrentHashMap<>();
         pairs.put(7, "dev");
 
         myProperties.setIdentAndTabBounding(pairs);
 
-        assertEquals("dev, ", properties.getProperty("tabNumbersIdents"));
-        assertEquals("7, ", properties.getProperty("idents"));
+        // idents → clientAssociationMarkers, clientId → clientAssociationID
+        assertEquals("dev", properties.getProperty("clientAssociationMarkers"));
+        assertEquals("7", properties.getProperty("clientAssociationID"));
+        verify(fileHandler).stageArray("clientAssociationMarkers", java.util.List.of("dev"));
+        verify(fileHandler).stageArray("clientAssociationID", java.util.List.of("7"));
         verify(fileHandler).updateFileFromProperties(properties);
+    }
+
+    @Test
+    @DisplayName("setIdentAndTabBounding: сортирует по clientId и пропускает пустые идентификаторы")
+    void setIdentAndTabBoundingSortsAndSkipsBlanks() {
+        ConcurrentHashMap<Integer, String> pairs = new ConcurrentHashMap<>();
+        pairs.put(30, "devC");
+        pairs.put(10, "devA");
+        pairs.put(20, "  ");
+        pairs.put(40, "devD");
+
+        myProperties.setIdentAndTabBounding(pairs);
+
+        assertEquals("devA, devC, devD", properties.getProperty("clientAssociationMarkers"));
+        assertEquals("10, 30, 40", properties.getProperty("clientAssociationID"));
+    }
+
+    @Test
+    @DisplayName("setIdentAndTabBounding: пустая карта очищает оба массива")
+    void setIdentAndTabBoundingEmpty() {
+        properties.setProperty("clientAssociationMarkers", "old");
+        properties.setProperty("clientAssociationID", "1");
+
+        myProperties.setIdentAndTabBounding(new ConcurrentHashMap<>());
+
+        assertEquals("", properties.getProperty("clientAssociationMarkers"));
+        assertEquals("", properties.getProperty("clientAssociationID"));
+        verify(fileHandler).stageArray("clientAssociationMarkers", java.util.List.of());
+        verify(fileHandler).stageArray("clientAssociationID", java.util.List.of());
+    }
+
+    @Test
+    @DisplayName("updatePairsState: при разной длине массивов регистрирует общую часть, не теряя пары")
+    void updatePairsStateHandlesLengthMismatch() throws Exception {
+        setField("clientAssociationMarkers", new String[]{"devA", "devB", "devC"});
+        setField("clientAssociationID", new Integer[]{10, 20});
+
+        invokePrivate("updatePairsState");
+
+        verify(answerStorage).registerDeviceTabPair("devA", 10);
+        verify(answerStorage).registerDeviceTabPair("devB", 20);
+        verifyNoMoreInteractions(answerStorage);
+    }
+
+    @Test
+    @DisplayName("updatePairsState: пустые ident и некорректные clientId не регистрируются")
+    void updatePairsStateSkipsInvalidEntries() throws Exception {
+        setField("clientAssociationMarkers", new String[]{"devA", "", "   ", "devB"});
+        setField("clientAssociationID", new Integer[]{10, 20, 30, -1});
+
+        invokePrivate("updatePairsState");
+
+        verify(answerStorage).registerDeviceTabPair("devA", 10);
+        verifyNoMoreInteractions(answerStorage);
     }
 
     @Test

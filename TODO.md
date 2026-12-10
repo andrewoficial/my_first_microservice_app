@@ -58,17 +58,20 @@
 > Swing-окна `HidDevWindow`, `HidDeviceMonitorWindow`, `BlueScanWindow` стали
 > тонкими (логика в `HidLifecycleService`/`HidMonitorService`/
 > `BleLifecycleService`/`BleTerminalService`), сессии общие для Swing и
-> веба (один журнал/одно соединение на процесс). Полный прогон:
-> **1639 тестов, 0 падений, 0 ошибок, 6 skipped**; ArchUnit 7/7. Остаток п.9 —
-> остальные утилиты («Переадресация вкладок», WebSocket/Vega,
-> «Пользовательские правила», «Полиномы TC290», «Расходомер ACU10FD-MM»);
-> Serial-трафик формально продублирован заглушкой в вебе (функционала нет
-> ни в Swing, ни в вебе).
+> веба (один журнал/одно соединение на процесс). «Переадресация вкладок» тоже
+> в вебе: общий `TabRedirectService`, страница `/tabRedirect`, REST
+> `/api/v1/tabRedirect` (POST — ADMIN); по пути починена и покрыта тестами
+> хрупкая связка «идентификатор ↔ вкладка» (обе карты `AnswerStorage`,
+> сохранение в читаемые ключи, обработка несовпадения длин массивов).
+> Полный прогон: **1678 тестов, 0 падений, 0 ошибок, 6 skipped**; ArchUnit 7/7.
+> Остаток п.9 — остальные утилиты (WebSocket/Vega, «Пользовательские правила»,
+> «Полиномы TC290», «Расходомер ACU10FD-MM»); Serial-трафик формально
+> продублирован заглушкой в вебе (функционала нет ни в Swing, ни в вебе).
 > **Открыто:** хвост п.6 (убрать глобальный legacy-путь после стабилизации),
 > остаток п.9 (94 импорта протоколов в gui/ вне настроек, 14 файлов с
-> MyProperties; HID/BLE/«Список команд» в веб закрыты 2026-12-10, там же
-> формальная заглушка Serial-трафика; остались прочие утилиты — чек-лист
-> внутри п.9), затем WebUI. Тесты: 1639 зелёные, ArchUnit 7/7.
+> MyProperties; HID/BLE/«Список команд»/«Переадресация вкладок» в веб закрыты
+> 2026-12-10, там же формальная заглушка Serial-трафика; остались прочие
+> утилиты — чек-лист внутри п.9), затем WebUI. Тесты: 1678 зелёные, ArchUnit 7/7.
 >
 > **Срез 2026-12-05:** п.1–5, 10 и 11 закрыты; логика окна настроек вынесена
 > из Swing в `services/SettingsService`; БКМ-4 проверен на реальном порту
@@ -383,9 +386,28 @@
                   сообщает статус. Когда появится захват/просмотр трафика,
                   она станет его веб-версией. Тест:
                   `SerialTrafficPageControllerTest` (1).
-            - [ ] **Следующая цель: Переадресация вкладок
-                  (`TabMarkersSettings`) → веб.**
-            - [ ] WebSocket (Vega) (`WebSocketWindow`) → веб.
+            - [x] «Переадресация вкладок» → веб ✅ 2026-12-10:
+                  сценарий связок «идентификатор устройства ↔ вкладка» вынесен
+                  в `TabRedirectService` (`services/uiagnistic`) поверх
+                  `AnswerStorage`/`MyProperties`; Swing-окно `TabMarkersSettings`
+                  стало тонким. Веб: `TabRedirectController`
+                  (`GET/POST /api/v1/tabRedirect`, `POST /remove`, `POST /clear`;
+                  изменения — только ADMIN), страница `/tabRedirect`
+                  (`templates/tabRedirect/tabRedirect.html`) и пункт меню
+                  «Утилиты → Переадресация вкладок». По пути починено и покрыто
+                  тестами хрупкое ядро: `AnswerStorage` ведёт обе карты
+                  (`ident→clientId` и `clientId→ident`), повторная привязка
+                  снимает устаревшую обратную, удаление вкладки чистит обе
+                  стороны, неизвестный ident возвращает `null`; сохранение идёт
+                  в те же ключи (`clientAssociationMarkers`/`clientAssociationID`),
+                  что и чтение; загрузка обрабатывает общую часть массивов при
+                  несовпадении длин и пропускает пустые ident.
+                  Тесты: `TabRedirectServiceTest` (12), `TabRedirectControllerTest` (9),
+                  `TabRedirectPageControllerTest` (4),
+                  `TabRedirectPersistenceTest` (3, сквозной save→reload), плюс
+                  расширенные `AnswerStorageTest`/`MyPropertiesAdditionalTest`/
+                  `MyPropertiesSettingsLoaderAdditionalTest`.
+            - [ ] **Следующая цель: WebSocket (Vega) (`WebSocketWindow`) → веб.**
             - [ ] Пользовательские правила (`RuleManagmentDialog`) → веб.
             - [ ] Полиномы TC290 (`CurveHandlerWindow`) → веб.
             - [ ] Расходомер ACU10FD-MM (`Acu10fdWindow`) → веб.

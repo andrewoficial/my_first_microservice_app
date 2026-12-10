@@ -65,6 +65,7 @@ import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
+import org.example.services.uiagnistic.TabRedirectService;
 
 
 @Slf4j
@@ -84,6 +85,9 @@ public class JmenuFile {
     private BleTerminalService bleTerminalService;
     /** Справочник команд общий с веб-страницей /commands; сервис без состояния. */
     private CommandCatalogService commandCatalogService;
+
+    /** Переадресация вкладок — общий сценарий Swing-окна и веб-страницы /tabRedirect. */
+    private TabRedirectService tabRedirectService;
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage){
         this(extProp, anyPoolService, answerStorage, null, null, null, null);
@@ -105,7 +109,7 @@ public class JmenuFile {
                       LauncherUpdateCheckService launcherUpdateCheckService,
                       GraphDataRepository graphDataRepository){
         this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
-                graphDataRepository, null, null, null, null, null, null);
+                graphDataRepository, null, null, null, null, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
@@ -114,7 +118,7 @@ public class JmenuFile {
                       GraphDataRepository graphDataRepository,
                       SettingsService settingsService){
         this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
-                graphDataRepository, settingsService, null, null, null, null, null);
+                graphDataRepository, settingsService, null, null, null, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
@@ -125,6 +129,7 @@ public class JmenuFile {
                       HidLifecycleService hidLifecycleService,
                       HidMonitorService hidMonitorService,
                       CommandCatalogService commandCatalogService,
+                      TabRedirectService tabRedirectService,
                       BleLifecycleService bleLifecycleService,
                       BleTerminalService bleTerminalService){
         super();
@@ -141,6 +146,11 @@ public class JmenuFile {
         this.hidLifecycleService = hidLifecycleService;
         this.hidMonitorService = hidMonitorService;
         this.commandCatalogService = commandCatalogService;
+        this.tabRedirectService = tabRedirectService != null
+                ? tabRedirectService
+                : (extProp != null || answerStorage != null
+                        ? new TabRedirectService(answerStorage, extProp)
+                        : null);
         this.bleLifecycleService = bleLifecycleService;
         this.bleTerminalService = bleTerminalService;
         if(anyPoolService == null){
@@ -162,17 +172,19 @@ public class JmenuFile {
         }
     }
 
-    /** Перезапуск профиля: подменяем UI-сервисы (BLE/HID/команды) для будущих окон. */
+    /** Перезапуск профиля: подменяем UI-сервисы (BLE/HID/команды/переадресация) для будущих окон. */
     public void updateUiServices(BleLifecycleService newBleLifecycleService,
                                  BleTerminalService newBleTerminalService,
                                  HidLifecycleService newHidLifecycleService,
                                  HidMonitorService newHidMonitorService,
-                                 CommandCatalogService newCommandCatalogService) {
+                                 CommandCatalogService newCommandCatalogService,
+                                 TabRedirectService newTabRedirectService) {
         this.bleLifecycleService = newBleLifecycleService;
         this.bleTerminalService = newBleTerminalService;
         this.hidLifecycleService = newHidLifecycleService;
         this.hidMonitorService = newHidMonitorService;
         this.commandCatalogService = newCommandCatalogService;
+        this.tabRedirectService = newTabRedirectService;
     }
 
 
@@ -621,17 +633,15 @@ public class JmenuFile {
         {
             @Override
             public void actionPerformed(ActionEvent arg0) {
-                System.out.println("asdfasdf" + arg0.toString() + "sdfsdf");
                 System.out.println("Tab Marker Setting");
-                TabMarkersSettings tabMarkersSettings = new TabMarkersSettings(prop, anyPoolService, answerStorage);
+                TabRedirectService service = tabRedirectService != null
+                        ? tabRedirectService
+                        : new TabRedirectService(answerStorage, prop);
+                TabMarkersSettings tabMarkersSettings = new TabMarkersSettings(service, anyPoolService);
                 tabMarkersSettings.setName("Tab Marker Setting");
-                tabMarkersSettings.setTitle("Tab Marker Setting");
+                tabMarkersSettings.setTitle("Переадресация вкладок");
                 tabMarkersSettings.pack();
                 tabMarkersSettings.setVisible(true);
-                //commandsWindow.renderData();
-                System.out.println(tabMarkersSettings.isShowing());
-                //chartWindow.isEnabled();
-                //thPool.submit(new RenderThread(commandsWindow));
             }
         });
         customRules.addActionListener(new ActionListener()

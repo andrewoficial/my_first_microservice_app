@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Переадресация вкладок — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .controls { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin: 10px 0; }
+        .controls label { font-size: 12px; color: #5A6472; display: flex; flex-direction: column; gap: 3px; }
+        .controls select { min-width: 280px; padding: 4px 6px; }
+        .controls input { width: 240px; padding: 4px 6px; }
+        .summary { font-size: 13px; color: #5A6472; margin: 8px 0; }
+        table.pairs { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+        table.pairs th, table.pairs td { border-bottom: 1px solid #ddd; padding: 6px 10px; text-align: left; vertical-align: top; }
+        table.pairs th { background: #e1f0fa; }
+        table.pairs td.ident { font-family: Consolas, "Courier New", monospace; white-space: nowrap; }
+        .status { min-height: 18px; font-size: 12px; margin-top: 8px; }
+        .status.ok { color: #0a7d32; } .status.err { color: #b3261e; } .status.warn { color: #a15c00; }
+        .muted { color: #666; }
+        .danger { background: #fdecea; border: 1px solid #e6b3b3; color: #b3261e; padding: 4px 10px; cursor: pointer; }
+        .danger:disabled { opacity: .5; cursor: default; }
+        .hint { font-size: 12px; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="wrap">
+    <h2 style="margin-top:0">Переадресация вкладок</h2>
+    <div class="hint">
+        Ответ устройства с указанным идентификатором будет направляться в выбранную вкладку.
+        Связка «идентификатор ↔ вкладка» взаимно-однозначна: повторное добавление переназначает её.
+    </div>
+
+    <div class="controls">
+        <label>Идентификатор устройства
+            <input type="text" id="ident" placeholder="например, 0123456789" autocomplete="off">
+        </label>
+        <label>Вкладка
+            <select id="tab"></select>
+        </label>
+        <button id="add">Добавить / переназначить</button>
+        <button id="clear" class="danger">Удалить все связки</button>
+    </div>
+
+    <div class="summary" id="summary">Загрузка…</div>
+
+    <table class="pairs">
+        <thead>
+        <tr>
+            <th>#</th><th>Идентификатор устройства</th><th>Вкладка</th><th></th>
+        </tr>
+        </thead>
+        <tbody id="rows">
+        <tr><td colspan="4" class="muted">—</td></tr>
+        </tbody>
+    </table>
+
+    <div class="status" id="status"></div>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script th:inline="javascript">
+    const CAN_EDIT = /*[[${canEdit}]]*/ false;
+</script>
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+let current = { pairs: [], tabs: [] };
+
+function setStatus(kind, text) {
+    const el = $("status");
+    el.textContent = text;
+    el.className = "status " + (kind === "err" ? "err" : kind === "ok" ? "ok" : "warn");
+}
+
+async function api(url, options) {
+    const response = await fetch(url, options);
+    if (response.status === 403) {
+        throw new Error("Недостаточно прав (нужен администратор)");
+    }
+    const text = await response.text();
+    let body = null;
+    if (text) {
+        try { body = JSON.parse(text); } catch (e) { body = text; }
+    }
+    if (!response.ok) {
+        const message = body && (body.error || body.detail || body.message)
+            ? (body.error || body.detail || body.message)
+            : (typeof body === "string" && body ? body : "HTTP " + response.status);
+        throw new Error(message);
+    }
+    return body;
+}
+
+function tabLabel(clientId) {
+    const tab = current.tabs.find((item) => item.clientId === clientId);
+    return tab ? tab.label : "вкладка id:" + clientId;
+}
+
+function render() {
+    const select = $("tab");
+    const previous = select.value;
+    select.innerHTML = "";
+    for (const tab of current.tabs) {
+        const option = document.createElement("option");
+        option.value = String(tab.clientId);
+        option.textContent = tab.label;
+        select.appendChild(option);
+    }
+    if (previous && current.tabs.some((tab) => String(tab.clientId) === previous)) {
+        select.value = previous;
+    }
+
+    const rows = $("rows");
+    rows.innerHTML = "";
+    if (!current.pairs.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.className = "muted";
+        td.textContent = "Связок пока нет";
+        tr.appendChild(td);
+        rows.appendChild(tr);
+    } else {
+        current.pairs.forEach((pair, index) => {
+            const tr = document.createElement("tr");
+
+            const number = document.createElement("td");
+            number.textContent = String(index + 1);
+            tr.appendChild(number);
+
+            const ident = document.createElement("td");
+            ident.className = "ident";
+            ident.textContent = pair.ident || "—";
+            tr.appendChild(ident);
+
+            const tab = document.createElement("td");
+            tab.textContent = tabLabel(pair.clientId);
+            tr.appendChild(tab);
+
+            const action = document.createElement("td");
+            const button = document.createElement("button");
+            button.className = "danger";
+            button.textContent = "Удалить";
+            button.disabled = !CAN_EDIT;
+            button.addEventListener("click", () => removePair(pair.clientId));
+            action.appendChild(button);
+            tr.appendChild(action);
+
+            rows.appendChild(tr);
+        });
+    }
+
+    $("summary").textContent = "Связок: " + current.pairs.length
+        + " · доступно вкладок: " + current.tabs.length;
+    $("add").disabled = !CAN_EDIT || !current.tabs.length;
+    $("clear").disabled = !CAN_EDIT || !current.pairs.length;
+    if (!CAN_EDIT) {
+        setStatus("warn", "Только просмотр: изменение связок доступно администратору.");
+    }
+}
+
+async function load() {
+    try {
+        current = await api("/api/v1/tabRedirect");
+        render();
+        if (CAN_EDIT) {
+            setStatus("ok", "Состояние загружено");
+        }
+    } catch (e) {
+        setStatus("err", "Не удалось загрузить связки: " + e.message);
+    }
+}
+
+async function addPair() {
+    const ident = $("ident").value.trim();
+    const clientId = $("tab").value ? Number($("tab").value) : null;
+    if (!ident) {
+        setStatus("warn", "Введите идентификатор устройства");
+        return;
+    }
+    if (clientId === null) {
+        setStatus("warn", "Сначала добавьте хотя бы одну вкладку");
+        return;
+    }
+    try {
+        current = await api("/api/v1/tabRedirect", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ident: ident, clientId: clientId })
+        });
+        $("ident").value = "";
+        render();
+        setStatus("ok", "Связка сохранена: " + ident + " → " + tabLabel(clientId));
+    } catch (e) {
+        setStatus("err", "Не удалось сохранить связку: " + e.message);
+    }
+}
+
+async function removePair(clientId) {
+    try {
+        current = await api("/api/v1/tabRedirect/remove", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ clientId: clientId })
+        });
+        render();
+        setStatus("ok", "Связка для " + tabLabel(clientId) + " удалена");
+    } catch (e) {
+        setStatus("err", "Не удалось удалить связку: " + e.message);
+    }
+}
+
+async function clearAll() {
+    if (!confirm("Удалить все связки «идентификатор ↔ вкладка»?")) {
+        return;
+    }
+    try {
+        current = await api("/api/v1/tabRedirect/clear", { method: "POST" });
+        render();
+        setStatus("ok", "Все связки удалены");
+    } catch (e) {
+        setStatus("err", "Не удалось удалить связки: " + e.message);
+    }
+}
+
+$("add").addEventListener("click", addPair);
+$("clear").addEventListener("click", clearAll);
+$("ident").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        addPair();
+    }
+});
+
+load();
+</script>
+</body>
+</html>

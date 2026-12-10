@@ -85,8 +85,36 @@ public class AnswerStorage {
         return queueOffset.getOrDefault(clientId, 0);
     }
 
-    public void registerDeviceTabPair(String ident, Integer clientId) {
-        tabDevicePairs.put(clientId, ident);
+    /**
+     * Регистрирует связку «идентификатор устройства ↔ clientId вкладки».
+     *
+     * <p>Поддерживает обе карты в согласованном состоянии: {@code tabDevicePairs}
+     * (clientId → ident, для отображения/сохранения) и {@code deviceTabPairs}
+     * (ident → clientId, для переадресации ответа в нужную вкладку). Связка
+     * считается взаимно-однозначной: при переназначении устаревшая обратная
+     * запись снимается.</p>
+     */
+    public synchronized void registerDeviceTabPair(String ident, Integer clientId) {
+        if (ident == null || ident.isBlank()) {
+            log.warn("Попытка зарегистрировать пустой идентификатор устройства");
+            return;
+        }
+        if (clientId == null || clientId < 0) {
+            log.warn("Попытка зарегистрировать связку с некорректным clientId: " + clientId);
+            return;
+        }
+
+        // clientId уже был связан с другим идентификатором — снимаем устаревшую обратную связку.
+        String previousIdent = tabDevicePairs.put(clientId, ident);
+        if (previousIdent != null && !previousIdent.equals(ident)) {
+            deviceTabPairs.remove(previousIdent, clientId);
+        }
+
+        // Идентификатор уже был связан с другой вкладкой — снимаем устаревшую прямую связку.
+        Integer previousClientId = deviceTabPairs.put(ident, clientId);
+        if (previousClientId != null && !previousClientId.equals(clientId)) {
+            tabDevicePairs.remove(previousClientId, ident);
+        }
 
         log.info("Регистрирую связку устройства с вкладкой. Device id: " + ident + " and clientId: " + clientId);
         log.info("После регистрации размер хранилища: " + tabDevicePairs.size());
@@ -141,11 +169,17 @@ public class AnswerStorage {
     }
 
     public Integer getTabByIdent(String ident) {
-        return deviceTabPairs.getOrDefault(ident, 0);
+        if (ident == null) {
+            return null;
+        }
+        return deviceTabPairs.get(ident);
     }
 
     public String getIdentByTab(Integer tab) {
-        return tabDevicePairs.getOrDefault(tab, null);
+        if (tab == null) {
+            return null;
+        }
+        return tabDevicePairs.get(tab);
     }
 
     public boolean isCommandStable(Integer tabId) {
@@ -360,8 +394,22 @@ public class AnswerStorage {
         return last;
     }
 
+    /**
+     * Снимает связку вкладки с устройством в обе стороны. Очередь ответов не
+     * трогает — удаление самой вкладки выполняет {@code TabService}.
+     */
+    public synchronized void removeDeviceTabPair(Integer clientId) {
+        if (clientId == null) {
+            return;
+        }
+        String ident = tabDevicePairs.remove(clientId);
+        if (ident != null) {
+            deviceTabPairs.remove(ident, clientId);
+        }
+    }
+
     public void removeAnswersForTab(int tabNum) {
-        tabDevicePairs.remove(tabNum);
+        removeDeviceTabPair(tabNum);
     }
 
     public int getQueueOffsetForClient(int clientId) {

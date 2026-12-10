@@ -406,15 +406,41 @@ public class MyProperties {
         setSyncSavingAnswerWindowMS(val);
     }
 
+    /**
+     * Сохраняет связки «clientId ↔ идентификатор устройства» в те же ключи,
+     * из которых они читаются при старте ({@code clientAssociationMarkers} —
+     * идентификаторы, {@code clientAssociationID} — clientId вкладок).
+     *
+     * <p>Массивы пишутся одной операцией и сортируются по clientId, чтобы файл
+     * был детерминированным. Пустые идентификаторы пропускаются.</p>
+     */
     public void setIdentAndTabBounding(ConcurrentHashMap<Integer, String> pairs) {
-        StringBuilder sbTabs = new StringBuilder();
-        StringBuilder sbIdents = new StringBuilder();
-        for (Map.Entry<Integer, String> stringIntegerEntry : pairs.entrySet()) {
-            sbTabs.append(stringIntegerEntry.getValue()).append(", ");
-            sbIdents.append(stringIntegerEntry.getKey()).append(", ");
+        List<Integer> clientIds = (pairs == null)
+                ? new ArrayList<>()
+                : new ArrayList<>(pairs.keySet());
+        clientIds.sort(Comparator.naturalOrder());
+
+        List<String> identValues = new ArrayList<>(clientIds.size());
+        List<String> idValues = new ArrayList<>(clientIds.size());
+        for (Integer clientId : clientIds) {
+            if (clientId == null) {
+                continue;
+            }
+            String ident = pairs.get(clientId);
+            if (ident == null || ident.isBlank()) {
+                continue;
+            }
+            identValues.add(ident);
+            idValues.add(String.valueOf(clientId));
         }
-        properties.setProperty("tabNumbersIdents", sbTabs.toString());
-        properties.setProperty("idents", sbIdents.toString());
+
+        clientAssociationMarkers = identValues.toArray(new String[0]);
+        clientAssociationID = idValues.stream().map(Integer::valueOf).toArray(Integer[]::new);
+
+        fileHandler.stageArray("clientAssociationMarkers", identValues);
+        fileHandler.stageArray("clientAssociationID", idValues);
+        properties.setProperty("clientAssociationMarkers", String.join(", ", identValues));
+        properties.setProperty("clientAssociationID", String.join(", ", idValues));
         fileHandler.updateFileFromProperties(properties);
         log.debug("Обновлено значение ассоциаций идентификаторов и вкладок... ");
     }
@@ -966,27 +992,40 @@ public class MyProperties {
 
 
     private void updatePairsState(){
-        if (clientAssociationMarkers.length != clientAssociationID.length) {
-            log.warn("Количество элементов в idents и tabNumbersIdents не совпадает. clientAssociationMarkers.length " + clientAssociationMarkers.length +
-            " clientAssociationID.length" + clientAssociationID.length);
+        if (clientAssociationMarkers == null || clientAssociationID == null) {
+            log.warn("Списки ассоциаций не загружены — связки вкладок не восстановлены");
+            return;
+        }
+        if (answerStorage == null) {
+            log.warn("AnswerStorage не задан — связки вкладок не восстановлены");
             return;
         }
 
-        // Регистрация связок в AnswerStorage
-        for (int i = 0; i < clientAssociationMarkers.length; i++) {
-            String ident = clientAssociationMarkers[i];
-            Integer tabNumber = clientAssociationID[i];
+        int count = Math.min(clientAssociationMarkers.length, clientAssociationID.length);
+        if (clientAssociationMarkers.length != clientAssociationID.length) {
+            // Исторические конфиги могли хранить массивы разной длины. Не теряем
+            // валидные пары из общей части, обрабатываем только их.
+            log.warn("Количество элементов в clientAssociationMarkers и clientAssociationID не совпадает. "
+                    + "clientAssociationMarkers.length " + clientAssociationMarkers.length
+                    + " clientAssociationID.length " + clientAssociationID.length
+                    + ". Обрабатываю первые " + count);
+        }
 
-            if (tabNumber == null) {
-                log.warn("Пропущен элемент с индексом " + i + ": идентификатор '" + ident + "' имеет некорректный номер вкладки.");
+        // Регистрация связок в AnswerStorage
+        for (int i = 0; i < count; i++) {
+            String ident = clientAssociationMarkers[i];
+            Integer clientId = clientAssociationID[i];
+
+            if (ident == null || ident.isBlank()) {
+                continue;
+            }
+            if (clientId == null || clientId < 0) {
+                log.warn("Пропущен элемент с индексом " + i + ": идентификатор '" + ident + "' имеет некорректный clientId.");
                 continue;
             }
 
-            answerStorage.registerDeviceTabPair(ident, tabNumber);
+            answerStorage.registerDeviceTabPair(ident, clientId);
         }
-
-        //log.info("Успешно загружены пары идентификаторов устройств и вкладок: " + AnswerStorage.deviceTabPairs);
-
     }
 
     public void setGuiLanguage(String code) {

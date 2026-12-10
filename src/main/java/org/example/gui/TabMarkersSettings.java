@@ -7,19 +7,17 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.util.ArrayList;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.List;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.properties.MyProperties;
+import org.example.services.uiagnistic.TabRedirectService;
 
 
 @Slf4j
 public class TabMarkersSettings extends JDialog {
     private final AnyPoolService anyPoolService;
-    private final AnswerStorage answerStorage;
+    private final TabRedirectService tabRedirectService;
     private JTextField TF_marker;
     private JComboBox CB_tabsList;
     private JButton BT_addPair;
@@ -30,65 +28,77 @@ public class TabMarkersSettings extends JDialog {
     private StringBuilder sb = new StringBuilder();
 
     public TabMarkersSettings(MyProperties prop, AnyPoolService anyPoolService, AnswerStorage answerStorage) {
+        this(new TabRedirectService(answerStorage, prop), anyPoolService);
+    }
+
+    public TabMarkersSettings(TabRedirectService tabRedirectService, AnyPoolService anyPoolService) {
         if (anyPoolService == null) {
             log.warn("В конструктор TabMarkersSettings передан null anyPoolService");
+        }
+        if (tabRedirectService == null) {
+            log.warn("В конструктор TabMarkersSettings передан null tabRedirectService");
         }
         setModal(false);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(mainPanel);
         this.anyPoolService = anyPoolService;
-        this.answerStorage = answerStorage;
+        this.tabRedirectService = tabRedirectService != null
+                ? tabRedirectService
+                : new TabRedirectService(null, null);
 
         updateList();
         updateTabList();
-        properties = prop;
         BT_addPair.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                log.info("Нажата кнопка добавления пары 'адрес' - 'вкладка'");
-                String ident = TF_marker.getText();
-                ArrayList<Integer> clientsIdArray = new ArrayList<>();
-                ConcurrentLinkedQueue<Integer> clientsId = answerStorage.getClientsList();
-                clientsIdArray.addAll(clientsId);
-                log.info("ident " + ident + " clientId " + clientsIdArray.get(CB_tabsList.getSelectedIndex()));
-                if (ident.length() > 1)
-                    answerStorage.registerDeviceTabPair(ident, clientsIdArray.get(CB_tabsList.getSelectedIndex()));
-
-                updateList();
-                updateTabList();
-                prop.setIdentAndTabBounding(answerStorage.getDeviceTabPair());
+                addSelectedPair();
             }
         });
     }
 
+    private void addSelectedPair() {
+        String ident = TF_marker.getText();
+        List<TabRedirectService.TabOption> tabs = tabRedirectService.snapshot().tabs();
+        int selected = CB_tabsList.getSelectedIndex();
+        if (selected < 0 || selected >= tabs.size()) {
+            JOptionPane.showMessageDialog(this,
+                    "Сначала добавьте вкладку.", "Переадресация вкладок",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        Integer clientId = tabs.get(selected).clientId();
+        try {
+            tabRedirectService.addPair(ident, clientId);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage(), "Переадресация вкладок",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        updateList();
+        updateTabList();
+    }
+
     private void updateTabList() {
         CB_tabsList.removeAllItems();
-        ConcurrentLinkedQueue<Integer> clientsId = answerStorage.getClientsList();
-        int count = 0;
-        for (Integer id : clientsId) {
-            CB_tabsList.addItem("dev" + (count + 1) + " (id:" + id + ")");
-            count++;
+        for (TabRedirectService.TabOption tab : tabRedirectService.snapshot().tabs()) {
+            CB_tabsList.addItem(tab.label());
         }
     }
 
     private void updateList() {
         log.info("Вызвано обновление списка ассоциаций");
         sb.setLength(0);
-        ConcurrentHashMap<Integer, String> pairs = answerStorage.getDeviceTabPair();
+        List<TabRedirectService.Pair> pairs = tabRedirectService.snapshot().pairs();
         log.info("Количество ассоциаций в хранилище " + pairs.size());
-        int probablyTabId = 1;
-        for (Map.Entry<Integer, String> stringIntegerEntry : pairs.entrySet()) {
-            sb.append(stringIntegerEntry.getKey()).
-                    append(" приписано внутреннему клиенту ").
-                    append(stringIntegerEntry.getValue()).
-                    append(" (вероятная вкладка dev").
-                    append(probablyTabId).
-                    append(")\r\n");
-            probablyTabId++;
+        for (TabRedirectService.Pair pair : pairs) {
+            sb.append(pair.clientId())
+                    .append(" приписано внутреннему клиенту ")
+                    .append(pair.ident())
+                    .append("\r\n");
         }
 
         currList.setText(sb.toString());
-
     }
 
     {

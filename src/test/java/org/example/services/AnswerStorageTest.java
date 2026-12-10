@@ -401,28 +401,74 @@ public class AnswerStorageTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("registerDeviceTabPair: связка tab→ident видна в обоих направлениях чтения")
+    @DisplayName("registerDeviceTabPair: связка видна в обе стороны")
     public void deviceTabPairs() {
         AnswerStorage storage = newStorage();
         storage.registerDeviceTabPair("DEV-42", 7);
 
         assertEquals("DEV-42", storage.getIdentByTab(7));
         assertEquals("DEV-42", storage.getDeviceTabPair().get(7));
+        assertEquals(7, storage.getTabByIdent("DEV-42"));
 
-        // Идентификатор неизвестной вкладки — null
+        // Неизвестные ключи — null, а не «нулевая вкладка»
         assertNull(storage.getIdentByTab(99));
+        assertNull(storage.getTabByIdent("UNKNOWN"));
+        assertNull(storage.getTabByIdent(null));
+        assertNull(storage.getIdentByTab(null));
     }
 
     @Test
-    @DisplayName("getTabByIdent: обратная карта нигде не заполняется — всегда 0 (документируем поведение)")
-    public void getTabByIdentAlwaysZero() {
+    @DisplayName("registerDeviceTabPair: повторная регистрация той же пары идемпотентна")
+    public void registerSamePairTwice() {
         AnswerStorage storage = newStorage();
-        storage.registerDeviceTabPair("DEV-42", 7);
-        assertEquals(0, storage.getTabByIdent("DEV-42"));
+        storage.registerDeviceTabPair("DEV-1", 7);
+        storage.registerDeviceTabPair("DEV-1", 7);
+
+        assertEquals(7, storage.getTabByIdent("DEV-1"));
+        assertEquals("DEV-1", storage.getIdentByTab(7));
+        assertEquals(1, storage.getDeviceTabPair().size());
     }
 
     @Test
-    @DisplayName("removeAnswersForTab: удаляет только связку tab→ident, очередь ответов остаётся (документируем поведение)")
+    @DisplayName("registerDeviceTabPair: переназначение ident на другую вкладку снимает старую прямую связку")
+    public void reassignIdentRemovesOldTab() {
+        AnswerStorage storage = newStorage();
+        storage.registerDeviceTabPair("DEV-1", 7);
+        storage.registerDeviceTabPair("DEV-1", 8);
+
+        assertEquals(8, storage.getTabByIdent("DEV-1"));
+        assertEquals("DEV-1", storage.getIdentByTab(8));
+        assertNull(storage.getIdentByTab(7), "старая вкладка не должна ссылаться на переназначенный ident");
+    }
+
+    @Test
+    @DisplayName("registerDeviceTabPair: переназначение вкладки на другой ident снимает старую обратную связку")
+    public void reassignTabRemovesOldIdent() {
+        AnswerStorage storage = newStorage();
+        storage.registerDeviceTabPair("DEV-1", 7);
+        storage.registerDeviceTabPair("DEV-2", 7);
+
+        assertEquals("DEV-2", storage.getIdentByTab(7));
+        assertEquals(7, storage.getTabByIdent("DEV-2"));
+        assertNull(storage.getTabByIdent("DEV-1"), "старый ident не должен ссылаться на переназначенную вкладку");
+    }
+
+    @Test
+    @DisplayName("registerDeviceTabPair: пустой ident и некорректный clientId отклоняются")
+    public void registerRejectsInvalidValues() {
+        AnswerStorage storage = newStorage();
+        storage.registerDeviceTabPair(null, 7);
+        storage.registerDeviceTabPair("", 7);
+        storage.registerDeviceTabPair("   ", 7);
+        storage.registerDeviceTabPair("DEV-1", null);
+        storage.registerDeviceTabPair("DEV-1", -1);
+
+        assertTrue(storage.getDeviceTabPair().isEmpty());
+        assertNull(storage.getTabByIdent("DEV-1"));
+    }
+
+    @Test
+    @DisplayName("removeAnswersForTab: удаляет связку в обе стороны, очередь ответов остаётся")
     public void removeAnswersForTabKeepsQueue() {
         AnswerStorage storage = newStorage();
         storage.registerDeviceTabPair("DEV-1", 1);
@@ -431,7 +477,17 @@ public class AnswerStorageTest {
         storage.removeAnswersForTab(1);
 
         assertNull(storage.getIdentByTab(1));
+        assertNull(storage.getTabByIdent("DEV-1"));
         assertEquals(1, storage.getAnswersQueueForClient(1));
+    }
+
+    @Test
+    @DisplayName("removeDeviceTabPair: null/неизвестный clientId — тихо, без исключений")
+    public void removeDeviceTabPairToleratesUnknown() {
+        AnswerStorage storage = newStorage();
+        storage.removeDeviceTabPair(null);
+        storage.removeDeviceTabPair(12345);
+        assertTrue(storage.getDeviceTabPair().isEmpty());
     }
 
     // ------------------------------------------------------------------

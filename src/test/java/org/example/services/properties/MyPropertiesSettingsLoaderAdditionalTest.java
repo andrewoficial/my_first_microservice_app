@@ -4,6 +4,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -16,6 +18,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Characterization-тесты загрузчика настроек. Файловый handler всегда мок:
@@ -148,6 +151,23 @@ class MyPropertiesSettingsLoaderAdditionalTest {
         // Hashtable не хранит null: не-String значение даёт containsKey=true и getProperty=null
         properties.put("nulled", new Object());
         assertThrows(NullPointerException.class, () -> loader.getStringArray("nulled", "x", 1));
+    }
+
+    @Test
+    @DisplayName("getStringArray: короткое значение дополняется default до minSize без записи в файл")
+    void getStringArrayPadsLiteralToMinSize() {
+        properties.setProperty("arr", "a");
+
+        assertArrayEquals(new String[]{"a", "", ""}, loader.getStringArray("arr", "", 3));
+        verify(fileHandler, never()).updateFileFromProperties(properties);
+    }
+
+    @Test
+    @DisplayName("getStringArray: короткий v2-массив дополняется default до minSize")
+    void getStringArrayPadsStoredToMinSize() {
+        when(fileHandler.loadArray("arr")).thenReturn(Optional.of(List.of("x")));
+
+        assertArrayEquals(new String[]{"x", "d"}, loader.getStringArray("arr", "d", 2));
     }
 
     @Test

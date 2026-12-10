@@ -162,7 +162,7 @@ public class MyPropertiesSettingsLoader {
         fileHandler.registerArrayKey(name);
         Optional<List<String>> stored = fileHandler.loadArray(name);
         if (stored.isPresent()) {
-            return stored.get().toArray(new String[0]);
+            return padStringArray(stored.get().toArray(new String[0]), minSize, defaultValue);
         }
 
         if (! properties.containsKey(name)){
@@ -170,7 +170,22 @@ public class MyPropertiesSettingsLoader {
             return createAndSaveDefaultArray(minSize, name, defaultValue);
         }
 
-        return properties.getProperty(name).split(", ");
+        return padStringArray(properties.getProperty(name).split(", "), minSize, defaultValue);
+    }
+
+    /**
+     * Дополняет строковый массив до {@code minSize} значением по умолчанию.
+     * Симметрично {@link #getIntegerArray}: иначе массивы вкладок/идентификаторов
+     * получаются разной длины, и связки не восстанавливаются.
+     */
+    private String[] padStringArray(String[] values, int minSize, String defaultValue) {
+        if (values.length >= minSize) {
+            return values;
+        }
+        String[] padded = new String[minSize];
+        Arrays.fill(padded, defaultValue);
+        System.arraycopy(values, 0, padded, 0, values.length);
+        return padded;
     }
 
     private String [] createAndSaveDefaultArray(int minSize, String name, String defaultValue){

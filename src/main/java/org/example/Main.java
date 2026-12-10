@@ -76,6 +76,7 @@ public class Main {
                 startupGraph.hidLifecycleService(),
                 startupGraph.hidMonitorService(),
                 startupGraph.commandCatalogService(),
+                startupGraph.tabRedirectService(),
                 startupGraph.webSocketLifecycleService(),
                 startupGraph.pollingService(),
                 startupGraph.tabService(),
@@ -109,6 +110,7 @@ public class Main {
                     restartedGraph.hidLifecycleService(),
                     restartedGraph.hidMonitorService(),
                     restartedGraph.commandCatalogService(),
+                    restartedGraph.tabRedirectService(),
                     restartedGraph.webSocketLifecycleService()
             ));
         }

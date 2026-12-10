@@ -10,6 +10,7 @@ import org.example.services.uiagnistic.CommandCatalogService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.SerialLifecycleService;
+import org.example.services.uiagnistic.TabRedirectService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
 import org.example.services.properties.MyProperties;
 import org.springframework.context.ApplicationContext;
@@ -33,6 +34,7 @@ public record ApplicationGraph(
         HidLifecycleService hidLifecycleService,
         HidMonitorService hidMonitorService,
         CommandCatalogService commandCatalogService,
+        TabRedirectService tabRedirectService,
         WebSocketLifecycleService webSocketLifecycleService,
         PollingService pollingService,
         TabService tabService,
@@ -54,6 +56,7 @@ public record ApplicationGraph(
                 context.getBean(HidLifecycleService.class),
                 context.getBean(HidMonitorService.class),
                 context.getBean(CommandCatalogService.class),
+                context.getBean(TabRedirectService.class),
                 context.getBean(WebSocketLifecycleService.class),
                 context.getBean(PollingService.class),
                 context.getBean(TabService.class),
