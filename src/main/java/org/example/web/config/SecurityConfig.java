@@ -53,6 +53,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/leftpanel/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/leftpanel/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/logs/clear").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/stu-mcps/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/plugins/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/ble/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/hid/monitor/**").hasRole("ADMIN")

@@ -27,4 +27,9 @@ public class SettingsPageController {
     public String pluginsPage() {
         return "plugins/plugins";
     }
+
+    @GetMapping("/stu-mcps")
+    public String stuMcpsPage() {
+        return "stu/stu-mcps";
+    }
 }

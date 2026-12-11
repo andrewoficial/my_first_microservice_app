@@ -282,13 +282,15 @@ public class Acu10fdService {
     }
 
     public SearchOutcome searchBaud() {
-        if (comPort == null || !comPort.isOpen()) {
+        if (commander == null || !commander.isPortConsistent()) {
             return new SearchOutcome(-1, false, null);
         }
-        Acu10fsCommander probe = new Acu10fsCommander(comPort);
-        int found = probe.autoDetectBaudRate();
+        if (commander.isBusy()) {
+            return new SearchOutcome(-1, true, show("Идёт обмен с прибором, повторите поиск скорости"));
+        }
+        int found = commander.autoDetectBaudRate();
         if (found > 0) {
-            probe.applyOptimalBaudRate();
+            commander.applyOptimalBaudRate();
             return new SearchOutcome(found, true, show("Найдена скорость: " + found + " бод"));
         }
         return new SearchOutcome(-1, true, show("Устройство не найдено"));

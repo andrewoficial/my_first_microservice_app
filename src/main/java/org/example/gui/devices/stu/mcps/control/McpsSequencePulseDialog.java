@@ -12,14 +12,13 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 
-import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;public class McpsSequencePulseDialog extends JDialog {
+import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;
+import org.example.protocols.devices.stu.mcps.control.McpsSequencePulseService;
+
+public class McpsSequencePulseDialog extends JDialog {
     private JPanel rootPanel;
     private JTextField sequenceField;
     private JTextField durationField;
@@ -33,12 +32,8 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
 
     private final McpsCommunicationService service;
     private final AsyncLogger logger;
-    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    private Future<?> cycleFuture;
+    private final McpsSequencePulseService pulseService;
 
-    private volatile boolean running = false;
-    private int sequenceGen = 0;
-    private List<Integer> channelSequence = new ArrayList<>();
     private Consumer<Boolean> onSequenceStateChange;
 
     private final LampIndicator seqLamp = new LampIndicator();
@@ -49,13 +44,30 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
 
     private int lastDuration;
     private int lastPeriod;
-    private volatile int minCommandIntervalMs = 37;
+    private int minCommandIntervalMs;
 
     public McpsSequencePulseDialog(Frame owner, McpsCommunicationService service, AsyncLogger logger, int minCommandIntervalMs) {
         super(owner, "Последовательная подача импульсов", true);
         this.service = service;
         this.logger = logger;
         this.minCommandIntervalMs = minCommandIntervalMs;
+
+        // Сценарий импульсов — в сервисе (UI-free): окно только рисует состояние
+        this.pulseService = new McpsSequencePulseService(
+                (channel, durationMs, ackTimeoutMs) ->
+                        service.writeOutputSync(channel, true, durationMs, ackTimeoutMs),
+                logger);
+        this.pulseService.setMinCommandIntervalMs(minCommandIntervalMs);
+        this.pulseService.setOnSequenceStateChange(running -> SwingUtilities.invokeLater(() -> {
+            startBtn.setText(running ? "Стоп" : "Старт");
+            sequenceStatusLabel.setText(running
+                    ? "Последовательность воспроизводиться"
+                    : "Последовательность не воспроизводиться");
+            seqLamp.setLampColor(running ? Color.GREEN : Color.RED);
+            if (onSequenceStateChange != null) {
+                onSequenceStateChange.accept(running);
+            }
+        }));
 
         setContentPane(rootPanel);
         setResizable(true);
@@ -75,7 +87,7 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
 
         startBtn.addActionListener(e -> toggleSequence());
         closeBtn.addActionListener(e -> {
-            if (running) stopSequence();
+            if (pulseService.isRunning()) stopSequence();
             dispose();
         });
 
@@ -120,6 +132,7 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
 
     public void setMinCommandIntervalMs(int ms) {
         this.minCommandIntervalMs = ms;
+        pulseService.setMinCommandIntervalMs(ms);
     }
 
     private void validateInputs(JComponent changedField) {
@@ -127,90 +140,39 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
         durationField.setBorder(durationFieldDefaultBorder);
         periodField.setBorder(periodFieldDefaultBorder);
 
-        boolean valid = true;
-        int dur = 0, per = 0;
+        McpsSequencePulseService.ValidationResult result = McpsSequencePulseService.validate(
+                sequenceField.getText(),
+                durationField.getText(),
+                periodField.getText(),
+                lastDuration, lastPeriod,
+                minCommandIntervalMs,
+                changedField == periodField);
 
-        // Validate sequence
-        String seqText = sequenceField.getText().trim();
-        if (seqText.isEmpty()) {
-            sequenceField.setBorder(BorderFactory.createLineBorder(Color.RED));
-            valid = false;
-        } else {
-            String[] parts = seqText.split("[,;\\s]+");
-            boolean seqOk = true;
-            for (String p : parts) {
-                try {
-                    int ch = Integer.parseInt(p.trim());
-                    if (ch < 1 || ch > 15) {
-                        seqOk = false;
-                        break;
-                    }
-                } catch (NumberFormatException e) {
-                    seqOk = false;
-                    break;
-                }
-            }
-            if (!seqOk || parts.length == 0) {
-                sequenceField.setBorder(BorderFactory.createLineBorder(Color.RED));
-                valid = false;
+        if (result.field() != null) {
+            JComponent field = switch (result.field()) {
+                case "sequence" -> sequenceField;
+                case "duration" -> durationField;
+                default -> periodField;
+            };
+            field.setBorder(BorderFactory.createLineBorder(Color.RED));
+            if (result.showDialog()) {
+                JOptionPane.showMessageDialog(rootPanel, result.message(), "Ошибка",
+                        JOptionPane.WARNING_MESSAGE);
             }
         }
 
-        try {
-            dur = Integer.parseInt(durationField.getText().trim());
-            if (dur < 1 || dur > 65535) {
-                durationField.setBorder(BorderFactory.createLineBorder(Color.RED));
-                valid = false;
-            }
-        } catch (NumberFormatException ex) {
-            durationField.setBorder(BorderFactory.createLineBorder(Color.RED));
-            valid = false;
+        if (result.isValid()) {
+            lastDuration = result.duration();
+            lastPeriod = result.period();
         }
 
-        try {
-            per = Integer.parseInt(periodField.getText().trim());
-        } catch (NumberFormatException ex) {
-            periodField.setBorder(BorderFactory.createLineBorder(Color.RED));
-            valid = false;
-        }
-
-        if (valid && per < dur) {
-            changedField.setBorder(BorderFactory.createLineBorder(Color.RED));
-            valid = false;
-            if (changedField == periodField) {
-                JOptionPane.showMessageDialog(rootPanel,
-                        "Вы задали период " + per + ", а был период " + lastPeriod
-                                + ". Период не может быть меньше длительности (" + dur + ").",
-                        "Ошибка", JOptionPane.WARNING_MESSAGE);
-            } else {
-                JOptionPane.showMessageDialog(rootPanel,
-                        "Вы задали длительность " + dur + ", а была длительность " + lastDuration
-                                + ". Длительность не может быть больше периода (" + per + ").",
-                        "Ошибка", JOptionPane.WARNING_MESSAGE);
-            }
-        }
-
-        if (valid && per < minCommandIntervalMs * 2) {
-            periodField.setBorder(BorderFactory.createLineBorder(Color.RED));
-            valid = false;
-            JOptionPane.showMessageDialog(rootPanel,
-                    "Период не может быть меньше " + (minCommandIntervalMs * 2)
-                            + " мс (мин. интервал между командами × 2).",
-                    "Ошибка", JOptionPane.WARNING_MESSAGE);
-        }
-
-        if (valid) {
-            lastDuration = dur;
-            lastPeriod = per;
-        }
-
-        if (!running) {
-            startBtn.setEnabled(valid);
+        if (!pulseService.isRunning()) {
+            startBtn.setEnabled(result.isValid());
         }
     }
 
     private void toggleSequence() {
-        if (running) {
+        if (pulseService.isRunning()) {
             stopSequence();
         } else {
             startSequence();
@@ -218,16 +180,8 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
     }
 
     private void startSequence() {
-        channelSequence.clear();
-        String[] parts = sequenceField.getText().trim().split("[,;\\s]+");
-        for (String p : parts) {
-            try {
-                int ch = Integer.parseInt(p.trim());
-                if (ch >= 1 && ch <= 15) channelSequence.add(ch);
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        if (channelSequence.isEmpty()) {
+        List<Integer> channels = McpsSequencePulseService.parseChannels(sequenceField.getText());
+        if (channels.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Введите хотя бы один канал, например: 1,2,3");
             return;
         }
@@ -251,79 +205,20 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
             return;
         }
 
-        if (cycleFuture != null) {
-            cycleFuture.cancel(true);
-            cycleFuture = null;
-        }
-
-        sequenceGen++;
-        int gen = sequenceGen;
-        running = true;
-        startBtn.setText("Стоп");
-        startBtn.setEnabled(true);
-        sequenceStatusLabel.setText("Последовательность воспроизводиться");
-        seqLamp.setLampColor(Color.GREEN);
-
-        if (onSequenceStateChange != null) onSequenceStateChange.accept(true);
-
-        cycleFuture = scheduler.submit(() -> runSequenceLoop(gen, duration, period));
-
-        logger.info("Запущена последовательность: " + channelSequence + " | " + duration + "мс / " + period + "мс");
-    }
-
-    /**
-     * Последовательное воспроизведение: на каждый канал отправляется команда
-     * записи и ожидается ответ прибора (OK) прежде, чем перейти к следующей
-     * команде. Между импульсами выдерживается заданный период. Цикл повторяется,
-     * только если включён чек-бокс "Повторять последовательность".
-     */
-    private void runSequenceLoop(int gen, int duration, int period) {
-        try {
-            do {
-                for (int i = 0; i < channelSequence.size(); i++) {
-                    if (!running || gen != sequenceGen) return;
-
-                    int channel = channelSequence.get(i);
-                    long slotStart = System.currentTimeMillis();
-
-                    int ackTimeout = Math.max(1000, period);
-                    boolean acked = service.writeOutputSync(channel, true, duration, ackTimeout);
-                    if (!acked) {
-                        logger.warn("Канал " + channel + ": не получен ответ на команду записи (таймаут)");
-                    }
-
-                    long wait = period - (System.currentTimeMillis() - slotStart);
-                    if (wait > 0) Thread.sleep(wait);
-                }
-            } while (running && gen == sequenceGen && repeatSequence.isSelected());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } finally {
-            SwingUtilities.invokeLater(() -> {
-                if (running && gen == sequenceGen) stopSequence();
-            });
-        }
+        pulseService.start(channels, duration, period, repeatSequence.isSelected());
+        logger.info("Запущена последовательность: " + channels + " | " + duration + "мс / " + period + "мс");
     }
 
     private void stopSequence() {
-        running = false;
-        if (cycleFuture != null) {
-            cycleFuture.cancel(true);
-            cycleFuture = null;
-        }
-        startBtn.setText("Старт");
+        pulseService.stop();
         validateInputs(sequenceField);
-        sequenceStatusLabel.setText("Последовательность не воспроизводиться");
-        seqLamp.setLampColor(Color.RED);
-
-        if (onSequenceStateChange != null) onSequenceStateChange.accept(false);
         logger.info("Последовательность остановлена");
     }
 
     @Override
     public void dispose() {
-        if (running) stopSequence();
-        scheduler.shutdownNow();
+        if (pulseService.isRunning()) stopSequence();
+        pulseService.shutdown();
         super.dispose();
     }
 

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>STU MCPS — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .card { border: 1px solid #ccc; border-radius: 8px; padding: 12px 14px; background: #fff; margin-bottom: 14px; }
+        .card h3 { margin: 0 0 10px 0; }
+        table.channels { width: 100%; border-collapse: collapse; font-size: 13px; }
+        table.channels th, table.channels td { border-bottom: 1px solid #ddd; padding: 4px 8px; text-align: left; }
+        table.channels th { background: #e1f0fa; }
+        td.on { color: #0a7d32; font-weight: bold; } td.off { color: #999; }
+        .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+        .row input[type=text] { padding: 4px 6px; }
+        .status { min-height: 18px; font-size: 12px; margin-top: 6px; }
+        .status.ok { color: #0a7d32; } .status.err { color: #b3261e; }
+        .muted { color: #666; font-size: 12px; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="wrap">
+    <h2 style="margin-top:0">STU MCPS — эмулятор прибора</h2>
+    <p class="muted">Веб-дубль панели эмуляции: команды из открытого порта отвечает
+        виртуальный прибор. Ручная команда работает и без порта — можно щупать
+        протокол (@WR01 1 / @RO01 / @RDMD / @RPOU…).</p>
+
+    <div class="card">
+        <h3>Порт слушателя</h3>
+        <div class="row">
+            <select id="port" style="min-width: 220px;"></select>
+            <button id="open">Открыть</button>
+            <button id="close">Закрыть</button>
+            <span id="conn" class="muted">—</span>
+        </div>
+        <div class="status" id="port-status"></div>
+    </div>
+
+    <div class="card">
+        <h3>Ручная команда</h3>
+        <div class="row">
+            <input type="text" id="cmd" placeholder="@WR01 1,500" style="flex:1;">
+            <button id="send">Отправить</button>
+        </div>
+        <div class="status" id="cmd-response"></div>
+    </div>
+
+    <div class="card">
+        <h3>Каналы</h3>
+        <table class="channels">
+            <thead><tr><th>Канал</th><th>Состояние</th><th>Импульсов</th><th>Частота, Гц</th><th>Джиттер, мс</th></tr></thead>
+            <tbody id="channel-rows"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+        </table>
+        <div class="status" id="status"></div>
+    </div>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+async function api(url, options) {
+    const response = await fetch(url, options);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || ("HTTP " + response.status));
+    return body;
+}
+
+async function loadPorts() {
+    try {
+        const ports = await api("/api/v1/leftpanel/ports");
+        const select = $("port");
+        select.innerHTML = "";
+        for (const p of ports) {
+            const option = document.createElement("option");
+            option.value = p.systemName;
+            option.textContent = p.systemName + (p.description ? " — " + p.description : "");
+            select.appendChild(option);
+        }
+    } catch (e) { /* порты недоступны — не критично */ }
+}
+
+async function refresh() {
+    try {
+        const status = await api("/api/v1/stu-mcps/status");
+        $("conn").textContent = status.connected
+            ? "слушатель подключён" : "порт закрыт";
+        const body = $("channel-rows");
+        body.innerHTML = "";
+        for (const ch of status.channels) {
+            const tr = document.createElement("tr");
+            tr.innerHTML = "<td>CH" + ch.channel + "</td>"
+                + "<td class='" + (ch.on ? "on'>ВКЛ" : "off'>ВЫКЛ") + "</td>"
+                + "<td>" + ch.pulses + "</td>"
+                + "<td>" + ch.frequency.toFixed(1) + "</td>"
+                + "<td>±" + ch.jitter.toFixed(0) + " мс</td>";
+            body.appendChild(tr);
+        }
+    } catch (e) {
+        $("status").textContent = e.message;
+    }
+}
+
+$("open").addEventListener("click", async () => {
+    const portName = $("port").value;
+    if (!portName) return;
+    try {
+        await api("/api/v1/stu-mcps/port/open", {
+            method: "POST", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({portName})
+        });
+        $("port-status").className = "status ok";
+        $("port-status").textContent = "Порт открыт: " + portName;
+        refresh();
+    } catch (e) {
+        $("port-status").className = "status err";
+        $("port-status").textContent = e.message;
+    }
+});
+
+$("close").addEventListener("click", async () => {
+    try {
+        await api("/api/v1/stu-mcps/port/close", { method: "POST" });
+        $("port-status").className = "status ok";
+        $("port-status").textContent = "Порт закрыт";
+        refresh();
+    } catch (e) {
+        $("port-status").className = "status err";
+        $("port-status").textContent = e.message;
+    }
+});
+
+$("send").addEventListener("click", async () => {
+    const command = $("cmd").value.trim();
+    if (!command) return;
+    try {
+        const result = await api("/api/v1/stu-mcps/command", {
+            method: "POST", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({command})
+        });
+        $("cmd-response").className = "status ok";
+        $("cmd-response").textContent = "Ответ: " + result.response
+            + (result.sent === "true" ? " (отправлен в шину)" : "");
+        refresh();
+    } catch (e) {
+        $("cmd-response").className = "status err";
+        $("cmd-response").textContent = e.message;
+    }
+});
+
+loadPorts();
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

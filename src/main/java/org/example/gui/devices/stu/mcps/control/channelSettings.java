@@ -16,7 +16,9 @@ import java.awt.event.MouseEvent;
 
 import org.example.protocols.devices.stu.mcps.control.ChannelPulseCoordinator;
 
-import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;public class channelSettings {
+import org.example.protocols.devices.stu.mcps.control.McpsChannelLogic;
+import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;
+import org.example.protocols.devices.stu.mcps.control.McpsSequencePulseService;public class channelSettings {
     private JPanel rootPanel;
     private JButton toggleBtn;
     private JTextField durationField;
@@ -130,58 +132,31 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
         durationField.setBorder(durationFieldDefaultBorder);
         periodField.setBorder(periodFieldDefaultBorder);
 
-        boolean valid = true;
-        int dur = 0, per = 0;
-        try {
-            dur = Integer.parseInt(durationField.getText().trim());
-        } catch (NumberFormatException ex) {
-            durationField.setBorder(BorderFactory.createLineBorder(Color.RED));
-            valid = false;
-        }
-        try {
-            per = Integer.parseInt(periodField.getText().trim());
-        } catch (NumberFormatException ex) {
-            periodField.setBorder(BorderFactory.createLineBorder(Color.RED));
-            valid = false;
-        }
+        McpsSequencePulseService.ValidationResult result = McpsChannelLogic.validatePeriodFields(
+                durationField.getText(), periodField.getText(),
+                minCommandIntervalMs, changedField == periodField,
+                lastDuration, lastPeriod);
 
-        if (valid && per < dur) {
-            changedField.setBorder(BorderFactory.createLineBorder(Color.RED));
-            valid = false;
-            if (changedField == periodField) {
-                JOptionPane.showMessageDialog(rootPanel,
-                        "Вы задали период " + per + ", а был период " + lastPeriod
-                                + ". Период не может быть меньше длительности (" + dur + ").",
-                        "Ошибка", JOptionPane.WARNING_MESSAGE);
-            } else {
-                JOptionPane.showMessageDialog(rootPanel,
-                        "Вы задали длительность " + dur + ", а была длительность " + lastDuration
-                                + ". Длительность не может быть больше периода (" + per + ").",
-                        "Ошибка", JOptionPane.WARNING_MESSAGE);
+        if (result.field() != null) {
+            JComponent field = "duration".equals(result.field()) ? durationField : periodField;
+            field.setBorder(BorderFactory.createLineBorder(Color.RED));
+            if (result.showDialog()) {
+                JOptionPane.showMessageDialog(rootPanel, result.message(), "Ошибка",
+                        JOptionPane.WARNING_MESSAGE);
             }
         }
 
-        if (valid && per < minCommandIntervalMs * 2) {
-            periodField.setBorder(BorderFactory.createLineBorder(Color.RED));
-            valid = false;
-            JOptionPane.showMessageDialog(rootPanel,
-                    "Период не может быть меньше " + (minCommandIntervalMs * 2)
-                            + " мс (мин. интервал между командами × 2).",
-                    "Ошибка", JOptionPane.WARNING_MESSAGE);
+        if (result.isValid()) {
+            lastDuration = result.duration();
+            lastPeriod = result.period();
         }
 
-        if (valid) {
-            lastDuration = dur;
-            lastPeriod = per;
-        }
-
-        pulseBtn.setEnabled(valid && !isPulsing && !coordinator.isAnyPulseActive());
+        pulseBtn.setEnabled(result.isValid() && !isPulsing && !coordinator.isAnyPulseActive());
     }
 
     private void toggleConstant() {
         if (coordinator.isAnyPulseActive() && !isPulsing) {
-            JOptionPane.showMessageDialog(rootPanel,
-                    "Сначала остановите импульсный режим на активном канале");
+            JOptionPane.showMessageDialog(rootPanel, McpsChannelLogic.CONSTANT_TOGGLE_BLOCKED);
             return;
         }
         isConstantOn = !isConstantOn;
@@ -189,7 +164,7 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
         toggleBtn.setEnabled(false);
         toggleBtn.setText("...");
 
-        String cmd = String.format("@WR%02d %s", channel, isConstantOn ? "1,0" : "0");
+        String cmd = McpsChannelLogic.constantCommand(channel, isConstantOn);
         boolean ack = service.sendCommandSync(cmd, minCommandIntervalMs * 3);
 
         if (!ack) {
@@ -216,7 +191,7 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
 
     private void firePulseOn(int duration) {
         pulseSeq++;
-        String cmd = String.format("@WR%02d 1,%d", channel, duration);
+        String cmd = McpsChannelLogic.pulseOnCommand(channel, duration);
         sendCommand.setText(cmd);
         sentValueHeader.setText("Отправленное значение #" + pulseSeq);
         chanLamp.setLampColor(GREEN);
@@ -253,19 +228,14 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
         try {
             duration = Integer.parseInt(durationField.getText().trim());
             period = Integer.parseInt(periodField.getText().trim());
-            if (duration < 1 || duration > 65535 || period < duration || period > 65535) {
-                throw new NumberFormatException();
-            }
-            if (period < minCommandIntervalMs * 2) {
-                JOptionPane.showMessageDialog(rootPanel,
-                        "Период не может быть меньше " + (minCommandIntervalMs * 2)
-                                + " мс (мин. интервал между командами × 2).",
-                        "Ошибка", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(rootPanel,
                     "Длительность 1..65535, Период >= длительности");
+            return;
+        }
+        String error = McpsChannelLogic.validatePulseStart(duration, period, minCommandIntervalMs);
+        if (error != null) {
+            JOptionPane.showMessageDialog(rootPanel, error, "Ошибка", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -303,7 +273,7 @@ import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;p
         coordinator.setAllControlsEnabled(true);
 
         service.writeOutput(channel, false, 0);
-        sendCommand.setText(String.format("@WR%02d 0", channel));
+        sendCommand.setText(McpsChannelLogic.offCommand(channel));
         chanLamp.setLampColor(RED);
         updateUiState();
         logger.info("Канал " + channel + " остановлен");

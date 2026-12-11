@@ -291,7 +291,36 @@ public class Acu10fdWindow extends JFrame implements Rendeble {
     }
 
     private void testComPortSpeedsHandler(ActionEvent actionEvent) {
-        Acu10fdService.SearchOutcome found = session.searchBaud();
+        jbSearch.setEnabled(false);
+        showStatus("Поиск скорости...\n");
+        Thread worker = new Thread(() -> {
+            try {
+                Acu10fdService.SearchOutcome found = session.searchBaud();
+                SwingUtilities.invokeLater(() -> applySearchOutcome(found));
+            } catch (LinkageError error) {
+                // Класс протокола не найден в classpath: приложение запущено из
+                // устаревшей/неполной сборки. Не роняем EDT, объясняем причину.
+                log.error("Не удалось загрузить классы протокола ACU10FD", error);
+                SwingUtilities.invokeLater(() -> doErrorMessage(
+                        "Не удалось загрузить классы протокола ACU10FD.\n"
+                                + "Похоже, приложение запущено из устаревшей сборки.\n"
+                                + "Пересоберите проект и перезапустите приложение.\n\n"
+                                + error,
+                        "Ошибка сборки"));
+            } catch (RuntimeException error) {
+                log.error("Ошибка поиска скорости ACU10FD", error);
+                SwingUtilities.invokeLater(() -> doErrorMessage(
+                        "Ошибка поиска скорости: " + error.getMessage(),
+                        "Ошибка"));
+            } finally {
+                SwingUtilities.invokeLater(() -> jbSearch.setEnabled(true));
+            }
+        }, "acu10fd-baud-search");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void applySearchOutcome(Acu10fdService.SearchOutcome found) {
         if (!found.portWasOpen()) {
             JOptionPane.showMessageDialog(this,
                     "Порт не открыт! Сначала откройте порт",

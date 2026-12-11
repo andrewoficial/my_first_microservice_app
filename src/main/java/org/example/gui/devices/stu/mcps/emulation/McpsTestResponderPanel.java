@@ -2,23 +2,32 @@ package org.example.gui.devices.stu.mcps.emulation;
 
 import org.example.protocols.devices.stu.mcps.AsyncLogger;
 import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;
+import org.example.protocols.devices.stu.mcps.emulation.McpsDeviceModel;
 
 import javax.swing.*;
 import java.awt.*;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Тонкая панель эмулятора SPB_STU_MCPS: только отображение и привязка.
+ * Вся логика прибора — в {@link McpsDeviceModel} (реагирует на команды,
+ * гасит импульсы, считает метрики); в вебе эту же модель нарисует страница.
+ */
 public class McpsTestResponderPanel extends JPanel {
+
+    private static final int CHANNEL_COUNT = McpsDeviceModel.CHANNEL_COUNT;
+    private static final int WINDOW_MS = 2000;
+    private static final int MAX_LOG_LINES = 200;
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
 
     private final McpsCommunicationService service;
     private final AsyncLogger logger;
+    private final McpsDeviceModel model = new McpsDeviceModel();
 
     private final JButton startBtn = new JButton("Старт слушателя");
     private final JButton stopBtn = new JButton("Стоп");
@@ -26,28 +35,11 @@ public class McpsTestResponderPanel extends JPanel {
 
     private final OscilloscopePanel oscilloscopePanel = new OscilloscopePanel();
     private final JTextArea logArea = new JTextArea();
-    private final JLabel[] channelStateLamps = new JLabel[8];
-    private final JLabel[] channelInfoLabels = new JLabel[8];
+    private final JLabel[] channelStateLamps = new JLabel[CHANNEL_COUNT];
+    private final JLabel[] channelInfoLabels = new JLabel[CHANNEL_COUNT];
 
-    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(4);
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
     private final Timer refreshTimer = new Timer(50, e -> oscilloscopePanel.repaint());
-    private final List<String> logLines = new CopyOnWriteArrayList<>();
-
-    private final Map<Integer, List<StateEvent>> channelEvents = new ConcurrentHashMap<>();
-    private final Map<Integer, List<Long>> channelPulseTimes = new ConcurrentHashMap<>();
-    private final boolean[] channelOnState = new boolean[8];
-    private final long[] channelPulseCount = new long[8];
-
-    private String deviceMode = "Manual";   // <-- NEW: for @RDMD support
-
-    private static final int CHANNEL_COUNT = 8;
-    private static final int WINDOW_MS = 2000;
-    private static final int MAX_LOG_LINES = 200;
-    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
-    private static final int METRICS_WINDOW = 20;
-
-    private String lastLogMsg = "";
-    private long lastLogTs = 0;
 
     public McpsTestResponderPanel(AsyncLogger logger) {
         this.logger = logger;
@@ -56,25 +48,30 @@ public class McpsTestResponderPanel extends JPanel {
         setLayout(new BorderLayout(5, 5));
         setBorder(BorderFactory.createTitledBorder("Тестовый Responder (симулятор устройства)"));
 
-        JPanel top = createTopPanel();
-        add(top, BorderLayout.NORTH);
+        add(createTopPanel(), BorderLayout.NORTH);
         add(oscilloscopePanel, BorderLayout.CENTER);
         add(createBottomPanel(), BorderLayout.SOUTH);
 
-        service.addResponseListener(this::handleIncomingCommand);
+        model.setLogSink(this::addLog);
+        // ответ модели уходит в шину; на неизвестные команды модель отвечает null
+        service.addResponseListener(command -> {
+            String response = model.respond(command);
+            if (response != null) {
+                service.sendCommand(response);
+            }
+            oscilloscopePanel.repaint();
+        });
 
         startBtn.addActionListener(e -> startListening());
         stopBtn.addActionListener(e -> stopListening());
         stopBtn.setEnabled(false);
 
-        for (int ch = 1; ch <= CHANNEL_COUNT; ch++) {
-            channelEvents.put(ch, new CopyOnWriteArrayList<>());
-            channelPulseTimes.put(ch, new CopyOnWriteArrayList<>());
-            channelOnState[ch - 1] = false;
-            channelPulseCount[ch - 1] = 0;
-        }
-
-        scheduler.scheduleAtFixedRate(this::updateMetricsUI, 200, 500, TimeUnit.MILLISECONDS);
+        // тик: автовыключение импульсов (подстраховка планировщика модели)
+        // и обновление метрик/ламп
+        scheduler.scheduleAtFixedRate(() -> {
+            model.processAutoOff(System.currentTimeMillis());
+            updateMetricsUI();
+        }, 200, 100, TimeUnit.MILLISECONDS);
 
         refreshTimer.start();
     }
@@ -149,189 +146,36 @@ public class McpsTestResponderPanel extends JPanel {
         addLog("Слушатель остановлен");
     }
 
-    /**
-     * Обновлённый обработчик ВСЕХ команд протокола из "Протокол ASCII.docx".
-     * Теперь @RO/@RPOU возвращают реальное состояние (синхронно с UI),
-     * добавлены @RDMD, @RI, @RPIN.
-     */
-    private void handleIncomingCommand(String response) {
-        long now = System.currentTimeMillis();
-        String cmd = response.trim();
-
-        try {
-            if (cmd.startsWith("@WR")) {
-                String rest = cmd.substring(3).trim();
-                String[] parts = rest.split("[ ,]+");
-                if (parts.length < 2) return;
-
-                String chStr = parts[0];
-                int ch = Integer.parseInt(chStr);
-                if (ch < 1 || ch > CHANNEL_COUNT) {
-                    addLog("Invalid CH in @WR: " + ch);
-                    return;
-                }
-                int state = Integer.parseInt(parts[1]);
-                int idx = ch - 1;
-
-                if (state == 1) {
-                    long duration = parts.length > 2 ? Long.parseLong(parts[2]) : -1L;
-                    setChannelOn(ch, now, duration);
-                    service.sendCommand("@WR" + chStr + " OK");
-                } else if (state == 0) {
-                    setChannelOff(ch, now);
-                    service.sendCommand("@WR" + chStr + " OK");
-                }
-            } else if (cmd.startsWith("@RDMD")) {
-                service.sendCommand("@RAMD " + deviceMode);
-                addLog("Read mode → " + deviceMode);
-            } else if (cmd.startsWith("@RI")) {
-                String rest = cmd.substring(3).trim();
-                String chStr = rest.split("[ ,]+")[0];
-                // Входы IN не симулируются в текущей версии UI.
-                // Всегда возвращаем 0. Если нужно — добавим массив состояний + чекбоксы.
-                service.sendCommand("@RA" + chStr + " 0");
-            } else if (cmd.startsWith("@RO")) {
-                String rest = cmd.substring(3).trim();
-                String chStr = rest.split("[ ,]+")[0];
-                int ch = Integer.parseInt(chStr);
-                String val = (ch >= 1 && ch <= CHANNEL_COUNT && channelOnState[ch - 1]) ? "1" : "0";
-                service.sendCommand("@RA" + chStr + " " + val);
-            } else if (cmd.startsWith("@RPIN")) {
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < CHANNEL_COUNT; i++) sb.append('0');
-                service.sendCommand("@RAIN " + sb.toString());
-                addLog("Read IN port");
-            } else if (cmd.startsWith("@RPOU")) {
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < CHANNEL_COUNT; i++) {
-                    sb.append(channelOnState[i] ? '1' : '0');
-                }
-                service.sendCommand("@RAOU " + sb.toString());
-                addLog("Read OUT port: " + sb);
-            } else {
-                addLog("Unhandled command: " + cmd);
-            }
-        } catch (Exception ex) {
-            addLog("Command parse error: " + ex.getMessage());
-        }
-
-        oscilloscopePanel.repaint();
-    }
-
-    private void setChannelOn(int ch, long now, long duration) {
-        int idx = ch - 1;
-        channelOnState[idx] = true;
-        channelPulseCount[idx]++;
-
-        List<Long> times = channelPulseTimes.get(ch);
-        if (times != null) {
-            times.add(now);
-            if (times.size() > METRICS_WINDOW) times.remove(0);
-        }
-
-        addEvent(ch, new StateEvent(now, true));
-
-        if (duration > 0) {
-            addLog(String.format("CH%02d: ВКЛ на %d мс (импульс #%d)", ch, duration, channelPulseCount[idx]));
-            scheduler.schedule(() -> {
-                if (channelOnState[idx]) {
-                    setChannelOff(ch, now + duration);
-                }
-            }, duration, TimeUnit.MILLISECONDS);
-        } else {
-            addLog(String.format("CH%02d: ВКЛ постоянно (импульс #%d)", ch, channelPulseCount[idx]));
-        }
-    }
-
-    private void setChannelOff(int ch, long now) {
-        int idx = ch - 1;
-        if (!channelOnState[idx]) return;
-        channelOnState[idx] = false;
-        addEvent(ch, new StateEvent(now, false));
-        addLog(String.format("CH%02d: ВЫКЛ", ch));
-    }
-
-    private void addEvent(int ch, StateEvent event) {
-        List<StateEvent> events = channelEvents.get(ch);
-        if (events != null) {
-            events.add(event);
-            long cutoff = System.currentTimeMillis() - WINDOW_MS - 1000;
-            while (!events.isEmpty() && events.get(0).timestamp < cutoff) {
-                events.remove(0);
-            }
-        }
-    }
-
     private void updateMetricsUI() {
         SwingUtilities.invokeLater(() -> {
             for (int ch = 1; ch <= CHANNEL_COUNT; ch++) {
                 int idx = ch - 1;
-                boolean on = channelOnState[idx];
-                double freq = calcFrequency(channelPulseTimes.get(ch));
-                double jitter = calcJitter(channelPulseTimes.get(ch));
+                boolean on = model.isChannelOn(ch);
+                double freq = model.frequency(ch);
+                double jitter = model.jitter(ch);
                 channelStateLamps[idx].setForeground(on ? new Color(0, 220, 80) : Color.GRAY);
                 channelInfoLabels[idx].setText(String.format("CH%02d: %s | #%d | %.1fГц | \u00B1%.0fмс",
-                        ch, on ? "ВКЛ " : "ВЫКЛ", channelPulseCount[idx], freq, jitter));
+                        ch, on ? "ВКЛ " : "ВЫКЛ", model.getPulseCount(ch), freq, jitter));
             }
         });
     }
 
-    private double calcFrequency(List<Long> times) {
-        if (times == null || times.size() < 2) return 0;
-        double sum = 0;
-        for (int i = 1; i < times.size(); i++) {
-            sum += times.get(i) - times.get(i - 1);
-        }
-        double avgMs = sum / (times.size() - 1);
-        return avgMs > 0 ? 1000.0 / avgMs : 0;
-    }
-
-    private double calcJitter(List<Long> times) {
-        if (times == null || times.size() < 3) return 0;
-        double sum = 0;
-        for (int i = 1; i < times.size(); i++) {
-            sum += times.get(i) - times.get(i - 1);
-        }
-        double avgMs = sum / (times.size() - 1);
-        double dev = 0;
-        for (int i = 1; i < times.size(); i++) {
-            dev += Math.abs((times.get(i) - times.get(i - 1)) - avgMs);
-        }
-        return dev / (times.size() - 1);
-    }
-
     private void addLog(String msg) {
-        long now = System.currentTimeMillis();
-        if (msg.equals(lastLogMsg) && now - lastLogTs < 1000) return;
-        lastLogMsg = msg;
-        lastLogTs = now;
-
         String line = "[" + LocalTime.now().format(TIME_FMT) + "] " + msg;
-        logLines.add(line);
-        if (logLines.size() > MAX_LOG_LINES) {
-            logLines.remove(0);
+        logArea.setText(logArea.getText() + line + "\n");
+        if (logArea.getLineCount() > MAX_LOG_LINES) {
+            logArea.setText(logArea.getText()
+                    .substring(logArea.getText().indexOf('\n') + 1));
         }
-        SwingUtilities.invokeLater(() -> {
-            logArea.setText(String.join("\n", logLines));
-            logArea.setCaretPosition(logArea.getDocument().getLength());
-        });
+        SwingUtilities.invokeLater(() ->
+                logArea.setCaretPosition(logArea.getDocument().getLength()));
     }
 
     public void shutdown() {
         stopListening();
         refreshTimer.stop();
         scheduler.shutdownNow();
-    }
-
-    // ================== Событие переключения состояния канала ==================
-    private static class StateEvent {
-        final long timestamp;
-        final boolean on;
-
-        StateEvent(long timestamp, boolean on) {
-            this.timestamp = timestamp;
-            this.on = on;
-        }
+        model.shutdown();
     }
 
     // ================== Осциллограф ==================
@@ -369,15 +213,15 @@ public class McpsTestResponderPanel extends JPanel {
                 g2.setFont(new Font("Monospaced", Font.BOLD, 11));
                 g2.drawString("CH" + ch, 5, yBase + 13);
 
-                List<StateEvent> events = channelEvents.get(ch);
-                if (events == null || events.isEmpty()) {
+                List<McpsDeviceModel.StateEvent> events = model.getChannelEvents(ch);
+                if (events.isEmpty()) {
                     g2.setColor(WAVE);
                     g2.drawLine(0, lowY, w, lowY);
                     continue;
                 }
 
                 boolean currentOn = false;
-                for (StateEvent evt : events) {
+                for (McpsDeviceModel.StateEvent evt : events) {
                     if (evt.timestamp <= windowStart) {
                         currentOn = evt.on;
                     }
@@ -388,7 +232,7 @@ public class McpsTestResponderPanel extends JPanel {
                 int prevX = 0;
                 int prevY = currentOn ? highY : lowY;
 
-                for (StateEvent evt : events) {
+                for (McpsDeviceModel.StateEvent evt : events) {
                     if (evt.timestamp < windowStart) continue;
                     int x = (int) ((evt.timestamp - windowStart) * w / WINDOW_MS);
                     if (x > w) break;

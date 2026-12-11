@@ -136,9 +136,7 @@ public final class McpsCommunicationService {
                 byte[] data = new byte[serialPort.bytesAvailable()];
                 int numRead = serialPort.readBytes(data, data.length);
                 if (numRead > 0) {
-                    String chunk = new String(data, 0, numRead, StandardCharsets.US_ASCII);
-                    receiveBuffer.append(chunk);
-                    processBuffer();
+                    handleIncoming(java.util.Arrays.copyOf(data, numRead));
                 }
             }
         });
@@ -151,6 +149,13 @@ public final class McpsCommunicationService {
             connectionStatusListener.accept("CONNECTED:" + portDescriptor);
         }
         return true;
+    }
+
+    /** Пришедшие с порта байты: декодирование ASCII и разбор строк (шов для тестов). */
+    private void handleIncoming(byte[] data) {
+        String chunk = new String(data, StandardCharsets.US_ASCII);
+        receiveBuffer.append(chunk);
+        processBuffer();
     }
 
     private void processBuffer() {

@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -93,6 +94,50 @@ class Acu10fdServiceTest {
         assertFalse(search.portWasOpen());
         assertEquals(-1, search.baud());
         assertNull(search.text());
+    }
+
+    @Test
+    @DisplayName("поиск скорости на открытом порту идёт через общий commander и применяет найденный бод")
+    void searchBaudUsesInjectedCommander() {
+        when(commander.isPortConsistent()).thenReturn(true);
+        when(commander.autoDetectBaudRate()).thenReturn(9600);
+
+        Acu10fdService.SearchOutcome search = service.searchBaud();
+
+        assertTrue(search.portWasOpen());
+        assertEquals(9600, search.baud());
+        assertTrue(search.text().contains("9600"));
+        verify(commander).autoDetectBaudRate();
+        verify(commander).applyOptimalBaudRate();
+    }
+
+    @Test
+    @DisplayName("поиск скорости не запускается, пока идёт обмен с прибором")
+    void searchBaudRespectsBusyCommander() {
+        when(commander.isPortConsistent()).thenReturn(true);
+        when(commander.isBusy()).thenReturn(true);
+
+        Acu10fdService.SearchOutcome search = service.searchBaud();
+
+        assertTrue(search.portWasOpen());
+        assertEquals(-1, search.baud());
+        assertTrue(search.text().contains("Идёт обмен"));
+        verify(commander, never()).autoDetectBaudRate();
+        verify(commander, never()).applyOptimalBaudRate();
+    }
+
+    @Test
+    @DisplayName("если прибор не ответил ни на одной скорости — сообщение и без применения бода")
+    void searchBaudReportsNotFound() {
+        when(commander.isPortConsistent()).thenReturn(true);
+        when(commander.autoDetectBaudRate()).thenReturn(-1);
+
+        Acu10fdService.SearchOutcome search = service.searchBaud();
+
+        assertTrue(search.portWasOpen());
+        assertEquals(-1, search.baud());
+        assertTrue(search.text().contains("не найден"));
+        verify(commander, never()).applyOptimalBaudRate();
     }
 
     @Test

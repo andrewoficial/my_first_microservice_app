@@ -7,8 +7,28 @@
 
 ## [R1] Гармонизация Swing/Web UI
 
-- [ ] **STU MCPS → веб** : сервис-вынос из `gui/devices/stu/mcps`
-      (control/emulation/info) + страница `/stu-mcps` + тесты + проверка на железе.
+- [ ] **STU MCPS — модель прибора выделена ✅ 2026-12-10**:
+      `McpsDeviceModel` (`protocols/devices/stu/mcps/emulation`, чистый класс
+      без Swing) — таблица истинности, импульсы с автовыключением, частота/
+      джиттер; тесты `McpsDeviceModelTest` (10) + `McpsCommunicationServiceCharacterizationTest`
+      (12) + **кросс-тест хост↔модель** `McpsHostDeviceCrossTest` (5, виртуальный
+      нуль-модем без COM: sync-записи, импульсы, чтения, режим/порты).
+      Панель `McpsTestResponderPanel` стала тонкой (только отображение).
+      **Диалоги тоже тонкие ✅ 2026-12-10**: `McpsSequencePulseService`
+      (валидатор с оригинальными текстами + цикл импульсов через PulseWriter,
+      11 тестов) — диалог делегирует; `McpsChannelLogic` (валидация полей
+      канала, startPulse с периодом ≤ 65535, строки команд, тексты-ограничители,
+      9 тестов) — `channelSettings` делегирует.
+      Дальше: веб-страница `/stu-mcps` на модели+сервисах (завтра), лёгкая
+      проверка на железе. → **Веб-страница сделана ✅ 2026-12-10**:
+      `StuMcpsWebService` (собственный экземпляр модели+COM-сервиса для веба,
+      лог `mcps_web_emulator.log`), `StuMcpsController` (`/api/v1/stu-mcps`:
+      status, port/open, port/close, command — POST ADMIN),
+      страница `/stu-mcps` (`templates/stu/stu-mcps.html`, меню
+      «Утилиты → STU MCPS»): статус 8 каналов (ВКЛ/ВЫКЛ, импульсы, частота,
+      джиттер, опрос 1 Гц), порт слушателя, ручная команда протокола
+      (работает и без порта).
+- [ ] **STU MCPS → веб** (просят): страница `/stu-mcps` на сервисе.
 - [ ] 94 импорта `org.example.protocols.*` в gui/ и 14 файлов с MyProperties —
       перевод на реестр/каталог/сервисы (заодно [R5]).
 - [ ] Сверка веб-паритета по приборам: чего ещё нет в вебе кроме STU MCPS
