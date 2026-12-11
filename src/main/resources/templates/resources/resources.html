@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Ресурсы системы — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+        .card { border: 1px solid #ccc; border-radius: 8px; padding: 12px 14px; background: #fff; }
+        .card h3 { margin: 0 0 10px 0; }
+        .kv { font-size: 13px; margin: 3px 0; }
+        .kv b { display: inline-block; min-width: 130px; }
+        table.threads { width: 100%; border-collapse: collapse; font-size: 12px; }
+        table.threads th, table.threads td { border-bottom: 1px solid #ddd; padding: 2px 6px; text-align: left; }
+        table.threads th { background: #e1f0fa; }
+        .bar { height: 14px; background: #e5eef7; border-radius: 7px; overflow: hidden; margin-top: 2px; }
+        .bar div { height: 100%; background: #2196f3; }
+        .muted { color: #666; font-size: 12px; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+
+<main class="wrap">
+    <h2 style="margin-top:0">Ресурсы системы</h2>
+    <div class="status" id="status-all"></div>
+    <div class="cards">
+        <div class="card">
+            <h3>Среда</h3>
+            <div class="kv"><b>Пользователь:</b> <span id="r-user">—</span></div>
+            <div class="kv"><b>ОС:</b> <span id="r-os">—</span></div>
+            <div class="kv"><b>Java:</b> <span id="r-java">—</span></div>
+            <div class="kv"><b>JRE:</b> <span id="r-jre">—</span></div>
+            <div class="kv"><b>Ядер:</b> <span id="r-cpu">—</span></div>
+            <div class="kv"><b>Аптайм:</b> <span id="r-uptime">—</span></div>
+            <div class="kv"><b>CPU процесса:</b> <span id="r-cpuload">—</span></div>
+        </div>
+        <div class="card">
+            <h3>Память JVM</h3>
+            <div class="kv"><b>Использовано:</b> <span id="m-used">—</span></div>
+            <div class="bar"><div id="m-bar" style="width:0%"></div></div>
+            <div class="kv"><b>Выделено:</b> <span id="m-alloc">—</span></div>
+            <div class="kv"><b>Свободно (в выделенном):</b> <span id="m-free">—</span></div>
+            <div class="kv"><b>Максимум:</b> <span id="m-max">—</span></div>
+        </div>
+    </div>
+    <div class="card" style="margin-top:14px;">
+        <h3>Потоки (<span id="t-count">—</span>)</h3>
+        <table class="threads">
+            <thead><tr><th>Поток</th><th>Состояние</th></tr></thead>
+            <tbody id="thread-rows"><tr><td colspan="2" class="muted">—</td></tr></tbody>
+        </table>
+    </div>
+</main>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+function mb(bytes) {
+    if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(2) + " ГБ";
+    return (bytes / 1048576).toFixed(1) + " МБ";
+}
+
+function uptime(ms) {
+    const s = Math.floor(ms / 1000);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return (h > 0 ? h + " ч " : "") + m + " мин " + (s % 60) + " с";
+}
+
+async function refresh() {
+    try {
+        const r = await fetch("/api/v1/resources").then((resp) => {
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            return resp.json();
+        });
+        $("r-user").textContent = r.user;
+        $("r-os").textContent = r.os;
+        $("r-java").textContent = r.javaVersion;
+        $("r-jre").textContent = r.javaHome;
+        $("r-cpu").textContent = r.processors;
+        $("r-uptime").textContent = uptime(r.uptimeMs);
+        $("r-cpuload").textContent = r.processCpuLoadPercent < 0
+            ? "недоступно" : r.processCpuLoadPercent.toFixed(1) + " %";
+        $("m-max").textContent = mb(r.maxMemory);
+        $("m-alloc").textContent = mb(r.allocatedMemory);
+        $("m-free").textContent = mb(r.freeMemory);
+        $("m-used").textContent = mb(r.usedMemory);
+        $("m-bar").style.width = r.maxMemory > 0
+            ? Math.min(100, Math.round(r.usedMemory * 100 / r.maxMemory)) + "%" : "0%";
+        $("t-count").textContent = r.liveThreads;
+        const body = $("thread-rows");
+        body.innerHTML = "";
+        for (const t of r.threads) {
+            const tr = document.createElement("tr");
+            tr.innerHTML = "<td>" + t.name + "</td><td>" + t.state + "</td>";
+            body.appendChild(tr);
+        }
+    } catch (e) {
+        $("status-all").textContent = e.message;
+    }
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

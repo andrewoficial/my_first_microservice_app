@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${name} + ' — WebUI Elephant Monitor'">Раздел</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 40px 20px; text-align: center; }
+        .stub-title { font-size: 20px; font-weight: bold; }
+        .stub-text { color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+<main class="wrap">
+    <div class="stub-title" th:text="'Раздел «' + ${name} + '»'"></div>
+    <div class="stub-text">В разработке. Панели управления приборами работают в настольной версии;
+        веб-страницы добавляются по готовому шаблону (модель + сервис + страница).</div>
+</main>
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>
