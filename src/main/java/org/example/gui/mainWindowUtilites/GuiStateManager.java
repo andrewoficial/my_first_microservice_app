@@ -29,14 +29,31 @@ public class GuiStateManager {
                                    JTextField prefix,
                                    JTextField devName) {
         int clientId = ensureClientId();
-        dataBits.setSelectedIndex(state.getDataBits(clientId));
-        parity.setSelectedIndex(state.getParityBits(clientId));
-        stopBit.setSelectedIndex(state.getStopBits(clientId));
-        baudRate.setSelectedIndex(state.getBaudRate(clientId));
-        protocol.setSelectedIndex(state.getProtocol(clientId));
-        command.setText(state.getCommand(clientId));
-        prefix.setText(state.getPrefix(clientId));
-        devName.setText(state.getDevName(clientId));
+        selectIndex(dataBits, state.getDataBits(clientId));
+        selectIndex(parity, state.getParityBits(clientId));
+        selectIndex(stopBit, state.getStopBits(clientId));
+        selectIndex(baudRate, state.getBaudRate(clientId));
+        selectIndex(protocol, state.getProtocol(clientId));
+        setTextIfChanged(command, state.getCommand(clientId));
+        setTextIfChanged(prefix, state.getPrefix(clientId));
+        setTextIfChanged(devName, state.getDevName(clientId));
+    }
+
+    private static void selectIndex(JComboBox<?> combo, int index) {
+        if (combo == null || index < 0 || index >= combo.getItemCount()) {
+            return;
+        }
+        if (combo.getSelectedIndex() != index) {
+            combo.setSelectedIndex(index);
+        }
+    }
+
+    /** Повтор того же текста не шлёт DocumentEvent и не запускает запись настроек. */
+    private static void setTextIfChanged(JTextField field, String value) {
+        String next = value == null ? "" : value;
+        if (!next.equals(field.getText())) {
+            field.setText(next);
+        }
     }
 
     public void updateModelFromGui(JComboBox<String> parity,

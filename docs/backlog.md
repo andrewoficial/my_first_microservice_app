@@ -59,4 +59,8 @@
 - 12-10 | R1 | Пользовательские правила → веб (CustomRulesService, /rules; фикс RuleFactory long)
 - 12-10 | R1 | Меню Web ↔ Swing гармонизировано (мёртвые ссылки убраны)
 - 12-10 | R1 | ACU10FD-MM: вынос сценария начат (protocols.acu10fd, Acu10fdService, characterization)
+- 12-10 | R1 | ACU10FD-MM: веб-дубль /acu (порт, расход, смесь, журнал); сверка на приборе ещё впереди
+- 12-10 | R1 | STU MCPS: модель, тонкие диалоги и страница /stu-mcps
+- 12-10 | R2 | plugin-api 1.0.0 вынесен в local-mvn; семпл arduino-diy собирается против jar (раньше очереди окон)
+- 12-10 | R1 | О программе → /about (AboutInfo общий для диалога и страницы)
 - 12-10 | R5 | Документы разложены по ролям: roadmap/todo/backlog(+details), файл ≤200 строк

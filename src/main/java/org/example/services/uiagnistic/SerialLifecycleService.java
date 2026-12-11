@@ -39,8 +39,39 @@ public class SerialLifecycleService {
      * UI, web-клиент и пул опроса видят одинаковый список и одинаковые индексы.
      */
     public List<PortInfo> listPorts() {
-        List<SerialPort> ports = comPort.refreshAndGetPorts();
+        return toPortInfo(comPort.refreshAndGetPorts());
+    }
+
+    /** Текущий снимок без повторного опроса ОС. Индексы не прыгают между вызовами. */
+    public List<PortInfo> snapshotPorts() {
+        return toPortInfo(comPort.getAllPorts());
+    }
+
+    /**
+     * Индекс порта по системному имени. Сначала текущий снимок, и только если
+     * имени там нет — один перечит ОС.
+     */
+    public int indexOfSystemName(String systemName) {
+        int index = indexIn(systemName, snapshotPorts());
+        if (index >= 0) {
+            return index;
+        }
+        return indexIn(systemName, listPorts());
+    }
+
+    /**
+     * Индекс COM-порта в текущем списке {@link #listPorts()} по system name.
+     * Возвращает -1, если порт не найден.
+     */
+    public int findPortIndexBySystemName(String systemName) {
+        return indexOfSystemName(systemName);
+    }
+
+    private static List<PortInfo> toPortInfo(List<SerialPort> ports) {
         List<PortInfo> result = new ArrayList<>();
+        if (ports == null) {
+            return result;
+        }
         for (int i = 0; i < ports.size(); i++) {
             SerialPort port = ports.get(i);
             if (port == null) {
@@ -52,16 +83,12 @@ public class SerialLifecycleService {
         return result;
     }
 
-    /**
-     * Индекс COM-порта в текущем списке {@link #listPorts()} по system name.
-     * Возвращает -1, если порт не найден.
-     */
-    public int findPortIndexBySystemName(String systemName) {
+    private static int indexIn(String systemName, List<PortInfo> ports) {
         if (systemName == null || systemName.isBlank()) {
             return -1;
         }
-        for (PortInfo port : listPorts()) {
-            if (systemName.equals(port.systemName())) {
+        for (PortInfo port : ports) {
+            if (systemName.equalsIgnoreCase(port.systemName())) {
                 return port.index();
             }
         }
@@ -78,6 +105,14 @@ public class SerialLifecycleService {
             return -1;
         }
         return findPortIndexBySystemName(collector.getComPort().getSystemPortName());
+    }
+
+    /** У вкладки есть живой открытый COM, даже если индекс в комбо уже не тот. */
+    public boolean isClientPortOpen(int clientId) {
+        ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(clientId);
+        return collector != null
+                && collector.getComPort() != null
+                && collector.getComPort().isOpen();
     }
 
     @Data
@@ -97,41 +132,47 @@ public class SerialLifecycleService {
 
     public PortOpenResult openPort(int clientId, int comIndex, int protocolIndex) {
         connectionSettingsService.setComPortComboNumber(clientId, comIndex);
-
-        ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(clientId);
-        String message;
-        if (collector == null) {
-            try {
-                message = anyPoolService.createOrUpdateComDataCollector(
-                        stateCollection, clientId, comIndex, protocolIndex, false, false, 3000);
-            } catch (ConnectException e) {
-                message = "Ошибка при открытии порта для клиента " + clientId + ". " + e.getMessage();
-                return new PortOpenResult(message, false, null);
+        try {
+            ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(clientId);
+            String message;
+            if (collector == null) {
+                try {
+                    message = anyPoolService.createOrUpdateComDataCollector(
+                            stateCollection, clientId, comIndex, protocolIndex, false, false, 3000);
+                } catch (ConnectException e) {
+                    message = "Ошибка при открытии порта для клиента " + clientId + ". " + e.getMessage();
+                    return new PortOpenResult(message, false, null);
+                }
+            } else {
+                message = collector.reopenPort(clientId, stateCollection);
             }
-        } else {
-            message = collector.reopenPort(clientId, stateCollection);
+
+            ComDataCollector updated = anyPoolService.findComDataCollectorByClientId(clientId);
+            String portName = updated != null && updated.getComPort() != null
+                    ? updated.getComPort().getSystemPortName() : null;
+
+            log.info("Port opened for client {}: {}", clientId, message);
+            return new PortOpenResult(message, true, portName);
+        } finally {
+            connectionSettingsService.notifyUi(clientId);
         }
-
-        ComDataCollector updated = anyPoolService.findComDataCollectorByClientId(clientId);
-        String portName = updated != null ? updated.getComPort().getSystemPortName() : null;
-
-        log.info("Port opened for client {}: {}", clientId, message);
-        return new PortOpenResult(message, true, portName);
     }
 
     public String closePort(int clientId) {
         ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(clientId);
-        if (collector == null) {
-            return "Попытка закрыть ком-порт у несуществующего потока опроса";
-        }
         String message;
-        try {
-            message = collector.closePort(clientId);
-        } catch (ConnectException e) {
-            message = e.getMessage();
+        if (collector == null) {
+            message = "Попытка закрыть ком-порт у несуществующего потока опроса";
+        } else {
+            try {
+                message = collector.closePort(clientId);
+            } catch (ConnectException e) {
+                message = e.getMessage();
+            }
+            anyPoolService.shutDownComDataCollectorsThreadByClientId(clientId);
         }
-        anyPoolService.shutDownComDataCollectorsThreadByClientId(clientId);
         log.info("Port closed for client {}: {}", clientId, message);
+        connectionSettingsService.notifyUi(clientId);
         return message;
     }
 

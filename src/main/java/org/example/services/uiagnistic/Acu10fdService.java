@@ -205,6 +205,28 @@ public class Acu10fdService {
         return pool;
     }
 
+    public boolean backgroundPoolEnabled() {
+        return pool;
+    }
+
+    public double calculatedCoefficient() {
+        return calculatedCoefficient;
+    }
+
+    /** Индексы, которые окно восстанавливает из настроек. Ноль значит «не выбирать». */
+    public SavedForm savedForm() {
+        if (properties == null) {
+            return new SavedForm(0, 0, 0, 0, 0, 0);
+        }
+        return new SavedForm(
+                properties.getPortAcu10fd(),
+                properties.getSpeedAcu10fd(),
+                properties.getFirstGasAcu10fd(),
+                properties.getSecondGasAcu10fd(),
+                properties.getFirstGasAcu10fdConcentration(),
+                properties.getSecondGasAcu10fdConcentration());
+    }
+
     /**
      * Один такт фона. {@code text == null} — строку статуса не менять.
      * {@code clearPool} — снять чекбокс: порт уже не открыт.
@@ -356,6 +378,10 @@ public class Acu10fdService {
     }
 
     public record CalculateOutcome(double coefficient, boolean sumIsHundred) {
+    }
+
+    public record SavedForm(int portIndex, int speedIndex, int gas1, int gas2,
+                            double conc1, double conc2) {
     }
 
     private record GasCatalog(List<GasData> gases, List<Notice> notices) {

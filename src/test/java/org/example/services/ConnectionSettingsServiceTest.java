@@ -1,5 +1,7 @@
 package org.example.services;
 
+import java.util.concurrent.atomic.AtomicInteger;
+import org.example.core.ConnectionType;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.transport.serial.DataBitsList;
 import org.example.transport.serial.StopBitsList;
@@ -184,6 +186,43 @@ public class ConnectionSettingsServiceTest {
         service.setComPortComboNumber(clientId, 4);
 
         assertEquals(4, service.getComPortComboNumber(clientId));
+    }
+
+    @Test
+    @DisplayName("Слушатель вызывается только когда значение реально изменилось")
+    public void listenerFiresOnlyWhenValueChanges() {
+        AtomicInteger calls = new AtomicInteger();
+        AtomicInteger seen = new AtomicInteger(-1);
+        service.addChangeListener(id -> {
+            calls.incrementAndGet();
+            seen.set(id);
+        });
+
+        service.updateBaudRate(clientId, service.getBaudRate(clientId));
+        assertEquals(0, calls.get());
+
+        int nextBaud = service.getBaudRate(clientId) == 0 ? 1 : 0;
+        service.updateBaudRate(clientId, nextBaud);
+        assertEquals(1, calls.get());
+        assertEquals(clientId, seen.get());
+        service.updateBaudRate(clientId, nextBaud);
+        assertEquals(1, calls.get());
+
+        service.updateConnectionType(clientId, ConnectionType.COM);
+        assertEquals(1, calls.get());
+        service.updateConnectionType(clientId, ConnectionType.BLE);
+        assertEquals(2, calls.get());
+        assertEquals(ConnectionType.BLE, service.getConnectionType(clientId));
+        service.updateConnectionType(clientId, ConnectionType.BLE);
+        assertEquals(2, calls.get());
+
+        service.setDeviceName(clientId, "ДМ-1");
+        assertEquals(3, calls.get());
+        service.setDeviceName(clientId, "ДМ-1");
+        assertEquals(3, calls.get());
+
+        service.notifyUi(clientId);
+        assertEquals(4, calls.get());
     }
 
     @Test

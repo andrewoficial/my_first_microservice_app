@@ -4,6 +4,7 @@ import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 
+import org.example.services.AboutInfo;
 import org.example.services.properties.MyProperties;
 
 import javax.swing.*;
@@ -29,10 +30,10 @@ public class About extends JDialog {
         setContentPane(rootPanel);
         setTitle("О программе");
         setResizable(false);
-        String version = MyProperties.getInstance().getVersion();
-        if (version != null && !version.isBlank()) {
-            versionLabel.setText("Version " + version);
-        }
+        versionLabel.setText(AboutInfo.versionLine(MyProperties.getInstance().getVersion()));
+        linkSite.setText(AboutInfo.linkHtml(AboutInfo.SITE));
+        linkGithub.setText(AboutInfo.linkHtml(AboutInfo.GITHUB));
+        linkGitflic.setText(AboutInfo.linkHtml(AboutInfo.GITFLIC));
         pack();
         setLocationRelativeTo(null);
 

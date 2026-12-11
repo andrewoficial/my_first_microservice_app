@@ -281,6 +281,13 @@
             <version>0.8.0</version>
         </dependency>
 
+        <!-- Контракт внешних плагинов. Исходники в plugin-api/, jar в local-mvn/. -->
+        <dependency>
+            <groupId>org.example</groupId>
+            <artifactId>plugin-api</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+
         <!-- BLE – ядро elephant-ble (JNA-биндинг к WinRT, DLL внутри jar);
              Linux-стек bluez-dbus/dbus-java удалён 2026-12-01 (Фаза 2.3: импортов в коде нет) -->
         <dependency>

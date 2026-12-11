@@ -40,6 +40,7 @@ public class PortLifecycleServiceTest {
     private MyProperties properties;
     private ComDataCollector collector;
     private ComPort comPort;
+    private ConnectionSettingsService connectionSettingsService;
     private SerialLifecycleService service;
 
     @BeforeEach
@@ -57,8 +58,7 @@ public class PortLifecycleServiceTest {
         when(port.getSystemPortName()).thenReturn("COM_TEST");
         when(collector.getComPort()).thenReturn(port);
 
-        ConnectionSettingsService connectionSettingsService =
-                new ConnectionSettingsService(stateCollection, properties);
+        connectionSettingsService = new ConnectionSettingsService(stateCollection, properties);
         comPort = mock(ComPort.class);
         service = new SerialLifecycleService(anyPoolService, properties, connectionSettingsService, stateCollection, comPort);
     }
@@ -111,12 +111,16 @@ public class PortLifecycleServiceTest {
                 any(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(), anyInt()))
                 .thenThrow(new ConnectException("порт не найден"));
 
+        int[] notified = {-1};
+        connectionSettingsService.addChangeListener(id -> notified[0] = id);
+
         SerialLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 0, 2);
 
         assertFalse(result.isSuccess());
         assertTrue(result.getMessage().contains("Ошибка при открытии порта"));
         assertTrue(result.getMessage().contains("порт не найден"));
         assertNull(result.getPortSystemName());
+        assertEquals(CLIENT_ID, notified[0]);
     }
 
     // ------------------------------------------------------------------
@@ -228,6 +232,43 @@ public class PortLifecycleServiceTest {
         assertEquals("COM3", ports.get(0).systemName());
         assertEquals(1, ports.get(1).index());
         assertEquals("COM9", ports.get(1).systemName());
+    }
+
+    @Test
+    @DisplayName("isClientPortOpen: открыт коллектор клиента, без сверки индекса комбо")
+    public void clientPortOpenFollowsCollector() {
+        SerialPort openPort = mock(SerialPort.class);
+        when(openPort.isOpen()).thenReturn(true);
+        when(collector.getComPort()).thenReturn(openPort);
+        when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(collector);
+
+        assertTrue(service.isClientPortOpen(CLIENT_ID));
+
+        when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(null);
+        assertFalse(service.isClientPortOpen(CLIENT_ID));
+    }
+
+    @Test
+    @DisplayName("indexOfSystemName: имя есть в снимке — ОС повторно не опрашивается")
+    public void indexOfSystemNameUsesSnapshotBeforeRefresh() {
+        SerialPort com50 = mock(SerialPort.class);
+        when(com50.getSystemPortName()).thenReturn("COM50");
+        when(comPort.getAllPorts()).thenReturn(new ArrayList<>(List.of(com50)));
+
+        assertEquals(0, service.indexOfSystemName("COM50"));
+        verify(comPort, never()).refreshAndGetPorts();
+    }
+
+    @Test
+    @DisplayName("indexOfSystemName: имени нет в снимке — один перечит списка")
+    public void indexOfSystemNameRefreshesWhenSnapshotMisses() {
+        SerialPort com50 = mock(SerialPort.class);
+        when(com50.getSystemPortName()).thenReturn("COM50");
+        when(comPort.getAllPorts()).thenReturn(new ArrayList<>());
+        when(comPort.refreshAndGetPorts()).thenReturn(new ArrayList<>(List.of(com50)));
+
+        assertEquals(0, service.indexOfSystemName("com50"));
+        verify(comPort).refreshAndGetPorts();
     }
 
     // ------------------------------------------------------------------

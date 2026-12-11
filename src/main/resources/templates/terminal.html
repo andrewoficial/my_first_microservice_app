@@ -47,40 +47,122 @@
         /* Левая панель: выбор протокола, порта, управление соединением */
         .left-panel {
             float: left;
-            width: 320px;
+            width: 340px;
             margin: 20px;
             padding: 12px;
             border: 1px solid #7ac1e7;
             background-color: #fafafa;
         }
 
+        .lp-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 3px 0;
+        }
+
+        .lp-row > label {
+            margin: 0;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
         .left-panel select,
+        .left-panel input[type="text"],
         .left-panel input[type="number"] {
-            width: 100%;
-            margin: 4px 0 10px 0;
-            padding: 6px;
+            box-sizing: border-box;
+            width: 150px;
+            flex: 0 0 150px;
+            margin: 0;
+            padding: 2px 4px;
             border: 1px solid #ccc;
         }
 
-        .left-panel button {
-            padding: 6px 12px;
+        .lp-log-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 6px 0 4px;
+        }
+
+        #lp-log-download.lp-act {
+            margin: 0;
+            padding: 2px 8px;
+            font-size: 12px;
+        }
+
+        .lp-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 8px;
+        }
+
+        .lp-actions button {
+            flex: 1 1 0;
+            min-width: 0;
+            margin: 0;
+            padding: 6px 4px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .lp-commands {
+            max-height: 180px;
+            overflow: auto;
+            margin: 2px 0 8px;
+            border: 1px solid #ccc;
+            background: #fff;
+        }
+
+        .lp-commands:empty {
+            display: none;
+        }
+
+        .left-panel button.lp-cmd {
+            display: block;
+            width: 100%;
+            margin: 0;
+            padding: 3px 6px;
+            text-align: left;
+            color: #17324d;
+            background: #fff;
+            border: none;
+            border-bottom: 1px solid #eee;
+            border-radius: 0;
+            font-size: 12px;
+        }
+
+        .left-panel button.lp-cmd:hover {
+            background: #e1f0fa;
+            opacity: 1;
+        }
+
+        .lp-cmd-empty {
+            padding: 4px 6px;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .left-panel button.lp-act {
+            padding: 6px 8px;
             margin: 2px;
             border: none;
             cursor: pointer;
-            color: white;
-            background-color: #4CAF50;
+            color: #fff;
+            background-color: #5f8f6a;
         }
 
-        .left-panel button.secondary {
-            background-color: #f1a12c;
+        .left-panel button.lp-act:disabled {
+            color: #5c5c5c;
+            background-color: #d4d4d4;
+            cursor: default;
+            opacity: 1;
         }
 
-        .left-panel button.danger {
-            background-color: #d9534f;
-        }
-
-        .left-panel button:hover {
-            opacity: 0.9;
+        .left-panel button.lp-act:hover:not(:disabled) {
+            background-color: #527a5c;
         }
 
         .lp-tab-row {
@@ -102,161 +184,356 @@
         .input-area {
             margin: 20px;
             display: none;
+            align-items: center;
+            gap: 8px;
         }
 
-        .input-area.active{
-            display: block; /* Показать активный контент */
+        .input-area.active {
+            display: flex;
         }
+
+        .input-area label {
+            margin: 0;
+            white-space: nowrap;
+        }
+
         .input-area input[type="text"] {
-            width: 90%;
-            padding: 10px;
+            padding: 8px;
             border: 1px solid #ccc;
+            box-sizing: border-box;
         }
 
-        .input-area button {
-            padding: 10px 20px;
-            background-color: #4CAF50;
-            color: white;
+        .input-area .lp-address {
+            width: 64px;
+            flex: 0 0 64px;
+        }
+
+        .input-area .lp-command {
+            width: auto;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .input-area button.send-button {
+            padding: 8px 10px;
+            background-color: #5f8f6a;
+            color: #fff;
             border: none;
             cursor: pointer;
+            white-space: nowrap;
+            vertical-align: middle;
+            flex: 0 0 auto;
         }
 
-        .input-area button:hover {
-            background-color: #45a049;
+        .input-area button.send-button:disabled {
+            color: #5c5c5c;
+            background-color: #d4d4d4;
+            cursor: default;
+        }
+
+        .input-area button.send-button:hover:not(:disabled) {
+            background-color: #527a5c;
         }
     </style>
 
     <script>
-        var lpProtocols = [];
-        var lpPorts = [];
-        var lpBauds = [];
         var canSend = [[${canSend}]];
+        var lpReady = false;
+        var lpLoaded = false;
+        var lpApplying = false;
+        var lpActiveTab = 0;
+        var lpCommandsFor = null;
 
-        function lpLoadCatalogs() {
-            $.getJSON("/api/v1/leftpanel/protocols", function (data) {
-                lpProtocols = data;
-            });
-            $.getJSON("/api/v1/leftpanel/ports", function (data) {
-                lpPorts = data;
-            });
-            $.getJSON("/api/v1/leftpanel/baudrates", function (data) {
-                lpBauds = data;
-            });
+        function lpInt(selector) {
+            var value = parseInt($(selector).val(), 10);
+            return isNaN(value) ? null : value;
         }
 
-        function lpFillSelect(select, items, valueKey, labelFn, selected) {
+        function lpFill(select, options, selected) {
             select.empty();
-            $.each(items, function (i, item) {
-                var value = valueKey !== undefined ? item[valueKey] : item;
-                select.append($("<option>", {
+            $.each(options || [], function (_, item) {
+                var value = item.index !== undefined && item.index !== null ? item.index : item.name;
+                var option = $("<option>", {
                     value: value,
-                    text: labelFn ? labelFn(item) : String(item),
-                    selected: selected !== undefined && value === selected
-                }));
-            });
-        }
-
-        function lpRefreshTabs() {
-            $.getJSON("/api/v1/leftpanel/tabs", function (tabs) {
-                var host = $("#lp-tabs");
-                host.empty();
-                $.each(tabs, function (i, tab) {
-                    var row = $("<div>", {"class": "lp-tab-row" + (tab.connected ? " connected" : "")});
-                    row.append($("<div>", {text: "dev" + (tab.tabNumber + 1)
-                        + (tab.connected ? " — подключено" : " — отключено")
-                        + (tab.deviceName ? " (" + tab.deviceName + ")" : "")}));
-
-                    var protocolSelect = $("<select>", {"class": "lp-protocol"});
-                    lpFillSelect(protocolSelect, lpProtocols, "index",
-                        function (p) { return p.id; }, tab.protocolIndex);
-                    row.append(protocolSelect);
-
-                    var portSelect = $("<select>", {"class": "lp-port"});
-                    lpFillSelect(portSelect, lpPorts, "index",
-                        function (p) { return p.systemName + (p.description ? " (" + p.description + ")" : ""); },
-                        tab.portIndex);
-                    row.append(portSelect);
-
-                    var baudSelect = $("<select>", {"class": "lp-baud"});
-                    lpFillSelect(baudSelect, lpBauds, undefined,
-                        function (b) { return String(b); }, tab.baudIndex);
-                    row.append(baudSelect);
-
-                    if (canSend) {
-                        var saveBtn = $("<button>", {text: "Сохранить", "class": "secondary"});
-                        saveBtn.click(function () {
-                            var settings = {
-                                protocolIndex: parseInt(protocolSelect.val()),
-                                portIndex: parseInt(portSelect.val()),
-                                baudIndex: parseInt(baudSelect.val())
-                            };
-                            $.ajax({
-                                url: "/api/v1/leftpanel/tabs/" + tab.tabNumber + "/settings",
-                                type: "POST",
-                                contentType: "application/json",
-                                data: JSON.stringify(settings),
-                                success: function () { lpRefreshTabs(); }
-                            });
-                        });
-                        row.append(saveBtn);
-
-                        var connectBtn = $("<button>", {text: tab.connected ? "Переподключить" : "Подключить"});
-                        connectBtn.click(function () {
-                            var settings = {
-                                protocolIndex: parseInt(protocolSelect.val()),
-                                portIndex: parseInt(portSelect.val()),
-                                baudIndex: parseInt(baudSelect.val())
-                            };
-                            $.ajax({
-                                url: "/api/v1/leftpanel/tabs/" + tab.tabNumber + "/settings",
-                                type: "POST",
-                                contentType: "application/json",
-                                data: JSON.stringify(settings),
-                                complete: function () {
-                                    $.post("/api/v1/leftpanel/tabs/" + tab.tabNumber + "/connect",
-                                        function () { lpRefreshTabs(); });
-                                }
-                            });
-                        });
-                        row.append(connectBtn);
-
-                        var disconnectBtn = $("<button>", {text: "Отключить", "class": "secondary"});
-                        disconnectBtn.click(function () {
-                            $.post("/api/v1/leftpanel/tabs/" + tab.tabNumber + "/disconnect",
-                                function () { lpRefreshTabs(); });
-                        });
-                        row.append(disconnectBtn);
-
-                        var deleteBtn = $("<button>", {text: "Удалить вкладку", "class": "danger"});
-                        deleteBtn.click(function () {
-                            $.ajax({
-                                url: "/api/v1/leftpanel/tabs/" + tab.tabNumber,
-                                type: "DELETE",
-                                success: function () { lpRefreshTabs(); }
-                            });
-                        });
-                        row.append(deleteBtn);
-                    } else {
-                        row.append($("<div>", {text: "Управление доступно только ADMIN"}));
-                    }
-                    host.append(row);
+                    text: item.label,
+                    selected: String(value) === String(selected)
                 });
+                if (item.name) {
+                    option.attr("data-name", item.name);
+                }
+                select.append(option);
             });
         }
+
+        function lpShowCard(type) {
+            if (type === "COM") {
+                $("#lp-card-com").show();
+                $("#lp-card-other").hide();
+                return;
+            }
+            $("#lp-card-com").hide();
+            $("#lp-card-other").show();
+            var label = $("#lp-connection-type option:selected").text() || type;
+            $("#lp-other-note").text(label
+                + ": в окне Swing эта карточка уже переключается. "
+                + "Поля HID, WebSocket и BLE на странице — следующий шаг.");
+        }
+
+        function lpApplyStatus(tab) {
+            var status = "Вкладка " + tab.tabNumber
+                + (tab.deviceName ? " · " + tab.deviceName : "")
+                + (tab.connected ? " · подключено" : " · отключено");
+            if (tab.portWarning) {
+                status = status + " · " + tab.portWarning;
+            }
+            $("#lp-status").text(status);
+            lpApplyActions(tab);
+        }
+
+        function lpApplyActions(tab) {
+            var open = !!tab.connected;
+            $("#lp-connect").text("Подключить").prop("disabled", open || !canSend);
+            $("#lp-disconnect").prop("disabled", !open || !canSend);
+            // «Обновить» не нужна: состояние подтягивается опросом раз в секунду.
+            $("#lp-refresh").prop("disabled", true);
+            // Лог можно скачать, только пока он реально пишется в файл.
+            $("#lp-log-download").prop("disabled", !(tab.logging && tab.logFileReady));
+            $(".send-button").prop("disabled", true);
+            if (canSend) {
+                $(".send-button[data-tab='" + tab.tabNumber + "']").prop("disabled", !open);
+            }
+        }
+
+        function lpApply(tab) {
+            lpApplying = true;
+            lpActiveTab = tab.tabNumber;
+            lpApplyStatus(tab);
+            $("#lp-connection-type").val(tab.connectionType || "COM");
+            $("#lp-name").val(tab.deviceName || "");
+            $("#lp-protocol").val(String(tab.protocolIndex));
+            $("#lp-port").val(String(tab.portIndex));
+            $("#lp-baud").val(String(tab.baudIndex));
+            $("#lp-databits").val(String(tab.dataBitsIndex));
+            $("#lp-parity").val(String(tab.parityIndex));
+            $("#lp-stop").val(String(tab.stopBitsIndex));
+            $("#lp-endian").val(String(tab.stringEndianIndex));
+            $("#prefix-" + tab.tabNumber).val(tab.prefix || "");
+            $("#command-" + tab.tabNumber).val(tab.command || "");
+            $("#lp-logging").prop("checked", !!tab.logging);
+            lpTabTitle(tab);
+            lpShowCard($("#lp-connection-type").val() || "COM");
+            lpApplying = false;
+            lpLoaded = true;
+            lpLoadCommands();
+        }
+
+        function lpLoadCommands() {
+            var protocolId = $("#lp-protocol option:selected").text() || "";
+            if (protocolId === lpCommandsFor) {
+                return;
+            }
+            lpCommandsFor = protocolId;
+            var box = $("#lp-commands").empty();
+            if (!protocolId) {
+                return;
+            }
+            $.getJSON("/api/v1/commands", { protocol: protocolId })
+                .done(function (list) {
+                    if (($("#lp-protocol option:selected").text() || "") !== protocolId) {
+                        return;
+                    }
+                    box.empty();
+                    var commands = list && list.commands ? list.commands : [];
+                    if (!commands.length) {
+                        if (list && list.message) {
+                            box.append($("<div class='lp-cmd-empty'>").text(list.message));
+                        }
+                        return;
+                    }
+                    $.each(commands, function (_, cmd) {
+                        var title = cmd.title || cmd.id;
+                        var button = $("<button type='button' class='lp-cmd'>");
+                        button.text(title);
+                        button.attr("title", cmd.id);
+                        button.on("click", function () {
+                            if (!canSend) {
+                                return;
+                            }
+                            $("#command-" + lpActiveTab).val(cmd.id).trigger("change");
+                        });
+                        box.append(button);
+                    });
+                });
+        }
+
+        function lpTabTitle(tab) {
+            var title = tab.deviceName && tab.deviceName.length > 1
+                ? tab.deviceName
+                : "Tab " + tab.tabNumber;
+            $('.tab-button[data-tab="' + tab.tabNumber + '"]').text(title);
+        }
+
+        function lpLoad(tabNumber) {
+            $.getJSON("/api/v1/leftpanel/tabs/" + tabNumber + "/settings")
+                .done(lpApply)
+                .fail(function (xhr) {
+                    if (xhr.status === 404 && canSend) {
+                        $.post("/api/v1/leftpanel/tabs?tabNumber=" + tabNumber, function () {
+                            lpLoad(tabNumber);
+                        });
+                        return;
+                    }
+                    $("#lp-status").text("Вкладка " + tabNumber + " недоступна.");
+                });
+        }
+
+        function lpPayload(tabNumber) {
+            return {
+                connectionType: $("#lp-connection-type").val(),
+                protocolIndex: lpInt("#lp-protocol"),
+                portIndex: lpInt("#lp-port"),
+                portName: $("#lp-port option:selected").attr("data-name") || null,
+                baudIndex: lpInt("#lp-baud"),
+                dataBitsIndex: lpInt("#lp-databits"),
+                parityIndex: lpInt("#lp-parity"),
+                stopBitsIndex: lpInt("#lp-stop"),
+                stringEndianIndex: lpInt("#lp-endian"),
+                deviceName: $("#lp-name").val(),
+                prefix: $("#prefix-" + tabNumber).val(),
+                command: $("#command-" + tabNumber).val()
+            };
+        }
+
+        function lpPost(tabNumber, done) {
+            if (!lpReady || !lpLoaded || lpApplying || !canSend) {
+                if (done) {
+                    done();
+                }
+                return;
+            }
+            $.ajax({
+                url: "/api/v1/leftpanel/tabs/" + tabNumber + "/settings",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(lpPayload(tabNumber)),
+                complete: function () {
+                    if (done) {
+                        done();
+                    }
+                }
+            });
+        }
+
+        window.lpOnTerminalTab = function (tabIndex) {
+            if (tabIndex === lpActiveTab) {
+                return;
+            }
+            var previous = lpActiveTab;
+            lpPost(previous, function () {
+                lpLoad(tabIndex);
+            });
+        };
 
         $(document).ready(function () {
-            lpLoadCatalogs();
-            lpRefreshTabs();
-            $("#lp-refresh").click(lpRefreshTabs);
+            $.getJSON("/api/v1/leftpanel/catalog", function (catalog) {
+                lpFill($("#lp-connection-type"), catalog.connectionTypes, "COM");
+                lpFill($("#lp-protocol"), catalog.protocols, 0);
+                lpFill($("#lp-port"), catalog.ports, 0);
+                lpFill($("#lp-baud"), catalog.baudRates, 0);
+                lpFill($("#lp-databits"), catalog.dataBits, 0);
+                lpFill($("#lp-parity"), catalog.parities, 0);
+                lpFill($("#lp-stop"), catalog.stopBits, 0);
+                lpFill($("#lp-endian"), catalog.stringEndians, 0);
+                lpReady = true;
+                $.getJSON("/api/v1/leftpanel/tabs", function (tabs) {
+                    $.each(tabs, function (_, tab) {
+                        lpTabTitle(tab);
+                    });
+                });
+                if (!canSend) {
+                    $("#lp-panel").find("select, input").prop("disabled", true);
+                    $("#lp-logging").prop("disabled", true);
+                }
+                lpLoad(lpActiveTab);
+            });
 
-            $("#lp-create").click(function () {
-                var tabNumber = parseInt($("#lp-new-tab").val());
-                if (isNaN(tabNumber) || tabNumber < 0) {
+            $("#lp-panel").on("change", "select", function () {
+                if (lpApplying) {
                     return;
                 }
-                $.post("/api/v1/leftpanel/tabs?tabNumber=" + tabNumber,
-                    function () { lpRefreshTabs(); });
+                if (this.id === "lp-connection-type") {
+                    lpShowCard($(this).val());
+                }
+                if (this.id === "lp-protocol") {
+                    lpLoadCommands();
+                }
+                lpPost(lpActiveTab);
             });
+            $("#lp-panel").on("change", "input[type=text]", function () {
+                if (!lpApplying) {
+                    lpPost(lpActiveTab);
+                }
+            });
+            $(document).on("change", ".lp-address, .lp-command", function () {
+                if (lpApplying || !canSend) {
+                    return;
+                }
+                var tab = parseInt($(this).attr("data-tab"), 10);
+                if (tab === lpActiveTab) {
+                    lpPost(lpActiveTab);
+                }
+            });
+            $("#lp-refresh").click(function () {
+                lpLoad(lpActiveTab);
+            });
+            $("#lp-connect").click(function () {
+                lpPost(lpActiveTab, function () {
+                    $.post("/api/v1/leftpanel/tabs/" + lpActiveTab + "/connect")
+                        .always(function () { lpLoad(lpActiveTab); });
+                });
+            });
+            $("#lp-disconnect").click(function () {
+                $.post("/api/v1/leftpanel/tabs/" + lpActiveTab + "/disconnect")
+                    .always(function () { lpLoad(lpActiveTab); });
+            });
+            $("#lp-logging").on("change", function () {
+                if (lpApplying || !canSend) {
+                    return;
+                }
+                $.ajax({
+                    url: "/api/v1/leftpanel/tabs/" + lpActiveTab + "/log",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify({ logging: $("#lp-logging").is(":checked") }),
+                    complete: function (xhr) {
+                        if (xhr.status === 409) {
+                            $("#lp-status").text("Сначала откройте порт, потом включите лог.");
+                        }
+                        lpLoad(lpActiveTab);
+                    }
+                });
+            });
+            $("#lp-log-download").click(function () {
+                window.location = "/api/v1/leftpanel/tabs/" + lpActiveTab + "/log";
+            });
+
+            setInterval(function () {
+                if (!lpReady || lpApplying) {
+                    return;
+                }
+                $.getJSON("/api/v1/leftpanel/tabs/" + lpActiveTab + "/settings")
+                    .done(function (tab) {
+                        if (lpApplying || tab.tabNumber !== lpActiveTab) {
+                            return;
+                        }
+                        if ($("#lp-panel").find(":focus").length > 0
+                                || $(".input-area :focus").length > 0) {
+                            lpApplyStatus(tab);
+                            return;
+                        }
+                        lpApply(tab);
+                    });
+            }, 1000);
         });
     </script>
 
@@ -280,6 +557,9 @@
                 var tabIndex = $(this).attr('data-tab');
                 $('#tab-' + tabIndex).addClass('active');
                 $('#input-div-' + tabIndex).addClass('active');
+                if (window.lpOnTerminalTab) {
+                    window.lpOnTerminalTab(parseInt(tabIndex, 10));
+                }
             });
 
             // AJAX запросы для активной вкладки
@@ -311,20 +591,21 @@
             // Обработка отправки команды
             $('.send-button').click(function() {
                 var tabIndex = $(this).attr('data-tab');
-                var command = $('#input-' + tabIndex).val();
-                console.log("Send for" + tabIndex + " command is " + command);
-                if (command.trim() !== "") {
-                    $.ajax({
-                        url: "/api/v1/apps/state/send/" + tabIndex + "/" + encodeURIComponent(command),
-                        type: "POST",
-                        success: function() {
-                            console.log("Команда отправлена на вкладку " + tabIndex + ": " + command);
-                        },
-                        error: function() {
-                            console.log("Ошибка при отправке команды для вкладки " + tabIndex);
+                var command = $('#command-' + tabIndex).val();
+                $.ajax({
+                    url: "/api/v1/apps/state/send/" + tabIndex,
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify({ command: command || "" }),
+                    success: function (data) {
+                        if (data && data !== "OK") {
+                            $('#tab-' + tabIndex).append($("<div>").text(data));
                         }
-                    });
-                }
+                    },
+                    error: function () {
+                        $('#tab-' + tabIndex).append($("<div>").text("Ошибка при отправке команды"));
+                    }
+                });
             });
         });
     </script>
@@ -333,18 +614,64 @@
 <div>
     <h1>Terminal</h1>
 
-    <!-- Левая панель: управление вкладками и соединениями -->
+    <!-- Одна левая панель активной вкладки, как в Swing -->
     <div class="left-panel" id="lp-panel">
-        <h3>Устройства</h3>
+        <h3>Параметры связи</h3>
+        <div id="lp-status">Вкладка 0</div>
+        <p th:unless="${canSend}">Управление доступно только ADMIN. Доступен просмотр.</p>
 
-        <div>
-            <label>Номер вкладки (0…):</label><br>
-            <input type="number" id="lp-new-tab" min="0" value="0">
-            <button type="button" id="lp-create" class="secondary">Создать</button>
-            <button type="button" id="lp-refresh" class="secondary">Обновить</button>
+        <div class="lp-row">
+            <label for="lp-connection-type">Тип связи</label>
+            <select id="lp-connection-type"></select>
         </div>
 
-        <div id="lp-tabs"></div>
+        <div id="lp-card-com">
+            <div class="lp-row">
+                <label for="lp-name">Имя вкладки</label>
+                <input id="lp-name" type="text">
+            </div>
+            <div class="lp-row">
+                <label for="lp-protocol">Протокол</label>
+                <select id="lp-protocol"></select>
+            </div>
+            <div id="lp-commands" class="lp-commands"></div>
+            <div class="lp-row">
+                <label for="lp-port">Порт</label>
+                <select id="lp-port"></select>
+            </div>
+            <div class="lp-row">
+                <label for="lp-baud">Скорость</label>
+                <select id="lp-baud"></select>
+            </div>
+            <div class="lp-row">
+                <label for="lp-databits">Биты данных</label>
+                <select id="lp-databits"></select>
+            </div>
+            <div class="lp-row">
+                <label for="lp-parity">Чётность</label>
+                <select id="lp-parity"></select>
+            </div>
+            <div class="lp-row">
+                <label for="lp-stop">Стоп-биты</label>
+                <select id="lp-stop"></select>
+            </div>
+            <div class="lp-row">
+                <label for="lp-endian">Терминатор</label>
+                <select id="lp-endian"></select>
+            </div>
+            <div class="lp-log-row">
+                <label><input id="lp-logging" type="checkbox"> Лог</label>
+                <button type="button" id="lp-log-download" class="lp-act" disabled>Скачать лог</button>
+            </div>
+        </div>
+        <div id="lp-card-other" style="display:none">
+            <p id="lp-other-note"></p>
+        </div>
+        <div class="lp-actions">
+            <button type="button" id="lp-connect" class="lp-act" disabled>Подключить</button>
+            <button type="button" id="lp-disconnect" class="lp-act" disabled>Отключить</button>
+            <button type="button" id="lp-refresh" class="lp-act" disabled>Обновить</button>
+        </div>
     </div>
 
     <div class="lp-main">
@@ -364,8 +691,12 @@
             th:each="i : ${#numbers.sequence(0, tabCount - 1)}"
             th:id="'input-div-' + ${i}"
             class="input-area">
-        <input type="text" th:id="'input-' + ${i}" placeholder="Введите команду для отправки">
-        <button type="button" th:attr="data-tab=${i}" class="send-button">Отправить</button>
+        <label th:for="'prefix-' + ${i}">Адрес</label>
+        <input type="text" th:id="'prefix-' + ${i}" th:attr="data-tab=${i}" class="lp-address">
+        <label th:for="'command-' + ${i}">Команда</label>
+        <input type="text" th:id="'command-' + ${i}" th:attr="data-tab=${i}" class="lp-command"
+               placeholder="Введите команду для отправки">
+        <button type="button" th:attr="data-tab=${i}" class="send-button" disabled>Отправить</button>
     </div>
     <!-- Содержимое вкладок -->
     <div th:each="i : ${#numbers.sequence(0, tabCount - 1)}"

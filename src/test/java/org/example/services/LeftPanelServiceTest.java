@@ -3,6 +3,7 @@ package org.example.services;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+import org.example.core.ConnectionType;
 import org.example.services.*;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,12 +29,14 @@ class LeftPanelServiceTest {
     private final ConnectionSettingsService connectionSettingsService =
             mock(ConnectionSettingsService.class);
     private final SerialLifecycleService portLifecycle = mock(SerialLifecycleService.class);
+    private final PollingService pollingService = mock(PollingService.class);
 
     private LeftPanelService service;
 
     @BeforeEach
     void setUp() {
-        service = new LeftPanelService(tabService, connectionSettingsService, portLifecycle);
+        service = new LeftPanelService(
+                tabService, connectionSettingsService, portLifecycle, pollingService);
     }
 
     @Test
@@ -56,6 +59,7 @@ class LeftPanelServiceTest {
         when(tabService.getClientIdByTab(1)).thenReturn(-1);
         mockConnectionSettings(10);
         when(connectionSettingsService.getComPortComboNumber(10)).thenReturn(1);
+        when(portLifecycle.isClientPortOpen(10)).thenReturn(true);
         when(portLifecycle.checkPortStatus(1, 0)).thenReturn(
                 new SerialLifecycleService.PortStatus(true, 0, true, null));
 
@@ -73,6 +77,30 @@ class LeftPanelServiceTest {
         assertEquals("/", tab.prefix());
         assertEquals("getTemp", tab.command());
         assertTrue(tab.connected());
+        assertEquals("COM", tab.connectionType());
+        assertEquals(3, tab.stringEndianIndex());
+    }
+
+    @Test
+    @DisplayName("catalog: тип связи и индексы комбо совпадают со Swing")
+    void catalogMatchesSwingCombos() {
+        when(portLifecycle.listPorts()).thenReturn(List.of(
+                new SerialLifecycleService.PortInfo(0, "COM3", "USB")));
+
+        LeftPanelService.LeftPanelCatalog catalog = service.catalog();
+
+        assertEquals("COM", catalog.connectionTypes().get(0).name());
+        assertEquals("COM", catalog.connectionTypes().get(0).label());
+        assertEquals(4, catalog.connectionTypes().size());
+        assertEquals("ARD_FEE_BRD_METER", catalog.protocols().get(0).label());
+        assertEquals(0, catalog.protocols().get(0).index());
+        assertEquals("COM3 (USB)", catalog.ports().get(0).label());
+        assertEquals("COM3", catalog.ports().get(0).name());
+        assertFalse(catalog.baudRates().isEmpty());
+        assertEquals("5", catalog.dataBits().get(0).label());
+        assertEquals("NO", catalog.parities().get(0).label());
+        assertEquals("1", catalog.stopBits().get(0).label());
+        assertEquals("Нет", catalog.stringEndians().get(0).label());
     }
 
     @Test
@@ -115,12 +143,14 @@ class LeftPanelServiceTest {
         when(connectionSettingsService.getPrefix(11)).thenReturn("@");
         when(connectionSettingsService.getCommand(11)).thenReturn("getPress");
         when(connectionSettingsService.getComPortComboNumber(11)).thenReturn(2);
+        when(connectionSettingsService.getConnectionType(11)).thenReturn(ConnectionType.HID);
+        when(connectionSettingsService.getStringEndian(11)).thenReturn(2);
         when(portLifecycle.checkPortStatus(2, 1)).thenReturn(
                 new SerialLifecycleService.PortStatus(false, -1, false, null));
 
         LeftPanelService.TabSettings result = service.updateSettings(1,
                 new LeftPanelService.ConnectionSettingsUpdate(
-                        4, 2, 3, 1, 0, 1, "ДМ-2", "@", "getPress"));
+                        4, 2, 3, 1, 0, 1, "ДМ-2", "@", "getPress", "HID", 2, null));
 
         verify(connectionSettingsService).updateProtocol(11, 4);
         verify(connectionSettingsService).setComPortComboNumber(11, 2);
@@ -131,9 +161,30 @@ class LeftPanelServiceTest {
         verify(connectionSettingsService).setDeviceName(11, "ДМ-2");
         verify(connectionSettingsService).setPrefix(11, "@");
         verify(connectionSettingsService).setCommand(11, "getPress");
+        verify(connectionSettingsService).updateConnectionType(11, ConnectionType.HID);
+        verify(connectionSettingsService).updateStringEndian(11, 2);
         assertEquals(4, result.protocolIndex());
         assertEquals(2, result.portIndex());
         assertEquals("ДМ-2", result.deviceName());
+        assertEquals("HID", result.connectionType());
+        assertEquals(2, result.stringEndianIndex());
+    }
+
+    @Test
+    @DisplayName("updateSettings: COM50 ищется по имени, а не по чужому индексу списка")
+    void updateSettingsResolvesPortBySystemName() {
+        when(tabService.getClientIdByTab(1)).thenReturn(11);
+        mockConnectionSettings(11);
+        when(connectionSettingsService.getComPortComboNumber(11)).thenReturn(7);
+        when(portLifecycle.indexOfSystemName("COM50")).thenReturn(7);
+        when(portLifecycle.checkPortStatus(7, 1)).thenReturn(
+                new SerialLifecycleService.PortStatus(false, -1, false, null));
+
+        service.updateSettings(1, new LeftPanelService.ConnectionSettingsUpdate(
+                null, 0, null, null, null, null, null, null, null, null, null, "COM50"));
+
+        verify(connectionSettingsService).setComPortComboNumber(11, 7);
+        verify(connectionSettingsService, never()).setComPortComboNumber(11, 0);
     }
 
     @Test
@@ -157,6 +208,17 @@ class LeftPanelServiceTest {
         assertThrows(NoSuchElementException.class, () -> service.disconnect(9));
     }
 
+    @Test
+    @DisplayName("setLogging: без открытого порта — IllegalStateException")
+    void loggingRequiresOpenPort() {
+        when(tabService.getClientIdByTab(1)).thenReturn(11);
+        when(pollingService.getCollectorByClientId(11)).thenReturn(null);
+
+        assertThrows(IllegalStateException.class, () -> service.setLogging(1, true));
+        verify(pollingService, never()).toggleLog(11, true);
+        verify(connectionSettingsService, never()).notifyUi(11);
+    }
+
     private void mockConnectionSettings(int clientId) {
         when(connectionSettingsService.getProtocol(clientId)).thenReturn(0);
         when(connectionSettingsService.getDeviceName(clientId)).thenReturn("ДМ-1");
@@ -166,5 +228,7 @@ class LeftPanelServiceTest {
         when(connectionSettingsService.getStopBits(clientId)).thenReturn(1);
         when(connectionSettingsService.getPrefix(clientId)).thenReturn("/");
         when(connectionSettingsService.getCommand(clientId)).thenReturn("getTemp");
+        when(connectionSettingsService.getConnectionType(clientId)).thenReturn(ConnectionType.COM);
+        when(connectionSettingsService.getStringEndian(clientId)).thenReturn(3);
     }
 }

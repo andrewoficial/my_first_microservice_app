@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Расходомер ACU10FD-MM — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 12px 20px; }
+        .panel { border: 1px solid #c8d4e0; border-radius: 8px; background: #f6fafd; padding: 10px 14px; margin: 10px 0; }
+        .toolbar { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin: 8px 0; }
+        .toolbar label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5A6472; }
+        .toolbar select, .toolbar input { padding: 4px 6px; min-width: 140px; }
+        textarea.log { width: 100%; min-height: 140px; font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap; }
+        .status { min-height: 18px; font-size: 12px; margin-top: 8px; }
+        .status.ok { color: #0a7d32; } .status.err { color: #b3261e; }
+        .muted { color: #5A6472; }
+        h3 { margin: 12px 0 6px; font-size: 15px; }
+        button:disabled { opacity: 0.55; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+<main class="wrap">
+    <h2 style="margin-top:0">Расходомер ACU10FD-MM</h2>
+    <p class="muted">Тот же порт, журнал и команды, что в окне «Утилиты → Расходомер ACU10FD-MM». Сессия одна на процесс.</p>
+
+    <h3>Порт</h3>
+    <div class="panel">
+        <div class="toolbar">
+            <label>Порт<select id="port"></select></label>
+            <label>Скорость<select id="baud"></select></label>
+            <label>Чётность<select id="parity"></select></label>
+            <button id="open">Открыть</button>
+            <button id="close">Закрыть</button>
+            <button id="search">Найти скорость</button>
+        </div>
+    </div>
+
+    <h3>Расход</h3>
+    <div class="panel">
+        <div class="toolbar">
+            <button id="instant">Мгновенный</button>
+            <button id="cumulative">Накопленный</button>
+            <button id="reset">Сбросить накопленный</button>
+            <label>Режим<select id="mode">
+                <option value="analog control mode">analog control mode</option>
+                <option value="digital control mode">digital control mode</option>
+            </select></label>
+            <button id="set-mode">Задать режим</button>
+            <button id="zero">Ноль</button>
+            <button id="cancel-zero">Отменить ноль</button>
+            <button id="set-flow" disabled title="В окне кнопка тоже без команды">Задать расход</button>
+        </div>
+        <label class="muted"><input type="checkbox" id="pool"> Опрос в фоне</label>
+    </div>
+
+    <h3>Смесь</h3>
+    <div class="panel">
+        <div class="toolbar">
+            <label>Газ 1<select id="gas1"></select></label>
+            <label>Объём 1, %<input id="conc1" type="number" value="0" step="0.1"></label>
+            <label>Газ 2<select id="gas2"></select></label>
+            <label>Объём 2, %<input id="conc2" type="number" value="0" step="0.1"></label>
+            <button id="complement">Дополнить до 100</button>
+            <button id="calculate">Рассчитать</button>
+            <label>Коэффициент<input id="coefficient" type="text" readonly></label>
+            <button id="apply">Задать</button>
+        </div>
+    </div>
+
+    <h3>Журнал</h3>
+    <textarea class="log" id="log" readonly></textarea>
+    <div class="toolbar"><button id="clear">Очистить</button></div>
+    <div class="status" id="status"></div>
+</main>
+<div th:replace="fragments/footer :: footer"></div>
+<script th:inline="javascript">
+    const CAN_EDIT = /*[[${canEdit}]]*/ false;
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+function setStatus(kind, text) {
+    const el = $("status");
+    el.textContent = text || "";
+    el.className = "status " + (kind === "err" ? "err" : "ok");
+}
+
+function showLog(text) {
+    if (text == null) return;
+    $("log").value = text;
+    $("log").scrollTop = $("log").scrollHeight;
+}
+
+async function api(url, options) {
+    const response = await fetch(url, options);
+    if (response.status === 403) {
+        throw new Error("Недостаточно прав (нужен администратор)");
+    }
+    const text = await response.text();
+    let body = null;
+    if (text) {
+        try { body = JSON.parse(text); } catch (e) { body = text; }
+    }
+    if (!response.ok) {
+        throw new Error(body && body.error ? body.error : ("HTTP " + response.status));
+    }
+    return body;
+}
+
+function post(url, payload) {
+    const options = { method: "POST" };
+    if (payload !== undefined) {
+        options.headers = { "Content-Type": "application/json" };
+        options.body = JSON.stringify(payload);
+    }
+    return api(url, options);
+}
+
+function fillSelect(id, items, selected) {
+    const select = $(id);
+    select.replaceChildren();
+    items.forEach((item, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = item;
+        select.appendChild(option);
+    });
+    if (selected != null && selected >= 0 && selected < items.length) {
+        select.selectedIndex = selected;
+    }
+}
+
+function noticesOf(notices) {
+    if (!notices || !notices.length) return "";
+    return notices.map(n => (n.title ? n.title + ": " : "") + n.message).join("\n");
+}
+
+async function load() {
+    const snap = await api("/api/v1/acu/snapshot");
+    fillSelect("port", snap.ports, snap.selectedPort);
+    if (snap.portIndex > 0 && snap.portIndex < $("port").options.length) {
+        $("port").selectedIndex = snap.portIndex;
+    }
+    fillSelect("baud", snap.baudRates.map(String), snap.speedIndex || null);
+    fillSelect("parity", snap.parities, null);
+    fillSelect("gas1", snap.gases, snap.gas1 || null);
+    fillSelect("gas2", snap.gases, snap.gas2 || null);
+    if (snap.conc1) $("conc1").value = String(snap.conc1);
+    if (snap.conc2) $("conc2").value = String(snap.conc2);
+    $("pool").checked = !!snap.pool;
+    $("coefficient").value = snap.coefficient ? String(snap.coefficient) : "";
+    showLog(snap.status);
+    const notes = noticesOf(snap.loadNotices);
+    if (notes) setStatus("err", notes);
+}
+
+async function run(action) {
+    try {
+        await action();
+    } catch (e) {
+        setStatus("err", e.message);
+    }
+}
+
+$("open").addEventListener("click", () => run(async () => {
+    const opened = await post("/api/v1/acu/open", {
+        portIndex: Number($("port").value),
+        baudIndex: Number($("baud").value),
+        parityIndex: Number($("parity").value)
+    });
+    showLog(opened.text);
+    const notes = noticesOf(opened.notices);
+    setStatus(notes ? "err" : "ok", notes);
+}));
+
+$("close").addEventListener("click", () => run(async () => {
+    const closed = await post("/api/v1/acu/close");
+    if (closed.text) showLog(closed.text);
+    if (closed.clearPool) $("pool").checked = false;
+    setStatus("ok", "");
+}));
+
+$("search").addEventListener("click", () => run(async () => {
+    const found = await post("/api/v1/acu/search");
+    if (!found.portWasOpen) {
+        setStatus("err", "Порт не открыт! Сначала откройте порт");
+        return;
+    }
+    if (found.text) showLog(found.text);
+    if (found.baud > 0) {
+        const wanted = String(found.baud);
+        for (const option of $("baud").options) {
+            if (option.textContent.includes(wanted)) {
+                option.selected = true;
+                break;
+            }
+        }
+        setStatus("ok", "Устройство найдено на скорости " + found.baud + " бод");
+    } else {
+        setStatus("err", "Не удалось определить скорость подключения");
+    }
+}));
+
+async function command(url) {
+    const result = await post(url);
+    showLog(result.status);
+    setStatus("ok", "");
+}
+
+$("instant").addEventListener("click", () => run(() => command("/api/v1/acu/read/instant")));
+$("cumulative").addEventListener("click", () => run(() => command("/api/v1/acu/read/cumulative")));
+$("reset").addEventListener("click", () => run(() => command("/api/v1/acu/reset")));
+$("zero").addEventListener("click", () => run(() => command("/api/v1/acu/zero")));
+$("cancel-zero").addEventListener("click", () => run(() => command("/api/v1/acu/zero/cancel")));
+$("set-mode").addEventListener("click", () => run(async () => {
+    const result = await post("/api/v1/acu/mode", { mode: $("mode").value });
+    showLog(result.status);
+    setStatus("ok", "");
+}));
+
+$("pool").addEventListener("change", () => run(async () => {
+    const result = await post("/api/v1/acu/pool", { selected: $("pool").checked });
+    $("pool").checked = result.pool;
+}));
+
+$("complement").addEventListener("click", () => {
+    const first = Number($("conc1").value);
+    $("conc2").value = String(100 - first);
+});
+
+$("calculate").addEventListener("click", () => run(async () => {
+    const result = await post("/api/v1/acu/calculate", {
+        name1: $("gas1").selectedOptions[0] ? $("gas1").selectedOptions[0].textContent : "",
+        conc1: Number($("conc1").value),
+        index1: $("gas1").selectedIndex,
+        name2: $("gas2").selectedOptions[0] ? $("gas2").selectedOptions[0].textContent : "",
+        conc2: Number($("conc2").value),
+        index2: $("gas2").selectedIndex
+    });
+    $("coefficient").value = String(result.coefficient);
+    if (!result.sumIsHundred) {
+        setStatus("err", "Сумма объемов должна быть 100");
+    } else {
+        setStatus("ok", "");
+    }
+}));
+
+$("apply").addEventListener("click", () => run(() => command("/api/v1/acu/coefficient")));
+$("clear").addEventListener("click", () => run(async () => {
+    const result = await post("/api/v1/acu/status/clear");
+    showLog(result.status);
+}));
+
+if (!CAN_EDIT) {
+    document.querySelectorAll("button, input, select").forEach(el => {
+        if (el.id !== "log") el.disabled = true;
+    });
+}
+
+load().catch(e => setStatus("err", e.message));
+
+setInterval(() => {
+    if (!$("pool").checked) return;
+    api("/api/v1/acu/poll").then(poll => {
+        if (poll.clearPool) $("pool").checked = false;
+        if (poll.text) showLog(poll.text);
+    }).catch(e => setStatus("err", e.message));
+}, 800);
+</script>
+</body>
+</html>

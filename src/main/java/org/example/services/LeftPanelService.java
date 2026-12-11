@@ -1,13 +1,20 @@
 package org.example.services;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.services.loggers.DeviceLogger;
+import org.example.core.ConnectionType;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.protocols.ProtocolEntry;
 import org.example.transport.serial.BaudRatesList;
+import org.example.transport.serial.DataBitsList;
+import org.example.transport.serial.ParityList;
+import org.example.transport.serial.StopBitsList;
+import org.example.transport.serial.StringEndianList;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +31,7 @@ public class LeftPanelService {
     private final TabService tabService;
     private final ConnectionSettingsService connectionSettingsService;
     private final SerialLifecycleService portLifecycleService;
+    private final PollingService pollingService;
 
     public record ProtocolOption(int index, String id, String title) {
     }
@@ -42,7 +50,11 @@ public class LeftPanelService {
             String prefix,
             String command,
             boolean connected,
-            String portWarning
+            String portWarning,
+            String connectionType,
+            int stringEndianIndex,
+            boolean logging,
+            boolean logFileReady
     ) {
     }
 
@@ -58,7 +70,32 @@ public class LeftPanelService {
             Integer stopBitsIndex,
             String deviceName,
             String prefix,
-            String command
+            String command,
+            String connectionType,
+            Integer stringEndianIndex,
+            String portName
+    ) {
+    }
+
+    public record NamedOption(int index, String label, String name) {
+        public NamedOption(int index, String label) {
+            this(index, label, null);
+        }
+    }
+
+    public record ConnectionTypeOption(String name, String label) {
+    }
+
+    /** Справочники одной левой панели: тип связи и поля COM, как в комбо Swing. */
+    public record LeftPanelCatalog(
+            List<ConnectionTypeOption> connectionTypes,
+            List<NamedOption> protocols,
+            List<NamedOption> ports,
+            List<NamedOption> baudRates,
+            List<NamedOption> dataBits,
+            List<NamedOption> parities,
+            List<NamedOption> stopBits,
+            List<NamedOption> stringEndians
     ) {
     }
 
@@ -78,6 +115,38 @@ public class LeftPanelService {
 
     public List<Integer> baudRates() {
         return BaudRatesList.getValues();
+    }
+
+    public LeftPanelCatalog catalog() {
+        List<ConnectionTypeOption> types = new ArrayList<>();
+        for (ConnectionType type : ConnectionType.selectableValues()) {
+            types.add(new ConnectionTypeOption(type.name(), type.getDisplayName()));
+        }
+        List<NamedOption> protocols = new ArrayList<>();
+        for (ProtocolOption protocol : protocols()) {
+            protocols.add(new NamedOption(protocol.index(), protocol.id()));
+        }
+        List<NamedOption> ports = new ArrayList<>();
+        for (SerialLifecycleService.PortInfo port : ports()) {
+            String label = port.systemName();
+            if (port.description() != null && !port.description().isBlank()) {
+                label = label + " (" + port.description() + ")";
+            }
+            ports.add(new NamedOption(port.index(), label, port.systemName()));
+        }
+        List<Integer> baudValues = baudRates();
+        return new LeftPanelCatalog(
+                List.copyOf(types),
+                List.copyOf(protocols),
+                List.copyOf(ports),
+                indexed(baudValues.size(), i -> String.valueOf(baudValues.get(i))),
+                indexed(DataBitsList.values().length,
+                        i -> String.valueOf(DataBitsList.getNameLikeArray(i))),
+                indexed(ParityList.values().length, ParityList::getNameLikeArray),
+                indexed(StopBitsList.values().length,
+                        i -> String.valueOf(StopBitsList.getNameLikeArray(i))),
+                indexed(StringEndianList.values().length, StringEndianList::getNameLikeString)
+        );
     }
 
     public List<TabSettings> tabs() {
@@ -121,7 +190,12 @@ public class LeftPanelService {
         if (update.protocolIndex() != null) {
             connectionSettingsService.updateProtocol(clientId, update.protocolIndex());
         }
-        if (update.portIndex() != null) {
+        if (update.portName() != null && !update.portName().isBlank()) {
+            int resolved = portLifecycleService.indexOfSystemName(update.portName());
+            if (resolved >= 0) {
+                connectionSettingsService.setComPortComboNumber(clientId, resolved);
+            }
+        } else if (update.portIndex() != null) {
             connectionSettingsService.setComPortComboNumber(clientId, update.portIndex());
         }
         if (update.baudIndex() != null) {
@@ -145,6 +219,13 @@ public class LeftPanelService {
         if (update.command() != null) {
             connectionSettingsService.setCommand(clientId, update.command());
         }
+        if (update.connectionType() != null) {
+            connectionSettingsService.updateConnectionType(
+                    clientId, ConnectionType.fromStoredName(update.connectionType()));
+        }
+        if (update.stringEndianIndex() != null) {
+            connectionSettingsService.updateStringEndian(clientId, update.stringEndianIndex());
+        }
         return tabSettings(tabNumber, clientId);
     }
 
@@ -164,15 +245,41 @@ public class LeftPanelService {
         return portLifecycleService.closePort(clientId);
     }
 
+    public boolean setLogging(int tabNumber, boolean enabled) {
+        int clientId = requireClientId(tabNumber);
+        if (pollingService.getCollectorByClientId(clientId) == null) {
+            throw new IllegalStateException("Сначала откройте порт");
+        }
+        pollingService.toggleLog(clientId, enabled);
+        connectionSettingsService.notifyUi(clientId);
+        return enabled;
+    }
+
+    /** Файл, который Swing открывает в папке лога: сначала CSV, иначе TXT. */
+    public File logFile(int tabNumber) {
+        int clientId = requireClientId(tabNumber);
+        DeviceLogger logger = pollingService.logger(clientId);
+        if (logger == null) {
+            return null;
+        }
+        logger.flush();
+        if (isFile(logger.getLogFileCSV())) {
+            return logger.getLogFileCSV();
+        }
+        if (isFile(logger.getLogFile())) {
+            return logger.getLogFile();
+        }
+        return null;
+    }
+
     private TabSettings tabSettings(int tabNumber, int clientId) {
         int protocolIndex = connectionSettingsService.getProtocol(clientId);
         int portIndex = connectionSettingsService.getComPortComboNumber(clientId);
-        boolean connected = false;
+        boolean connected = portLifecycleService.isClientPortOpen(clientId);
         String portWarning = null;
         if (portIndex >= 0) {
             SerialLifecycleService.PortStatus status =
                     portLifecycleService.checkPortStatus(portIndex, tabNumber);
-            connected = status.isOwnedByCurrentTab();
             portWarning = status.getWarningMessage();
         }
         return new TabSettings(
@@ -189,8 +296,37 @@ public class LeftPanelService {
                 connectionSettingsService.getPrefix(clientId),
                 connectionSettingsService.getCommand(clientId),
                 connected,
-                portWarning
+                portWarning,
+                connectionTypeName(clientId),
+                connectionSettingsService.getStringEndian(clientId),
+                pollingService.isCollectorLogged(clientId),
+                logFileReady(clientId)
         );
+    }
+
+    private boolean logFileReady(int clientId) {
+        DeviceLogger logger = pollingService.logger(clientId);
+        if (logger == null) {
+            return false;
+        }
+        return isFile(logger.getLogFileCSV()) || isFile(logger.getLogFile());
+    }
+
+    private static boolean isFile(File file) {
+        return file != null && file.isFile();
+    }
+
+    private String connectionTypeName(int clientId) {
+        ConnectionType type = connectionSettingsService.getConnectionType(clientId);
+        return (type == null ? ConnectionType.COM : type).name();
+    }
+
+    private static List<NamedOption> indexed(int size, java.util.function.IntFunction<String> label) {
+        List<NamedOption> result = new ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            result.add(new NamedOption(i, label.apply(i)));
+        }
+        return List.copyOf(result);
     }
 
     private int requireClientId(int tabNumber) {

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>О программе — WebUI Elephant Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .wrap { padding: 24px 20px; }
+        .card { max-width: 640px; border: 1px solid #c8d4e0; border-radius: 8px; background: #f6fafd; padding: 20px 24px; }
+        .card h2 { margin: 0 0 8px; }
+        .links { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+        .links a { word-break: break-all; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/header :: header"></div>
+<main class="wrap">
+    <div class="card">
+        <h2 th:text="${title}">Elephant Monitor</h2>
+        <div th:text="${versionLine}">Version</div>
+        <div class="links">
+            <a th:href="${site}" th:text="${site}">site</a>
+            <a th:href="${github}" th:text="${github}">github</a>
+            <a th:href="${gitflic}" th:text="${gitflic}">gitflic</a>
+        </div>
+    </div>
+</main>
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

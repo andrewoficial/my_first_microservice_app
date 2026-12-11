@@ -1,12 +1,18 @@
 package org.example.web.controller;
 
+import java.io.File;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import lombok.RequiredArgsConstructor;
 import org.example.services.LeftPanelService;
 import org.example.services.uiagnistic.SerialLifecycleService;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,6 +51,12 @@ public class LeftPanelController {
     @GetMapping("/baudrates")
     public List<Integer> baudRates() {
         return leftPanelService.baudRates();
+    }
+
+    /** Тип связи и поля COM одним ответом, чтобы форма не собиралась из нескольких запросов. */
+    @GetMapping("/catalog")
+    public LeftPanelService.LeftPanelCatalog catalog() {
+        return leftPanelService.catalog();
     }
 
     /** Текущие вкладки с настройками соединения и признаком занятого порта. */
@@ -91,6 +103,30 @@ public class LeftPanelController {
         return webCall(() -> Map.of("message", leftPanelService.disconnect(tabNumber)));
     }
 
+    public record LogRequest(Boolean logging) {
+    }
+
+    /** Включает запись лога у уже открытого порта. */
+    @PostMapping("/tabs/{tabNumber}/log")
+    public Map<String, Object> setLogging(@PathVariable int tabNumber, @RequestBody LogRequest request) {
+        boolean enabled = request != null && Boolean.TRUE.equals(request.logging());
+        return webCall(() -> Map.of("logging", leftPanelService.setLogging(tabNumber, enabled)));
+    }
+
+    /** Отдаёт файл лога в браузер. В Swing та же кнопка открывает папку. */
+    @GetMapping("/tabs/{tabNumber}/log")
+    public ResponseEntity<Resource> downloadLog(@PathVariable int tabNumber) {
+        File file = webCall(() -> leftPanelService.logFile(tabNumber));
+        if (file == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Файл лога ещё не создан");
+        }
+        String name = file.getName().replace("\"", "");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(new FileSystemResource(file));
+    }
+
     private <T> T webCall(java.util.function.Supplier<T> action) {
         try {
             return action.get();
@@ -98,6 +134,8 @@ public class LeftPanelController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }
     }
 }

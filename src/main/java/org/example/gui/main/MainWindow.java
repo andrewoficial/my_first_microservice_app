@@ -80,6 +80,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
@@ -122,6 +123,8 @@ public class MainWindow extends JFrame implements Rendeble {
     private final AtomicInteger currentTabCount = new AtomicInteger();
     private final AtomicInteger currentActiveTab = new AtomicInteger();
     private final AtomicInteger currentActiveClientId = new AtomicInteger();
+    private final AtomicBoolean leftPanelRefreshQueued = new AtomicBoolean(false);
+    private final Set<Integer> pendingLeftPanelClients = ConcurrentHashMap.newKeySet();
     private boolean initialCalls = true;
 
     private boolean suppressConnectionTypeEvents = false;
@@ -338,7 +341,7 @@ public class MainWindow extends JFrame implements Rendeble {
         if (clientId < 0 || !leftPanState.containClientId(clientId)) {
             return;
         }
-        leftPanState.setConnectionType(clientId, type);
+        connectionSettingsService.updateConnectionType(clientId, type);
         log.debug("connectionType for clientId={} → {}", clientId, type.name());
     }
 
@@ -806,7 +809,11 @@ public class MainWindow extends JFrame implements Rendeble {
                 () -> leftPanState.getStringEndian(currentActiveClientId.get()));
 
         guiStateManager = new GuiStateManager(leftPanState, currentActiveTab);
-        tabManager = new TabManager(jtpDevicesTerminal, leftPanState, tabService, logDataTransferJtextPanelsMap, lastReceivedPositionFromStorageMap, jbRemoveDev);
+        tabManager = new TabManager(jtpDevicesTerminal, leftPanState, tabService,
+                logDataTransferJtextPanelsMap, lastReceivedPositionFromStorageMap, jbRemoveDev,
+                () -> prop == null
+                        ? DeviceNameShortener.DEFAULT_TAB_NAME_LIMIT
+                        : prop.getTabNameLimit());
         updateComPortList();
 
         log.debug("Добавление слушателей действий");
@@ -882,6 +889,8 @@ public class MainWindow extends JFrame implements Rendeble {
         updateGuiFromClass();
 
         updateProtocol();
+
+        connectionSettingsService.addChangeListener(this::onRemoteConnectionSettingsChanged);
 
         startBleBackgroundScanIfNeeded();
 
@@ -1587,6 +1596,169 @@ public class MainWindow extends JFrame implements Rendeble {
         return connectionSettingsService.ensureClientId(currentActiveTab.get());
     }
 
+    /**
+     * Правка из веб пишет в общее состояние. Обновляем открытую вкладку терминала,
+     * чтобы комбо и карточка типа связи совпали с моделью.
+     */
+    private void onRemoteConnectionSettingsChanged(int clientId) {
+        pendingLeftPanelClients.add(clientId);
+        if (!leftPanelRefreshQueued.compareAndSet(false, true)) {
+            return;
+        }
+        SwingUtilities.invokeLater(this::refreshActiveLeftPanelFromPending);
+    }
+
+    private void refreshActiveLeftPanelFromPending() {
+        leftPanelRefreshQueued.set(false);
+        List<Integer> batch = new ArrayList<>(pendingLeftPanelClients);
+        pendingLeftPanelClients.removeAll(batch);
+        if (tabManager != null) {
+            tabManager.updateTabTitles();
+        }
+        Integer matched = matchingActiveClient(batch);
+        if (guiStateManager == null || matched == null) {
+            return;
+        }
+        currentActiveClientId.set(matched);
+        try {
+            updateGuiFromClass();
+        } finally {
+            alignComPortCombo();
+            checkIsUsedPort();
+            syncLogCheckbox();
+        }
+    }
+
+    /** Активная вкладка, даже если кэш clientId устарел после пересоздания пары. */
+    private Integer matchingActiveClient(List<Integer> batch) {
+        int activeId = currentActiveClientId.get();
+        int tab = currentActiveTab.get();
+        Integer tabOwner = null;
+        for (Integer id : batch) {
+            if (id == null) {
+                continue;
+            }
+            if (id == activeId) {
+                return id;
+            }
+            if (leftPanState != null && leftPanState.findTabNumberByClientId(id) == tab) {
+                tabOwner = id;
+            }
+        }
+        return tabOwner;
+    }
+
+    /**
+     * Комбо Swing и веб хранят индекс, а снимок портов между ними может
+     * переставиться. Выбираем по системному имени и пересобираем список
+     * из текущего снимка, без нового опроса ОС.
+     */
+    private void alignComPortCombo() {
+        if (jcbComPorts == null || serialLifecycleService == null) {
+            return;
+        }
+        int clientId = currentActiveClientId.get();
+        String wanted = openedPortSystemName(clientId);
+        if (wanted == null) {
+            wanted = snapshotNameAtStoredIndex(clientId);
+        }
+        if (wanted == null) {
+            return;
+        }
+        List<SerialLifecycleService.PortInfo> snapshot = serialLifecycleService.snapshotPorts();
+        Object selected = jcbComPorts.getSelectedItem();
+        boolean selectedMatches = selected instanceof String
+                && portLabelMatches((String) selected, wanted);
+        if (!selectedMatches || !comboMatchesSnapshot(snapshot) || portNameMissing(snapshot, wanted)) {
+            if (portNameMissing(snapshot, wanted)) {
+                snapshot = serialLifecycleService.listPorts();
+            }
+            refillComPortCombo(snapshot);
+        }
+        selectPortByName(wanted);
+    }
+
+    private String openedPortSystemName(int clientId) {
+        if (anyPoolService == null) {
+            return null;
+        }
+        ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(clientId);
+        if (collector == null || collector.getComPort() == null) {
+            return null;
+        }
+        String name = collector.getComPort().getSystemPortName();
+        return name == null || name.isBlank() ? null : name;
+    }
+
+    private String snapshotNameAtStoredIndex(int clientId) {
+        if (leftPanState == null) {
+            return null;
+        }
+        int index = leftPanState.getComPortComboNumber(clientId);
+        for (SerialLifecycleService.PortInfo port : serialLifecycleService.snapshotPorts()) {
+            if (port.index() == index) {
+                return port.systemName();
+            }
+        }
+        return null;
+    }
+
+    private boolean comboMatchesSnapshot(List<SerialLifecycleService.PortInfo> snapshot) {
+        if (jcbComPorts.getItemCount() != snapshot.size()) {
+            return false;
+        }
+        for (int i = 0; i < snapshot.size(); i++) {
+            if (!portLabel(snapshot.get(i)).equals(jcbComPorts.getItemAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void refillComPortCombo(List<SerialLifecycleService.PortInfo> ports) {
+        jcbComPorts.removeAllItems();
+        for (SerialLifecycleService.PortInfo port : ports) {
+            jcbComPorts.addItem(portLabel(port));
+        }
+    }
+
+    private void selectPortByName(String systemName) {
+        for (int i = 0; i < jcbComPorts.getItemCount(); i++) {
+            if (!portLabelMatches(jcbComPorts.getItemAt(i), systemName)) {
+                continue;
+            }
+            if (jcbComPorts.getSelectedIndex() != i) {
+                jcbComPorts.setSelectedIndex(i);
+            }
+            return;
+        }
+    }
+
+    private static String portLabel(SerialLifecycleService.PortInfo port) {
+        return port.systemName() + " (" + port.description() + ")";
+    }
+
+    /** «COM5» не совпадает с «COM50»: после имени нужен пробел, скобка или конец строки. */
+    private static boolean portLabelMatches(String label, String systemName) {
+        if (label == null || systemName == null || systemName.isEmpty()) {
+            return false;
+        }
+        if (label.equalsIgnoreCase(systemName)) {
+            return true;
+        }
+        return label.regionMatches(true, 0, systemName + " ", 0, systemName.length() + 1)
+                || label.regionMatches(true, 0, systemName + "(", 0, systemName.length() + 1);
+    }
+
+    private static boolean portNameMissing(List<SerialLifecycleService.PortInfo> snapshot, String name) {
+        for (SerialLifecycleService.PortInfo port : snapshot) {
+            if (name.equalsIgnoreCase(port.systemName())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void updateGuiFromClass() {
         guiStateManager.updateGuiFromModel(
                 jcbDataBits, jcbParity, jcbStopBit,
@@ -1595,6 +1767,21 @@ public class MainWindow extends JFrame implements Rendeble {
         );
         syncStringEndianCombo();
         applyConnectionTypeFromModel();
+    }
+
+    private void syncLogCheckbox() {
+        if (jCbNeedLog == null || anyPoolService == null) {
+            return;
+        }
+        ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(
+                currentActiveClientId.get());
+        if (collector == null) {
+            return;
+        }
+        boolean logged = collector.isNeedLog(currentActiveClientId.get());
+        if (jCbNeedLog.isSelected() != logged) {
+            jCbNeedLog.setSelected(logged);
+        }
     }
 
     private void syncStringEndianCombo() {
@@ -1635,22 +1822,49 @@ public class MainWindow extends JFrame implements Rendeble {
             updateFolderPictureMethod();
             return;
         }
+        int clientId = clientIdForActiveTab();
         SerialLifecycleService.PortStatus status = serialLifecycleService.checkPortStatus(
                 getCurrComSelection(), currentActiveTab.get());
+        boolean mine = serialLifecycleService.isClientPortOpen(clientId);
+        boolean openHere = mine || status.isPortInUse() || selectedComboIsOpenPort();
 
-        jCbNeedPool.setEnabled(status.isPortInUse());
-        jbTerminalSend.setEnabled(status.isPortInUse());
-        jbComOpen.setEnabled(!status.isPortInUse());
-        jcbProtocol.setEnabled(!status.isPortInUse());
-        jbComClose.setEnabled(status.isPortInUse());
+        jCbNeedPool.setEnabled(openHere);
+        jbTerminalSend.setEnabled(openHere);
+        jbComOpen.setEnabled(!openHere);
+        jcbProtocol.setEnabled(!openHere);
+        jbComClose.setEnabled(openHere);
 
-        if (status.getWarningMessage() != null) {
+        if (status.getWarningMessage() != null && !mine) {
             addCustomMessage(status.getWarningMessage());
             jbComClose.setEnabled(false);
             jbComOpen.setEnabled(false);
             jcbProtocol.setEnabled(false);
         }
         updateFolderPictureMethod();
+    }
+
+    /** Индекс комбо мог остаться чужим, а выбранная строка — уже открытый порт этой вкладки. */
+    private boolean selectedComboIsOpenPort() {
+        if (jcbComPorts == null) {
+            return false;
+        }
+        Object item = jcbComPorts.getSelectedItem();
+        if (!(item instanceof String)) {
+            return false;
+        }
+        return portLabelMatches((String) item, openedPortSystemName(currentActiveClientId.get()));
+    }
+
+    /** clientId видимой вкладки. Кэш после веб-события может указывать на другую вкладку. */
+    private int clientIdForActiveTab() {
+        int mapped = leftPanState == null
+                ? -1
+                : leftPanState.findClientIdByTabNumber(currentActiveTab.get());
+        if (mapped >= 0) {
+            currentActiveClientId.set(mapped);
+            return mapped;
+        }
+        return currentActiveClientId.get();
     }
 
     private int getCurrComSelection() {
@@ -1832,6 +2046,29 @@ public class MainWindow extends JFrame implements Rendeble {
             bleLifecycleService.setLogFileStartedListener(this::onLogFileStarted);
             bleLifecycleService.setMessageListener(this::addBleMessage);
         }
+        rebindConnectionSettingsListener();
+    }
+
+    /**
+     * После смены профиля Spring отдаёт новый {@link ConnectionSettingsService}.
+     * Слушатель на старом бине веб больше не зовёт.
+     */
+    private void rebindConnectionSettingsListener() {
+        if (Main.activeContext() == null) {
+            return;
+        }
+        ConnectionSettingsService fresh;
+        try {
+            fresh = Main.activeContext().getBean(ConnectionSettingsService.class);
+        } catch (RuntimeException ex) {
+            log.warn("Не удалось взять ConnectionSettingsService после перезапуска: {}", ex.getMessage());
+            return;
+        }
+        if (fresh == null || fresh == connectionSettingsService) {
+            return;
+        }
+        connectionSettingsService = fresh;
+        connectionSettingsService.addChangeListener(this::onRemoteConnectionSettingsChanged);
     }
 
     private void saveParameters() {

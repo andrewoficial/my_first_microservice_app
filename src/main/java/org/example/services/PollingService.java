@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
+import org.example.services.loggers.DeviceLogger;
 import org.example.transport.serial.StringEndianList;
 import org.example.services.properties.MyProperties;
 import org.springframework.stereotype.Service;
@@ -102,6 +103,14 @@ public class PollingService {
 
     public ComDataCollector getCollectorByClientId(int clientId) {
         return anyPoolService.findComDataCollectorByClientId(clientId);
+    }
+
+    public DeviceLogger logger(int clientId) {
+        ComDataCollector collector = anyPoolService.findComDataCollectorByClientId(clientId);
+        if (collector == null) {
+            return null;
+        }
+        return collector.getLogger(clientId);
     }
 
     public boolean isCollectorActive(int clientId) {

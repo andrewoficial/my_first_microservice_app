@@ -40,7 +40,8 @@ class LeftPanelControllerTest {
         List<SerialLifecycleService.PortInfo> ports = List.of(
                 new SerialLifecycleService.PortInfo(0, "COM3", "USB-SERIAL"));
         List<LeftPanelService.TabSettings> tabs = List.of(new LeftPanelService.TabSettings(
-                0, 10, 4, "OWON_SPE3051", "ДМ-1", 2, 1, 1, 0, 1, "/", "getTemp", true, null));
+                0, 10, 4, "OWON_SPE3051", "ДМ-1", 2, 1, 1, 0, 1, "/", "getTemp", true, null,
+                "COM", 0, false, false));
 
         when(service.protocols()).thenReturn(protocols);
         when(service.ports()).thenReturn(ports);
@@ -51,15 +52,29 @@ class LeftPanelControllerTest {
         assertEquals(ports, controller.ports());
         assertEquals(List.of(9600, 115200), controller.baudRates());
         assertEquals(tabs, controller.tabs());
+
+        LeftPanelService.LeftPanelCatalog catalog = new LeftPanelService.LeftPanelCatalog(
+                List.of(new LeftPanelService.ConnectionTypeOption("COM", "COM")),
+                List.of(new LeftPanelService.NamedOption(0, "DEMO_PROTOCOL")),
+                List.of(),
+                List.of(new LeftPanelService.NamedOption(0, "9600")),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of());
+        when(service.catalog()).thenReturn(catalog);
+        assertEquals(catalog, controller.catalog());
     }
 
     @Test
     @DisplayName("settings GET/POST пробрасываются в сервис")
     void settingsDelegateToService() {
         LeftPanelService.TabSettings settings = new LeftPanelService.TabSettings(
-                1, 11, 7, "DEMO_PROTOCOL", "ДМ-1", 1, 2, 1, 0, 1, "/", "getTemp", false, null);
+                1, 11, 7, "DEMO_PROTOCOL", "ДМ-1", 1, 2, 1, 0, 1, "/", "getTemp", false, null,
+                "COM", 0, false, false);
         LeftPanelService.ConnectionSettingsUpdate update =
-                new LeftPanelService.ConnectionSettingsUpdate(7, 2, 1, null, null, null, null, null, null);
+                new LeftPanelService.ConnectionSettingsUpdate(
+                        7, 2, 1, null, null, null, null, null, null, null, null, null);
         when(service.tabSettings(1)).thenReturn(settings);
         when(service.updateSettings(1, update)).thenReturn(settings);
 

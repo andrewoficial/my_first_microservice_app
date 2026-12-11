@@ -2,7 +2,9 @@ package org.example.web.controller;
 
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.ConnectionSettingsService;
 import org.example.services.DeviceAnswer;
+import org.example.services.connectionPool.ComDataCollector;
 import org.example.services.GraphDataRepository;
 import org.example.services.GraphSample;
 import org.example.services.PollingService;
@@ -51,11 +53,12 @@ class WebControllersCharacterizationTest {
     private final PollingService pollingService = mock(PollingService.class);
     private final AnswerStorage answerStorage = mock(AnswerStorage.class);
     private final GraphDataRepository graphDataRepository = mock(GraphDataRepository.class);
+    private final ConnectionSettingsService connectionSettingsService = mock(ConnectionSettingsService.class);
     private final FilePathService filePathService = mock(FilePathService.class);
     private final MyProperties myProperties = mock(MyProperties.class);
 
     private final StateMeasureController stateController = new StateMeasureController(
-            tabService, pollingService, answerStorage, graphDataRepository);
+            tabService, pollingService, answerStorage, graphDataRepository, connectionSettingsService);
     private final TerminalController terminalController =
             new TerminalController(filePathService, tabService);
     private final MapController mapController = new MapController();
@@ -249,8 +252,11 @@ class WebControllersCharacterizationTest {
         verify(pollingService, never()).sendOnce(anyInt(), anyString(), anyString());
 
         when(tabService.getClientIdByTab(1)).thenReturn(9);
+        when(pollingService.getCollectorByClientId(9)).thenReturn(mock(ComDataCollector.class));
+        when(connectionSettingsService.getPrefix(9)).thenReturn("/");
         assertEquals("OK", stateController.sendCommand(1, "MEAS?"));
-        verify(pollingService).sendOnce(9, "", "MEAS?");
+        verify(pollingService).updateCommand(9, "/", "MEAS?");
+        verify(pollingService).sendOnce(9, "/", "MEAS?");
     }
 
     @Test

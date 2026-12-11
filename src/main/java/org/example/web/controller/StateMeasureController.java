@@ -12,6 +12,7 @@ package org.example.web.controller;
 import lombok.RequiredArgsConstructor;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.ConnectionSettingsService;
 import org.example.services.DeviceAnswer;
 import org.example.services.GraphDataRepository;
 import org.example.services.GraphSample;
@@ -43,6 +44,10 @@ public class StateMeasureController {
     private final PollingService pollingService;
     private final AnswerStorage answerStorage;
     private final GraphDataRepository graphDataRepository;
+    private final ConnectionSettingsService connectionSettingsService;
+
+    public record SendRequest(String command) {
+    }
 
     @GetMapping("/welcome")
     public String welcome(){
@@ -116,14 +121,35 @@ public class StateMeasureController {
 
     @PostMapping("/state/send/{tabNumber}/{command}")
     public String sendCommand(@PathVariable Integer tabNumber, @PathVariable String command) {
+        return sendCommand(tabNumber, new SendRequest(command));
+    }
+
+    @PostMapping("/state/send/{tabNumber}")
+    public String sendCommand(@PathVariable Integer tabNumber, @RequestBody SendRequest request) {
         if (!TerminalController.currentUserCanSend()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Недостаточно прав для отправки команды");
         }
         Integer clientId = tabService.getClientIdByTab(tabNumber);
-        if (clientId == null || clientId == -1) {
+        if (clientId == null || clientId < 0) {
             return "Tab not found";
         }
-        pollingService.sendOnce(clientId, "", command);
+        if (pollingService.getCollectorByClientId(clientId) == null) {
+            return "Порт не открыт";
+        }
+        String prefix = connectionSettingsService.getPrefix(clientId);
+        if (prefix == null) {
+            prefix = "";
+        }
+        String command = request == null ? null : request.command();
+        if (command == null || command.isBlank()) {
+            command = connectionSettingsService.getCommand(clientId);
+        }
+        if (command == null || command.isBlank()) {
+            return "Пустая команда";
+        }
+        connectionSettingsService.setCommand(clientId, command);
+        pollingService.updateCommand(clientId, prefix, command);
+        pollingService.sendOnce(clientId, prefix, command);
         return "OK";
     }
 }
