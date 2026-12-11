@@ -6,7 +6,7 @@ import org.example.core.utilites.Constants;
  * Combo filter for HID device list (jcbHidMask — «Желаемое устройство»).
  */
 public enum HidDeviceTypeFilter {
-    ALL("Все известные типы", null),
+    ALL("Все типы", null),
     MULTIGASSENSE("MultigasSense", Constants.SupportedHidDeviceType.MULTIGASSENSE),
     MIKROSENSE("MikroSense", Constants.SupportedHidDeviceType.MIKROSENSE);
 

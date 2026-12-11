@@ -55,6 +55,7 @@ import org.example.services.GraphDataRepository;
 import org.example.services.LauncherUpdateCheckService;
 import org.example.services.SettingsService;
 import org.example.services.UpdateCheckService;
+import org.example.gui.plugins.manifest.ManifestPilotFrame;
 import org.example.plugins.FilePluginStateStore;
 import org.example.plugins.PluginFolderScanner;
 import org.example.plugins.PluginManager;
@@ -574,6 +575,9 @@ public class JmenuFile {
         utilitiesMenu.add(customRules);
         utilitiesMenu.add(curveWindow);
         utilitiesMenu.add(acuTenFd);
+        JMenuItem manifestPilot = new JMenuItem("БКМ-4 — пилот манифеста");
+        manifestPilot.setToolTipText("Панель БКМ-4, построенная из plugin.yaml (манифест-формат)");
+        utilitiesMenu.add(manifestPilot);
 
 
         // Serial-трафик (Grabber) — окно в разработке; вместо него заглушка
@@ -730,6 +734,23 @@ public class JmenuFile {
                 RenderThread render = new RenderThread(acu10fdWindow);
                 render.setRenderDelay(3000L);
                 thPool.submit(render);
+            }
+        });
+
+        // Пилот манифест-формата: панель строится из plugins/owon2/plugin.yaml
+        manifestPilot.addActionListener(new ActionListener()
+        {
+            @Override
+            public void actionPerformed(ActionEvent arg0) {
+                try {
+                    ManifestPilotFrame frame = new ManifestPilotFrame(
+                            java.nio.file.Path.of("plugins", "bkm4"));
+                    frame.setVisible(true);
+                } catch (Exception e) {
+                    JOptionPane.showMessageDialog(null,
+                            "Не удалось открыть пилот манифеста: " + e.getMessage(),
+                            "БКМ-4", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 

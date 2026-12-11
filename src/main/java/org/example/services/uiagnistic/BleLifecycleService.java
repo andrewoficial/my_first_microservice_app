@@ -178,6 +178,19 @@ public class BleLifecycleService {
         blePoolService.setLogFileStartedListener(listener);
     }
 
+    /** Сообщения BLE-подключения (ошибки/успехи) для веб-карточки. */
+    public List<BlePoolService.MessageLine> messagesSince(long since) {
+        return blePoolService.messagesSince(since);
+    }
+
+    public long lastMessageSeq() {
+        return blePoolService.lastMessageSeq();
+    }
+
+    public String lastMessage() {
+        return blePoolService.lastMessage();
+    }
+
     public String getSavedAddress(int tabNumber) {
         if (properties == null || properties.getPorts() == null
                 || properties.getPorts().length <= tabNumber

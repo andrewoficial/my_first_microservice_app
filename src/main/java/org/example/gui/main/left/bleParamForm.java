@@ -3,6 +3,8 @@ package org.example.gui.main.left;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
+import com.jgoodies.forms.layout.CellConstraints;
+import com.jgoodies.forms.layout.FormLayout;
 import org.example.gui.devices.esp32.kantser.emu.ble.LampIndicator;
 import org.example.transport.ble.BleDeviceEntry;
 
@@ -10,121 +12,56 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * Карточка параметров BLE-подключения (CardLayout MainWindow, по образцу hidParamForm):
- * статус адаптера, поиск устройств, выбор устройства, открытие/закрытие NUS-соединения.
+ * Карточка параметров BLE-подключения (CardLayout MainWindow).
+ * Разметка — из bleParamForm.form (2026-12-10): адаптеры, время поиска + кнопка
+ * поиска, найденные устройства, протокол, лог/автоподключение, открыть/закрыть,
+ * опрос, добавить/удалить устройство, стандартные параметры, лампа+статус.
  * Логика — в MainWindow; форма отдаёт типизированные геттеры.
  */
 public class bleParamForm {
 
-    private JPanel jpBleSetup;
-    private JLabel jlbBleAdapterStatus;
-    private JComboBox<BleDeviceEntry> jcbBleFound;
+    // поля из .form (designer) — имена сохранены как сгенерированы
+    private JPanel jpBLeSetup;
+    private JPanel authTypeWs;
+    private JLabel jlbWsAuthType;
+    private JComboBox jcbWsAuthType;      // строка «Найденные:»
+    private JPanel openCloseWs;
+    private JButton jbComOpen;
+    private JButton jbComClose;
+    private JPanel jpNeedPoolWs;
+    private JCheckBox jCbNeedPool;
+    private JTextField jtfPoolDelay;
+    private JPanel jpAddRemoveWs;
+    private JButton jbAddDev;
+    private JButton jbRemoveDev;
+    private JPanel logWs;
+    private JCheckBox jCbNeedLog;
+    private JCheckBox jCbAutoConnect;
+    private JPanel jpFolderIconPanel;
+    private JPanel protocolWs;
+    private JLabel jlbWsProtocol;
+    private JComboBox jcbWsProtocol;
+    private JPanel addressTypeWs;
+    private JLabel jlbWsAdres;
+    private JLabel jlbWsPort;
+    private JTextField jcbBLeScanTime;
+    private JButton jbSetTypicalParametrs;
+
+    // привязаны в .form: кнопка поиска, статус адаптера, лампа+статус соединения
     private JButton jbBleScan;
-    private JButton jbBleOpen;
-    private JButton jbBleClose;
-    private JPanel jpBleLampContainer;
-    private JLabel jlbBleState;
+    private JLabel jlbBleAdapterStatus;
     private LampIndicator bleLamp;
+    private JLabel jlbBleState;
 
-    public bleParamForm() {
-        buildUi();
-    }
-
-    private void buildUi() {
-        jpBleSetup = new JPanel();
-        jpBleSetup.setLayout(new GridLayoutManager(6, 1, new Insets(0, 0, 0, 0), -1, 4));
-
-        JPanel adapterRow = new JPanel(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
-        JLabel adapterLabel = new JLabel("Bluetooth-адаптер:");
-        adapterRow.add(adapterLabel, new GridConstraints(0, 0, 1, 1,
-                GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
-                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        jlbBleAdapterStatus = new JLabel("—");
-        jlbBleAdapterStatus.setToolTipText("Состояние Bluetooth-радио системы");
-        adapterRow.add(jlbBleAdapterStatus, new GridConstraints(0, 2, 1, 1,
-                GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
-                GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        adapterRow.add(new Spacer(), new GridConstraints(0, 1, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
-                GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
-        jpBleSetup.add(adapterRow, new GridConstraints(0, 0, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, 1, 1, null, null, null, 0, false));
-
-        JPanel foundRow = new JPanel(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
-        JLabel foundLabel = new JLabel("Найденные:");
-        foundRow.add(foundLabel, new GridConstraints(0, 0, 1, 1,
-                GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
-                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        jcbBleFound = new JComboBox<>();
-        jcbBleFound.setToolTipText("BLE-устройства из последнего скана");
-        foundRow.add(jcbBleFound, new GridConstraints(0, 2, 1, 1,
-                GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
-                GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED,
-                new Dimension(160, -1), new Dimension(160, -1), new Dimension(160, -1), 0, false));
-        foundRow.add(new Spacer(), new GridConstraints(0, 1, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
-                GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
-        jpBleSetup.add(foundRow, new GridConstraints(1, 0, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, 1, 1, null, null, null, 0, false));
-
-        jbBleScan = new JButton("Найти BLE-устройства");
-        jbBleScan.setToolTipText("Сканирование эфира ~6 секунд (устройство должно быть в режиме рекламы)");
-        jpBleSetup.add(jbBleScan, new GridConstraints(2, 0, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
-                GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW,
-                GridConstraints.SIZEPOLICY_FIXED, new Dimension(260, 25), new Dimension(260, 25),
-                new Dimension(400, 200), 0, false));
-
-        JPanel openCloseRow = new JPanel(new GridLayoutManager(1, 2, new Insets(0, 0, 0, 0), -1, -1));
-        jbBleOpen = new JButton("Открыть");
-        openCloseRow.add(jbBleOpen, new GridConstraints(0, 0, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_NONE,
-                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED,
-                new Dimension(100, 25), new Dimension(119, 25), new Dimension(200, 200), 0, false));
-        jbBleClose = new JButton("Закрыть");
-        jbBleClose.setEnabled(false);
-        openCloseRow.add(jbBleClose, new GridConstraints(0, 1, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_NONE,
-                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED,
-                new Dimension(100, 25), new Dimension(119, 25), new Dimension(200, 200), 0, false));
-        jpBleSetup.add(openCloseRow, new GridConstraints(3, 0, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
-                GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, 1,
-                new Dimension(240, 29), new Dimension(240, 29), null, 0, false));
-
-        JPanel stateRow = new JPanel(new GridLayoutManager(1, 2, new Insets(0, 0, 0, 0), 6, -1));
-        jpBleLampContainer = new JPanel(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
-        bleLamp = new LampIndicator();
-        bleLamp.setPreferredSize(new Dimension(14, 14));
-        bleLamp.setLampColor(Color.RED);
-        jpBleLampContainer.add(bleLamp, new GridConstraints(0, 0, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_NONE, 1, 1, null, null, null, 0, false));
-        stateRow.add(jpBleLampContainer, new GridConstraints(0, 0, 1, 1,
-                GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE,
-                GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        jlbBleState = new JLabel("BLE отключён");
-        stateRow.add(jlbBleState, new GridConstraints(0, 1, 1, 1,
-                GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL,
-                GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        jpBleSetup.add(stateRow, new GridConstraints(4, 0, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL,
-                GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, 1,
-                null, null, null, 0, false));
-
-        jpBleSetup.add(new Spacer(), new GridConstraints(5, 0, 1, 1,
-                GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL,
-                GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
-    }
+    // ------------------------------------------------------------------
+    // Геттеры, используемые MainWindow (имена прежние)
+    // ------------------------------------------------------------------
 
     /**
      * Панель для CardLayout MainWindow.
      */
     public JPanel getRootPanel() {
-        return jpBleSetup;
-    }
-
-    public JComboBox<BleDeviceEntry> getFoundDevicesCombo() {
-        return jcbBleFound;
+        return jpBLeSetup;
     }
 
     public JButton getScanButton() {
@@ -132,15 +69,24 @@ public class bleParamForm {
     }
 
     public JButton getOpenButton() {
-        return jbBleOpen;
+        return jbComOpen;
     }
 
     public JButton getCloseButton() {
-        return jbBleClose;
+        return jbComClose;
     }
 
-    public JLabel getAdapterStatusLabel() {
-        return jlbBleAdapterStatus;
+    @SuppressWarnings("unchecked")
+    public JComboBox<BleDeviceEntry> getFoundDevicesCombo() {
+        return (JComboBox<BleDeviceEntry>) jcbWsAuthType;
+    }
+
+    /**
+     * Выбранное устройство (или null).
+     */
+    public BleDeviceEntry getSelectedDevice() {
+        Object selected = jcbWsAuthType.getSelectedItem();
+        return selected instanceof BleDeviceEntry entry ? entry : null;
     }
 
     public JLabel getStateLabel() {
@@ -151,12 +97,51 @@ public class bleParamForm {
         return bleLamp;
     }
 
+    public JLabel getAdapterStatusLabel() {
+        return jlbBleAdapterStatus;
+    }
+
+    // ------------------------------------------------------------------
+    // Геттеры остальных контролов формы (для привязки в MainWindow)
+    // ------------------------------------------------------------------
+
     /**
-     * Выбранное устройство (или null).
+     * Время поиска, с (текст поля).
      */
-    public BleDeviceEntry getSelectedDevice() {
-        Object selected = jcbBleFound.getSelectedItem();
-        return selected instanceof BleDeviceEntry entry ? entry : null;
+    public JTextField getScanTimeField() {
+        return jcbBLeScanTime;
+    }
+
+    public JComboBox getProtocolCombo() {
+        return jcbWsProtocol;
+    }
+
+    public JCheckBox getNeedPoolCheckBox() {
+        return jCbNeedPool;
+    }
+
+    public JTextField getPoolDelayField() {
+        return jtfPoolDelay;
+    }
+
+    public JButton getAddDeviceButton() {
+        return jbAddDev;
+    }
+
+    public JButton getRemoveDeviceButton() {
+        return jbRemoveDev;
+    }
+
+    public JCheckBox getNeedLogCheckBox() {
+        return jCbNeedLog;
+    }
+
+    public JCheckBox getAutoConnectCheckBox() {
+        return jCbAutoConnect;
+    }
+
+    public JButton getTypicalParamsButton() {
+        return jbSetTypicalParametrs;
     }
 
     {
@@ -175,6 +160,134 @@ public class bleParamForm {
      */
     private void $$$setupUI$$$() {
         final JPanel panel1 = new JPanel();
-        panel1.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
+        panel1.setLayout(new GridLayoutManager(1, 2, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup = new JPanel();
+        jpBLeSetup.setLayout(new GridLayoutManager(12, 1, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup.setEnabled(true);
+        panel1.add(jpBLeSetup, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, new Dimension(275, -1), new Dimension(275, -1), new Dimension(275, -1), 0, false));
+        authTypeWs = new JPanel();
+        authTypeWs.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup.add(authTypeWs, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, 1, 1, null, null, null, 0, false));
+        jlbWsAuthType = new JLabel();
+        jlbWsAuthType.setText("Найденные:");
+        authTypeWs.add(jlbWsAuthType, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        jcbWsAuthType = new JComboBox();
+        authTypeWs.add(jcbWsAuthType, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(150, 30), new Dimension(150, 30), new Dimension(150, 30), 0, false));
+        final Spacer spacer1 = new Spacer();
+        authTypeWs.add(spacer1, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        openCloseWs = new JPanel();
+        openCloseWs.setLayout(new FormLayout("fill:d:grow,left:4dlu:noGrow,fill:d:grow", "center:d:grow"));
+        jpBLeSetup.add(openCloseWs, new GridConstraints(7, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, 1, new Dimension(240, 29), new Dimension(240, 29), null, 0, false));
+        jbComOpen = new JButton();
+        jbComOpen.setAlignmentY(0.0f);
+        jbComOpen.setHideActionText(false);
+        jbComOpen.setText("Открыть");
+        CellConstraints cc = new CellConstraints();
+        openCloseWs.add(jbComOpen, cc.xy(1, 1));
+        jbComClose = new JButton();
+        jbComClose.setAlignmentY(0.0f);
+        jbComClose.setText("Закрыть");
+        openCloseWs.add(jbComClose, cc.xy(3, 1));
+        jpNeedPoolWs = new JPanel();
+        jpNeedPoolWs.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup.add(jpNeedPoolWs, new GridConstraints(8, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, 1, 1, null, null, null, 0, false));
+        jCbNeedPool = new JCheckBox();
+        jCbNeedPool.setText("Опрос  ");
+        jpNeedPoolWs.add(jCbNeedPool, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JLabel label1 = new JLabel();
+        label1.setText("мс");
+        jpNeedPoolWs.add(label1, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        jtfPoolDelay = new JTextField();
+        jtfPoolDelay.setText("1000");
+        jpNeedPoolWs.add(jtfPoolDelay, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, new Dimension(150, -1), null, 0, false));
+        jpAddRemoveWs = new JPanel();
+        jpAddRemoveWs.setLayout(new FormLayout("fill:d:grow,left:4dlu:noGrow,fill:d:grow", "center:d:grow"));
+        jpBLeSetup.add(jpAddRemoveWs, new GridConstraints(9, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, 1, new Dimension(240, 29), new Dimension(240, 29), null, 0, false));
+        jbAddDev = new JButton();
+        jbAddDev.setAlignmentX(0.0f);
+        jbAddDev.setAlignmentY(0.0f);
+        jbAddDev.setText("Добавить у-во");
+        jpAddRemoveWs.add(jbAddDev, cc.xy(1, 1));
+        jbRemoveDev = new JButton();
+        jbRemoveDev.setAlignmentX(0.0f);
+        jbRemoveDev.setAlignmentY(0.0f);
+        jbRemoveDev.setAutoscrolls(false);
+        jbRemoveDev.setText("Удалить тек.");
+        jpAddRemoveWs.add(jbRemoveDev, cc.xy(3, 1));
+        logWs = new JPanel();
+        logWs.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup.add(logWs, new GridConstraints(6, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, 1, 1, null, null, null, 0, false));
+        jCbNeedLog = new JCheckBox();
+        jCbNeedLog.setEnabled(true);
+        jCbNeedLog.setText("Лог");
+        logWs.add(jCbNeedLog, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        jCbAutoConnect = new JCheckBox();
+        jCbAutoConnect.setEnabled(false);
+        jCbAutoConnect.setText("Автоподключение");
+        logWs.add(jCbAutoConnect, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        jpFolderIconPanel = new JPanel();
+        jpFolderIconPanel.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
+        jpFolderIconPanel.setEnabled(true);
+        logWs.add(jpFolderIconPanel, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        protocolWs = new JPanel();
+        protocolWs.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup.add(protocolWs, new GridConstraints(5, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, 1, 1, null, null, null, 0, false));
+        jlbWsProtocol = new JLabel();
+        jlbWsProtocol.setText("Протокол");
+        protocolWs.add(jlbWsProtocol, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        jcbWsProtocol = new JComboBox();
+        protocolWs.add(jcbWsProtocol, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(150, 30), new Dimension(150, 30), new Dimension(150, 30), 0, false));
+        final Spacer spacer2 = new Spacer();
+        protocolWs.add(spacer2, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        addressTypeWs = new JPanel();
+        addressTypeWs.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup.add(addressTypeWs, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, 1, 1, new Dimension(270, -1), new Dimension(270, -1), new Dimension(270, -1), 0, false));
+        jlbWsAdres = new JLabel();
+        jlbWsAdres.setText("Адаптер");
+        addressTypeWs.add(jlbWsAdres, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        jlbBleAdapterStatus = new JLabel();
+        jlbBleAdapterStatus.setText("—");
+        jlbBleAdapterStatus.setToolTipText("Состояние Bluetooth-радио системы");
+        addressTypeWs.add(jlbBleAdapterStatus, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer3 = new Spacer();
+        addressTypeWs.add(spacer3, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        final JPanel panel2 = new JPanel();
+        panel2.setLayout(new GridLayoutManager(1, 2, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup.add(panel2, new GridConstraints(10, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, 1, 1, null, null, null, 0, false));
+        bleLamp = new LampIndicator();
+        panel2.add(bleLamp, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, new Dimension(14, 14), null, 0, false));
+        jlbBleState = new JLabel();
+        jlbBleState.setText("BLE отключён");
+        panel2.add(jlbBleState, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JPanel panel3 = new JPanel();
+        panel3.setLayout(new FormLayout("fill:d:grow", "center:d:grow"));
+        jpBLeSetup.add(panel3, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        jbSetTypicalParametrs = new JButton();
+        jbSetTypicalParametrs.setHorizontalTextPosition(0);
+        jbSetTypicalParametrs.setText("Задать стандартные параметры");
+        jbSetTypicalParametrs.setToolTipText("Задает параметры скорости для выбранного протокола");
+        panel3.add(jbSetTypicalParametrs, cc.xy(1, 1));
+        final Spacer spacer4 = new Spacer();
+        jpBLeSetup.add(spacer4, new GridConstraints(11, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+        final JPanel panel4 = new JPanel();
+        panel4.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup.add(panel4, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        jbBleScan = new JButton();
+        jbBleScan.setText("Поиск BLE");
+        jbBleScan.setToolTipText("Сканирование эфира (устройство должно быть в режиме рекламы)");
+        panel4.add(jbBleScan, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_EAST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JPanel panel5 = new JPanel();
+        panel5.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
+        jpBLeSetup.add(panel5, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        jlbWsPort = new JLabel();
+        jlbWsPort.setText("Время поиска, с");
+        panel5.add(jlbWsPort, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer5 = new Spacer();
+        panel5.add(spacer5, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
+        jcbBLeScanTime = new JTextField();
+        jcbBLeScanTime.setText("60");
+        panel5.add(jcbBLeScanTime, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, new Dimension(150, 30), new Dimension(150, 30), new Dimension(150, 30), 0, false));
+        final Spacer spacer6 = new Spacer();
+        panel1.add(spacer6, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_WANT_GROW, 1, null, null, null, 0, false));
     }
 }

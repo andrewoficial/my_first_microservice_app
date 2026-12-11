@@ -110,6 +110,11 @@ public class LauncherUpdateCheckService {
         }
     }
 
+    /** Последняя найденная версия лаунчера (пустая, если проверки не было). */
+    public String getLatestVersion() {
+        return latestVersion;
+    }
+
     /** {@code true} только когда проверка завершилась успешно и есть новая версия. */
     public boolean hasUpdate() {
         return status == Status.UPDATE_AVAILABLE;

@@ -366,6 +366,20 @@ $("logs-clear").addEventListener("click", async () => {
     }
 });
 
+async function viewLogFile(name) {
+    const view = $("log-view");
+    view.style.display = "block";
+    view.textContent = "Загрузка " + name + "…";
+    try {
+        const result = await api("/api/v1/logs/view?name=" + encodeURIComponent(name));
+        view.textContent = result.content || "(пусто)";
+        setStatus("logs-status", true, name + ": показан хвост файла");
+    } catch (e) {
+        view.textContent = "";
+        setStatus("logs-status", false, e.message);
+    }
+}
+
 loadSettings();
 refreshLogFiles();
 </script>

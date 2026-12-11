@@ -70,13 +70,65 @@
 
         .left-panel select,
         .left-panel input[type="text"],
-        .left-panel input[type="number"] {
+        .left-panel input[type="number"],
+        .left-panel input[type="password"] {
             box-sizing: border-box;
             width: 150px;
             flex: 0 0 150px;
             margin: 0;
             padding: 2px 4px;
             border: 1px solid #ccc;
+        }
+
+        .lp-hint {
+            margin: 6px 0 0;
+            font-size: 12px;
+            color: #666;
+            line-height: 1.35;
+        }
+
+        .lp-card-log {
+            max-height: 120px;
+            overflow: auto;
+            margin: 6px 0 0;
+            padding: 6px;
+            background: #0f1720;
+            color: #d7e4ef;
+            border-radius: 4px;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 11px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .lp-card-log:empty {
+            display: none;
+        }
+
+        .lp-muted {
+            color: #666;
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .lp-wide {
+            width: 100%;
+            margin: 4px 0;
+        }
+
+        .lp-inline-check {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+        }
+
+        .lp-card {
+            border-top: 1px solid #eee;
+            padding-top: 6px;
+            margin-top: 6px;
         }
 
         .lp-log-row {
@@ -243,6 +295,8 @@
         var lpApplying = false;
         var lpActiveTab = 0;
         var lpCommandsFor = null;
+        var lpCardType = null;
+        var lpCards = { hid: null, ble: null, ws: null, tab: -1, bleSince: 0, bleLogReady: false };
 
         function lpInt(selector) {
             var value = parseInt($(selector).val(), 10);
@@ -265,18 +319,183 @@
             });
         }
 
+        function lpFillSimple(select, options, selected) {
+            select.empty();
+            $.each(options || [], function (_, item) {
+                select.append($("<option>", {
+                    value: item.value,
+                    text: item.label,
+                    selected: String(item.value) === String(selected)
+                }));
+            });
+        }
+
+        function lpProtocolSelects() {
+            return $(".lp-protocol");
+        }
+
+        function lpSetProtocol(index) {
+            lpProtocolSelects().val(String(index));
+        }
+
+        function lpProtocolIndex() {
+            return lpInt("#lp-protocol");
+        }
+
+        function lpErrorText(xhr) {
+            var body = xhr && xhr.responseJSON;
+            if (body && body.error) {
+                return body.error;
+            }
+            return "HTTP " + (xhr ? xhr.status : "?");
+        }
+
         function lpShowCard(type) {
-            if (type === "COM") {
-                $("#lp-card-com").show();
-                $("#lp-card-other").hide();
+            var t = type || "COM";
+            lpCardType = t;
+            $("#lp-card-com").toggle(t === "COM");
+            $("#lp-card-hid").toggle(t === "HID");
+            $("#lp-card-ws").toggle(t === "WEBSOCKET");
+            $("#lp-card-ble").toggle(t === "BLE");
+            // У HID/WebSocket/BLE свои действия внутри карточек, как в Swing.
+            $("#lp-common-actions").toggle(t === "COM");
+            if (t === "HID") {
+                lpLoadHid();
+            } else if (t === "BLE") {
+                lpResetBleLog();
+                lpLoadBle(0);
+            } else if (t === "WEBSOCKET") {
+                lpLoadWs();
+            }
+        }
+
+        function lpResetBleLog() {
+            lpCards.bleSince = 0;
+            lpCards.bleLogReady = false;
+            $("#lp-ble-log").text("").hide();
+        }
+
+        function lpAppendTerminalLine(text) {
+            var pane = $("#tab-" + lpActiveTab);
+            if (pane.length) {
+                pane.append($("<div>").text(text));
+                pane.scrollTop(pane[0].scrollHeight);
+            }
+        }
+
+        function lpAppendBleLine(text) {
+            if (!text) {
                 return;
             }
-            $("#lp-card-com").hide();
-            $("#lp-card-other").show();
-            var label = $("#lp-connection-type option:selected").text() || type;
-            $("#lp-other-note").text(label
-                + ": в окне Swing эта карточка уже переключается. "
-                + "Поля HID, WebSocket и BLE на странице — следующий шаг.");
+            var log = $("#lp-ble-log");
+            var lines = log.text();
+            lines = lines ? lines + "\n" + text : text;
+            var split = lines.split("\n");
+            if (split.length > 300) {
+                lines = split.slice(split.length - 300).join("\n");
+            }
+            log.text(lines).show();
+            log.scrollTop(log[0].scrollHeight);
+        }
+
+        function lpLoadHid() {
+            var knownOnly = $("#lp-hid-known").is(":checked");
+            var mask = $("#lp-hid-mask").val() || "ALL";
+            $.getJSON("/api/v1/connectionCards/hid", { knownOnly: knownOnly, mask: mask })
+                .done(function (card) {
+                    lpCards.hid = card;
+                    if ($("#lp-hid-mask option").length === 0) {
+                        var masks = (card.masks || []).map(function (m) {
+                            return { value: m.name, label: m.label };
+                        });
+                        lpFillSimple($("#lp-hid-mask"), masks, mask);
+                        $("#lp-hid-mask").val(mask);
+                    }
+                    var devices = (card.devices || []).map(function (d) {
+                        return { value: d.path, label: d.label };
+                    });
+                    lpFillSimple($("#lp-hid-found"), devices, card.selectedPath);
+                    $("#lp-hid-status").text(devices.length
+                        ? "Найдено устройств: " + devices.length
+                        : "HID-устройства не найдены");
+                })
+                .fail(function (xhr) {
+                    $("#lp-hid-status").text(lpErrorText(xhr));
+                });
+        }
+
+        function lpLoadBle(since) {
+            if (lpActiveTab === null || lpActiveTab === undefined) {
+                return;
+            }
+            var from = since === undefined ? lpCards.bleSince : since;
+            $.getJSON("/api/v1/connectionCards/ble", { tab: lpActiveTab, since: from })
+                .done(function (card) {
+                    lpCards.ble = card;
+                    lpCards.tab = lpActiveTab;
+                    var firstSnapshot = !lpCards.bleLogReady;
+                    $.each(card.messages || [], function (_, line) {
+                        lpAppendBleLine(line.text);
+                        if (!firstSnapshot) {
+                            lpAppendTerminalLine(line.text);
+                        }
+                    });
+                    lpCards.bleLogReady = true;
+                    if (card.lastSeq !== undefined && card.lastSeq !== null) {
+                        lpCards.bleSince = card.lastSeq;
+                    }
+                    lpRenderBle(card);
+                })
+                .fail(function (xhr) {
+                    $("#lp-ble-state").text(lpErrorText(xhr));
+                });
+        }
+
+        function lpRenderBle(card) {
+            $("#lp-ble-adapter").text(card.adapterText || "—")
+                .attr("title", card.adapterTooltip || "");
+            var select = $("#lp-ble-found");
+            var previous = select.val();
+            var devices = (card.devices || []).map(function (d) {
+                var name = d.name ? d.name : "(без имени)";
+                return { value: d.address, label: name + " — " + d.address + " (" + d.rssi + " dBm)" };
+            });
+            lpFillSimple(select, devices, card.savedAddress || previous);
+            $("#lp-ble-state").text(card.state || "BLE отключён");
+            $("#lp-ble-scan").prop("disabled", !!card.scanning || !!card.open || !canSend);
+            $("#lp-ble-open").prop("disabled",
+                !!card.open || !!card.scanning || devices.length === 0 || !canSend);
+            $("#lp-ble-close").prop("disabled", !card.open || !canSend);
+        }
+
+        function lpPollBle(remaining, tab) {
+            var target = tab === undefined ? lpActiveTab : tab;
+            if (lpActiveTab !== target || lpCardType !== "BLE") {
+                return;
+            }
+            lpLoadBle(lpCards.bleSince);
+            if (remaining > 0) {
+                setTimeout(function () {
+                    lpPollBle(remaining - 1, target);
+                }, 1000);
+            }
+        }
+
+        function lpLoadWs() {
+            $.getJSON("/api/v1/connectionCards/ws")
+                .done(function (card) {
+                    lpCards.ws = card;
+                    $("#lp-ws-address").val(card.host || "");
+                    $("#lp-ws-port").val(card.port || "");
+                    $("#lp-ws-login").val(card.login || "");
+                    $("#lp-ws-password").val("")
+                        .attr("placeholder", card.passwordSaved ? "сохранён" : "");
+                    $("#lp-ws-status").text(card.passwordSaved ? "Пароль сохранён" : "");
+                    $("#lp-ws-save").prop("disabled", !canSend);
+                })
+                .fail(function (xhr) {
+                    $("#lp-ws-status").text(lpErrorText(xhr));
+                });
         }
 
         function lpApplyStatus(tab) {
@@ -291,16 +510,19 @@
         }
 
         function lpApplyActions(tab) {
-            var open = !!tab.connected;
-            $("#lp-connect").text("Подключить").prop("disabled", open || !canSend);
-            $("#lp-disconnect").prop("disabled", !open || !canSend);
+            var type = tab.connectionType || "COM";
+            var com = type === "COM";
+            var open = com && !!tab.connected;
+            $("#lp-connect").text("Подключить").prop("disabled", !com || open || !canSend);
+            $("#lp-disconnect").prop("disabled", !com || !open || !canSend);
             // «Обновить» не нужна: состояние подтягивается опросом раз в секунду.
             $("#lp-refresh").prop("disabled", true);
-            // Лог можно скачать, только пока он реально пишется в файл.
-            $("#lp-log-download").prop("disabled", !(tab.logging && tab.logFileReady));
+            // Лог COM-порта: файл можно скачать, только пока он реально пишется.
+            $("#lp-log-download").prop("disabled", !(com && tab.logging && tab.logFileReady));
+            $("#lp-logging").prop("disabled", !com || !canSend);
             $(".send-button").prop("disabled", true);
-            if (canSend) {
-                $(".send-button[data-tab='" + tab.tabNumber + "']").prop("disabled", !open);
+            if (canSend && com && open) {
+                $(".send-button[data-tab='" + tab.tabNumber + "']").prop("disabled", false);
             }
         }
 
@@ -308,9 +530,10 @@
             lpApplying = true;
             lpActiveTab = tab.tabNumber;
             lpApplyStatus(tab);
-            $("#lp-connection-type").val(tab.connectionType || "COM");
+            var type = tab.connectionType || "COM";
+            $("#lp-connection-type").val(type);
             $("#lp-name").val(tab.deviceName || "");
-            $("#lp-protocol").val(String(tab.protocolIndex));
+            lpSetProtocol(tab.protocolIndex);
             $("#lp-port").val(String(tab.portIndex));
             $("#lp-baud").val(String(tab.baudIndex));
             $("#lp-databits").val(String(tab.dataBitsIndex));
@@ -321,7 +544,10 @@
             $("#command-" + tab.tabNumber).val(tab.command || "");
             $("#lp-logging").prop("checked", !!tab.logging);
             lpTabTitle(tab);
-            lpShowCard($("#lp-connection-type").val() || "COM");
+            if (lpCardType !== type
+                    || (type === "BLE" && lpCards.tab !== tab.tabNumber)) {
+                lpShowCard(type);
+            }
             lpApplying = false;
             lpLoaded = true;
             lpLoadCommands();
@@ -437,7 +663,7 @@
         $(document).ready(function () {
             $.getJSON("/api/v1/leftpanel/catalog", function (catalog) {
                 lpFill($("#lp-connection-type"), catalog.connectionTypes, "COM");
-                lpFill($("#lp-protocol"), catalog.protocols, 0);
+                lpFill(lpProtocolSelects(), catalog.protocols, 0);
                 lpFill($("#lp-port"), catalog.ports, 0);
                 lpFill($("#lp-baud"), catalog.baudRates, 0);
                 lpFill($("#lp-databits"), catalog.dataBits, 0);
@@ -464,7 +690,8 @@
                 if (this.id === "lp-connection-type") {
                     lpShowCard($(this).val());
                 }
-                if (this.id === "lp-protocol") {
+                if ($(this).hasClass("lp-protocol")) {
+                    lpSetProtocol($(this).val());
                     lpLoadCommands();
                 }
                 lpPost(lpActiveTab);
@@ -515,6 +742,102 @@
             });
             $("#lp-log-download").click(function () {
                 window.location = "/api/v1/leftpanel/tabs/" + lpActiveTab + "/log";
+            });
+
+            $("#lp-hid-update").click(lpLoadHid);
+            $("#lp-hid-known, #lp-hid-mask").on("change", lpLoadHid);
+            $("#lp-hid-found").on("change", function () {
+                $.ajax({
+                    url: "/api/v1/connectionCards/hid/select",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify({ path: $(this).val() }),
+                    success: function (card) {
+                        lpCards.hid = card;
+                        $("#lp-hid-status").text(card.selectedPath
+                            ? "Устройство выбрано" : "Устройство не выбрано");
+                    },
+                    error: function (xhr) {
+                        $("#lp-hid-status").text(lpErrorText(xhr));
+                    }
+                });
+            });
+
+            $("#lp-ble-scan").click(function () {
+                $("#lp-ble-scan").prop("disabled", true);
+                $.ajax({
+                    url: "/api/v1/connectionCards/ble/scan",
+                    type: "POST",
+                    complete: function (xhr) {
+                        if (xhr.status >= 400) {
+                            $("#lp-ble-state").text(lpErrorText(xhr));
+                        }
+                        lpPollBle(8);
+                    }
+                });
+            });
+            $("#lp-ble-open").click(function () {
+                var address = $("#lp-ble-found").val();
+                if (!address) {
+                    $("#lp-ble-state").text("Сначала выберите BLE-устройство");
+                    return;
+                }
+                $.ajax({
+                    url: "/api/v1/connectionCards/ble/open?tab=" + lpActiveTab,
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify({
+                        address: address,
+                        protocolIndex: lpProtocolIndex()
+                    }),
+                    success: function (card) {
+                        lpCards.ble = card;
+                        lpRenderBle(card);
+                        lpLoad(lpActiveTab);
+                        lpPollBle(20);
+                    },
+                    error: function (xhr) {
+                        $("#lp-ble-state").text(lpErrorText(xhr));
+                    }
+                });
+            });
+            $("#lp-ble-close").click(function () {
+                $.ajax({
+                    url: "/api/v1/connectionCards/ble/close?tab=" + lpActiveTab,
+                    type: "POST",
+                    success: function (card) {
+                        lpCards.ble = card;
+                        lpRenderBle(card);
+                        lpLoad(lpActiveTab);
+                        lpLoadBle(lpCards.bleSince);
+                    },
+                    error: function (xhr) {
+                        $("#lp-ble-state").text(lpErrorText(xhr));
+                    }
+                });
+            });
+
+            $("#lp-ws-save").click(function () {
+                $.ajax({
+                    url: "/api/v1/connectionCards/ws",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify({
+                        host: $("#lp-ws-address").val(),
+                        port: $("#lp-ws-port").val(),
+                        login: $("#lp-ws-login").val(),
+                        password: $("#lp-ws-password").val()
+                    }),
+                    success: function (card) {
+                        lpCards.ws = card;
+                        $("#lp-ws-password").val("")
+                            .attr("placeholder", card.passwordSaved ? "сохранён" : "");
+                        $("#lp-ws-status").text("Адрес и логин сохранены");
+                    },
+                    error: function (xhr) {
+                        $("#lp-ws-status").text(lpErrorText(xhr));
+                    }
+                });
             });
 
             setInterval(function () {
@@ -632,7 +955,7 @@
             </div>
             <div class="lp-row">
                 <label for="lp-protocol">Протокол</label>
-                <select id="lp-protocol"></select>
+                <select id="lp-protocol" class="lp-protocol"></select>
             </div>
             <div id="lp-commands" class="lp-commands"></div>
             <div class="lp-row">
@@ -664,10 +987,101 @@
                 <button type="button" id="lp-log-download" class="lp-act" disabled>Скачать лог</button>
             </div>
         </div>
-        <div id="lp-card-other" style="display:none">
-            <p id="lp-other-note"></p>
+        <div id="lp-card-hid" class="lp-card" style="display:none">
+            <div class="lp-row">
+                <label>Фильтр HID</label>
+                <label class="lp-inline-check"><input id="lp-hid-known" type="checkbox" checked> Только известные</label>
+            </div>
+            <div class="lp-row">
+                <label for="lp-hid-mask">Желаемое устройство</label>
+                <select id="lp-hid-mask"></select>
+            </div>
+            <div class="lp-row">
+                <label for="lp-hid-found">Найденные</label>
+                <select id="lp-hid-found"></select>
+            </div>
+            <div class="lp-row">
+                <label for="lp-hid-protocol">Протокол</label>
+                <select id="lp-hid-protocol" class="lp-protocol"></select>
+            </div>
+            <button type="button" id="lp-hid-update" class="lp-act lp-wide">Обновить список устройств</button>
+            <div class="lp-row">
+                <label>Автоподключение</label>
+                <label class="lp-inline-check"><input id="lp-hid-autoconnect" type="checkbox" disabled> как в Swing</label>
+            </div>
+            <p class="lp-hint">Обмен с HID-устройством — в «Утилиты → HID-устройства».</p>
+            <p id="lp-hid-status" class="lp-hint"></p>
         </div>
-        <div class="lp-actions">
+        <div id="lp-card-ws" class="lp-card" style="display:none">
+            <div class="lp-row">
+                <label for="lp-ws-auth">Тип авторизации</label>
+                <select id="lp-ws-auth">
+                    <option>Login / Password</option>
+                    <option>Key</option>
+                </select>
+            </div>
+            <div class="lp-row">
+                <label for="lp-ws-address">Адрес</label>
+                <input id="lp-ws-address" type="text" placeholder="127.0.0.1">
+            </div>
+            <div class="lp-row">
+                <label for="lp-ws-port">Порт</label>
+                <input id="lp-ws-port" type="text" placeholder="8002">
+            </div>
+            <div class="lp-row">
+                <label for="lp-ws-login">Логин</label>
+                <input id="lp-ws-login" type="text">
+            </div>
+            <div class="lp-row">
+                <label for="lp-ws-password">Пароль</label>
+                <input id="lp-ws-password" type="password">
+            </div>
+            <div class="lp-row">
+                <label for="lp-ws-key">Ключ</label>
+                <input id="lp-ws-key" type="password">
+            </div>
+            <div class="lp-row">
+                <label for="lp-ws-timeout">Тайм-аут</label>
+                <input id="lp-ws-timeout" type="text" value="5000">
+            </div>
+            <div class="lp-row">
+                <label for="lp-ws-protocol">Протокол</label>
+                <select id="lp-ws-protocol" class="lp-protocol"></select>
+            </div>
+            <div class="lp-row">
+                <label>Автоподключение</label>
+                <label class="lp-inline-check"><input id="lp-ws-autoconnect" type="checkbox" disabled> как в Swing</label>
+            </div>
+            <button type="button" id="lp-ws-save" class="lp-act lp-wide">Сохранить адрес и логин</button>
+            <p class="lp-hint">Подключение и журнал — в «Утилиты → WebSocket (Vega)». Сохраняются адрес, логин и пароль.</p>
+            <p id="lp-ws-status" class="lp-hint"></p>
+        </div>
+        <div id="lp-card-ble" class="lp-card" style="display:none">
+            <div class="lp-row">
+                <label>Bluetooth-адаптер</label>
+                <span id="lp-ble-adapter" class="lp-muted">—</span>
+            </div>
+            <div class="lp-row">
+                <label for="lp-ble-found">Найденные</label>
+                <select id="lp-ble-found"></select>
+            </div>
+            <div class="lp-row">
+                <label for="lp-ble-protocol">Протокол</label>
+                <select id="lp-ble-protocol" class="lp-protocol"></select>
+            </div>
+            <button type="button" id="lp-ble-scan" class="lp-act lp-wide">Найти BLE-устройства</button>
+            <div class="lp-actions">
+                <button type="button" id="lp-ble-open" class="lp-act" disabled>Открыть</button>
+                <button type="button" id="lp-ble-close" class="lp-act" disabled>Закрыть</button>
+            </div>
+            <div class="lp-row">
+                <label>Состояние</label>
+                <span id="lp-ble-state" class="lp-muted">BLE отключён</span>
+            </div>
+            <pre id="lp-ble-log" class="lp-card-log"></pre>
+            <p class="lp-hint">NUS-терминал — в «Утилиты → BLE-устройства».</p>
+        </div>
+        <div class="lp-actions" id="lp-common-actions">
             <button type="button" id="lp-connect" class="lp-act" disabled>Подключить</button>
             <button type="button" id="lp-disconnect" class="lp-act" disabled>Отключить</button>
             <button type="button" id="lp-refresh" class="lp-act" disabled>Обновить</button>

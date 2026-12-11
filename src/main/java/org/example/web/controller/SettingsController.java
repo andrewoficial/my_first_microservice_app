@@ -3,6 +3,7 @@ package org.example.web.controller;
 import ch.qos.logback.classic.Level;
 import lombok.RequiredArgsConstructor;
 import org.example.services.SettingsService;
+import org.example.services.LauncherUpdateCheckService;
 import org.example.services.UpdateCheckService;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,7 @@ public class SettingsController {
 
     private final SettingsService settingsService;
     private final UpdateCheckService updateCheckService;
+    private final LauncherUpdateCheckService launcherUpdateCheckService;
 
     /** Все секции одним снимком — для первичной отрисовки страницы. */
     @GetMapping
@@ -96,26 +98,32 @@ public class SettingsController {
         return Map.of("logLevel", settingsService.loadLogLevel().toString());
     }
 
-    /** Просмотр раздела обновлений: без токенов, сохранение из веба запрещено. */
+    /** Просмотр раздела обновлений (программа и лаунчер): без токенов, запись из веба запрещена. */
     @GetMapping("/updates")
     public Map<String, Object> updatesView() {
         return Map.of(
                 "currentVersion", settingsService.currentVersion(),
                 "latestVersion", nullSafe(updateCheckService.getLatestVersion()),
                 "hasUpdate", updateCheckService.hasUpdate(),
-                "pending", updateCheckService.isPending()
+                "pending", updateCheckService.isPending(),
+                "launcherLatest", nullSafe(launcherUpdateCheckService.getLatestVersion()),
+                "launcherHasUpdate", launcherUpdateCheckService.hasUpdate(),
+                "launcherPending", launcherUpdateCheckService.isPending()
         );
     }
 
-    /** Проверка наличия обновления. Самообновление из веба не выполняется. */
+    /** Проверка наличия обновлений (программа и лаунчер). Самообновление из веба не выполняется. */
     @PostMapping("/updates/check")
     public Map<String, Object> checkUpdates() {
         updateCheckService.refreshAsync();
+        launcherUpdateCheckService.refreshAsync();
         return Map.of(
                 "started", true,
-                "pending", updateCheckService.isPending(),
-                "hasUpdate", updateCheckService.hasUpdate(),
-                "latestVersion", nullSafe(updateCheckService.getLatestVersion())
+                "pending", updateCheckService.isPending() || launcherUpdateCheckService.isPending(),
+                "hasUpdate", updateCheckService.hasUpdate() || launcherUpdateCheckService.hasUpdate(),
+                "latestVersion", nullSafe(updateCheckService.getLatestVersion()),
+                "launcherLatest", nullSafe(launcherUpdateCheckService.getLatestVersion()),
+                "launcherHasUpdate", launcherUpdateCheckService.hasUpdate()
         );
     }
 

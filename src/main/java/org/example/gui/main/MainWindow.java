@@ -531,11 +531,34 @@ public class MainWindow extends JFrame implements Rendeble {
         bleParamForm.getScanButton().addActionListener(e -> startBleScan());
         bleParamForm.getOpenButton().addActionListener(e -> openBleConnection());
         bleParamForm.getCloseButton().addActionListener(e -> closeBleConnection());
+
+        // BLE-карточка: протокол — общая модель с глобальным комбобоксом,
+        // остальное — зеркала глобальных контролов вкладки
+        bleParamForm.getProtocolCombo().setModel(jcbProtocol.getModel());
+        bleParamForm.getNeedPoolCheckBox().addActionListener(e ->
+                jCbNeedPool.setSelected(bleParamForm.getNeedPoolCheckBox().isSelected()));
+        ListenerUtils.addDocumentListener(bleParamForm.getPoolDelayField(), () ->
+                jtfPoolDelay.setText(bleParamForm.getPoolDelayField().getText()));
+        bleParamForm.getNeedLogCheckBox().addActionListener(e ->
+                jCbNeedLog.setSelected(bleParamForm.getNeedLogCheckBox().isSelected()));
+        ListenerUtils.addActionListener(bleParamForm.getAddDeviceButton(), this::addTab);
+        ListenerUtils.addActionListener(bleParamForm.getRemoveDeviceButton(), this::removeTab);
+        ListenerUtils.addActionListener(bleParamForm.getTypicalParamsButton(), this::setTypicalParameters);
     }
 
     /**
      * Запуск BLE-скана: кнопка гаснет, по завершении скана список обновляется.
      */
+    /** Время BLE-скана из карточки (сек → мс), зажим 1..600 с. */
+    private int getBleScanTimeMs() {
+        try {
+            int seconds = Integer.parseInt(bleParamForm.getScanTimeField().getText().trim());
+            return Math.max(1000, Math.min(seconds * 1000, 600000));
+        } catch (Exception e) {
+            return 60000;
+        }
+    }
+
     private void startBleScan() {
         if (bleLifecycleService == null || bleParamForm == null) {
             return;
@@ -551,7 +574,7 @@ public class MainWindow extends JFrame implements Rendeble {
         log.info("BLE: запуск скана из главного окна");
 
         try {
-            bleLifecycleService.startScan(6000, this::onBleScanFinished);
+            bleLifecycleService.startScan(getBleScanTimeMs(), this::onBleScanFinished);
         } catch (Throwable e) {
             scanButton.setEnabled(true);
             scanButton.setText("Найти BLE-устройства");
@@ -625,6 +648,7 @@ public class MainWindow extends JFrame implements Rendeble {
         BleLifecycleService.AdapterStatus adapterStatus = bleLifecycleService.getAdapterStatus();
         status.setText(adapterStatus.text());
         status.setToolTipText(adapterStatus.tooltip());
+
     }
 
     /**
@@ -700,6 +724,7 @@ public class MainWindow extends JFrame implements Rendeble {
         bleParamForm.getCloseButton().setEnabled(open);
         bleParamForm.getScanButton().setEnabled(!open && !scanning);
         jCbNeedPool.setEnabled(open);
+        bleParamForm.getNeedPoolCheckBox().setEnabled(open);
         jbTerminalSend.setEnabled(open);
     }
 
@@ -839,6 +864,10 @@ public class MainWindow extends JFrame implements Rendeble {
                 }
                 jCbNeedPool.setSelected(anyPoolService.isComDataCollectorByClientIdActiveDataSurvey(currentActiveClientId.get()));
                 jCbNeedLog.setSelected(anyPoolService.isComDataCollectorByClientIdLogged(currentActiveClientId.get()));
+                if (bleParamForm != null) {
+                    bleParamForm.getNeedPoolCheckBox().setSelected(jCbNeedPool.isSelected());
+                    bleParamForm.getNeedLogCheckBox().setSelected(jCbNeedLog.isSelected());
+                }
 
                 updateGuiFromClass();
                 updateComPortSelectorFromProp();

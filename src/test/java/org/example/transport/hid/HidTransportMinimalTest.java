@@ -36,7 +36,7 @@ class HidTransportMinimalTest {
     @Test
     @DisplayName("HidDeviceTypeFilter: подпись и тип для комбобокса")
     void filterEnumLabelsAndTypes() {
-        assertEquals("Все известные типы", HidDeviceTypeFilter.ALL.toString());
+        assertEquals("Все типы", HidDeviceTypeFilter.ALL.toString());
         assertNull(HidDeviceTypeFilter.ALL.getDeviceType());
         assertEquals(Constants.SupportedHidDeviceType.MULTIGASSENSE,
                 HidDeviceTypeFilter.MULTIGASSENSE.getDeviceType());

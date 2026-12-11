@@ -12,6 +12,7 @@ import org.example.transport.ble.BleTransportService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -39,6 +40,16 @@ public class BlePoolService {
     private volatile Consumer<String> messageListener;
     private volatile IntConsumer logFileStartedListener;
 
+    /** Последние сообщения подключения — их читает веб-карточка BLE. */
+    private static final int MAX_MESSAGES = 200;
+    private final java.util.concurrent.atomic.AtomicLong messageSequence =
+            new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.ConcurrentLinkedDeque<MessageLine> messages =
+            new java.util.concurrent.ConcurrentLinkedDeque<>();
+
+    public record MessageLine(long seq, String text) {
+    }
+
     public BlePoolService(BleTransportService bleTransportService,
                           MainLeftPanelStateCollection stateCollection,
                           AnswerSaverSync answerSaverLogger,
@@ -62,6 +73,11 @@ public class BlePoolService {
     }
 
     private void notify(String message) {
+        long seq = messageSequence.incrementAndGet();
+        messages.addLast(new MessageLine(seq, message));
+        while (messages.size() > MAX_MESSAGES) {
+            messages.pollFirst();
+        }
         Consumer<String> listener = messageListener;
         if (listener != null) {
             try {
@@ -70,6 +86,26 @@ public class BlePoolService {
                 log.warn("BLE messageListener error: {}", e.getMessage());
             }
         }
+    }
+
+    /** Сообщения с номером больше {@code since}; старые ограничены {@link #MAX_MESSAGES}. */
+    public List<MessageLine> messagesSince(long since) {
+        List<MessageLine> result = new ArrayList<>();
+        for (MessageLine line : messages) {
+            if (line.seq() > since) {
+                result.add(line);
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    public long lastMessageSeq() {
+        return messageSequence.get();
+    }
+
+    public String lastMessage() {
+        MessageLine last = messages.peekLast();
+        return last == null ? null : last.text();
     }
 
     public BleDataCollector findCollectorByClientId(int clientId) {
