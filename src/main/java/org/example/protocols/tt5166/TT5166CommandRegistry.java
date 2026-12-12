@@ -1,16 +1,17 @@
 package org.example.protocols.tt5166;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
 
 @Slf4j
 public class TT5166CommandRegistry extends DeviceCommandRegistry {
@@ -384,7 +385,8 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
                 if ((crc & 0x0001) != 0) {
                     crc >>= 1;
                     crc ^= 0xA001;
-                } else {
+                }
+                else {
                     crc >>= 1;
                 }
             }
@@ -502,10 +504,12 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
                 return answerValues;
             }
             answerValues.addValue(1.0, "Успех");
-        } else if (func == 0x85 || func == 0x86) {
+        }
+        else if (func == 0x85 || func == 0x86) {
             int errorCode = Byte.toUnsignedInt(response[2]);
             answerValues.addValue(-1.0, "Ошибка: код " + errorCode);
-        } else {
+        }
+        else {
             answerValues.addValue(-1.0, "Ошибка: Неожиданный тип ответа 0x" + Integer.toHexString(func));
         }
         return answerValues;
@@ -537,7 +541,7 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
         String runState = (runStateRaw & 0x0001) == 1 ? "Running" : "Stopped";
         answerValues.addValue((double) runStateRaw, "Состояние работы: " + runState);
 
-        if(response[2] == 2) {
+        if (response[2] == 2) {
             return answerValues;
         }
         // Fixed/Program state (H0019)
@@ -622,13 +626,16 @@ public class TT5166CommandRegistry extends DeviceCommandRegistry {
         double value;
         if (val instanceof Number n) {
             value = n.doubleValue();
-        } else if (val instanceof String s) {
+        }
+        else if (val instanceof String s) {
             try {
                 value = Double.parseDouble(s.trim().replace(',', '.'));
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 return false;
             }
-        } else {
+        }
+        else {
             return false;
         }
         double scaled = value * 10.0;

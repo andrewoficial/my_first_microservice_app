@@ -46,7 +46,8 @@ public class TT5166Emulator {
                     humidityRampPerSec, d), 0, 100);
             tempOutputPct = clamp(Math.abs(setpointC - currentTempC) / 10.0 * 100.0, 0, 100);
             humOutputPct = clamp(Math.abs(humiditySetpoint - currentHumidity) / 10.0 * 100.0, 0, 100);
-        } else {
+        }
+        else {
             currentTempC = clamp(rampTowards(currentTempC, ROOM_TEMP_C, OFF_DRIFT_C_PER_SEC, d), 0, 400);
             currentHumidity = clamp(rampTowards(currentHumidity, ROOM_HUM_PCT, OFF_HUM_PER_SEC, d), 0, 100);
             tempOutputPct = 0;

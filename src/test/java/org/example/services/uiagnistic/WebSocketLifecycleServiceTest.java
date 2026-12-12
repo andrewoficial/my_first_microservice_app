@@ -1,5 +1,21 @@
 package org.example.services.uiagnistic;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.net.ConnectException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+
 import org.example.services.connectionPool.DataUpdateListener;
 import org.example.services.connectionPool.WebSocketDataCollector;
 import org.example.services.pooling.answers.AnswerStorage;
@@ -8,15 +24,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.net.ConnectException;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 class WebSocketLifecycleServiceTest {
+    private static final int N_1000 = 1000;
+    private static final int N_3 = 3;
+    private static final int N_7 = 7;
 
     private MyProperties properties;
     private AnswerStorage answerStorage;
@@ -43,9 +54,9 @@ class WebSocketLifecycleServiceTest {
             protected WebSocketDataCollector createCollector(String url, int poolDelay, boolean needLog, int clientId,
                                                              DataUpdateListener listener) {
                 assertEquals("ws://host:1", url);
-                assertEquals(1000, poolDelay);
+                assertEquals(N_1000, poolDelay);
                 assertTrue(needLog);
-                assertEquals(7, clientId);
+                assertEquals(N_7, clientId);
                 return collector;
             }
 
@@ -58,11 +69,11 @@ class WebSocketLifecycleServiceTest {
         };
 
         Consumer<Runnable> dispatcher = r -> { };
-        WebSocketDataCollector result = testService.connect("ws://host:1", 1000, true, 7, listener, dispatcher);
+        WebSocketDataCollector result = testService.connect("ws://host:1", N_1000, true, N_7, listener, dispatcher);
 
         assertSame(collector, result);
         assertSame(collector, startedCollector.get());
-        assertEquals(7, startedClientId.get());
+        assertEquals(N_7, startedClientId.get());
         verify(collector).setUiDispatcher(dispatcher);
     }
 
@@ -85,7 +96,7 @@ class WebSocketLifecycleServiceTest {
             }
         };
 
-        testService.connect("ws://host:1", 1000, false, 1, listener, null);
+        testService.connect("ws://host:1", N_1000, false, 1, listener, null);
 
         verify(collector, never()).setUiDispatcher(any());
     }
@@ -104,16 +115,16 @@ class WebSocketLifecycleServiceTest {
     @DisplayName("close/reopen/sendOnce/getToken: делегируют коллектору")
     void delegatesToCollector() throws ConnectException {
         WebSocketDataCollector collector = mock(WebSocketDataCollector.class);
-        when(collector.closeSession(3)).thenReturn("closed");
-        when(collector.reopenPort(3, null)).thenReturn("reopened");
+        when(collector.closeSession(N_3)).thenReturn("closed");
+        when(collector.reopenPort(N_3, null)).thenReturn("reopened");
         when(collector.getToken()).thenReturn("token-1");
 
-        assertEquals("closed", service.close(collector, 3));
-        assertEquals("reopened", service.reopen(collector, 3));
+        assertEquals("closed", service.close(collector, N_3));
+        assertEquals("reopened", service.reopen(collector, N_3));
         assertEquals("token-1", service.getToken(collector));
 
-        service.sendOnce(collector, "{\"cmd\":\"x\"}", 3, true);
-        verify(collector).sendOnce("{\"cmd\":\"x\"}", 3, true);
+        service.sendOnce(collector, "{\"cmd\":\"x\"}", N_3, true);
+        verify(collector).sendOnce("{\"cmd\":\"x\"}", N_3, true);
     }
 
     @Test

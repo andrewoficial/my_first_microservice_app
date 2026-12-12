@@ -1,13 +1,13 @@
 package org.example.protocols.devices.tt5166.emulation;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * COM-транспорт эмулятора TT5166 (Modbus RTU, 38400 8E1).
@@ -84,11 +84,13 @@ public final class TT5166ModbusSerialService {
                         }
                         synchronized (buffer) { buffer.write(single[0]); }
                         lastByteAt = now;
-                    } else if (collecting && (now - lastByteAt > FRAME_TIMEOUT_MS)) {
+                    }
+                    else if (collecting && (now - lastByteAt > FRAME_TIMEOUT_MS)) {
                         processBuffer();
                         collecting = false;
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     if (running) log.error("TT5166Emu read error", e);
                 }
             }
@@ -128,7 +130,8 @@ public final class TT5166ModbusSerialService {
         if (response != null && response.length > 0) {
             port.writeBytes(response, response.length);
             fireLog("TX >> " + TT5166ModbusUtil.bytesToHex(response));
-        } else {
+        }
+        else {
             fireLog("TX >> (нет ответа)");
         }
     }

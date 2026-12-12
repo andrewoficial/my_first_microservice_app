@@ -1,5 +1,10 @@
 package org.example.web.service.userServ;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+
 import lombok.extern.slf4j.Slf4j;
 import org.example.web.entity.MyUser;
 import org.example.web.repository.UserRepository;
@@ -7,11 +12,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
 
 /**
  * Сценарий управления пользователями web-сервера.
@@ -139,7 +139,8 @@ public class UserAccountService {
             }
             if ("АДМИНИСТРАТОР".equals(name)) {
                 name = "ADMIN";
-            } else if ("ПОЛЬЗОВАТЕЛЬ".equals(name)) {
+            }
+            else if ("ПОЛЬЗОВАТЕЛЬ".equals(name)) {
                 name = "USER";
             }
             if (name.isBlank()) {

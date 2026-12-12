@@ -1,12 +1,12 @@
 package org.example.protocols.vega;
 
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-
 import java.nio.charset.StandardCharsets;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
 
 @Slf4j
 public class WegaWanCommandRegistry extends DeviceCommandRegistry {
@@ -99,9 +99,11 @@ public class WegaWanCommandRegistry extends DeviceCommandRegistry {
         int outputState;
         if (rsp.contains("OFF")) {
             outputState = 0;
-        } else if (rsp.contains("ON")) {
+        }
+        else if (rsp.contains("ON")) {
             outputState = 1;
-        } else {
+        }
+        else {
             log.warn("???" + rsp);
             outputState = -2;
         }
@@ -119,11 +121,12 @@ public class WegaWanCommandRegistry extends DeviceCommandRegistry {
         }
         try {
             return Double.parseDouble(new String(subResponse, StandardCharsets.US_ASCII).trim());
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             return Double.NaN;
         }
     }
 
 
-    
+
 }

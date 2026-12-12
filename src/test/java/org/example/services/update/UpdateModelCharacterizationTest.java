@@ -1,18 +1,18 @@
 package org.example.services.update;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Characterization чистых моделей/парсеров обновлений: без сети и без записи файлов.
@@ -52,10 +52,9 @@ class UpdateModelCharacterizationTest {
     void parseSingleRelease() throws Exception {
         JSONObject github = new JSONObject("""
                 {"tag_name":"v1.2.3","body":"notes","assets":[
-                  {"browser_download_url":"http://host/download","name":"app.jar"}]}
+                {"browser_download_url":"http://host/download","name":"app.jar"}]}
                 """);
         Release release = ReleaseParser.parseSingle(github);
-
         assertEquals("v1.2.3", release.version);
         assertEquals("notes", release.notes);
         assertEquals("http://host/download", release.downloadUrl);
@@ -151,10 +150,10 @@ class UpdateModelCharacterizationTest {
     @DisplayName("GitFlic parseApiJson: массив, _embedded, одиночный объект и пустой объект")
     void parseApiJsonShapes() {
         List<Release> embedded = GitFlicReleaseClient.parseApiJson("""
-                {"_embedded":{"releaseTagModelList":[
-                  {"tagName":"v1.2.3","description":"<p>Новое <b>исправление</b></p>",
-                   "attachmentFiles":[{"name":"notes.txt","link":"http://x/notes.txt"},
-                                      {"name":"app.jar","link":"http://x/app.jar"}]}]}}
+                {"_embedded":{"releaseTagModelList":[{"tagName":"v1.2.3",
+                "description":"<p>Новое <b>исправление</b></p>",
+                "attachmentFiles":[{"name":"notes.txt","link":"http://x/notes.txt"},
+                {"name":"app.jar","link":"http://x/app.jar"}]}]}}
                 """);
         assertEquals(1, embedded.size());
         assertEquals("1.2.3", embedded.get(0).version);
@@ -177,7 +176,8 @@ class UpdateModelCharacterizationTest {
     @DisplayName("GitFlic parseApiJson: версия без вложений и мусорные элементы пропускаются")
     void parseApiJsonWithoutAttachments() {
         List<Release> releases = GitFlicReleaseClient.parseApiJson("""
-                [{"tagName":"4.0","description":""}, 42, {"attachmentFiles":[{"name":"x.jar"}]}]
+                [{"tagName":"4.0","description":""}, 42,
+                {"attachmentFiles":[{"name":"x.jar"}]}]
                 """);
         assertEquals(1, releases.size());
         assertEquals("4.0", releases.get(0).version);

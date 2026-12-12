@@ -1,10 +1,10 @@
 package org.example.protocols.mipex.parsers;
 
+import java.util.Arrays;
+
 import org.example.services.pooling.answers.AnswerValues;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.Arrays;
 
 public class ZERO2Parser {
     private static final Logger log = LoggerFactory.getLogger(ZERO2Parser.class);
@@ -17,11 +17,13 @@ public class ZERO2Parser {
             if ("ZERO2 OK".equals(responseString)) {
                 log.info("ZERO2 OK parsing: Successfully parsed ZERO2 OK response");
                 return createAnswerValues(1.0);
-            } else {
+            }
+            else {
                 log.warn("ZERO2 OK parsing: Unexpected response: {}", responseString);
                 return createAnswerValues(-1.0);
             }
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("ZERO2 OK parsing: Failed to convert response to string: {}", Arrays.toString(response));
             return createAnswerValues(-1.0);
         }

@@ -1,9 +1,5 @@
 package org.example.protocols.devices.tt5166.control;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.devices.tt5166.emulation.TT5166ModbusUtil;
-
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 import java.util.List;
@@ -12,6 +8,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.devices.tt5166.emulation.TT5166ModbusUtil;
 
 /**
  * COM-транспорт клиента термокамеры TT5166 (Modbus RTU, 38400 8E1).
@@ -82,7 +82,8 @@ public class TT5166ModbusCommunicationService {
         pollingEnabled = enable;
         if (enable && pollAction != null) {
             pollScheduler.scheduleWithFixedDelay(pollAction, 0, 1000, TimeUnit.MILLISECONDS);
-        } else {
+        }
+        else {
             pollScheduler.shutdownNow();
         }
     }
@@ -108,11 +109,13 @@ public class TT5166ModbusCommunicationService {
                         if (!collecting) { collecting = true; synchronized (buffer) { buffer.reset(); } }
                         synchronized (buffer) { buffer.write(single[0]); }
                         lastByteAt = now;
-                    } else if (collecting && (now - lastByteAt > FRAME_TIMEOUT_MS)) {
+                    }
+                    else if (collecting && (now - lastByteAt > FRAME_TIMEOUT_MS)) {
                         processBuffer();
                         collecting = false;
                     }
-                } catch (Exception e) { if (running) log.error("TT5166Client read error", e); }
+                }
+                catch (Exception e) { if (running) log.error("TT5166Client read error", e); }
             }
         }, "TT5166Client-Reader");
         readerThread.setDaemon(true);

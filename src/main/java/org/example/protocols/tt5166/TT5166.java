@@ -1,21 +1,22 @@
 package org.example.protocols.tt5166;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandListClass;
-import org.example.protocols.device.NonAscii;
-import org.example.protocols.device.ProtocolComPort;
-import org.example.protocols.device.SomeDevice;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.*;
-import org.example.services.utilites.MyUtilities;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.NonAscii;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
+import org.example.transport.serial.*;
 
 @Slf4j
 public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
@@ -79,7 +80,8 @@ public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             expectedBytes = commands.getExpectedBytes(str.split(" ")[0]);
             cmdToSend = str;
         }
@@ -95,43 +97,54 @@ public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
 
         if ("getData".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadRegisters((byte) 0x01, 0x0000, 6));
-        } else if ("getFault".equals(cmdName)) {
+        }
+        else if ("getFault".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadRegisters((byte) 0x01, 0x001B, 1));
-        } else if ("start".equals(cmdName)) {
+        }
+        else if ("start".equals(cmdName)) {
             bytesList.add(commandRegistry.buildForceCoil((byte) 0x01, 0x0000, true));
-        } else if ("stop".equals(cmdName)) {
+        }
+        else if ("stop".equals(cmdName)) {
             bytesList.add(commandRegistry.buildForceCoil((byte) 0x01, 0x0001, true));
-        } else if ("setConstTemp".equals(cmdName)) {
+        }
+        else if ("setConstTemp".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setConstTemp");
             }
             short sval = parseScaledShort(parts[1], "setConstTemp");
             bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0026, sval));
-        } else if ("setConstHum".equals(cmdName)) {
+        }
+        else if ("setConstHum".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setConstHum");
             }
             short sval = parseScaledShort(parts[1], "setConstHum");
             bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0027, sval));
-        } else if ("getState".equals(cmdName)) {
+        }
+        else if ("getState".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadRegisters((byte) 0x01, 0x0018, 2));
-        } else if ("getProgramTime".equals(cmdName)) {
+        }
+        else if ("getProgramTime".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadRegisters((byte) 0x01, 0x0006, 3));
-        } else if ("getAdditionalChannels".equals(cmdName)) {
+        }
+        else if ("getAdditionalChannels".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadRegisters((byte) 0x01, 0x0024, 3));
-        } else if ("setTempGradient".equals(cmdName)) {
+        }
+        else if ("setTempGradient".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setTempGradient");
             }
             short sval = parseScaledShort(parts[1], "setTempGradient");
             bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0064, sval));
-        } else if ("setHumGradient".equals(cmdName)) {
+        }
+        else if ("setHumGradient".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setHumGradient");
             }
             short sval = parseScaledShort(parts[1], "setHumGradient");
             bytesList.add(commandRegistry.buildWriteRegister((byte) 0x01, 0x0065, sval));
-        } else if ("searchBaudrate".equals(cmdName)) {
+        }
+        else if ("searchBaudrate".equals(cmdName)) {
             searchBaudrate();
             return new ArrayList<>();
         }
@@ -142,7 +155,8 @@ public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
         float value;
         try {
             value = Float.parseFloat(token);
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             throw new IllegalArgumentException("Invalid value for " + commandName);
         }
         if (value < -3276.8f || value > 3276.7f) {
@@ -159,7 +173,8 @@ public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
             comPort.setBaudRate(baud);
             try {
                 Thread.sleep(100);
-            } catch (InterruptedException e) {
+            }
+            catch (InterruptedException e) {
                 // ignore
             }
             comPort.writeBytes(request, request.length);
@@ -277,16 +292,19 @@ public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
                         lastAnswer.append(answerValues.getValues()[i]);
                         lastAnswer.append("\t");
                     }
-                } else {
+                }
+                else {
                     lastAnswer.append(new String(lastAnswerBytes));
                     log.info("TT5166 Cant create answers obj (error in answer)");
                 }
-            } else {
+            }
+            else {
                 lastAnswer.setLength(0);
                 lastAnswer.append(MyUtilities.bytesToHexString(lastAnswerBytes));
                 log.info("TT5166 Cant create answers obj (unknown command)");
             }
-        } else {
+        }
+        else {
             log.info("TT5166: empty received");
         }
     }
@@ -296,7 +314,8 @@ public class TT5166 implements SomeDevice, NonAscii, ProtocolComPort {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }

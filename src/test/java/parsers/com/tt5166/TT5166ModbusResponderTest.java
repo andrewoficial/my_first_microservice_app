@@ -34,7 +34,7 @@ public class TT5166ModbusResponderTest {
     }
 
     private int readReg(byte[] resp, int idx) {
-        return ((resp[3 + 2 * idx] & 0xFF) << 8) | (resp[4 + 2 * idx] & 0xFF);
+        return ((resp[3+2 * idx] & 0xFF) << 8) | (resp[4+2 * idx] & 0xFF);
     }
 
     @Test

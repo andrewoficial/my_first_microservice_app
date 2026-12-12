@@ -1,11 +1,11 @@
 package org.example.protocols.devices.tt5166.emulation;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.devices.emulation.EmulatorCommandLog;
-
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.ConcurrentHashMap;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
 
 /**
  * Modbus RTU-отклик термокамеры TT5166 (38400 8E1).
@@ -99,11 +99,13 @@ public class TT5166ModbusResponder {
             emulator.setOn(onCoil);
             log.info("TT5166Emu: старт → {}", onCoil ? "ВКЛ" : "ВЫКЛ");
             if (commandLog != null) commandLog.command(onCoil ? "старт" : "стоп");
-        } else if (coilAddr == 0x0001) {
+        }
+        else if (coilAddr == 0x0001) {
             emulator.setOn(!onCoil);
             log.info("TT5166Emu: стоп → {}", !onCoil ? "ВЫКЛ" : "ВКЛ");
             if (commandLog != null) commandLog.command(!onCoil ? "стоп" : "старт");
-        } else {
+        }
+        else {
             log.warn("TT5166Emu: запись неиспользуемой катушки {}", String.format("0x%04X", coilAddr));
         }
 

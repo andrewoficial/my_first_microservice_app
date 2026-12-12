@@ -1,5 +1,8 @@
 package org.example.web.controller;
 
+import java.util.List;
+import java.util.Map;
+
 import lombok.RequiredArgsConstructor;
 import org.example.services.uiagnistic.VegaConsoleService;
 import org.springframework.context.annotation.Profile;
@@ -12,9 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * Web-аналог окна «WebSocket (Vega)». Логика — в {@link VegaConsoleService},

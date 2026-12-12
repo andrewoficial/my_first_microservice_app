@@ -1,17 +1,26 @@
 package org.example.services.connectionPool;
 
-import org.example.protocols.vega.VEGA_WAN;
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.DeviceAnswer;
-import org.example.services.loggers.PoolLogger;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.web.socket.TextMessage;
-import org.springframework.web.socket.WebSocketSession;
-import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -20,11 +29,19 @@ import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 
-import static org.awaitility.Awaitility.await;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.protocols.vega.VEGA_WAN;
+import org.example.services.DeviceAnswer;
+import org.example.services.loggers.PoolLogger;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 
 /**
  * Прямые тесты {@link WebSocketDataCollector}. Исторически класс не имел своих тестов.
@@ -37,6 +54,14 @@ import org.mockito.MockedStatic;
  * Это ограничение тестов, не изменение production-кода.
  */
 class WebSocketDataCollectorTest {
+    private static final int N_10_000 = 10_000;
+    private static final int N_11 = 11;
+    private static final int N_12 = 12;
+    private static final int N_1_000 = 1_000;
+    private static final int N_21 = 21;
+    private static final int N_7 = 7;
+    private static final int N_99 = 99;
+    private static final int N_999 = 999;
 
     @TempDir
     Path tmpDir;
@@ -61,7 +86,7 @@ class WebSocketDataCollectorTest {
 
         // Адрес с несуществующим портом: конструктор поймает ConnectException и попадёт в clientId.
         collector = new WebSocketDataCollector(
-                new VEGA_WAN(), "ws://127.0.0.1:1", 10_000, false, 7, listener, answerStorage);
+                new VEGA_WAN(), "ws://127.0.0.1:1", N_10_000, false, N_7, listener, answerStorage);
 
         session = mock(WebSocketSession.class);
         when(session.isOpen()).thenReturn(true);
@@ -86,25 +111,25 @@ class WebSocketDataCollectorTest {
         assertNotNull(collector.getClient());
         assertInstanceOf(StandardWebSocketClient.class, collector.getClient());
         assertEquals(1, collector.getClientsCount());
-        assertTrue(collector.containClientId(7));
+        assertTrue(collector.containClientId(N_7));
         assertTrue(collector.isAlive());
-        assertEquals(10_000, collector.getPoolDelay());
+        assertEquals(N_10_000, collector.getPoolDelay());
     }
 
     @Test
     void constructorWithEmptyUrlStillCreatesClient() throws Exception {
         WebSocketDataCollector withDefaultUrl = new WebSocketDataCollector(
-                new VEGA_WAN(), "", 1_000, false, 11, listener, answerStorage);
+                new VEGA_WAN(), "", N_1_000, false, N_11, listener, answerStorage);
         assertNotNull(withDefaultUrl.getClient());
         assertInstanceOf(StandardWebSocketClient.class, withDefaultUrl.getClient());
-        assertTrue(withDefaultUrl.containClientId(11));
+        assertTrue(withDefaultUrl.containClientId(N_11));
         withDefaultUrl.shutdown();
     }
 
     @Test
     void constructorWithNullProtocolDoesNotCreateClient() throws Exception {
         WebSocketDataCollector broken = new WebSocketDataCollector(
-                null, "ws://127.0.0.1:1", 1_000, false, 12, listener, answerStorage);
+                null, "ws://127.0.0.1:1", N_1_000, false, N_12, listener, answerStorage);
         assertNull(broken.getClient());
         assertEquals(0, broken.getClientsCount());
     }
@@ -112,7 +137,7 @@ class WebSocketDataCollectorTest {
     @Test
     void constructorWithNullClientIdDoesNotCreateClient() throws Exception {
         WebSocketDataCollector broken = new WebSocketDataCollector(
-                new VEGA_WAN(), "ws://127.0.0.1:1", 1_000, false, null, listener, answerStorage);
+                new VEGA_WAN(), "ws://127.0.0.1:1", N_1_000, false, null, listener, answerStorage);
         assertNull(broken.getClient());
         assertEquals(0, broken.getClientsCount());
     }
@@ -121,7 +146,8 @@ class WebSocketDataCollectorTest {
     void constructorSendsStartupEventOnEdt() {
         await().atMost(java.time.Duration.ofSeconds(2))
                 .until(() -> mockingDetails(listener).getInvocations().size() >= 1);
-        verify(listener).onDataUpdated(eq("sys"), eq("creating_run"), eq("start creating obj poo srv"), eq("cmd"), any());
+        verify(listener).onDataUpdated(eq("sys"), eq("creating_run"), eq("start creating obj poo srv"), eq("cmd"),
+            any());
     }
 
     @Test
@@ -154,8 +180,8 @@ class WebSocketDataCollectorTest {
     void unexpectedMessageIsSavedWithFlagFalse() throws Exception {
         deliverJson("{\"action\":\"async\",\"data\":\"hello\"}");
         setField(collector, "deviceAnswer",
-                new DeviceAnswer(LocalDateTime.now(), "hello", 99));
-        collector.addDeviceToService(99, "", "", false, false);
+                new DeviceAnswer(LocalDateTime.now(), "hello", N_99));
+        collector.addDeviceToService(N_99, "", "", false, false);
         collector.saveReceivedByEvent("{\"action\":\"async\"}", false);
         verify(answerStorage, atLeastOnce()).addAnswer(any(DeviceAnswer.class));
     }
@@ -165,8 +191,8 @@ class WebSocketDataCollectorTest {
         setField(collector, "responseRequested", true);
         setField(collector, "requestTimestamp", System.currentTimeMillis());
         setField(collector, "deviceAnswer",
-                new DeviceAnswer(LocalDateTime.now(), "cmd", 99));
-        collector.addDeviceToService(99, "", "", false, false);
+                new DeviceAnswer(LocalDateTime.now(), "cmd", N_99));
+        collector.addDeviceToService(N_99, "", "", false, false);
 
         deliverJson("{\"action\":\"answer\"}");
 
@@ -177,10 +203,10 @@ class WebSocketDataCollectorTest {
     @Test
     void expectedMessageAfterTimeoutBecomesUnexpected() throws Exception {
         setField(collector, "responseRequested", true);
-        setField(collector, "requestTimestamp", System.currentTimeMillis() - 10_000);
+        setField(collector, "requestTimestamp", System.currentTimeMillis() - N_10_000);
         setField(collector, "deviceAnswer",
-                new DeviceAnswer(LocalDateTime.now(), "cmd", 99));
-        collector.addDeviceToService(99, "", "", false, false);
+                new DeviceAnswer(LocalDateTime.now(), "cmd", N_99));
+        collector.addDeviceToService(N_99, "", "", false, false);
 
         deliverJson("{\"action\":\"late\"}");
 
@@ -193,7 +219,8 @@ class WebSocketDataCollectorTest {
         deliverJson("{this is not json");
         await().atMost(java.time.Duration.ofSeconds(2))
                 .until(() -> mockingDetails(listener).getInvocations().size() >= 1);
-        verify(listener, times(1)).onDataUpdated(eq("sys"), eq("creating_run"), eq("start creating obj poo srv"), eq("cmd"), any());
+        verify(listener, times(1)).onDataUpdated(eq("sys"), eq("creating_run"), eq("start creating obj poo srv"),
+            eq("cmd"), any());
     }
 
     @Test
@@ -201,31 +228,32 @@ class WebSocketDataCollectorTest {
         deliverJson("[1,2,3]");
         await().atMost(java.time.Duration.ofSeconds(2))
                 .until(() -> mockingDetails(listener).getInvocations().size() >= 1);
-        verify(listener, times(1)).onDataUpdated(eq("sys"), eq("creating_run"), eq("start creating obj poo srv"), eq("cmd"), any());
+        verify(listener, times(1)).onDataUpdated(eq("sys"), eq("creating_run"), eq("start creating obj poo srv"),
+            eq("cmd"), any());
     }
 
     // ---------- sendOnce ----------
 
     @Test
     void externalSendOnceRejectsUnknownClient() throws Exception {
-        collector.sendOnce("PING", 999, false);
+        collector.sendOnce("PING", N_999, false);
         verify(session, never()).sendMessage(any());
         assertFalse(collector.webSocketDataCollectorBusy.get());
     }
 
     @Test
     void sendOnceIgnoresEmptyCommand() throws Exception {
-        collector.sendOnce("", 7, false);
+        collector.sendOnce("", N_7, false);
         verify(session, never()).sendMessage(any());
     }
 
     @Test
     void sendOnceSendsTextAndCreatesAnswerStub() throws Exception {
-        collector.sendOnce("PING", 7, false);
+        collector.sendOnce("PING", N_7, false);
         verify(session).sendMessage(new TextMessage("PING"));
         DeviceAnswer answer = (DeviceAnswer) readField(collector, "deviceAnswer");
         assertNotNull(answer);
-        assertEquals(7, answer.getClientId());
+        assertEquals(N_7, answer.getClientId());
         assertEquals("PING", answer.getRequestSendString());
         assertTrue((boolean) readField(collector, "responseRequested"));
     }
@@ -233,7 +261,7 @@ class WebSocketDataCollectorTest {
     @Test
     void sendOnceHandlesIoExceptionOnSend() throws Exception {
         doThrow(new IOException("send failed")).when(session).sendMessage(any());
-        assertDoesNotThrow(() -> collector.sendOnce("PING", 7, false));
+        assertDoesNotThrow(() -> collector.sendOnce("PING", N_7, false));
         verify(session).sendMessage(any());
     }
 
@@ -241,8 +269,8 @@ class WebSocketDataCollectorTest {
     void sendOnceGivesUpWhenBusyFlagStaysSet() throws Exception {
         collector.webSocketDataCollectorBusy.set(true);
         long before = System.currentTimeMillis();
-        collector.sendOnce("PING", 7, false);
-        assertTrue(System.currentTimeMillis() - before >= 1_000,
+        collector.sendOnce("PING", N_7, false);
+        assertTrue(System.currentTimeMillis() - before >= N_1_000,
                 "ожидание busy-флага должно занимать заметное время");
         verify(session, never()).sendMessage(any());
     }
@@ -253,7 +281,7 @@ class WebSocketDataCollectorTest {
         // openSession бросит IllegalArgumentException из-за невалидного URL,
         // sendOnce должен проглотить исключение и не отправлять команду.
         setField(collector, "url", "not a uri with spaces");
-        collector.sendOnce("PING", 7, false);
+        collector.sendOnce("PING", N_7, false);
         verify(session, never()).sendMessage(any());
         assertFalse(collector.webSocketDataCollectorBusy.get());
     }
@@ -262,32 +290,32 @@ class WebSocketDataCollectorTest {
 
     @Test
     void addNewClientRegistersItInClientsMap() {
-        collector.addDeviceToService(21, "PFX", "CMD", false, true);
-        assertTrue(collector.containClientId(21));
+        collector.addDeviceToService(N_21, "PFX", "CMD", false, true);
+        assertTrue(collector.containClientId(N_21));
         assertEquals(2, collector.getClientsCount());
     }
 
     @Test
     void setClientCommandChangesOnlyExistingClient() throws Exception {
-        collector.addDeviceToService(21, "", "", false, false);
-        collector.setTextToSendString("", "NEW", 21);
-        assertEquals("NEW", commandOf(21));
-        assertDoesNotThrow(() -> collector.setTextToSendString("", "NEW", 999));
+        collector.addDeviceToService(N_21, "", "", false, false);
+        collector.setTextToSendString("", "NEW", N_21);
+        assertEquals("NEW", commandOf(N_21));
+        assertDoesNotThrow(() -> collector.setTextToSendString("", "NEW", N_999));
     }
 
     @Test
     void setNeedPoolChangesFlagOnlyForExistingClient() throws Exception {
-        collector.addDeviceToService(21, "", "", false, false);
-        collector.setNeedPool(21, true);
-        assertTrue(needPoolOf(21));
-        assertDoesNotThrow(() -> collector.setNeedPool(999, true));
+        collector.addDeviceToService(N_21, "", "", false, false);
+        collector.setNeedPool(N_21, true);
+        assertTrue(needPoolOf(N_21));
+        assertDoesNotThrow(() -> collector.setNeedPool(N_999, true));
     }
 
     @Test
     void removeClientDropsItFromMap() {
-        collector.addDeviceToService(21, "", "", false, false);
-        collector.removeDeviceFromWebSocketDataCollector(21);
-        assertFalse(collector.containClientId(21));
+        collector.addDeviceToService(N_21, "", "", false, false);
+        collector.removeDeviceFromWebSocketDataCollector(N_21);
+        assertFalse(collector.containClientId(N_21));
         assertEquals(1, collector.getClientsCount());
     }
 
@@ -295,26 +323,26 @@ class WebSocketDataCollectorTest {
 
     @Test
     void closeSessionClosesOpenSession() throws Exception {
-        collector.closeSession(7);
+        collector.closeSession(N_7);
         verify(session).close();
     }
 
     @Test
     void closeSessionHandlesIOException() throws Exception {
         doThrow(new IOException("close failed")).when(session).close();
-        assertDoesNotThrow(() -> collector.closeSession(7));
+        assertDoesNotThrow(() -> collector.closeSession(N_7));
     }
 
     @Test
     void reopenPortClosesSessionAndReturnsStubMessage() throws Exception {
-        String result = collector.reopenPort(7, state);
+        String result = collector.reopenPort(N_7, state);
         verify(session).close();
         assertEquals("Не имплементирован метод переотрытия соединения с новыми параметрами", result);
     }
 
     @Test
     void shutdownClearsClientsAndStopsLoop() {
-        collector.addDeviceToService(21, "", "", false, false);
+        collector.addDeviceToService(N_21, "", "", false, false);
         collector.shutdown();
         assertFalse(collector.isAlive());
         assertEquals(0, collector.getClientsCount());
@@ -338,9 +366,9 @@ class WebSocketDataCollectorTest {
 
     @Test
     void saveReceivedByEventStoresUnderHardcodedClientId99() throws Exception {
-        DeviceAnswer answer = new DeviceAnswer(LocalDateTime.now(), "cmd", 99);
+        DeviceAnswer answer = new DeviceAnswer(LocalDateTime.now(), "cmd", N_99);
         setField(collector, "deviceAnswer", answer);
-        collector.addDeviceToService(99, "", "", false, false);
+        collector.addDeviceToService(N_99, "", "", false, false);
 
         collector.saveReceivedByEvent("some text", false);
 
@@ -352,7 +380,7 @@ class WebSocketDataCollectorTest {
         // Фиксируем текущее поведение: clientId жёстко зашит как 99,
         // поэтому без такого клиента в clientsMap будет NPE.
         setField(collector, "deviceAnswer",
-                new DeviceAnswer(LocalDateTime.now(), "cmd", 99));
+                new DeviceAnswer(LocalDateTime.now(), "cmd", N_99));
         assertThrows(NullPointerException.class,
                 () -> collector.saveReceivedByEvent("some text", false));
     }
@@ -369,9 +397,9 @@ class WebSocketDataCollectorTest {
 
     @Test
     void poolLoggerWritesSavedAnswer() throws Exception {
-        DeviceAnswer answer = new DeviceAnswer(LocalDateTime.now(), "cmd", 99);
+        DeviceAnswer answer = new DeviceAnswer(LocalDateTime.now(), "cmd", N_99);
         setField(collector, "deviceAnswer", answer);
-        collector.addDeviceToService(99, "", "", false, false);
+        collector.addDeviceToService(N_99, "", "", false, false);
         collector.saveReceivedByEvent("text", false);
         verify(fakePoolLogger).writeLine(answer);
     }

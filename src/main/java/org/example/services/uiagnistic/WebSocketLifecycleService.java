@@ -1,5 +1,8 @@
 package org.example.services.uiagnistic;
 
+import java.net.ConnectException;
+import java.util.function.Consumer;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.vega.VEGA_WAN;
@@ -8,9 +11,6 @@ import org.example.services.connectionPool.WebSocketDataCollector;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.properties.MyProperties;
 import org.springframework.stereotype.Service;
-
-import java.net.ConnectException;
-import java.util.function.Consumer;
 
 /**
  * WebSocket-аналог {@link SerialLifecycleService}: lifecycle websocket-соединения

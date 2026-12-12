@@ -1,6 +1,5 @@
 package org.example.web.service.userServ;
 
-import lombok.AllArgsConstructor;
 import org.example.web.entity.MyUser;
 import org.example.web.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;

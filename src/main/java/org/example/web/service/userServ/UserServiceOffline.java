@@ -1,14 +1,13 @@
 package org.example.web.service.userServ;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.example.web.entity.MyUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
 
 @Service
 @Profile("offline")

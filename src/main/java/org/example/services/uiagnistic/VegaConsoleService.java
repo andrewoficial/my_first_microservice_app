@@ -1,14 +1,5 @@
 package org.example.services.uiagnistic;
 
-import jakarta.annotation.PreDestroy;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.connectionPool.WebSocketDataCollector;
-import org.springframework.stereotype.Service;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
-
 import java.net.ConnectException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -17,6 +8,15 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+
+import jakarta.annotation.PreDestroy;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.connectionPool.WebSocketDataCollector;
+import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Сценарий утилиты «WebSocket (Vega)»: одно соединение на процесс, команды
@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @Service
 @Slf4j
 public class VegaConsoleService {
+    private static final int N_1000 = 1000;
 
     /** Вкладка, под которой коллектор пишет ответы (исторически зашито в окне). */
     public static final int CLIENT_ID = 99;
@@ -132,14 +133,16 @@ public class VegaConsoleService {
             if (collector != null) {
                 message = "Соединение уже создано";
                 appendLocked(message);
-            } else {
+            }
+            else {
                 String url = lifecycle.getSavedAddress();
                 try {
                     collector = lifecycle.connect(
-                            url, 1000, needLog, CLIENT_ID, this::acceptUpdate, Runnable::run);
+                            url, N_1000, needLog, CLIENT_ID, this::acceptUpdate, Runnable::run);
                     message = "Подключение запущено: " + text(url);
                     appendLocked(message);
-                } catch (ConnectException e) {
+                }
+                catch (ConnectException e) {
                     message = "Ошибка создания подключение" + e.getMessage();
                     appendLocked(message);
                 }
@@ -164,7 +167,8 @@ public class VegaConsoleService {
         synchronized (lock) {
             try {
                 message = lifecycle.close(collector, CLIENT_ID);
-            } catch (ConnectException e) {
+            }
+            catch (ConnectException e) {
                 message = "Ошибка при закрытии соединения к сокету" + e.getMessage();
             }
             appendLocked(message);
@@ -223,7 +227,8 @@ public class VegaConsoleService {
                 abp.put("appsKey", text(device.appsKey()).trim());
                 abp.put("nwksKey", text(device.nwksKey()).trim());
                 deviceNode.set("ABP", abp);
-            } else {
+            }
+            else {
                 ObjectNode otaa = mapper.createObjectNode();
                 otaa.put("appEui", text(device.appEui()).trim());
                 otaa.put("appKey", text(device.appKey()).trim());
@@ -278,13 +283,17 @@ public class VegaConsoleService {
             sessionToken = payload.path("token").asString("");
             sendGatewaysLocked();
             sendDevicesLocked();
-        } else if ("get_gateways_resp".equals(cmd)) {
+        }
+        else if ("get_gateways_resp".equals(cmd)) {
             gateways = readGateways(payload);
-        } else if ("get_devices_resp".equals(cmd)) {
+        }
+        else if ("get_devices_resp".equals(cmd)) {
             devices = readDevices(payload);
-        } else if ("delete_devices_resp".equals(cmd)) {
+        }
+        else if ("delete_devices_resp".equals(cmd)) {
             applyDelete(payload);
-        } else if ("manage_devices_resp".equals(cmd) && payload.path("status").asBoolean(false)) {
+        }
+        else if ("manage_devices_resp".equals(cmd) && payload.path("status").asBoolean(false)) {
             sendDevicesLocked();
         }
     }
@@ -311,7 +320,8 @@ public class VegaConsoleService {
                 }
             }
             sendDevicesLocked();
-        } else {
+        }
+        else {
             lastError = payload.path("err_string").asString("Ошибка удаления");
             errorSeq++;
             appendLocked("Ошибка удаления: " + lastError);
@@ -384,7 +394,8 @@ public class VegaConsoleService {
         String token = lifecycle.getToken(collector);
         if (token == null) {
             request.putNull("token");
-        } else {
+        }
+        else {
             request.put("token", token);
         }
     }
@@ -409,7 +420,8 @@ public class VegaConsoleService {
         for (Runnable listener : listeners) {
             try {
                 listener.run();
-            } catch (RuntimeException e) {
+            }
+            catch (RuntimeException e) {
                 log.warn("Слушатель Vega: {}", e.getMessage());
             }
         }

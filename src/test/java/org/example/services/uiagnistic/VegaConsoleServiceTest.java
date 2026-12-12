@@ -1,18 +1,5 @@
 package org.example.services.uiagnistic;
 
-import org.example.services.connectionPool.WebSocketDataCollector;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-
-import java.net.ConnectException;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,11 +14,26 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.net.ConnectException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.example.services.connectionPool.WebSocketDataCollector;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
 /**
  * Фиксирует протокол утилиты Vega до и после выноса из {@code WebSocketWindow}:
  * какие JSON уходят и как ответы ложатся в таблицы.
  */
 class VegaConsoleServiceTest {
+    private static final long L_1_700_000_000_000 = 1_700_000_000_000L;
+    private static final int N_1000 = 1000;
 
     private final ObjectMapper mapper = new ObjectMapper();
     private WebSocketLifecycleService lifecycle;
@@ -57,7 +59,7 @@ class VegaConsoleServiceTest {
         assertEquals("Соединение уже создано", service.connect());
 
         verify(lifecycle, times(1)).connect(
-                eq("ws://127.0.0.1:8002"), eq(1000), eq(true), eq(VegaConsoleService.CLIENT_ID),
+                eq("ws://127.0.0.1:8002"), eq(N_1000), eq(true), eq(VegaConsoleService.CLIENT_ID),
                 any(), any());
         assertTrue(service.snapshot(0).connected());
     }
@@ -171,9 +173,8 @@ class VegaConsoleServiceTest {
     void gatewaysParsed() throws Exception {
         service.acceptUpdate("c", "a", "d", "get_gateways_resp", mapper.readTree("""
                 {"gateway_list":[
-                  {"gatewayId":"gw1","extraInfo":"крыша","active":true,"latency":12},
-                  {"gatewayId":"gw2","extraInfo":"","active":false}
-                ]}
+                {"gatewayId":"gw1","extraInfo":"крыша","active":true,"latency":12},
+                {"gatewayId":"gw2","extraInfo":"","active":false}]}
                 """));
 
         List<VegaConsoleService.GatewayRow> rows = service.snapshot(0).gateways();
@@ -188,14 +189,13 @@ class VegaConsoleServiceTest {
     @Test
     @DisplayName("устройства: группа отдельно от class, нет last_data_ts — N/A")
     void devicesParsed() throws Exception {
-        long ts = 1_700_000_000_000L;
+        long ts = L_1_700_000_000_000;
         String expectedTime = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss").format(new Date(ts));
         service.acceptUpdate("c", "a", "d", "get_devices_resp", mapper.readTree("""
                 {"devices_list":[
-                  {"devEui":"0011","devName":"Датчик","class":"A","last_data_ts":%d,
-                   "attributes":{"group":"Группа 1"}},
-                  {"devEui":"2233","devName":"Без группы","class":"C"}
-                ]}
+                {"devEui":"0011","devName":"Датчик","class":"A","last_data_ts":%d,
+                "attributes":{"group":"Группа 1"}},
+                {"devEui":"2233","devName":"Без группы","class":"C"}]}
                 """.formatted(ts)));
 
         List<VegaConsoleService.DeviceRow> rows = service.snapshot(0).devices();
@@ -222,9 +222,8 @@ class VegaConsoleServiceTest {
         service.acceptUpdate("c", "a", "d", "auth_resp", mapper.readTree("{\"status\":true,\"token\":\"s\"}"));
         service.acceptUpdate("c", "a", "d", "delete_devices_resp", mapper.readTree("""
                 {"status":true,"device_delete_status":[
-                  {"devEui":"0011","status":"deleted"},
-                  {"devEui":"2233","status":"not found"}
-                ]}
+                {"devEui":"0011","status":"deleted"},
+                {"devEui":"2233","status":"not found"}]}
                 """));
 
         String joined = joinLog();
@@ -325,7 +324,7 @@ class VegaConsoleServiceTest {
     void needLogFlag() throws Exception {
         service.setNeedLog(false);
         service.connect();
-        verify(lifecycle).connect(any(), eq(1000), eq(false), eq(VegaConsoleService.CLIENT_ID), any(), any());
+        verify(lifecycle).connect(any(), eq(N_1000), eq(false), eq(VegaConsoleService.CLIENT_ID), any(), any());
 
         service.setNeedLog(true);
         verify(collector).setNeedLog(true, VegaConsoleService.CLIENT_ID);
