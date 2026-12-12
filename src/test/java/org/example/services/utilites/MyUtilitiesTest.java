@@ -1,8 +1,10 @@
 package org.example.services.utilites;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.entry;
@@ -545,6 +547,27 @@ class MyUtilitiesTest {
         assertThat(MyUtilities.isCorrectNumberFExceptMinus(new byte[]{})).isTrue();
         assertThat(MyUtilities.isCorrectNumberFExceptMinus(new byte[]{'+', '1'})).isFalse();
         assertEquals(1.0, MyUtilities.getAnyNumber("a1b"));
+    }
+
+    // ---- parseHex (общий для эмуляторов BeLead/Testa) ----
+
+    @Test
+    @DisplayName("parseHex: пары, регистр, разделители")
+    void parseHexBasics() {
+        assertArrayEquals(new byte[]{(byte) 0xA5, 0x13}, MyUtilities.parseHex("A513"));
+        assertArrayEquals(new byte[]{0x3C, (byte) 0xAB}, MyUtilities.parseHex("3cab"));
+        byte[] expected = {0x10, 0x1F, 0x02};
+        assertArrayEquals(expected, MyUtilities.parseHex("10 1F 02"));
+        assertArrayEquals(expected, MyUtilities.parseHex("10,1F;02_"));
+        assertEquals(0, MyUtilities.parseHex(null).length);
+        assertEquals(0, MyUtilities.parseHex("  ").length);
+    }
+
+    @Test
+    @DisplayName("parseHex: ошибки — нечётная длина и не-hex")
+    void parseHexErrors2() {
+        assertThrows(IllegalArgumentException.class, () -> MyUtilities.parseHex("A5131"));
+        assertThrows(IllegalArgumentException.class, () -> MyUtilities.parseHex("ZZ"));
     }
 
     @Test

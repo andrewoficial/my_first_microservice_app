@@ -18,6 +18,27 @@ public class MyUtilities {
 
     private MyUtilities() {
     }
+
+    /**
+     * Разбор hex-строки в байты: разделители (пробелы, запятые, точки с запятой,
+     * подчёркивания) игнорируются; пустая строка → пустой массив; нечётная длина
+     * или не-hex-символы → {@link IllegalArgumentException}. Общий для эмуляторов
+     * BeLead/Testa (ручной ввод кадров).
+     */
+    public static byte[] parseHex(String text) {
+        String cleaned = text == null ? "" : text.replaceAll("[\s,;_]", "");
+        if (cleaned.isEmpty()) {
+            return new byte[0];
+        }
+        if ((cleaned.length() & 1) != 0 || !cleaned.matches("[0-9a-fA-F]+")) {
+            throw new IllegalArgumentException("только hex-цифры, чётное число");
+        }
+        byte[] result = new byte[cleaned.length() / 2];
+        for (int i = 0; i < result.length; i++) {
+            result[i] = (byte) Integer.parseInt(cleaned.substring(i * 2, i * 2 + 2), 16);
+        }
+        return result;
+    }
     private static final int N_HF = 0xFF;
     private static final int N_HFFF = 0xFFFF;
     private static final int N_10 = 10;

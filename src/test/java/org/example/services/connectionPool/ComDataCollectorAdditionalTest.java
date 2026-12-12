@@ -79,7 +79,7 @@ class ComDataCollectorAdditionalTest {
     private AnswerStorage storage;
     private SerialPort port;
     private AnyPoolService parent;
-    private MockedStatic<MyProperties> propertiesMock;
+    private final MyProperties props = mock(MyProperties.class);
     private MockedStatic<PoolLogger> poolLoggerMock;
     private PoolLogger poolLogger;
     private ComDataCollector collector;
@@ -103,20 +103,17 @@ class ComDataCollectorAdditionalTest {
         when(port.getPortLocation()).thenReturn("test-location");
         when(port.getVendorID()).thenReturn(0);
 
-        // MyProperties.getInstance() в обычном JUnit-контексте возвращает null.
         MyProperties properties = mock(MyProperties.class);
         when(properties.isCsvLogState()).thenReturn(false);
         when(properties.isDbgLogState()).thenReturn(false);
         when(properties.getNeedSyncSavingAnswer()).thenReturn(false);
-        propertiesMock = mockStatic(MyProperties.class);
-        propertiesMock.when(MyProperties::getInstance).thenReturn(properties);
 
         poolLogger = mock(PoolLogger.class);
         poolLoggerMock = mockStatic(PoolLogger.class);
         poolLoggerMock.when(PoolLogger::getInstance).thenReturn(poolLogger);
 
         collector = new ComDataCollector(state, "DEMO_PROTOCOL", "", "getTemp",
-                port, N_200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage, props);
     }
 
     @AfterEach
@@ -126,7 +123,6 @@ class ComDataCollectorAdditionalTest {
         }
         state.clearCollection();
         poolLoggerMock.close();
-        propertiesMock.close();
     }
 
     // ---------- конструктор / sendOnce ----------
@@ -147,7 +143,7 @@ class ComDataCollectorAdditionalTest {
     @DisplayName("Null-параметр конструктора оставляет коллектор неинициализированным")
     void constructorWithNullLeavesCollectorUninitialized() throws Exception {
         ComDataCollector broken = new ComDataCollector(null, "DEMO_PROTOCOL", "", "getTemp",
-                port, N_200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage, props);
         assertNull(broken.getComPort());
         assertEquals(0, broken.getClientsCount());
         assertDoesNotThrow(broken::shutdown);
@@ -201,7 +197,7 @@ class ComDataCollectorAdditionalTest {
     void sendOnceUsesRawCommandForNonAsciiDevice() throws Exception {
         state.setRawCommand(CLIENT_ID, new byte[] {0x01, N_H03, 0x00, 0x02});
         ComDataCollector hexCollector = new ComDataCollector(state, "SIMPLE_HEX", "", "RAW",
-                port, N_200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage, props);
 
         hexCollector.sendOnce("", "RAW", CLIENT_ID, false);
 
@@ -250,7 +246,7 @@ class ComDataCollectorAdditionalTest {
         ComDataCollector bkm = null;
         try {
             bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
-                    port, N_200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage, props);
             bkm.sendOnce("", "A?", CLIENT_ID, false);
 
             ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
@@ -296,7 +292,7 @@ class ComDataCollectorAdditionalTest {
         ComDataCollector mipex = null;
         try {
             mipex = new ComDataCollector(state, "Sens_Mipex2", "", "F",
-                    port, N_200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage, props);
 
             SomeDevice device = mock(SomeDevice.class);
             when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
@@ -342,7 +338,7 @@ class ComDataCollectorAdditionalTest {
         ComDataCollector bkm = null;
         try {
             bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
-                    port, N_200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage, props);
 
             SomeDevice device = mock(SomeDevice.class);
             when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
@@ -400,7 +396,7 @@ class ComDataCollectorAdditionalTest {
         ComDataCollector owon = null;
         try {
             owon = new ComDataCollector(state, "OWON_SPE3051", "", "MEAS:VOLT?",
-                    port, N_200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage, props);
 
             SomeDevice device = mock(SomeDevice.class);
             when(device.getStrEndian()).thenReturn(new byte[] {'\r', '\n'});
@@ -464,7 +460,7 @@ class ComDataCollectorAdditionalTest {
         ComDataCollector fee = null;
         try {
             fee = new ComDataCollector(state, "ARD_FEE_BRD_METER", "", "FPWR?",
-                    port, N_200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage, props);
 
             SomeDevice device = mock(SomeDevice.class);
             when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
@@ -524,7 +520,7 @@ class ComDataCollectorAdditionalTest {
     void stringEndianFromStateAppliedOnCreate() throws Exception {
         state.setStringEndian(CLIENT_ID, StringEndianList.LF.ordinal());
         ComDataCollector bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
-                port, N_200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage, props);
         try {
             assertArrayEquals(new byte[] {N_10}, readDevice(bkm).getStrEndian());
         }
@@ -548,7 +544,7 @@ class ComDataCollectorAdditionalTest {
     @DisplayName("После смены терминатора следующий кадр уходит с новым окончанием")
     void sendUsesChangedEndian() throws Exception {
         ComDataCollector bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
-                port, N_200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage, props);
         try {
             bkm.setStringEndian(StringEndianList.CR_LF);
             bkm.sendOnce("", "A?", CLIENT_ID, false);
@@ -571,7 +567,7 @@ class ComDataCollectorAdditionalTest {
         ComDataCollector igm = null;
         try {
             igm = new ComDataCollector(state, "IGM10ASCII", "", "ALMH?",
-                    port, N_200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage, props);
 
             SomeDevice device = mock(SomeDevice.class);
             when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
@@ -818,7 +814,7 @@ class ComDataCollectorAdditionalTest {
     @DisplayName("closePort без объекта порта бросает ConnectException")
     void closePortWithoutPortThrows() throws Exception {
         ComDataCollector noPort = new ComDataCollector(state, null, "", "getTemp",
-                port, N_200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage, props);
         assertThrows(java.net.ConnectException.class, () -> noPort.closePort(CLIENT_ID));
     }
 

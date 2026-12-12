@@ -10,6 +10,7 @@ import java.util.List;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.behavior.sync.AnswerSaverSync;
+import org.example.services.properties.MyProperties;
 import org.example.transport.ble.BleTransportService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +30,8 @@ class BlePoolServiceMessagesTest {
                 mock(BleTransportService.class),
                 mock(MainLeftPanelStateCollection.class),
                 mock(AnswerSaverSync.class),
-                mock(AnswerStorage.class));
+                mock(AnswerStorage.class),
+                mock(MyProperties.class));
     }
 
     @Test

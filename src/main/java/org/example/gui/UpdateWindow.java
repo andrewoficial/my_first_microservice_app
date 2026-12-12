@@ -28,15 +28,19 @@ public class UpdateWindow extends JDialog implements Rendeble {
     private boolean isAvailableNewVersion = false;
     private int downloadProgress = 0;
     private JLabel LB_Source;
-    private final ProgramUpdater programUpdater = new ProgramUpdater();
+    private final ProgramUpdater programUpdater;
 
     private String pendingDownloadUrl = null;
     private String pendingDownloadFileName = null;
 
-    public UpdateWindow() {
+    private final MyProperties properties;
+
+    public UpdateWindow(MyProperties properties, ProgramUpdater programUpdater) {
+        this.properties = properties;
+        this.programUpdater = programUpdater;
 
         $$$setupUI$$$();
-        String currentVersion = MyProperties.getInstance().getVersion();
+        String currentVersion = properties.getVersion();
 
         setModal(false);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);

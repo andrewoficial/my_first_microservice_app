@@ -10,7 +10,7 @@ import java.util.Properties;
 import javax.swing.SwingUtilities;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.bootstrap.ApplicationGraph;
+import org.example.bootstrap.CompositionRoot;
 import org.example.bootstrap.RestartCoordinator;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.gui.main.MainWindow;
@@ -38,7 +38,7 @@ import org.springframework.context.annotation.Import;
 @Slf4j
 public class Main {
     private static ConfigurableApplicationContext context;
-    private static ApplicationGraph appGraph;
+    private static CompositionRoot appRoot;
     private static MainWindow mainWindow = null;
     public static void main(String[] args) {
         System.setProperty("java.awt.headless", "false"); // Устанавливаем GUI-режим
@@ -57,64 +57,66 @@ public class Main {
                 .profiles(startupProfile)
                 .run(args);
 
-        ApplicationGraph startupGraph = ApplicationGraph.from(context);
-        appGraph = startupGraph;
-        logPlugins(startupGraph.properties().getVersion());
-        ThemeManager.apply(AppTheme.fromKey(startupGraph.properties().getGuiTheme()));
+        CompositionRoot startupRoot = CompositionRoot.from(context);
+        appRoot = startupRoot;
+        logPlugins(startupRoot.properties().getVersion());
+        ThemeManager.apply(AppTheme.fromKey(startupRoot.properties().getGuiTheme()));
         SwingUtilities.invokeLater(() -> mainWindow = new MainWindow(
-                startupGraph.properties(),
-                startupGraph.settingsService(),
-                startupGraph.anyPoolService(),
-                startupGraph.leftPanelStateCollection(),
-                startupGraph.connectionSettingsService(),
-                startupGraph.serialLifecycleService(),
-                startupGraph.bleLifecycleService(),
-                startupGraph.bleTerminalService(),
-                startupGraph.hidLifecycleService(),
-                startupGraph.hidMonitorService(),
-                startupGraph.commandCatalogService(),
-                startupGraph.tabRedirectService(),
-                startupGraph.webSocketLifecycleService(),
-                startupGraph.vegaConsoleService(),
-                startupGraph.customRulesService(),
-                startupGraph.acu10fdService(),
-                startupGraph.pollingService(),
-                startupGraph.tabService(),
-                startupGraph.answerStorage(),
-                startupGraph.graphDataRepository(),
-                startupGraph.updateCheckService(),
-                startupGraph.launcherUpdateCheckService()
+                startupRoot.properties(),
+                startupRoot.settingsService(),
+                startupRoot.anyPoolService(),
+                startupRoot.leftPanelStateCollection(),
+                startupRoot.connectionSettingsService(),
+                startupRoot.serialLifecycleService(),
+                startupRoot.bleLifecycleService(),
+                startupRoot.bleTerminalService(),
+                startupRoot.hidLifecycleService(),
+                startupRoot.hidMonitorService(),
+                startupRoot.commandCatalogService(),
+                startupRoot.tabRedirectService(),
+                startupRoot.webSocketLifecycleService(),
+                startupRoot.vegaConsoleService(),
+                startupRoot.customRulesService(),
+                startupRoot.acu10fdService(),
+                startupRoot.pollingService(),
+                startupRoot.tabService(),
+                startupRoot.answerStorage(),
+                startupRoot.graphDataRepository(),
+                startupRoot.updateCheckService(),
+                startupRoot.launcherUpdateCheckService(),
+                startupRoot
         ));
     }
 
     public static void restart(String newProfile) {
-        String savedPort = (mainWindow != null && context != null && context.isActive() && appGraph != null)
-                ? appGraph.properties().getPrt() : "8080";
+        String savedPort = (mainWindow != null && context != null && context.isActive() && appRoot != null)
+                ? appRoot.properties().getPrt() : "8080";
 
         context = RestartCoordinator.restart(context, Main.class, newProfile, savedPort);
-        ApplicationGraph restartedGraph = ApplicationGraph.from(context);
-        appGraph = restartedGraph;
-        logPlugins(restartedGraph.properties().getVersion());
+        CompositionRoot restartedRoot = CompositionRoot.from(context);
+        appRoot = restartedRoot;
+        logPlugins(restartedRoot.properties().getVersion());
 
         if (mainWindow != null) {
             SwingUtilities.invokeLater(() -> mainWindow.updateServices(
-                    restartedGraph.properties(),
-                    restartedGraph.settingsService(),
-                    restartedGraph.anyPoolService(),
-                    restartedGraph.leftPanelStateCollection(),
-                    restartedGraph.answerStorage(),
-                    restartedGraph.graphDataRepository(),
-                    restartedGraph.serialLifecycleService(),
-                    restartedGraph.bleLifecycleService(),
-                    restartedGraph.bleTerminalService(),
-                    restartedGraph.hidLifecycleService(),
-                    restartedGraph.hidMonitorService(),
-                    restartedGraph.commandCatalogService(),
-                    restartedGraph.tabRedirectService(),
-                    restartedGraph.webSocketLifecycleService(),
-                    restartedGraph.vegaConsoleService(),
-                    restartedGraph.customRulesService(),
-                    restartedGraph.acu10fdService()
+                    restartedRoot.properties(),
+                    restartedRoot.settingsService(),
+                    restartedRoot.anyPoolService(),
+                    restartedRoot.leftPanelStateCollection(),
+                    restartedRoot.answerStorage(),
+                    restartedRoot.graphDataRepository(),
+                    restartedRoot.serialLifecycleService(),
+                    restartedRoot.bleLifecycleService(),
+                    restartedRoot.bleTerminalService(),
+                    restartedRoot.hidLifecycleService(),
+                    restartedRoot.hidMonitorService(),
+                    restartedRoot.commandCatalogService(),
+                    restartedRoot.tabRedirectService(),
+                    restartedRoot.webSocketLifecycleService(),
+                    restartedRoot.vegaConsoleService(),
+                    restartedRoot.customRulesService(),
+                    restartedRoot.acu10fdService(),
+                    restartedRoot
             ));
         }
     }

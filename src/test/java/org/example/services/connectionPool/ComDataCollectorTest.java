@@ -39,6 +39,7 @@ import org.example.protocols.device.SomeDevice;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.DeviceLogger;
 import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -90,7 +91,8 @@ public class ComDataCollectorTest {
                 true,
                 1,
                 mockParentService,
-                mockAnswerStorage
+                mockAnswerStorage,
+                mock(MyProperties.class)
         );
 
         // Подмена логгера через рефлексию

@@ -34,6 +34,7 @@ import org.example.protocols.vega.VEGA_WAN;
 import org.example.services.DeviceAnswer;
 import org.example.services.loggers.PoolLogger;
 import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,7 +87,7 @@ class WebSocketDataCollectorTest {
 
         // Адрес с несуществующим портом: конструктор поймает ConnectException и попадёт в clientId.
         collector = new WebSocketDataCollector(
-                new VEGA_WAN(), "ws://127.0.0.1:1", N_10_000, false, N_7, listener, answerStorage);
+                new VEGA_WAN(), "ws://127.0.0.1:1", N_10_000, false, N_7, listener, answerStorage, mock(MyProperties.class));
 
         session = mock(WebSocketSession.class);
         when(session.isOpen()).thenReturn(true);
@@ -119,7 +120,7 @@ class WebSocketDataCollectorTest {
     @Test
     void constructorWithEmptyUrlStillCreatesClient() throws Exception {
         WebSocketDataCollector withDefaultUrl = new WebSocketDataCollector(
-                new VEGA_WAN(), "", N_1_000, false, N_11, listener, answerStorage);
+                new VEGA_WAN(), "", N_1_000, false, N_11, listener, answerStorage, mock(MyProperties.class));
         assertNotNull(withDefaultUrl.getClient());
         assertInstanceOf(StandardWebSocketClient.class, withDefaultUrl.getClient());
         assertTrue(withDefaultUrl.containClientId(N_11));
@@ -129,7 +130,7 @@ class WebSocketDataCollectorTest {
     @Test
     void constructorWithNullProtocolDoesNotCreateClient() throws Exception {
         WebSocketDataCollector broken = new WebSocketDataCollector(
-                null, "ws://127.0.0.1:1", N_1_000, false, N_12, listener, answerStorage);
+                null, "ws://127.0.0.1:1", N_1_000, false, N_12, listener, answerStorage, mock(MyProperties.class));
         assertNull(broken.getClient());
         assertEquals(0, broken.getClientsCount());
     }
@@ -137,7 +138,7 @@ class WebSocketDataCollectorTest {
     @Test
     void constructorWithNullClientIdDoesNotCreateClient() throws Exception {
         WebSocketDataCollector broken = new WebSocketDataCollector(
-                new VEGA_WAN(), "ws://127.0.0.1:1", N_1_000, false, null, listener, answerStorage);
+                new VEGA_WAN(), "ws://127.0.0.1:1", N_1_000, false, null, listener, answerStorage, mock(MyProperties.class));
         assertNull(broken.getClient());
         assertEquals(0, broken.getClientsCount());
     }

@@ -419,7 +419,7 @@ public class AnyPoolServiceTest {
 
             List<?> args = constructorArgs.get();
             assertNotNull(args);
-            assertEquals(N_10, args.size());
+            assertEquals(N_10 + 1, args.size());
             assertSame(state, args.get(0));
             assertEquals("P>", args.get(2));
             assertEquals("getTemp", args.get(N_3));
@@ -429,6 +429,7 @@ public class AnyPoolServiceTest {
             assertEquals(CLIENT_ID, args.get(N_7));
             assertSame(service, args.get(N_8));
             assertSame(answerStorage, args.get(N_9));
+            assertNotNull(args.get(10));
         }
     }
 }

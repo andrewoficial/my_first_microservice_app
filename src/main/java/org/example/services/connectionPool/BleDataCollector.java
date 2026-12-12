@@ -43,7 +43,7 @@ public class BleDataCollector implements Runnable  {
     private final BlePoolService parentService;
     private volatile IntConsumer logFileStartedListener;
     private final AnswerStorage answerStorage;
-    private final MyProperties myProperties = MyProperties.getInstance();
+    private final MyProperties myProperties;
 
     @Getter
     private volatile boolean alive = true;
@@ -84,7 +84,7 @@ public class BleDataCollector implements Runnable  {
     public BleDataCollector(MainLeftPanelStateCollection state, String protocolId,
                             String prefix, String command, BleLink link, int poolDelay,
                             boolean needLog, Integer clientId, BlePoolService parentService,
-                            AnswerStorage answerStorage) throws ConnectException {
+                            AnswerStorage answerStorage, MyProperties myProperties) throws ConnectException {
         if (protocolId == null || protocolId.isBlank() || command == null || prefix == null
                 || link == null || clientId == null || state == null) {
             throw new ConnectException("Один из параметров BleDataCollector передан как null");
@@ -94,6 +94,7 @@ public class BleDataCollector implements Runnable  {
         }
         this.parentService = parentService;
         this.answerStorage = answerStorage;
+        this.myProperties = myProperties;
         this.collection = state;
         this.clientId = clientId;
         this.bleLink = link;
@@ -222,7 +223,7 @@ public class BleDataCollector implements Runnable  {
         System.arraycopy(endian, 0, buffer, textToSend.length(), endian.length);
         bleLink.sendRaw(buffer);
 
-        deviceAnswer = new DeviceAnswer(LocalDateTime.now(), collection.getCommand(tabId), tabId);
+        deviceAnswer = new DeviceAnswer(LocalDateTime.now(), collection.getCommand(tabId), tabId, myProperties);
     }
 
     public void saveReceivedByEvent(byte[] message, boolean responseRequested, long receiveTimestamp) {
@@ -237,7 +238,7 @@ public class BleDataCollector implements Runnable  {
         if (deviceAnswer == null || !responseRequested) {
             deviceAnswer = new DeviceAnswer(
                     LocalDateTime.ofInstant(Instant.ofEpochMilli(receiveTimestamp), ZoneId.systemDefault()),
-                    "", currentDirection.get());
+                    "", currentDirection.get(), myProperties);
         }
         deviceAnswer.setAnswerReceivedBytes(message);
 

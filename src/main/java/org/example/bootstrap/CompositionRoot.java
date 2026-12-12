@@ -9,6 +9,7 @@ import org.example.services.SettingsService;
 import org.example.services.TabService;
 import org.example.services.UpdateCheckService;
 import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.i18n.Localization;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.properties.MyProperties;
 import org.example.services.uiagnistic.Acu10fdService;
@@ -22,12 +23,17 @@ import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.services.uiagnistic.TabRedirectService;
 import org.example.services.uiagnistic.VegaConsoleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
+import org.example.services.update.ProgramUpdater;
+import org.example.transport.ble.BleTransportService;
+import org.example.transport.hid.HidDeviceScanner;
 import org.springframework.context.ApplicationContext;
 
 /**
- * Сервисы стартового экрана, собранные из контекста Spring в одном месте.
+ * Точка композиции приложения: все Spring-бины, нужные коду вне контейнера,
+ * собранные в одном месте. Legacy-код (Swing-окна) получает зависимости
+ * из этого снимка, а не через статические синглтоны.
  */
-public record ApplicationGraph(
+public record CompositionRoot(
         MyProperties properties,
         SettingsService settingsService,
         AnyPoolService anyPoolService,
@@ -49,16 +55,17 @@ public record ApplicationGraph(
         AnswerStorage answerStorage,
         GraphDataRepository graphDataRepository,
         UpdateCheckService updateCheckService,
-        LauncherUpdateCheckService launcherUpdateCheckService) {
+        LauncherUpdateCheckService launcherUpdateCheckService,
+        ProgramUpdater programUpdater) {
 
     /**
      * Достаёт бины из контекста и восстанавливает статические ссылки legacy-кода.
      *
      * @param context текущий контекст Spring
-     * @return собранный граф
+     * @return собранная точка композиции
      */
-    public static ApplicationGraph from(ApplicationContext context) {
-        ApplicationGraph graph = new ApplicationGraph(
+    public static CompositionRoot from(ApplicationContext context) {
+        CompositionRoot root = new CompositionRoot(
                 context.getBean(MyProperties.class),
                 context.getBean(SettingsService.class),
                 context.getBean(AnyPoolService.class),
@@ -80,17 +87,20 @@ public record ApplicationGraph(
                 context.getBean(AnswerStorage.class),
                 context.getBean(GraphDataRepository.class),
                 context.getBean(UpdateCheckService.class),
-                context.getBean(LauncherUpdateCheckService.class)
+                context.getBean(LauncherUpdateCheckService.class),
+                context.getBean(ProgramUpdater.class)
         );
-        graph.activateStatics();
-        return graph;
+        root.activateStatics();
+        return root;
     }
 
     /**
      * Выставляет статические ссылки, которыми ещё пользуется старый код.
      */
     public void activateStatics() {
-        MyProperties.restoreInstance(properties);
         MainLeftPanelStateCollection.renewInstance(leftPanelStateCollection);
+        Localization.bind(properties);
+        BleTransportService.bindProperties(properties);
+        HidDeviceScanner.bindProperties(properties);
     }
 }

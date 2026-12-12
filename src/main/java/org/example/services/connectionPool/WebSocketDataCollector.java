@@ -40,7 +40,7 @@ public class WebSocketDataCollector implements Runnable {
     private static final int N_60 = 60;
     private static final int N_99 = 99;
 
-    private final MyProperties myProperties = MyProperties.getInstance();
+    private final MyProperties myProperties;
     // Объект с параметрами для того, что бы определять тип логирования
     @Getter
     private volatile boolean alive = true;
@@ -82,10 +82,11 @@ public class WebSocketDataCollector implements Runnable {
     private final AnswerStorage answerStorage;
 
     public WebSocketDataCollector(VEGA_WAN protocol, String url, int poolDelay, boolean needLog, Integer clientId,
-        DataUpdateListener handleDataUpdate, AnswerStorage answerStorage) throws ConnectException  {
+        DataUpdateListener handleDataUpdate, AnswerStorage answerStorage, MyProperties myProperties) throws ConnectException  {
         super();
         this.listener = handleDataUpdate;
         this.answerStorage = answerStorage;
+        this.myProperties = myProperties;
         ObjectMapper objectMapper = new ObjectMapper();
         ObjectNode message = objectMapper.createObjectNode();
         message.put("clientId", "sys");
@@ -311,7 +312,7 @@ public class WebSocketDataCollector implements Runnable {
             log.warn("Ошибка при отправке команды " + e.getMessage() + " url был " + url);
         }
 
-        deviceAnswer = new DeviceAnswer(LocalDateTime.now(),cmd,tabId);
+        deviceAnswer = new DeviceAnswer(LocalDateTime.now(), cmd, tabId, myProperties);
         log.info("Заготовка ответа создана ");
     }
 

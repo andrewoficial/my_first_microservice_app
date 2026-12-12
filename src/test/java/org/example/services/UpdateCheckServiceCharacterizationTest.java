@@ -10,7 +10,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.List;
@@ -31,22 +30,14 @@ class UpdateCheckServiceCharacterizationTest {
 
     private static final long TWO_HOURS = 2L * 60L * 60L * 1000L;
 
-    private static void setField(Object target, String name, Object value) throws Exception {
-        Field field = UpdateCheckService.class.getDeclaredField(name);
-        field.setAccessible(true);
-        field.set(target, value);
-    }
-
     private static void runCheck(UpdateCheckService service, boolean force) throws Exception {
         Method method = UpdateCheckService.class.getDeclaredMethod("runCheck", boolean.class);
         method.setAccessible(true);
         method.invoke(service, force);
     }
 
-    private static UpdateCheckService serviceWith(MyProperties properties, ProgramUpdater updater) throws Exception {
-        UpdateCheckService service = new UpdateCheckService(properties);
-        setField(service, "programUpdater", updater);
-        return service;
+    private static UpdateCheckService serviceWith(MyProperties properties, ProgramUpdater updater) {
+        return new UpdateCheckService(properties, updater);
     }
 
     private static MyProperties propertiesWithVersionAndOldCheck() {
@@ -59,7 +50,7 @@ class UpdateCheckServiceCharacterizationTest {
     @Test
     @DisplayName("начальное состояние: IDLE, pending, без обновления")
     void initialState() {
-        UpdateCheckService service = new UpdateCheckService(null);
+        UpdateCheckService service = new UpdateCheckService(null, new ProgramUpdater());
 
         assertEquals(Status.IDLE, service.getStatus());
         assertEquals("", service.getLatestVersion());

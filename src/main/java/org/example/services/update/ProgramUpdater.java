@@ -16,8 +16,11 @@ import java.nio.file.Paths;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.services.properties.MyProperties;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 /**
  * Координатор обновлений программы.
@@ -34,6 +37,7 @@ import org.json.JSONObject;
  * GitHub — Releases API; GitFlic — API с токеном.
  */
 @Slf4j
+@Service
 public class ProgramUpdater {
     private static final double D_100_0 = 100.0;
     private static final double D_1048576_0 = 1048576.0;
@@ -62,6 +66,19 @@ public class ProgramUpdater {
     // Для обратной совместимости со старым getInfo()
     private String lastNotes = "";
 
+    private final MyProperties properties;
+
+    /** Основной конструктор: Spring внедряет свойства программы. */
+    @Autowired
+    public ProgramUpdater(MyProperties properties) {
+        this.properties = properties;
+    }
+
+    /** Legacy-конструктор для мест, ещё не переведённых на DI (часть GUI и тесты). */
+    public ProgramUpdater() {
+        this(null);
+    }
+
     @Getter
     private boolean busy = false;
     @Getter
@@ -88,9 +105,8 @@ public class ProgramUpdater {
 
         // Локальный / enterprise источник заказчика (не подставляем дефолт — это осознанная настройка)
         try {
-            String fromConfig = org.example.services.properties.MyProperties.getInstance() != null
-                    ? org.example.services.properties.MyProperties.getInstance().getUpdateSourceUrl()
-                    : "";
+            // В legacy-конструкторе свойства не переданы: источник из конфига недоступен.
+            String fromConfig = properties != null ? properties.getUpdateSourceUrl() : "";
             if (fromConfig != null && !fromConfig.isBlank()) {
                 String listUrl = toListUrl(fromConfig.trim());
                 // Имя: GitFlic, если вдруг указали gitflic; иначе «Локальный» (LAN mirror)

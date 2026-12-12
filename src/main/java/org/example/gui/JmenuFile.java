@@ -12,6 +12,7 @@ import java.util.concurrent.ExecutorService;
 import javax.swing.*;
 
 import lombok.extern.slf4j.Slf4j;
+import org.example.bootstrap.CompositionRoot;
 import org.example.gui.accu10fd.Acu10fdWindow;
 import org.example.gui.curve.CurveHandlerWindow;
 import org.example.gui.devices.arduino.emulator.mipex.MipexEmuMain;
@@ -72,18 +73,20 @@ import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.TabRedirectService;
 import org.example.services.uiagnistic.VegaConsoleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
+import org.example.services.update.ProgramUpdater;
 
 
 @Slf4j
 public class JmenuFile {
     private MyProperties prop;
-    private final AnyPoolService anyPoolService;
+    private AnyPoolService anyPoolService;
     private AnswerLoader answerLoader;
     private AnswerStorage answerStorage;
     private GraphDataRepository graphDataRepository;
+    private ProgramUpdater programUpdater;
     private final java.util.List<ChartWindow> chartWindows = new ArrayList<>();
-    private final UpdateCheckService updateCheckService;
-    private final LauncherUpdateCheckService launcherUpdateCheckService;
+    private UpdateCheckService updateCheckService;
+    private LauncherUpdateCheckService launcherUpdateCheckService;
     private SettingsService settingsService;
     private HidLifecycleService hidLifecycleService;
     private HidMonitorService hidMonitorService;
@@ -102,122 +105,46 @@ public class JmenuFile {
     private CustomRulesService customRulesService;
     private Acu10fdService acu10fdService;
 
-    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage) {
-        this(extProp, anyPoolService, answerStorage, null, null, null, null);
-    }
-
-    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
-                      UpdateCheckService updateCheckService) {
-        this(extProp, anyPoolService, answerStorage, updateCheckService, null, null, null);
-    }
-
-    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
-                      UpdateCheckService updateCheckService,
-                      LauncherUpdateCheckService launcherUpdateCheckService) {
-        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, null, null);
-    }
-
-    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
-                      UpdateCheckService updateCheckService,
-                      LauncherUpdateCheckService launcherUpdateCheckService,
-                      GraphDataRepository graphDataRepository) {
-        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
-                graphDataRepository, null, null, null, null, null, null, null, null, null, null);
-    }
-
-    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
-                      UpdateCheckService updateCheckService,
-                      LauncherUpdateCheckService launcherUpdateCheckService,
-                      GraphDataRepository graphDataRepository,
-                      SettingsService settingsService) {
-        this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
-                graphDataRepository, settingsService, null, null, null, null, null, null, null, null, null);
-    }
-
-    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
-                      UpdateCheckService updateCheckService,
-                      LauncherUpdateCheckService launcherUpdateCheckService,
-                      GraphDataRepository graphDataRepository,
-                      SettingsService settingsService,
-                      HidLifecycleService hidLifecycleService,
-                      HidMonitorService hidMonitorService,
-                      CommandCatalogService commandCatalogService,
-                      TabRedirectService tabRedirectService,
-                      BleLifecycleService bleLifecycleService,
-                      BleTerminalService bleTerminalService,
-                      VegaConsoleService vegaConsoleService,
-                      CustomRulesService customRulesService,
-                      Acu10fdService acu10fdService) {
+    public JmenuFile(CompositionRoot root) {
         super();
-        this.prop = extProp;
-        this.anyPoolService = anyPoolService;
-        this.answerStorage = answerStorage;
-        this.answerLoader = new AnswerLoader(answerStorage);
-        this.graphDataRepository = graphDataRepository;
-        this.updateCheckService = updateCheckService;
-        this.launcherUpdateCheckService = launcherUpdateCheckService;
-        this.settingsService = settingsService != null
-                ? settingsService
-                : (extProp != null ? new SettingsService(extProp) : null);
-        this.hidLifecycleService = hidLifecycleService;
-        this.hidMonitorService = hidMonitorService;
-        this.commandCatalogService = commandCatalogService;
-        this.tabRedirectService = tabRedirectService != null
-                ? tabRedirectService
-                : (extProp != null || answerStorage != null
-                        ? new TabRedirectService(answerStorage, extProp)
-                        : null);
-        this.bleLifecycleService = bleLifecycleService;
-        this.bleTerminalService = bleTerminalService;
-        this.vegaConsoleService = vegaConsoleService;
-        this.customRulesService = customRulesService;
-        this.acu10fdService = acu10fdService;
+        applyRoot(root);
         if (anyPoolService == null) {
-            log.warn("В конструктор JmenuFile передан null anyPoolService");
+            log.warn("В конструктор JmenuFile передан CompositionRoot с null anyPoolService");
         }
     }
 
-    /** Перезапуск профиля: подменяем зависимости и в уже открытых графиках. */
-    public void updateServices(AnswerStorage newAnswerStorage, GraphDataRepository newGraphDataRepository,
-                               SettingsService newSettingsService) {
-        this.answerStorage = newAnswerStorage;
-        this.answerLoader = new AnswerLoader(newAnswerStorage);
-        this.graphDataRepository = newGraphDataRepository;
-        if (newSettingsService != null) {
-            this.settingsService = newSettingsService;
-        }
+    /**
+     * Перезапуск профиля: подменяем все зависимости из новой точки композиции
+     * и обновляем уже открытые графики.
+     */
+    public void updateRoot(CompositionRoot newRoot) {
+        applyRoot(newRoot);
         for (ChartWindow chartWindow : chartWindows) {
-            chartWindow.updateServices(newAnswerStorage, newGraphDataRepository);
+            chartWindow.updateServices(answerStorage, graphDataRepository);
         }
     }
 
-    /** Перезапуск профиля: подменяем UI-сервисы (BLE/HID/команды/переадресация) для будущих окон. */
-    public void updateUiServices(BleLifecycleService newBleLifecycleService,
-                                 BleTerminalService newBleTerminalService,
-                                 HidLifecycleService newHidLifecycleService,
-                                 HidMonitorService newHidMonitorService,
-                                 CommandCatalogService newCommandCatalogService,
-                                 TabRedirectService newTabRedirectService,
-                                 VegaConsoleService newVegaConsoleService,
-                                 CustomRulesService newCustomRulesService,
-                                 Acu10fdService newAcu10fdService) {
-        this.bleLifecycleService = newBleLifecycleService;
-        this.bleTerminalService = newBleTerminalService;
-        this.hidLifecycleService = newHidLifecycleService;
-        this.hidMonitorService = newHidMonitorService;
-        this.commandCatalogService = newCommandCatalogService;
-        this.tabRedirectService = newTabRedirectService;
-        if (newVegaConsoleService != null) {
-            this.vegaConsoleService = newVegaConsoleService;
-        }
-        if (newCustomRulesService != null) {
-            this.customRulesService = newCustomRulesService;
-        }
-        if (newAcu10fdService != null) {
-            this.acu10fdService = newAcu10fdService;
-        }
+    /** Раскладывает бины точки композиции по полям меню. */
+    private void applyRoot(CompositionRoot root) {
+        this.prop = root.properties();
+        this.anyPoolService = root.anyPoolService();
+        this.answerStorage = root.answerStorage();
+        this.answerLoader = new AnswerLoader(answerStorage);
+        this.graphDataRepository = root.graphDataRepository();
+        this.updateCheckService = root.updateCheckService();
+        this.launcherUpdateCheckService = root.launcherUpdateCheckService();
+        this.programUpdater = root.programUpdater();
+        this.settingsService = root.settingsService();
+        this.hidLifecycleService = root.hidLifecycleService();
+        this.hidMonitorService = root.hidMonitorService();
+        this.commandCatalogService = root.commandCatalogService();
+        this.tabRedirectService = root.tabRedirectService();
+        this.bleLifecycleService = root.bleLifecycleService();
+        this.bleTerminalService = root.bleTerminalService();
+        this.vegaConsoleService = root.vegaConsoleService();
+        this.customRulesService = root.customRulesService();
+        this.acu10fdService = root.acu10fdService();
     }
-
 
     public JMenu createFileMenu()
     {
@@ -333,7 +260,7 @@ public class JmenuFile {
             @Override
             public void actionPerformed(ActionEvent arg0) {
                 System.out.println("About Window");
-                About about = new About();
+                About about = new About(prop);
                 about.setVisible(true);
             }
         });
@@ -342,7 +269,7 @@ public class JmenuFile {
             @Override
             public void actionPerformed(ActionEvent arg0) {
                 System.out.println("Update Window");
-                UpdateWindow updateWindow = new UpdateWindow();
+                UpdateWindow updateWindow = new UpdateWindow(prop, programUpdater);
                 updateWindow.setName("Update Window");
                 updateWindow.setTitle("Update Window");
                 updateWindow.pack();
@@ -437,7 +364,7 @@ public class JmenuFile {
         viewMenu.add(plugins);
 
         appSettings.addActionListener(event ->
-                SettingsTabbedWindow.showWindow(settingsService));
+                SettingsTabbedWindow.showWindow(settingsService, programUpdater));
         experimental.addActionListener(event -> {
             ExperementalSettingsTabbedWindow window = new ExperementalSettingsTabbedWindow();
             window.setName("Experimental settings");

@@ -75,7 +75,7 @@ public class ComDataCollector implements Runnable {
     // Родительский класс для получения единого для всех потомков объекта синхронизаци логирования.
     private volatile IntConsumer logFileStartedListener;
     private final AnswerStorage answerStorage;
-    private final MyProperties myProperties = MyProperties.getInstance();
+    private final MyProperties myProperties;
     // Объект с параметрами для того, что бы определять тип логирования
     @Getter
     private volatile boolean alive = true;
@@ -155,10 +155,11 @@ public class ComDataCollector implements Runnable {
 
     public ComDataCollector(MainLeftPanelStateCollection state, String protocolId, String prefix, String command,
         SerialPort comPort, int poolDelay, boolean needLog, Integer clientId, AnyPoolService parentService,
-        AnswerStorage answerStorage) throws ConnectException {
+        AnswerStorage answerStorage, MyProperties myProperties) throws ConnectException {
         super();
         this.parentService = parentService;
         this.answerStorage = answerStorage;
+        this.myProperties = myProperties;
         this.protocolId = protocolId;
         DeviceCatalog resolvedCatalog = BuiltInCatalogFactory.catalog(protocolId);
         ProtocolContractMode requestedMode = resolveProtocolContractMode();
@@ -534,7 +535,7 @@ public class ComDataCollector implements Runnable {
 
         // Фиксируем именно отправленную команду: поле в GUI могли изменить,
         // пока ответ ещё не пришёл.
-        deviceAnswer = new DeviceAnswer(LocalDateTime.now(), cmd, tabId);
+        deviceAnswer = new DeviceAnswer(LocalDateTime.now(), cmd, tabId, myProperties);
         //log.info("Заготовка ответа создана ");
         if (!internal) {
             comPort.addDataListener(serialPortDataListener);
@@ -574,7 +575,7 @@ public class ComDataCollector implements Runnable {
                 log.warn("Неверное значение currentDirection");
             }
             currentAnswer = new DeviceAnswer(LocalDateTime.ofInstant(Instant.ofEpochMilli(receiveTimestamp),
-                ZoneId.systemDefault()), "", currentDirection.get());
+                ZoneId.systemDefault()), "", currentDirection.get(), myProperties);
             deviceAnswer = currentAnswer;
         }
         currentAnswer.setAnswerReceivedBytes(message);

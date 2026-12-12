@@ -82,3 +82,9 @@
 - 12-11 | R1 | Зависание при закрытии панелей: Swing-таймеры без остановки держали JVM (STU control — dispose→shutdown; пилот манифеста — repeat-таймеры; shutdown() добавлен во все панели управления)
 - 12-11 | R2 | Характеризация Boto800TcpEmulator (17 тестов): всеядность адресов, карта регистров, служебные блоки, ramp/полка, зажимы; регламент таргетных прогонов -Djacoco.skip=true
 - 12-12 | R2 | BeLead characterization: BeLeadRequestAssembler (13 т., 90%), BeLeadResponder (16 т., 96.5%) — DAT/ACK/NAK, DLE-стаффинг, setZero/setConc, ручной ответ; найдены и исправлены 3 неверных ожидания (LE/байты статуса/нибблы)
+- 12-12 | R2 | BeLead утилиты вынесены (единообразие с STU): BeLeadEmuSupport (parseHex/hex/RingLog, 100% покрытия, BeLeadEmuSupportTest), панель стала тоньше; BeLeadEmulationPanel осталась с GUI-логикой (1861 инстр) — следующий кандидат
+- 12-12 | R2 | Testa + Binder: оживлены сломанные тесты (BinderServerServiceModbus — открыты хелперы MBAP/CRC; TestaServerServiceDatagram — byte-касты и видимость парсеров); parseHex дедуп в MyUtilities (единая реализация для BeLead/Testa, +3 теста, барьер 100% инструкций держится)
+- 12-12 | R5 | Точка композиции: ApplicationGraph → CompositionRoot (+ProgramUpdater); JmenuFile — один конструктор вместо шести, рестарт обновляет меню одним updateRoot; окна настроек получают бины через цепочку
+- 12-12 | R5 | Синглтон MyProperties ликвидирован: INSTANCE/getInstance/restoreInstance/destroy удалены, @Deprecated снят; ProgramUpdater стал @Service; коллекторы, DeviceAnswer, Localization, BLE/HID получают свойства явно (11 вызовов getInstance → 0)
+- 12-12 | R5 | Версия: устаревший fallback «Version 1.8.48» заменён на Implementation-Version из манифеста jar (dev-запуск — «Version unknown»)
+- 12-12 | R8 | Checkstyle по пакетам доведён до нуля: transport, services, plugins, bootstrap, config, web (тесты web — отложено), main-файл; pom: Mockito/byte-buddy подключены как -javaagent в surefire (флейк self-attach)

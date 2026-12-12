@@ -46,7 +46,7 @@ public class WebSocketLifecycleService {
     protected WebSocketDataCollector createCollector(String url, int poolDelay, boolean needLog, int clientId,
                                                      DataUpdateListener listener) throws ConnectException {
         return new WebSocketDataCollector(
-                new VEGA_WAN(), url, poolDelay, needLog, clientId, listener, answerStorage);
+                new VEGA_WAN(), url, poolDelay, needLog, clientId, listener, answerStorage, properties);
     }
 
     public String close(WebSocketDataCollector collector, int clientId) throws ConnectException {

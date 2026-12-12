@@ -253,27 +253,27 @@ public class TestaServerService {
         }
     }
 
-    private static boolean isSetTemperatureDatagram(byte[] d) {
+    static boolean isSetTemperatureDatagram(byte[] d) {
         return d != null && d.length == 32
                 && (d[0] & 0xFF) == 0x02 && (d[1] & 0xFF) == 0x33
                 && (d[2] & 0xFF) == 0x88 && (d[3] & 0xFF) == 0x66;
     }
 
     /** Кадр «программа» (второй режим уставки), заголовок 77 55 33 88. */
-    private static boolean isProgramDatagram(byte[] d) {
+    static boolean isProgramDatagram(byte[] d) {
         return d != null && d.length >= 32
                 && (d[0] & 0xFF) == 0x77 && (d[1] & 0xFF) == 0x55
                 && (d[2] & 0xFF) == 0x33 && (d[3] & 0xFF) == 0x88;
     }
 
     /** Кнопочный кадр 23 45 34 21 (12 байт): opcode в [4], param uint32 LE в [8..11]. */
-    private static boolean isButtonCommand(byte[] d) {
+    static boolean isButtonCommand(byte[] d) {
         return d != null && d.length >= 12
                 && (d[0] & 0xFF) == 0x23 && (d[1] & 0xFF) == 0x45
                 && (d[2] & 0xFF) == 0x34 && (d[3] & 0xFF) == 0x21;
     }
 
-    private static long parseButtonParam(byte[] d) {
+    static long parseButtonParam(byte[] d) {
         long p = 0;
         for (int i = 8; i < 12; i++) {
             p |= (long) (d[i] & 0xFF) << (8 * (i - 8));
@@ -281,13 +281,13 @@ public class TestaServerService {
         return p;
     }
 
-    private static float parseFloat(byte[] d, int off) {
+    static float parseFloat(byte[] d, int off) {
         int bits = (d[off] & 0xFF) | ((d[off + 1] & 0xFF) << 8)
                 | ((d[off + 2] & 0xFF) << 16) | ((d[off + 3] & 0xFF) << 24);
         return Float.intBitsToFloat(bits);
     }
 
-    private static float parseSetTemp(byte[] d) {
+    static float parseSetTemp(byte[] d) {
         return parseFloat(d, 12);
     }
 

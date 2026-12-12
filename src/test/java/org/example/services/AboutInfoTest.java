@@ -15,10 +15,10 @@ class AboutInfoTest {
     }
 
     @Test
-    @DisplayName("пустая версия оставляет подпись дизайнера")
+    @DisplayName("пустая версия даёт запасную строку, а не устаревший номер")
     void blankKeepsDesignerLabel() {
-        assertEquals("Version 1.8.48", AboutInfo.versionLine(null));
-        assertEquals("Version 1.8.48", AboutInfo.versionLine("  "));
+        assertEquals("Version unknown (dev run)", AboutInfo.versionLine(null));
+        assertEquals("Version unknown (dev run)", AboutInfo.versionLine("  "));
     }
 
     @Test

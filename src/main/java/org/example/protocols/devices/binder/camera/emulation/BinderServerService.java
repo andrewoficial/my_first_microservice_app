@@ -386,7 +386,7 @@ public class BinderServerService {
         return Float.intBitsToFloat(bits);
     }
 
-    private static byte[] wrapMbap(int txId, int slave, byte[] pdu) {
+    static byte[] wrapMbap(int txId, int slave, byte[] pdu) {
         int length = 1 + pdu.length;
         byte[] adu = new byte[6 + length];
         adu[0] = (byte) ((txId >> 8) & 0xFF);
@@ -401,7 +401,7 @@ public class BinderServerService {
     }
 
     /** RTU ADU: {@code slave + PDU + CRC-16/Modbus}. */
-    private static byte[] appendCrcWithSlave(int slave, byte[] pdu) {
+    static byte[] appendCrcWithSlave(int slave, byte[] pdu) {
         byte[] body = new byte[1 + pdu.length];
         body[0] = (byte) slave;
         System.arraycopy(pdu, 0, body, 1, pdu.length);
@@ -412,7 +412,7 @@ public class BinderServerService {
         return adu;
     }
 
-    private static int u16(byte[] d, int off) {
+    static int u16(byte[] d, int off) {
         return ((d[off] & 0xFF) << 8) | (d[off + 1] & 0xFF);
     }
 

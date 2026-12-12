@@ -765,18 +765,7 @@ public class TestaEmulationPanel extends JPanel {
     }
 
     private static byte[] parseHex(String s) {
-        s = s.replaceAll("[\\s,;_]", "");
-        if (s.isEmpty()) {
-            return new byte[0];
-        }
-        if (s.length() % 2 != 0 || !s.matches("[0-9a-fA-F]+")) {
-            throw new IllegalArgumentException("только hex-цифры (0-9A-F)");
-        }
-        byte[] out = new byte[s.length() / 2];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
-        }
-        return out;
+        return org.example.services.utilites.MyUtilities.parseHex(s);
     }
 
     private static String defaultRawBytesHex() {

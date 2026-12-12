@@ -27,6 +27,7 @@ import org.example.services.DeviceAnswer;
 import org.example.services.GraphDataRepository;
 import org.example.services.loggers.PoolLogger;
 import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.properties.MyProperties;
 import org.example.services.pooling.behavior.algorythms.RuleStorage;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.junit.jupiter.api.AfterEach;
@@ -44,6 +45,8 @@ import org.mockito.MockedStatic;
  * как его вызвал бы jSerialComm, но детерминированно, без реальных таймингов.
  */
 public class ComDataCollectorResilienceTest {
+
+    private final MyProperties props = mock(MyProperties.class);
     private static final int N_100 = 100;
     private static final int N_2000 = 2000;
     private static final int N_3 = 3;
@@ -102,7 +105,7 @@ public class ComDataCollectorResilienceTest {
         when(port.writeBytes(any(byte[].class), anyInt())).thenAnswer(inv -> writeCount.incrementAndGet());
 
         collector = new ComDataCollector(state, "DEMO_PROTOCOL", "", "getTemp",
-                port, POOL_DELAY_MS, false, CLIENT_ID, mock(AnyPoolService.class), storage);
+                port, POOL_DELAY_MS, false, CLIENT_ID, mock(AnyPoolService.class), storage, props);
         collector.setTextToSendString("", "getTemp", CLIENT_ID);
     }
 
@@ -247,7 +250,7 @@ public class ComDataCollectorResilienceTest {
         state.addPairClientIdTabNumber(otherClient, 1);
         state.addOrUpdateIdState(otherClient, new MainLeftPanelState());
         ComDataCollector collector2 = new ComDataCollector(state, "DEMO_PROTOCOL", "", "getTemp",
-                port, POOL_DELAY_MS, false, otherClient, mock(AnyPoolService.class), throwingStorage);
+                port, POOL_DELAY_MS, false, otherClient, mock(AnyPoolService.class), throwingStorage, props);
         collector2.setTextToSendString("", "getTemp", otherClient);
 
         runningCollector = collector2;

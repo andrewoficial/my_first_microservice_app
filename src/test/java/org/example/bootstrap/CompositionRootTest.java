@@ -25,31 +25,29 @@ import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.services.uiagnistic.VegaConsoleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
+import org.example.services.update.ProgramUpdater;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;
 
-class ApplicationGraphTest {
+class CompositionRootTest {
 
-    private MyProperties previousProperties;
     private MainLeftPanelStateCollection previousState;
 
     @BeforeEach
     void rememberLegacyStatics() {
-        previousProperties = MyProperties.getInstance();
         previousState = MainLeftPanelStateCollection.getInstance();
     }
 
     @AfterEach
     void restoreLegacyStatics() {
-        MyProperties.restoreInstance(previousProperties);
         MainLeftPanelStateCollection.renewInstance(previousState);
     }
 
     @Test
-    @DisplayName("ApplicationGraph.from собирает сервисы и сразу связывает legacy-статики")
+    @DisplayName("CompositionRoot.from собирает сервисы и сразу связывает legacy-статики")
     void fromBuildsGraphAndActivatesStatics() {
         ApplicationContext context = mock(ApplicationContext.class);
         MyProperties properties = mock(MyProperties.class);
@@ -73,6 +71,7 @@ class ApplicationGraphTest {
         GraphDataRepository graphData = mock(GraphDataRepository.class);
         UpdateCheckService updates = mock(UpdateCheckService.class);
         LauncherUpdateCheckService launcherUpdates = mock(LauncherUpdateCheckService.class);
+        ProgramUpdater programUpdater = mock(ProgramUpdater.class);
 
         when(context.getBean(MyProperties.class)).thenReturn(properties);
         when(context.getBean(SettingsService.class)).thenReturn(settings);
@@ -95,31 +94,32 @@ class ApplicationGraphTest {
         when(context.getBean(GraphDataRepository.class)).thenReturn(graphData);
         when(context.getBean(UpdateCheckService.class)).thenReturn(updates);
         when(context.getBean(LauncherUpdateCheckService.class)).thenReturn(launcherUpdates);
+        when(context.getBean(ProgramUpdater.class)).thenReturn(programUpdater);
 
-        ApplicationGraph graph = ApplicationGraph.from(context);
+        CompositionRoot root = CompositionRoot.from(context);
 
-        assertSame(properties, graph.properties());
-        assertSame(settings, graph.settingsService());
-        assertSame(anyPoolService, graph.anyPoolService());
-        assertSame(leftPanel, graph.leftPanelStateCollection());
-        assertSame(connectionSettings, graph.connectionSettingsService());
-        assertSame(serialLifecycle, graph.serialLifecycleService());
-        assertSame(bleLifecycle, graph.bleLifecycleService());
-        assertSame(bleTerminal, graph.bleTerminalService());
-        assertSame(hidLifecycle, graph.hidLifecycleService());
-        assertSame(hidMonitor, graph.hidMonitorService());
-        assertSame(commandCatalog, graph.commandCatalogService());
-        assertSame(webSocketLifecycle, graph.webSocketLifecycleService());
-        assertSame(vegaConsole, graph.vegaConsoleService());
-        assertSame(customRules, graph.customRulesService());
-        assertSame(acu10fd, graph.acu10fdService());
-        assertSame(polling, graph.pollingService());
-        assertSame(tabs, graph.tabService());
-        assertSame(answers, graph.answerStorage());
-        assertSame(graphData, graph.graphDataRepository());
-        assertSame(updates, graph.updateCheckService());
-        assertSame(launcherUpdates, graph.launcherUpdateCheckService());
-        assertSame(properties, MyProperties.getInstance());
+        assertSame(properties, root.properties());
+        assertSame(settings, root.settingsService());
+        assertSame(anyPoolService, root.anyPoolService());
+        assertSame(leftPanel, root.leftPanelStateCollection());
+        assertSame(connectionSettings, root.connectionSettingsService());
+        assertSame(serialLifecycle, root.serialLifecycleService());
+        assertSame(bleLifecycle, root.bleLifecycleService());
+        assertSame(bleTerminal, root.bleTerminalService());
+        assertSame(hidLifecycle, root.hidLifecycleService());
+        assertSame(hidMonitor, root.hidMonitorService());
+        assertSame(commandCatalog, root.commandCatalogService());
+        assertSame(webSocketLifecycle, root.webSocketLifecycleService());
+        assertSame(vegaConsole, root.vegaConsoleService());
+        assertSame(customRules, root.customRulesService());
+        assertSame(acu10fd, root.acu10fdService());
+        assertSame(polling, root.pollingService());
+        assertSame(tabs, root.tabService());
+        assertSame(answers, root.answerStorage());
+        assertSame(graphData, root.graphDataRepository());
+        assertSame(updates, root.updateCheckService());
+        assertSame(launcherUpdates, root.launcherUpdateCheckService());
+        assertSame(programUpdater, root.programUpdater());
         assertSame(leftPanel, MainLeftPanelStateCollection.getInstance());
     }
 }

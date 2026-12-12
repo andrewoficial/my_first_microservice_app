@@ -44,7 +44,7 @@ public class UpdateCheckService {
     private static final long MIN_CHECK_INTERVAL_MS = 60L * 60L * 1000L;
 
     private final MyProperties properties;
-    private final ProgramUpdater programUpdater = new ProgramUpdater();
+    private final ProgramUpdater programUpdater;
     private final AtomicBoolean started = new AtomicBoolean(false);
 
     @Getter
@@ -57,8 +57,9 @@ public class UpdateCheckService {
     @Getter
     private volatile List<SourceChangelog> changelogs = Collections.emptyList();
 
-    public UpdateCheckService(MyProperties properties) {
+    public UpdateCheckService(MyProperties properties, ProgramUpdater programUpdater) {
         this.properties = properties;
+        this.programUpdater = programUpdater;
     }
 
     /**

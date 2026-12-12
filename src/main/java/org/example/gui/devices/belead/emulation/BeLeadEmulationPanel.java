@@ -3,6 +3,8 @@ package org.example.gui.devices.belead.emulation;
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.gui.utilites.GuiUtilities;
 import org.example.protocols.devices.belead.emulation.BeLeadEmulationService;
+import org.example.protocols.devices.belead.emulation.BeLeadEmuModel;
+import org.example.protocols.devices.belead.emulation.BeLeadEmuSupport;
 import org.example.protocols.devices.belead.emulation.BeLeadEmulator;
 import org.example.protocols.devices.belead.emulation.BeLeadResponder;
 
@@ -106,10 +108,11 @@ public class BeLeadEmulationPanel extends JPanel {
     private final JLabel requestCountLabel = new JLabel("Принято запросов: 0");
 
     private final JTextArea logArea = new JTextArea();
-    private final List<String> logLines = new CopyOnWriteArrayList<>();
+    private final BeLeadEmuSupport.RingLog logLines = new BeLeadEmuSupport.RingLog(MAX_LOG);
+    private final BeLeadEmuModel model = new BeLeadEmuModel(emulator);
 
     private final javax.swing.Timer refreshTimer;
-    private long requestCount = 0;
+
 
     public BeLeadEmulationPanel() {
         setLayout(new BorderLayout(8, 8));
@@ -322,31 +325,22 @@ public class BeLeadEmulationPanel extends JPanel {
     }
 
     private void onRequest(byte[] frame) {
-        requestCount++;
-        requestCountLabel.setText("Принято запросов: " + requestCount);
-        lastRequestLabel.setText(responder.describeRequest(frame));
-        lastResponseLabel.setText("RX: " + hex(frame));
+        requestCountLabel.setText("Принято запросов: " + model.onRequest());
+        lastRequestLabel.setText(model.requestText(frame));
+        lastResponseLabel.setText(model.rxText(frame));
     }
 
     private void onResponse(byte[] frame) {
-        lastResponseLabel.setText("TX: " + hex(frame) + "  (" + frame.length + " байт)");
+        lastResponseLabel.setText(model.txText(frame));
     }
 
     private void refreshScreens() {
-        concentrationScreen.setText(String.format(Locale.US, "%.2f ppm",
-                emulator.getConcentrationPpm()));
-        temperatureScreen.setText(String.format(Locale.US, "%.2f °C",
-                emulator.getTemperatureC()));
-        versionLabel.setText("Прошивка: " + emulator.getFirmwareMajor()
-                + "." + emulator.getFirmwareMinor()
-                + "   ·   статус: 0x"
-                + String.format("%04X", emulator.getStatusWord()));
-        float calibration = emulator.getLastSpanCalibrationPpm();
-        calibrationLabel.setText("Последняя span-калибровка: "
-                + (Float.isNaN(calibration)
-                ? "—"
-                : String.format(Locale.US, "%.4f ppm", calibration)));
-        concentrationScreen.setForeground(emulator.getConcentrationPpm() > 0 ? GREEN : GRAY);
+        concentrationScreen.setText(model.concentrationText());
+        temperatureScreen.setText(model.temperatureText());
+        versionLabel.setText(model.versionText());
+        calibrationLabel.setText(model.calibrationText());
+        concentrationScreen.setForeground(
+                model.isConcentrationPositive() ? GREEN : GRAY);
     }
 
     private void updateStatusFlags() {
@@ -358,23 +352,15 @@ public class BeLeadEmulationPanel extends JPanel {
     }
 
     private void applyManualResponse() {
-        if (!manualCheck.isSelected()) {
-            responder.setManualResponse(null);
-            manualStatus.setForeground(GRAY);
-            manualStatus.setText("обычный режим");
-            return;
-        }
-        try {
-            byte[] frame = parseHex(manualHexField.getText());
-            responder.setManualResponse(frame.length == 0 ? null : frame);
-            manualStatus.setForeground(GREEN);
-            manualStatus.setText(frame.length == 0 ? "пусто — обычный режим"
-                    : "OK, " + frame.length + " байт");
-        } catch (IllegalArgumentException ex) {
-            responder.setManualResponse(null);
-            manualStatus.setForeground(new Color(0xB0, 0, 0));
-            manualStatus.setText(ex.getMessage());
-        }
+        BeLeadEmuModel.ManualDecision decision =
+                model.manualDecision(manualCheck.isSelected(), manualHexField.getText());
+        responder.setManualResponse(decision.frame());
+        manualStatus.setForeground(switch (decision.kind()) {
+            case OK -> GREEN;
+            case NEUTRAL -> GRAY;
+            case ERROR -> new Color(0xB0, 0, 0);
+        });
+        manualStatus.setText(decision.status());
     }
 
     private void openPort() {
@@ -430,38 +416,16 @@ public class BeLeadEmulationPanel extends JPanel {
     }
 
     private void appendLog(String line) {
-        logLines.add(line);
-        while (logLines.size() > MAX_LOG) {
-            logLines.remove(0);
-        }
-        logArea.setText(String.join("\n", logLines));
+        logArea.setText(logLines.add(line));
         logArea.setCaretPosition(logArea.getDocument().getLength());
     }
 
     private static byte[] parseHex(String text) {
-        String cleaned = text == null ? "" : text.replaceAll("[\\s,;_]", "");
-        if (cleaned.isEmpty()) {
-            return new byte[0];
-        }
-        if ((cleaned.length() & 1) != 0 || !cleaned.matches("[0-9a-fA-F]+")) {
-            throw new IllegalArgumentException("только hex-цифры, чётное число");
-        }
-        byte[] result = new byte[cleaned.length() / 2];
-        for (int i = 0; i < result.length; i++) {
-            result[i] = (byte) Integer.parseInt(cleaned.substring(i * 2, i * 2 + 2), 16);
-        }
-        return result;
+        return BeLeadEmuSupport.parseHex(text);
     }
 
     private static String hex(byte[] bytes) {
-        StringBuilder builder = new StringBuilder(bytes.length * 3);
-        for (byte b : bytes) {
-            if (builder.length() > 0) {
-                builder.append(' ');
-            }
-            builder.append(String.format("%02X", b & 0xFF));
-        }
-        return builder.toString();
+        return BeLeadEmuSupport.hex(bytes);
     }
 
     private static int intValue(JSpinner spinner) {

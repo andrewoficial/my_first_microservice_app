@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.properties.MyProperties;
 import org.example.services.pooling.behavior.sync.AnswerSaverSync;
 import org.example.transport.ble.BleLink;
 import org.example.transport.ble.BleTransportService;
@@ -36,6 +37,7 @@ public class BlePoolService {
     @Getter
     private final AnswerSaverSync answerSaverLogger;
     private final AnswerStorage answerStorage;
+    private final MyProperties properties;
 
     @Getter
     private final ArrayList<BleDataCollector> collectors = new ArrayList<>();
@@ -55,11 +57,13 @@ public class BlePoolService {
     public BlePoolService(BleTransportService bleTransportService,
                           MainLeftPanelStateCollection stateCollection,
                           AnswerSaverSync answerSaverLogger,
-                          AnswerStorage answerStorage) {
+                          AnswerStorage answerStorage,
+                          MyProperties properties) {
         this.bleTransportService = bleTransportService;
         this.stateCollection = stateCollection;
         this.answerSaverLogger = answerSaverLogger;
         this.answerStorage = answerStorage;
+        this.properties = properties;
     }
 
     /** Приёмник сообщений для GUI (ошибки/успехи подключения); вызывается не на EDT. */
@@ -171,7 +175,7 @@ public class BlePoolService {
                 String command = stateCollection.getCommand(clientId);
                 BleDataCollector collector = new BleDataCollector(stateCollection, protocolId,
                         prefix, command, link, poolDelay > 0 ? poolDelay : N_3000, false,
-                        clientId, this, answerStorage);
+                        clientId, this, answerStorage, properties);
                 collector.setLogFileStartedListener(logFileStartedListener);
                 synchronized (collectors) {
                     collectors.add(collector);

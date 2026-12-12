@@ -23,13 +23,16 @@ public class About extends JDialog {
     private JLabel titleLabel;
     private JLabel versionLabel;
 
-    public About() {
+    private final MyProperties properties;
+
+    public About(MyProperties properties) {
+        this.properties = properties;
         setModal(true);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(rootPanel);
         setTitle("О программе");
         setResizable(false);
-        versionLabel.setText(AboutInfo.versionLine(MyProperties.getInstance().getVersion()));
+        versionLabel.setText(AboutInfo.versionLine(properties.getVersion()));
         linkSite.setText(AboutInfo.linkHtml(AboutInfo.SITE));
         linkGithub.setText(AboutInfo.linkHtml(AboutInfo.GITHUB));
         linkGitflic.setText(AboutInfo.linkHtml(AboutInfo.GITFLIC));

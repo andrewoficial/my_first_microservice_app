@@ -130,7 +130,8 @@ public class AnyPoolService {
         String protocolId = BuiltInProtocolFactory.idAt(protocolIndex);
         try {
             ComDataCollector toAdd = new ComDataCollector(state, protocolId, state.getPrefix(clientId),
-                state.getCommand(clientId), selectedPort, poolDelay, false, clientId, this, answerStorage);
+                state.getCommand(clientId), selectedPort, poolDelay, false, clientId, this, answerStorage,
+                properties);
             toAdd.setLogFileStartedListener(logFileStartedListener);
             this.addComDataCollector(toAdd);
             setupNewCollector(clientId, pool, isBtn, state);
