@@ -2,7 +2,11 @@ package org.example.protocols.connect;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.example.transport.serial.*;
+import org.example.transport.serial.BaudRatesList;
+import org.example.transport.serial.DataBitsList;
+import org.example.transport.serial.ParityList;
+import org.example.transport.serial.StopBitsList;
+import org.example.transport.serial.StringEndianList;
 
 public class ComConnectParameters {
 

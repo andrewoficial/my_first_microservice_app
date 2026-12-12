@@ -5,6 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import org.example.plugins.api.ChannelSpec;
+import org.example.plugins.api.DeviceCatalog;
 import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
@@ -33,8 +36,6 @@ import org.example.protocols.qdl80a.Qdl80aCommandRegistry;
 import org.example.protocols.simplehex.SimpleHexCommandRegistry;
 import org.example.protocols.spbstu.mcps.SPbSTuMcpsCommandRegistry;
 import org.example.protocols.tt5166.TT5166CommandRegistry;
-import org.example.plugins.api.ChannelSpec;
-import org.example.plugins.api.DeviceCatalog;
 
 /**
  * Каталоги встроенных протоколов нового контракта. GUI/правила/график читают

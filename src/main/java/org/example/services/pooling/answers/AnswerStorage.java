@@ -1,14 +1,19 @@
 package org.example.services.pooling.answers;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.DeviceAnswer;
 import org.example.services.GraphDataRepository;
 import org.example.services.TabAnswerPart;
 import org.example.services.utilites.MyUtilities;
 import org.springframework.stereotype.Service;
-import java.time.LocalDateTime;
-import java.util.*;
-import java.util.concurrent.*;
 
 @Slf4j
 @Service
@@ -16,7 +21,8 @@ public class AnswerStorage {
     private final ConcurrentHashMap<Integer, Integer> queueOffset = new ConcurrentHashMap<>();
 
     private final ThreadLocal<StringBuilder> sbAnswer = ThreadLocal.withInitial(StringBuilder::new);
-    private final ConcurrentHashMap<Integer, ConcurrentLinkedQueue<DeviceAnswer>> answersByTab = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer,
+        ConcurrentLinkedQueue<DeviceAnswer>> answersByTab = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Integer> deviceTabPairs = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Integer, String> tabDevicePairs = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<Integer> clientsList = new ConcurrentLinkedQueue<>();
@@ -69,9 +75,11 @@ public class AnswerStorage {
             stableCommand = allSame ? first : null;
             if (prev == null && stableCommand != null) {
                 log.info("Command STABILIZED: '{}' for buffer: {}", stableCommand, buffer);
-            } else if (prev != null && stableCommand == null) {
+            }
+            else if (prev != null && stableCommand == null) {
                 log.info("Command UNSTABLE (was '{}'), buffer: {}", prev, buffer);
-            } else if (prev != null && !prev.equals(stableCommand)) {
+            }
+            else if (prev != null && !prev.equals(stableCommand)) {
                 log.info("Command SWITCHED: '{}' → '{}', buffer: {}", prev, stableCommand, buffer);
             }
         }
@@ -120,24 +128,24 @@ public class AnswerStorage {
         log.info("После регистрации размер хранилища: " + tabDevicePairs.size());
     }
 
-    public ConcurrentLinkedQueue<Integer> getClientsList(){
+    public ConcurrentLinkedQueue<Integer> getClientsList() {
         return clientsList;
     }
 
-    public void addInTabsList(Integer clientId){
-        if(clientId == null){
+    public void addInTabsList(Integer clientId) {
+        if (clientId == null) {
             log.warn("Попытка добавить клиента с null id ");
             return;
         }
         clientsList.add(clientId);
     }
 
-    public void removeInTabsList(Integer clientId){
-        if(clientId == null){
+    public void removeInTabsList(Integer clientId) {
+        if (clientId == null) {
             log.warn("Попытка удалить клиента с null id ");
             return;
         }
-        if( ! clientsList.contains(clientId)){
+        if ( ! clientsList.contains(clientId)) {
             log.warn("Попытка удалить клиента котрого нет ");
             return;
         }
@@ -145,22 +153,22 @@ public class AnswerStorage {
     }
 
     public boolean isInTabsList(Integer clientId) {
-        if(clientId == null){
+        if (clientId == null) {
             log.warn("Попытка удалить клиента с null id ");
             return false;
         }
         return clientsList.contains(clientId);
     }
-    public int getAnswersQueueForClient(int clientId){
+    public int getAnswersQueueForClient(int clientId) {
         ConcurrentLinkedQueue<DeviceAnswer> queue = answersByTab.get(clientId);
         return queue != null ? queue.size() : 0;
     }
 
-    public List<Integer> getListOfTabsInStorage(){
+    public List<Integer> getListOfTabsInStorage() {
         return new ArrayList<>(answersByTab.keySet());
     }
 
-    public Set<Integer> getTabsInStorage(){
+    public Set<Integer> getTabsInStorage() {
         return answersByTab.keySet();
     }
 
@@ -205,17 +213,17 @@ public class AnswerStorage {
             return;
         }
         if (clientId < 0) {
-            log.error("Отклонено сохранение ответа [ ClientId: "+clientId+" < 0 ]");
+            log.error("Отклонено сохранение ответа [ ClientId: " + clientId + " < 0 ]");
             return;
         }
 
         // Проверки временных меток
         if (answer.getRequestSendTime() == null) {
-            log.error("Отклонено сохранение ответа ["+clientId+"] - не указано время отправки");
+            log.error("Отклонено сохранение ответа [" + clientId + "] - не указано время отправки");
             return;
         }
         if (answer.getAnswerReceivedTime() == null) {
-            log.error("Отклонено сохранение ответа ["+clientId+"] - не указано время получения");
+            log.error("Отклонено сохранение ответа [" + clientId + "] - не указано время получения");
             return;
         }
 
@@ -236,7 +244,8 @@ public class AnswerStorage {
         }
 
         // Добавление ответа
-        ConcurrentLinkedQueue<DeviceAnswer> queue = answersByTab.computeIfAbsent(clientId, k -> new ConcurrentLinkedQueue<>());
+        ConcurrentLinkedQueue<DeviceAnswer> queue = answersByTab.computeIfAbsent(clientId,
+            k -> new ConcurrentLinkedQueue<>());
         queue.add(answer);
 
         // Store in GraphDataRepository — always store, regardless of stability
@@ -246,20 +255,22 @@ public class AnswerStorage {
 
         // Очистка старых записей — используем уже полученный queue вместо повторных get()
         if (queue.size() > MAX_ANSWERS_PER_TAB) {
-            log.info("Для клиента" + clientId + " найдено записей больше допустимого (" + MAX_ANSWERS_PER_TAB + ") инициирована очистка");
+            log.info("Для клиента" + clientId + " найдено записей больше допустимого (" + MAX_ANSWERS_PER_TAB +
+                ") инициирована очистка");
             while (queue.size() > MAX_ANSWERS_PER_TAB) {
                 DeviceAnswer removed = queue.poll();
                 if (removed != null) {
                     // Атомарный инкремент вместо read-modify-write гонки
                     int newOffset = queueOffset.merge(clientId, 1, Integer::sum);
-                    log.info("Удален устаревший ответ [" + clientId + "]: " + removed.getRequestSendTime() + " сдвиг окна хранилища установлен на " + newOffset);
-                } else {
+                    log.info("Удален устаревший ответ [" + clientId + "]: " + removed.getRequestSendTime() +
+                        " сдвиг окна хранилища установлен на " + newOffset);
+                }
+                else {
                     log.warn("Ошибка очистки ответов [" + clientId + "]: очередь оказалась пустой");
                     break;
                 }
             }
         }
-
 
     }
     public TabAnswerPart getAnswersQueForTab(Integer lastPosition, Integer clientId, boolean showCommands) {
@@ -306,7 +317,6 @@ public class AnswerStorage {
         return new TabAnswerPart(sb.toString(), idx);
     }
 
-
     public String getAnswersForTab(Integer tabNumber, boolean showCommands) {
         StringBuilder sb = sbAnswer.get();
         sb.setLength(0);
@@ -351,7 +361,8 @@ public class AnswerStorage {
         }
         if (answerString == null || answerString.isEmpty()) {
             answerString = "NaN answer";
-            log.warn("В объекте answer null или пустой параметр answerReceivedString, использовано значение по умолчанию");
+            log.warn("В объекте answer null или пустой параметр answerReceivedString, "
+                    + "использовано значение по умолчанию");
         }
         sb.append(MyUtilities.CUSTOM_FORMATTER.format(answerTime))
                 .append(":\t")
@@ -361,9 +372,10 @@ public class AnswerStorage {
 
     public List<DeviceAnswer> getAnswersForGraph(Integer tabNumber) {
         ConcurrentLinkedQueue<DeviceAnswer> answers = answersByTab.getOrDefault(tabNumber, null);
-        if(answers != null) {
+        if (answers != null) {
             return List.copyOf(answers);
-        }else{
+        }
+        else {
             log.error("Для клиента " + tabNumber + " возвращен пустой массив ответов");
             return new ArrayList<>();
         }
@@ -413,7 +425,7 @@ public class AnswerStorage {
     }
 
     public int getQueueOffsetForClient(int clientId) {
-        if(queueOffset == null || queueOffset.get(clientId) == null){
+        if (queueOffset == null || queueOffset.get(clientId) == null) {
             return 0;
         }
         return queueOffset.get(clientId);

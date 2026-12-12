@@ -4,7 +4,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
-
 @Slf4j
 public class AnswerValues {
 
@@ -23,8 +22,8 @@ public class AnswerValues {
         units = new String[quantity];
     }
 
-    public void addValue(double val, String unit){
-        if(values.length <= counter){
+    public void addValue(double val, String unit) {
+        if (values.length <= counter) {
             log.error("Получено  слишком много значений одного измерения");
             return;
         }
@@ -33,7 +32,7 @@ public class AnswerValues {
         counter++;
     }
 
-    public int getCounter(){
+    public int getCounter() {
         return values.length; //Потому что счётчик плюсуется лишний раз!
     }
 }

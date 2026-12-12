@@ -1,11 +1,8 @@
 package org.example.protocols;
 
-import org.example.plugins.api.DeviceCatalog;
-import org.example.protocols.mipex.Mipex2CommandRegistry;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.utilites.MyUtilities;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -13,9 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.example.plugins.api.DeviceCatalog;
+import org.example.protocols.mipex.Mipex2CommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 @DisplayName("Каталоги новых встроенных протоколов: реальные/характеризационные кадры")
 class BuiltInCatalogExtraProtocolsTest {

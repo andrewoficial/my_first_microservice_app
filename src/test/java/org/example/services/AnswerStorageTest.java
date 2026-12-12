@@ -1,8 +1,16 @@
 package org.example.services;
 
-import org.example.services.pooling.answers.AnswerStorage;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,12 +19,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Тесты AnswerStorage — хранилища ответов устройств.
@@ -27,6 +32,22 @@ import static org.mockito.Mockito.verify;
  * взаимодействие с GraphDataRepository и конкурентную запись.
  */
 public class AnswerStorageTest {
+    private static final int N_10 = 10;
+    private static final int N_100 = 100;
+    private static final int N_12345 = 12345;
+    private static final int N_250 = 250;
+    private static final int N_3 = 3;
+    private static final int N_30 = 30;
+    private static final int N_4 = 4;
+    private static final int N_42 = 42;
+    private static final int N_5 = 5;
+    private static final int N_500 = 500;
+    private static final int N_7 = 7;
+    private static final int N_777_000 = 777_000;
+    private static final int N_8 = 8;
+    private static final int N_99 = 99;
+    private static final int N_999 = 999;
+    private static final int N_neg5 = -5;
 
     private static final int MAX_ANSWERS_PER_TAB = 20_000;
 
@@ -64,10 +85,10 @@ public class AnswerStorageTest {
         nullId.setClientId(null);
         storage.addAnswer(nullId);
 
-        storage.addAnswer(answer(-5, "cmd", "resp"));
+        storage.addAnswer(answer(N_neg5, "cmd", "resp"));
 
         assertEquals(0, storage.getAnswersQueueForClient(1));
-        assertEquals(0, storage.getAnswersQueueForClient(-5));
+        assertEquals(0, storage.getAnswersQueueForClient(N_neg5));
         assertTrue(storage.getListOfTabsInStorage().isEmpty());
     }
 
@@ -214,8 +235,8 @@ public class AnswerStorageTest {
     @DisplayName("Стабильность: неизвестная вкладка — not stable, null")
     public void unknownTabStability() {
         AnswerStorage storage = newStorage();
-        assertFalse(storage.isCommandStable(42));
-        assertNull(storage.getStableCommand(42));
+        assertFalse(storage.isCommandStable(N_42));
+        assertNull(storage.getStableCommand(N_42));
     }
 
     // ------------------------------------------------------------------
@@ -231,8 +252,8 @@ public class AnswerStorageTest {
         storage.addAnswer(answer(1, "c1", "r3"));
 
         TabAnswerPart part = storage.getAnswersQueForTab(0, 1, false);
-        assertEquals(3, part.getPosition());
-        assertEquals(3, part.getAnswerPart().split("\n").length);
+        assertEquals(N_3, part.getPosition());
+        assertEquals(N_3, part.getAnswerPart().split("\n").length);
     }
 
     @Test
@@ -247,8 +268,8 @@ public class AnswerStorageTest {
 
         storage.addAnswer(answer(1, "c", "r3"));
         TabAnswerPart second = storage.getAnswersQueForTab(first.getPosition(), 1, false);
-        // позиция = queueOffset + текущий размер очереди = 0 + 3
-        assertEquals(3, second.getPosition());
+        // позиция = queueOffset + текущий размер очереди = 0+3
+        assertEquals(N_3, second.getPosition());
         assertEquals(1, second.getAnswerPart().split("\n").length);
         assertTrue(second.getAnswerPart().contains("r3"));
     }
@@ -272,7 +293,7 @@ public class AnswerStorageTest {
         storage.addAnswer(answer(1, "c", "r2"));
         // Никакой очистки не было, offset = 0: позиция больше очереди вернёт пусто,
         // а возвращённая позиция = фактический размер
-        TabAnswerPart part = storage.getAnswersQueForTab(100, 1, false);
+        TabAnswerPart part = storage.getAnswersQueForTab(N_100, 1, false);
         assertEquals("", part.getAnswerPart());
         assertEquals(2, part.getPosition());
     }
@@ -298,7 +319,7 @@ public class AnswerStorageTest {
     @DisplayName("getAnswersQueForTab: неизвестный клиент — пусто, позиция 0")
     public void incrementalUnknownClient() {
         AnswerStorage storage = newStorage();
-        TabAnswerPart part = storage.getAnswersQueForTab(0, 999, false);
+        TabAnswerPart part = storage.getAnswersQueForTab(0, N_999, false);
         assertEquals("", part.getAnswerPart());
         assertEquals(0, part.getPosition());
     }
@@ -311,7 +332,7 @@ public class AnswerStorageTest {
     @DisplayName("Переполнение: очередь держит максимум, queueOffset растёт, позиция корректируется")
     public void overflowCleanupTrimsQueueAndAdvancesOffset() {
         AnswerStorage storage = newStorage();
-        int clientId = 777_000;
+        int clientId = N_777_000;
         for (int i = 0; i <= MAX_ANSWERS_PER_TAB; i++) { // 20 001 ответ
             storage.addAnswer(answer(clientId, "cmd", "resp" + i));
         }
@@ -343,18 +364,18 @@ public class AnswerStorageTest {
         assertEquals(2, list.size());
         assertThrows(UnsupportedOperationException.class, () -> list.add(answer(1, "c", "r3")));
 
-        assertTrue(storage.getAnswersForGraph(999).isEmpty());
+        assertTrue(storage.getAnswersForGraph(N_999).isEmpty());
     }
 
     @Test
     @DisplayName("getRecentAnswersForGraph: range >= size возвращает всё, range < size — хвост")
     public void getRecentAnswersForGraph() {
         AnswerStorage storage = newStorage();
-        for (int i = 1; i <= 5; i++) {
+        for (int i = 1; i <= N_5; i++) {
             storage.addAnswer(answer(1, "c", "r" + i));
         }
 
-        assertEquals(5, storage.getRecentAnswersForGraph(1, 10).size());
+        assertEquals(N_5, storage.getRecentAnswersForGraph(1, N_10).size());
         List<DeviceAnswer> tail = storage.getRecentAnswersForGraph(1, 2);
         assertEquals(2, tail.size());
         assertEquals("r4", tail.get(0).getAnswerReceivedString());
@@ -389,7 +410,7 @@ public class AnswerStorageTest {
         assertTrue(storage.isInTabsList(1));
 
         storage.removeInTabsList(null);
-        storage.removeInTabsList(42); // нет такого — без исключений
+        storage.removeInTabsList(N_42); // нет такого — без исключений
         assertTrue(storage.isInTabsList(1));
 
         storage.removeInTabsList(1);
@@ -404,14 +425,14 @@ public class AnswerStorageTest {
     @DisplayName("registerDeviceTabPair: связка видна в обе стороны")
     public void deviceTabPairs() {
         AnswerStorage storage = newStorage();
-        storage.registerDeviceTabPair("DEV-42", 7);
+        storage.registerDeviceTabPair("DEV-42", N_7);
 
-        assertEquals("DEV-42", storage.getIdentByTab(7));
-        assertEquals("DEV-42", storage.getDeviceTabPair().get(7));
-        assertEquals(7, storage.getTabByIdent("DEV-42"));
+        assertEquals("DEV-42", storage.getIdentByTab(N_7));
+        assertEquals("DEV-42", storage.getDeviceTabPair().get(N_7));
+        assertEquals(N_7, storage.getTabByIdent("DEV-42"));
 
         // Неизвестные ключи — null, а не «нулевая вкладка»
-        assertNull(storage.getIdentByTab(99));
+        assertNull(storage.getIdentByTab(N_99));
         assertNull(storage.getTabByIdent("UNKNOWN"));
         assertNull(storage.getTabByIdent(null));
         assertNull(storage.getIdentByTab(null));
@@ -421,11 +442,11 @@ public class AnswerStorageTest {
     @DisplayName("registerDeviceTabPair: повторная регистрация той же пары идемпотентна")
     public void registerSamePairTwice() {
         AnswerStorage storage = newStorage();
-        storage.registerDeviceTabPair("DEV-1", 7);
-        storage.registerDeviceTabPair("DEV-1", 7);
+        storage.registerDeviceTabPair("DEV-1", N_7);
+        storage.registerDeviceTabPair("DEV-1", N_7);
 
-        assertEquals(7, storage.getTabByIdent("DEV-1"));
-        assertEquals("DEV-1", storage.getIdentByTab(7));
+        assertEquals(N_7, storage.getTabByIdent("DEV-1"));
+        assertEquals("DEV-1", storage.getIdentByTab(N_7));
         assertEquals(1, storage.getDeviceTabPair().size());
     }
 
@@ -433,23 +454,23 @@ public class AnswerStorageTest {
     @DisplayName("registerDeviceTabPair: переназначение ident на другую вкладку снимает старую прямую связку")
     public void reassignIdentRemovesOldTab() {
         AnswerStorage storage = newStorage();
-        storage.registerDeviceTabPair("DEV-1", 7);
-        storage.registerDeviceTabPair("DEV-1", 8);
+        storage.registerDeviceTabPair("DEV-1", N_7);
+        storage.registerDeviceTabPair("DEV-1", N_8);
 
-        assertEquals(8, storage.getTabByIdent("DEV-1"));
-        assertEquals("DEV-1", storage.getIdentByTab(8));
-        assertNull(storage.getIdentByTab(7), "старая вкладка не должна ссылаться на переназначенный ident");
+        assertEquals(N_8, storage.getTabByIdent("DEV-1"));
+        assertEquals("DEV-1", storage.getIdentByTab(N_8));
+        assertNull(storage.getIdentByTab(N_7), "старая вкладка не должна ссылаться на переназначенный ident");
     }
 
     @Test
     @DisplayName("registerDeviceTabPair: переназначение вкладки на другой ident снимает старую обратную связку")
     public void reassignTabRemovesOldIdent() {
         AnswerStorage storage = newStorage();
-        storage.registerDeviceTabPair("DEV-1", 7);
-        storage.registerDeviceTabPair("DEV-2", 7);
+        storage.registerDeviceTabPair("DEV-1", N_7);
+        storage.registerDeviceTabPair("DEV-2", N_7);
 
-        assertEquals("DEV-2", storage.getIdentByTab(7));
-        assertEquals(7, storage.getTabByIdent("DEV-2"));
+        assertEquals("DEV-2", storage.getIdentByTab(N_7));
+        assertEquals(N_7, storage.getTabByIdent("DEV-2"));
         assertNull(storage.getTabByIdent("DEV-1"), "старый ident не должен ссылаться на переназначенную вкладку");
     }
 
@@ -457,9 +478,9 @@ public class AnswerStorageTest {
     @DisplayName("registerDeviceTabPair: пустой ident и некорректный clientId отклоняются")
     public void registerRejectsInvalidValues() {
         AnswerStorage storage = newStorage();
-        storage.registerDeviceTabPair(null, 7);
-        storage.registerDeviceTabPair("", 7);
-        storage.registerDeviceTabPair("   ", 7);
+        storage.registerDeviceTabPair(null, N_7);
+        storage.registerDeviceTabPair("", N_7);
+        storage.registerDeviceTabPair("   ", N_7);
         storage.registerDeviceTabPair("DEV-1", null);
         storage.registerDeviceTabPair("DEV-1", -1);
 
@@ -486,7 +507,7 @@ public class AnswerStorageTest {
     public void removeDeviceTabPairToleratesUnknown() {
         AnswerStorage storage = newStorage();
         storage.removeDeviceTabPair(null);
-        storage.removeDeviceTabPair(12345);
+        storage.removeDeviceTabPair(N_12345);
         assertTrue(storage.getDeviceTabPair().isEmpty());
     }
 
@@ -500,7 +521,7 @@ public class AnswerStorageTest {
         AnswerStorage storage = newStorage();
         assertEquals(0, storage.getQueueOffset(1));
         assertEquals(0, storage.getQueueOffsetForClient(1));
-        assertEquals(0, storage.getQueueOffsetForClient(999));
+        assertEquals(0, storage.getQueueOffsetForClient(N_999));
     }
 
     // ------------------------------------------------------------------
@@ -539,13 +560,13 @@ public class AnswerStorageTest {
     @DisplayName("Конкурентность: 4 потока пишут в разные вкладки — все ответы на месте")
     public void concurrentAddsFromMultipleThreads() throws Exception {
         AnswerStorage storage = newStorage();
-        int threads = 4;
-        int perThread = 250;
+        int threads = N_4;
+        int perThread = N_250;
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         CountDownLatch start = new CountDownLatch(1);
 
         for (int t = 0; t < threads; t++) {
-            final int clientId = 500 + t;
+            final int clientId = N_500 + t;
             pool.submit(() -> {
                 start.await();
                 for (int i = 0; i < perThread; i++) {
@@ -556,11 +577,11 @@ public class AnswerStorageTest {
         }
         start.countDown();
         pool.shutdown();
-        assertTrue(pool.awaitTermination(30, TimeUnit.SECONDS));
+        assertTrue(pool.awaitTermination(N_30, TimeUnit.SECONDS));
 
         for (int t = 0; t < threads; t++) {
-            assertEquals(perThread, storage.getAnswersQueueForClient(500 + t));
-            assertEquals("cmd" + (500 + t), storage.getStableCommand(500 + t));
+            assertEquals(perThread, storage.getAnswersQueueForClient(N_500 + t));
+            assertEquals("cmd" + (N_500 + t), storage.getStableCommand(N_500 + t));
         }
     }
 }

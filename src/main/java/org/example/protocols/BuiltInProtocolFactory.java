@@ -1,11 +1,11 @@
 package org.example.protocols;
 
-import com.fazecast.jSerialComm.SerialPort;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.example.protocols.device.SomeDevice;
+
+import com.fazecast.jSerialComm.SerialPort;
 import org.example.protocols.arduino.ARD_CUR_LOOP_METER;
 import org.example.protocols.arduino.ARD_FEE_BRD_METER;
 import org.example.protocols.arduino.ARD_MIPEX_EMU;
@@ -14,6 +14,7 @@ import org.example.protocols.bkm4.BKM4_DEVICE;
 import org.example.protocols.boto.BOTO800_DEVICE;
 import org.example.protocols.cubic.Cubic;
 import org.example.protocols.demo.DEMO_PROTOCOL;
+import org.example.protocols.device.SomeDevice;
 import org.example.protocols.dvk.DVK_4RD;
 import org.example.protocols.dynament.Dynament;
 import org.example.protocols.ecttc290.ECT_TC290;

@@ -1,11 +1,11 @@
 package org.example.services.pooling.answers;
 
-import org.example.services.DeviceAnswer;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.example.services.DeviceAnswer;
 
 public class AnswerLoader {
 

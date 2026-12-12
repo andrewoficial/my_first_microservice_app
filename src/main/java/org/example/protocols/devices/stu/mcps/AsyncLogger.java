@@ -30,7 +30,8 @@ public final class AsyncLogger {
         BufferedWriter tempWriter;
         try {
             tempWriter = new BufferedWriter(new FileWriter(logFilePath, true));
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             System.err.println("Failed to open log file: " + logFilePath + ", falling back to console");
             tempWriter = null;
         }
@@ -62,13 +63,16 @@ public final class AsyncLogger {
                 if (entry != null && writer != null) {
                     writer.write(entry);
                     writer.flush();
-                } else if (entry != null) {
+                }
+                else if (entry != null) {
                     System.out.print(entry);
                 }
-            } catch (InterruptedException e) {
+            }
+            catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 System.err.println("Log write error: " + e.getMessage());
             }
         }

@@ -1,17 +1,20 @@
 package org.example.services.connectionPool;
 
-import com.fazecast.jSerialComm.SerialPort;
-import org.example.core.MainLeftPanelState;
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.behavior.sync.AnswerSaverSync;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.transport.serial.ComPort;
-import org.example.services.properties.MyProperties;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.MockedConstruction;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.net.ConnectException;
 import java.util.ArrayList;
@@ -19,11 +22,18 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.IntConsumer;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.*;
+import com.fazecast.jSerialComm.SerialPort;
+import org.example.core.MainLeftPanelState;
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.behavior.sync.AnswerSaverSync;
+import org.example.services.properties.MyProperties;
+import org.example.transport.serial.ComPort;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedConstruction;
 
 /**
  * Прямые тесты AnyPoolService — диспетчера потоков опроса.
@@ -35,6 +45,20 @@ import static org.mockito.Mockito.*;
  * production-код не меняется (директива автора: покрытие вперёд, баги в бэклог).
  */
 public class AnyPoolServiceTest {
+    private static final int N_10 = 10;
+    private static final int N_1000 = 1000;
+    private static final int N_1234 = 1234;
+    private static final int N_1500 = 1500;
+    private static final int N_3 = 3;
+    private static final int N_4 = 4;
+    private static final int N_42 = 42;
+    private static final int N_5 = 5;
+    private static final int N_6 = 6;
+    private static final int N_7 = 7;
+    private static final int N_7003 = 7003;
+    private static final int N_8 = 8;
+    private static final int N_9 = 9;
+    private static final int N_9999 = 9999;
 
     private static final int CLIENT_ID = 7001;
     private static final int OTHER_CLIENT_ID = 7002;
@@ -134,15 +158,15 @@ public class AnyPoolServiceTest {
         when(first.isNeedLog(CLIENT_ID)).thenReturn(true);
         when(first.getClientsCount()).thenReturn(2);
         ComDataCollector second = collectorWithClient(OTHER_CLIENT_ID, 1);
-        when(second.getClientsCount()).thenReturn(3);
+        when(second.getClientsCount()).thenReturn(N_3);
         service.addComDataCollector(first);
         service.addComDataCollector(second);
 
         assertTrue(service.isComDataCollectorByClientIdActiveDataSurvey(CLIENT_ID));
         assertTrue(service.isComDataCollectorByClientIdLogged(CLIENT_ID));
-        assertFalse(service.isComDataCollectorByClientIdActiveDataSurvey(9999));
-        assertFalse(service.isComDataCollectorByClientIdLogged(9999));
-        assertEquals(5, service.getCurrentComClientsQuantity());
+        assertFalse(service.isComDataCollectorByClientIdActiveDataSurvey(N_9999));
+        assertFalse(service.isComDataCollectorByClientIdLogged(N_9999));
+        assertEquals(N_5, service.getCurrentComClientsQuantity());
         assertEquals(2, service.getCurrentComConnectionsQuantity());
     }
 
@@ -186,7 +210,7 @@ public class AnyPoolServiceTest {
     @DisplayName("getRootTabForComConnection: некорректный или отсутствующий порт — -1")
     void rootTabGuards() {
         assertEquals(-1, service.getRootTabForComConnection(-1));
-        assertEquals(-1, service.getRootTabForComConnection(42));
+        assertEquals(-1, service.getRootTabForComConnection(N_42));
         // Граница: индекс, равный размеру списка, не должен приводить к IndexOutOfBoundsException
         assertEquals(-1, assertDoesNotThrow(() -> service.getRootTabForComConnection(2)));
     }
@@ -280,7 +304,7 @@ public class AnyPoolServiceTest {
         ComDataCollector other = collectorWithClient(OTHER_CLIENT_ID, 1);
         service.addComDataCollector(other);
 
-        service.shutDownComDataCollectorsThreadByClientId(9999);
+        service.shutDownComDataCollectorsThreadByClientId(N_9999);
 
         verify(other, never()).shutdown();
         assertEquals(1, service.getCurrentComConnectionsQuantity());
@@ -291,7 +315,7 @@ public class AnyPoolServiceTest {
     void closeUnusedClosesTail() {
         ComDataCollector first = collectorWithClient(CLIENT_ID, 0);
         ComDataCollector second = collectorWithClient(OTHER_CLIENT_ID, 1);
-        ComDataCollector third = collectorWithClient(7003, 1);
+        ComDataCollector third = collectorWithClient(N_7003, 1);
         when(third.getComPort()).thenReturn(port1);
         service.addComDataCollector(first);
         service.addComDataCollector(second);
@@ -313,7 +337,7 @@ public class AnyPoolServiceTest {
     @Test
     @DisplayName("createOrUpdate: неизвестный clientId — ошибка, поток не создаётся")
     void createOrUpdateRejectsUnknownClient() throws ConnectException {
-        String result = service.createOrUpdateComDataCollector(state, 9999, 0, 0, true, false, 1000);
+        String result = service.createOrUpdateComDataCollector(state, N_9999, 0, 0, true, false, N_1000);
 
         assertTrue(result.contains("нет сохранённого состояния"));
         assertEquals(0, service.getCurrentComConnectionsQuantity());
@@ -325,11 +349,11 @@ public class AnyPoolServiceTest {
         ComDataCollector existing = collectorWithClient(CLIENT_ID, 0);
         service.addComDataCollector(existing);
 
-        String result = service.createOrUpdateComDataCollector(state, CLIENT_ID, 0, 0, true, false, 1234);
+        String result = service.createOrUpdateComDataCollector(state, CLIENT_ID, 0, 0, true, false, N_1234);
 
         assertTrue(result.contains("существующему потоку"));
         verify(existing).setNeedPool(CLIENT_ID, true);
-        verify(existing).setPoolDelay(1234);
+        verify(existing).setPoolDelay(N_1234);
         verify(existing).setTextToSendString("P>", "getTemp", CLIENT_ID);
         verify(existing, never()).sendOnce(anyString(), anyString(), anyInt(), anyBoolean());
     }
@@ -340,7 +364,7 @@ public class AnyPoolServiceTest {
         ComDataCollector existing = collectorWithClient(CLIENT_ID, 0);
         service.addComDataCollector(existing);
 
-        service.createOrUpdateComDataCollector(state, CLIENT_ID, 0, 0, false, true, 1000);
+        service.createOrUpdateComDataCollector(state, CLIENT_ID, 0, 0, false, true, N_1000);
 
         verify(existing).sendOnce("P>", "getTemp", CLIENT_ID, false);
         verify(existing, never()).setNeedPool(CLIENT_ID, true);
@@ -352,7 +376,7 @@ public class AnyPoolServiceTest {
         ComDataCollector existing = collectorWithClient(CLIENT_ID, 0);
         service.addComDataCollector(existing);
 
-        service.createOrUpdateComDataCollector(state, CLIENT_ID, 0, 0, false, false, 1000);
+        service.createOrUpdateComDataCollector(state, CLIENT_ID, 0, 0, false, false, N_1000);
 
         verify(existing).setNeedPool(CLIENT_ID, false);
     }
@@ -364,10 +388,10 @@ public class AnyPoolServiceTest {
         when(existing.getComPortForJCombo()).thenReturn(1);
         service.addComDataCollector(existing);
 
-        String result = service.createOrUpdateComDataCollector(state, CLIENT_ID, 1, 0, true, false, 1000);
+        String result = service.createOrUpdateComDataCollector(state, CLIENT_ID, 1, 0, true, false, N_1000);
 
         assertTrue(result.contains("Добавление вкладки к существующему потоку"));
-        verify(existing).addDeviceToService(CLIENT_ID, "P>", "getTemp", false, true, 1000);
+        verify(existing).addDeviceToService(CLIENT_ID, "P>", "getTemp", false, true, N_1000);
     }
 
     @Test
@@ -384,7 +408,7 @@ public class AnyPoolServiceTest {
                          when(mock.containClientId(anyInt())).thenReturn(true);
                      })) {
 
-            String result = service.createOrUpdateComDataCollector(state, CLIENT_ID, 0, 0, true, false, 1500);
+            String result = service.createOrUpdateComDataCollector(state, CLIENT_ID, 0, 0, true, false, N_1500);
 
             assertTrue(result.contains("создан новый поток"));
             assertEquals(1, collectors.constructed().size());
@@ -395,16 +419,16 @@ public class AnyPoolServiceTest {
 
             List<?> args = constructorArgs.get();
             assertNotNull(args);
-            assertEquals(10, args.size());
+            assertEquals(N_10, args.size());
             assertSame(state, args.get(0));
             assertEquals("P>", args.get(2));
-            assertEquals("getTemp", args.get(3));
-            assertSame(port0, args.get(4));
-            assertEquals(1500, args.get(5));
-            assertEquals(false, args.get(6));
-            assertEquals(CLIENT_ID, args.get(7));
-            assertSame(service, args.get(8));
-            assertSame(answerStorage, args.get(9));
+            assertEquals("getTemp", args.get(N_3));
+            assertSame(port0, args.get(N_4));
+            assertEquals(N_1500, args.get(N_5));
+            assertEquals(false, args.get(N_6));
+            assertEquals(CLIENT_ID, args.get(N_7));
+            assertSame(service, args.get(N_8));
+            assertSame(answerStorage, args.get(N_9));
         }
     }
 }

@@ -1,8 +1,8 @@
 package org.example.protocols.command;
 
-import lombok.Getter;
-
 import java.util.function.Predicate;
+
+import lombok.Getter;
 
 // Descriptor для аргументов (для UI generation и validation)
 public class ArgumentDescriptor {

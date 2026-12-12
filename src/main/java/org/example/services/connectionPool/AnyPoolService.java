@@ -1,26 +1,24 @@
 package org.example.services.connectionPool;
 
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import com.fazecast.jSerialComm.SerialPort;
-import org.example.protocols.BuiltInProtocolFactory;
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.behavior.sync.AnswerSaverSync;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.transport.serial.ComPort;
-import org.example.services.utilites.MyUtilities;
-import org.example.services.properties.MyProperties;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import java.net.ConnectException;
 import java.util.ArrayList;
-import java.util.function.IntConsumer;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 
-
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.protocols.BuiltInProtocolFactory;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.behavior.sync.AnswerSaverSync;
+import org.example.services.properties.MyProperties;
+import org.example.services.utilites.MyUtilities;
+import org.example.transport.serial.ComPort;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 /*
 Отвечает за хранение, остановку, запуск и синхронизацию разных сервисов опроса.
@@ -30,6 +28,8 @@ import java.util.stream.IntStream;
 @Service
 @Slf4j
 public class AnyPoolService {
+    private static final int N_60 = 60;
+
     private final ExecutorService thPool = Executors.newCachedThreadPool();
 
     @Getter
@@ -42,7 +42,8 @@ public class AnyPoolService {
     private volatile IntConsumer logFileStartedListener;
 
     @Autowired
-    public AnyPoolService(ComPort comPort, MyProperties properties1, AnswerSaverSync answerSaverLogger, AnswerStorage answerStorage) {
+    public AnyPoolService(ComPort comPort, MyProperties properties1, AnswerSaverSync answerSaverLogger,
+        AnswerStorage answerStorage) {
         this.comPort = comPort;
         this.properties = properties1;
         this.answerSaverLogger = answerSaverLogger;
@@ -56,61 +57,70 @@ public class AnyPoolService {
         }
     }
 
-    public String createOrUpdateComDataCollector(MainLeftPanelStateCollection state, int clientId, int selectedComPort, int selectedProtocol, boolean pool, boolean isBtn, int poolDelay) throws ConnectException {
-        if(state.getTabNumberByClientId(clientId) == -1){
+    public String createOrUpdateComDataCollector(MainLeftPanelStateCollection state, int clientId, int selectedComPort,
+        int selectedProtocol, boolean pool, boolean isBtn, int poolDelay) throws ConnectException {
+        if (state.getTabNumberByClientId(clientId) == -1) {
             log.error(" В AnyPoolService передан ИД клиента, для которого нет сохранённого состояния");
             return " В AnyPoolService передан ИД клиента, для которого нет сохранённого состояния";
         }
         ComDataCollector psSearch = findComDataCollector(clientId, selectedComPort);
 
-
         if (psSearch != null) {
-            log.info("Изменение существующего потока. Отправка префикса ["  + state.getPrefix(clientId) + "] и команды [" + state.getCommand(clientId) + "]");
+            log.info("Изменение существующего потока. Отправка префикса ["  + state.getPrefix(clientId) +
+                "] и команды [" + state.getCommand(clientId) + "]");
             byte[] rawToSend = state.containClientId(clientId) ? state.getRawCommand(clientId) : null;
-            log.info("Binary (RAW): " + (rawToSend != null ? MyUtilities.bytesToHexString(rawToSend) : "null (будет взято из текста команды)"));
+            log.info("Binary (RAW): " + (rawToSend != null ? MyUtilities.bytesToHexString(rawToSend) :
+                "null (будет взято из текста команды)"));
             processExistingComDataCollector(state, psSearch, clientId, pool, isBtn, poolDelay);
             return " Добавление вкладки к существующему потоку ";
 
-        } else {
+        }
+        else {
             log.info("Создание нового потока");
             createNewComDataCollector(state, clientId, pool, isBtn, poolDelay, selectedComPort, selectedProtocol);
-            return " Был создан новый поток.(Порт " + findComDataCollectorByClientId(clientId).getComPort().getSystemPortName() + " ранее был закрыт) ";
+            return " Был создан новый поток.(Порт " +
+                findComDataCollectorByClientId(clientId).getComPort().getSystemPortName() + " ранее был закрыт) ";
         }
     }
 
-    private void handleTabInExistingCollector(ComDataCollector psSearch, int clientId, MainLeftPanelStateCollection state, boolean pool, boolean isBtn, int poolDelay) {
+    private void handleTabInExistingCollector(ComDataCollector psSearch, int clientId,
+        MainLeftPanelStateCollection state, boolean pool, boolean isBtn, int poolDelay) {
         if (pool || isBtn) {
             if (isBtn) {
                 //log.info("Разовая отправка");
                 psSearch.sendOnce(state.getPrefix(clientId), state.getCommand(clientId), clientId, false);
-            } else {
+            }
+            else {
                 log.info("Команда к запуску");
                 psSearch.setNeedPool(clientId, true);
                 psSearch.setPoolDelay(poolDelay);
                 psSearch.setTextToSendString(state.getPrefix(clientId), state.getCommand(clientId), clientId);
                 //thPool.submit(psSearch);
-                sleepFor(60);
+                sleepFor(N_60);
             }
-        } else {
+        }
+        else {
             log.info("Команда к остановке опроса");
             psSearch.setNeedPool(clientId, false);
         }
     }
 
-
-    private void processExistingComDataCollector(MainLeftPanelStateCollection state, ComDataCollector psSearch, int clientId, boolean pool, boolean isBtn, int poolDelay) {
+    private void processExistingComDataCollector(MainLeftPanelStateCollection state, ComDataCollector psSearch,
+        int clientId, boolean pool, boolean isBtn, int poolDelay) {
         //log.info("Порт уже используется, проверка среди запущенных потоков");
         if (psSearch.containClientId(clientId)) {
             log.info("Клинет уже содержится в потоке отправка префикса и команды");
 
             handleTabInExistingCollector(psSearch, clientId, state, pool, isBtn, poolDelay);
-        } else {
+        }
+        else {
             log.info("Клинет не содержится в потоке");
             addDeviceToCollector(psSearch, clientId, state, isBtn, pool, poolDelay);
         }
     }
 
-    private void createNewComDataCollector(MainLeftPanelStateCollection state, int clientId, boolean pool, boolean isBtn, int poolDelay, int comPortNumber, int protocolIndex) throws ConnectException {
+    private void createNewComDataCollector(MainLeftPanelStateCollection state, int clientId, boolean pool,
+        boolean isBtn, int poolDelay, int comPortNumber, int protocolIndex) throws ConnectException {
         log.info("Порт не используется, создание нового потока");
 
         SerialPort selectedPort = comPort.getPort(comPortNumber);
@@ -119,11 +129,13 @@ public class AnyPoolService {
         }
         String protocolId = BuiltInProtocolFactory.idAt(protocolIndex);
         try {
-            ComDataCollector toAdd = new ComDataCollector(state, protocolId, state.getPrefix(clientId), state.getCommand(clientId), selectedPort, poolDelay, false, clientId, this, answerStorage);
+            ComDataCollector toAdd = new ComDataCollector(state, protocolId, state.getPrefix(clientId),
+                state.getCommand(clientId), selectedPort, poolDelay, false, clientId, this, answerStorage);
             toAdd.setLogFileStartedListener(logFileStartedListener);
             this.addComDataCollector(toAdd);
             setupNewCollector(clientId, pool, isBtn, state);
-        }catch (ConnectException exp){
+        }
+        catch (ConnectException exp) {
             throw new ConnectException("Ошибка в AnyPoolService при создании ComDataCollector " + exp.getMessage());
         }
 
@@ -136,27 +148,31 @@ public class AnyPoolService {
             lastAdded.setNeedPool(clientId, false);
             lastAdded.sendOnce(state.getPrefix(clientId), state.getCommand(clientId), clientId, false);
             log.info("Поток создан и запущен один раз");
-            sleepFor(60);
-        } else if (pool) {
+            sleepFor(N_60);
+        }
+        else if (pool) {
             lastAdded.setNeedPool(clientId, true);
             log.info("Параметры добавленного потока установлены в режим с опросом");
-        } else {
+        }
+        else {
             lastAdded.setNeedPool(clientId, false);
             log.info("Поток создан и запущен для Event (без опроса)");
         }
     }
 
-    private void addDeviceToCollector(ComDataCollector psSearch, int clientId, MainLeftPanelStateCollection state, boolean isBtn, boolean pool, long poolDelay) {
+    private void addDeviceToCollector(ComDataCollector psSearch, int clientId, MainLeftPanelStateCollection state,
+        boolean isBtn, boolean pool, long poolDelay) {
         if (!isBtn) {
             log.info("Для текущей вкладки устройство не существует в потоке опроса (по чек-боксу)");
-            psSearch.addDeviceToService(clientId, state.getPrefix(clientId), state.getCommand(clientId), false, true, poolDelay);
-        } else {
+            psSearch.addDeviceToService(clientId, state.getPrefix(clientId), state.getCommand(clientId), false, true,
+                poolDelay);
+        }
+        else {
             log.info("Для текущей вкладки устройство не существует в потоке опроса (по кнопке)");
-            psSearch.addDeviceToService(clientId, state.getPrefix(clientId), state.getCommand(clientId), false, false, poolDelay);
+            psSearch.addDeviceToService(clientId, state.getPrefix(clientId), state.getCommand(clientId), false, false,
+                poolDelay);
         }
     }
-
-
 
     public void addComDataCollector(ComDataCollector comPoolService) {
         comDataCollectors.add(comPoolService);
@@ -164,7 +180,6 @@ public class AnyPoolService {
         log.info("Количество потоков опроса теперь" + getCurrentComConnectionsQuantity());
         log.info("Количество клиентов опроса теперь" + getCurrentComClientsQuantity());
     }
-
 
     public ComDataCollector findComDataCollectorByClientId(int clientId) {
         for (ComDataCollector comDataCollector : comDataCollectors) {
@@ -188,17 +203,18 @@ public class AnyPoolService {
         ComDataCollector psSearch = this.findComDataCollectorByClientId(tab);
         if (psSearch == null) {
             psSearch = findComDataCollectorByOpenedPort(comNumber);
-            if(psSearch != null) {
+            if (psSearch != null) {
                 log.info("Найден сервис опроса по КОМ-ПОРТУ");
-            }else{
+            }
+            else {
                 log.info("Сервис опроса не найден ни для вкладки, ни для ком-порта");
             }
-        }else {
+        }
+        else {
             //log.info("Найден сервис опроса по ВКЛАДКЕ");
         }
         return psSearch;
     }
-
 
     public boolean isComDataCollectorByClientIdActiveDataSurvey(int clientId) {
         ComDataCollector ps = this.findComDataCollectorByClientId(clientId);
@@ -216,7 +232,7 @@ public class AnyPoolService {
         return false;
     }
 
-    public int getCurrentComClientsQuantity(){
+    public int getCurrentComClientsQuantity() {
         int counter = 0;
         for (ComDataCollector comDataCollector : comDataCollectors) {
             counter = counter + comDataCollector.getClientsCount();
@@ -224,10 +240,9 @@ public class AnyPoolService {
         return counter;
     }
 
-    public int getCurrentComConnectionsQuantity(){
+    public int getCurrentComConnectionsQuantity() {
         return comDataCollectors.size();
     }
-
 
     public boolean isComPortInUse(int portNumber) {
         for (int j = 0; j < this.getComDataCollectors().size(); j++) {
@@ -242,26 +257,26 @@ public class AnyPoolService {
     }
 
     public int getRootTabForComConnection(int portNumber) {
-        if(portNumber < 0){
+        if (portNumber < 0) {
             log.info("В поиск корневой вкладки был передан неправильный номер порта ");
             return -1;
         }
         ArrayList<SerialPort> ports = comPort.getAllPorts();
         // Номер порта - индекс в списке, поэтому порт существует только при portNumber < size.
-        if(portNumber >= ports.size()) { //Номер больше либо равен количеству портов
+        if (portNumber >= ports.size()) { //Номер больше либо равен количеству портов
             log.info("Начинаю поиск корневой вкладки для порта номер: " + portNumber + " В системе порта нету ");
             return -1;
         }
         SerialPort port = ports.get(portNumber);
-        if(port == null) {
+        if (port == null) {
             log.info("Начинаю поиск корневой вкладки для порта номер: " + portNumber + " В системе порта нету ");
             return -1;
         }
-        if(port.isOpen()) { //Если порт открыт, то не ищу его вкладку
-            log.info("Начинаю поиск корневой вкладки для порта номер: " + portNumber + " В системе этот " + port.getSystemPortName() + " Порт открыт.");
+        if (port.isOpen()) { //Если порт открыт, то не ищу его вкладку
+            log.info("Начинаю поиск корневой вкладки для порта номер: " + portNumber + " В системе этот " +
+                port.getSystemPortName() + " Порт открыт.");
             return -1;
         }
-
 
         int forReturnFix = -1;
         for (int i = 0; i < getCurrentComClientsQuantity(); i++) { //Перебираю всех клиентов
@@ -269,28 +284,33 @@ public class AnyPoolService {
              //Если среди всех поисков она была найдена только как клиент, то пусть будет управляющей чем никакой
             for (ComDataCollector comDataCollector : comDataCollectors) {
                 //log.info("  Просматриваю позицию " + j + " в ArrayList comDataCollectors ");
-                if (comDataCollector.getComPort() != null) {//Не виртуальный опрос
+                if (comDataCollector.getComPort() != null) { //Не виртуальный опрос
                     //log.info("      В просматриваемом comDataCollector существует ком-порт");
-                    if (comDataCollector.getComPortForJCombo() == portNumber) {//Выбранный порт был выбран ранее
-                        //log.info("          В просматриваемом comDataCollector ком-порт по номеру совпал с требуемым");
+                    if (comDataCollector.getComPortForJCombo() == portNumber) { //Выбранный порт был выбран ранее
+                        // log.info(" В просматриваемом comDataCollector ком-порт по номеру совпал с требуемым");
 
-                        if (comDataCollector.isRootThread( i)) {//Просматриваемая вкладка корневая для опроса
-                            //log.info("              В просматриваемом comDataCollector проверяемый клиент (вкладка) " + i + " является КОРНЕВОЙ");
+                        if (comDataCollector.isRootThread( i)) { //Просматриваемая вкладка корневая для опроса
+                            // log.info(" В просматриваемом comDataCollector проверяемый клиент (вкладка) " + i + "
+                            // является КОРНЕВОЙ");
                             //rootTab = i;
                             //log.info("Нашел корневую");
                             //rootTab = i;
                             return j;
-                        } else if (comDataCollector.containClientId(i)) {//просматриваемая вкладка виртуальная, но содержится
-                            //log.info("              В просматриваемом comDataCollector проверяемый клиент (вкладка) " + i + " просто найдена");
+                        }
+                        else if (comDataCollector.containClientId(i)) {
+                        // просматриваемая вкладка виртуальная, но содержится
+                            // log.info(" В просматриваемом comDataCollector проверяемый клиент (вкладка) " + i + "
+                            // просто найдена");
                             forReturnFix = j;
                         }
-                    }else{
-                        //log.info("          В просматриваемом comDataCollector ком-порт по номеру не совпал с требуемым");
+                    }
+                    else {
+                        // log.info(" В просматриваемом comDataCollector ком-порт по номеру не совпал с требуемым");
                     }
                 }
                 j++;
             }
-            if(forReturnFix != -1){
+            if (forReturnFix != -1) {
                 return forReturnFix;
             }
             //log.info("  Завершен просмотр всех comDataCollector  в ArrayList");
@@ -309,10 +329,10 @@ public class AnyPoolService {
      * Индекс COM-порта в едином снимке списка, или -1 если порта там нет.
      * Список обновляется в {@link org.example.services.uiagnistic.SerialLifecycleService#listPorts()}.
      */
-    public int getComPortIndex(SerialPort port){
+    public int getComPortIndex(SerialPort port) {
         return comPort.getComNumber(port);
     }
-    public void closeUnusedComConnection(int quantityTabs){
+    public void closeUnusedComConnection(int quantityTabs) {
 
         //Если в ArrayList больше объектов, чем открыто вкладок - позакрывать лишнее
         for (int i = 0; i < comDataCollectors.size(); i++) {
@@ -328,7 +348,7 @@ public class AnyPoolService {
 
     public void shutdownEmptyComDataCollectorThreads() {
         for (ComDataCollector comDataCollector : comDataCollectors) {
-            if(comDataCollector.isEmpty()){
+            if (comDataCollector.isEmpty()) {
                 comDataCollector.shutdown();
             }
         }
@@ -336,16 +356,17 @@ public class AnyPoolService {
 
     public void shutDownComDataCollectorsThreadByClientId(int clientId) {
         ComDataCollector ps = this.findComDataCollectorByClientId(clientId);
-        if(ps != null) {
+        if (ps != null) {
             ps.removeDeviceFromComDataCollector(clientId);
             ps.shutdown();
             for (int i = 0; i < comDataCollectors.size(); i++) {
-                if(comDataCollectors.get(i) != null && comDataCollectors.get(i).isAlive() == false){
+                if (comDataCollectors.get(i) != null && comDataCollectors.get(i).isAlive() == false) {
                     comDataCollectors.remove(i);
                     i--;
                 }
             }
-        }else{
+        }
+        else {
             log.error("Попытка остановки потока с неассоциированного клиента (вкладки)");
         }
     }
@@ -357,7 +378,8 @@ public class AnyPoolService {
     private void sleepFor(int millis) {
         try {
             Thread.sleep(millis);
-        } catch (InterruptedException e) {
+        }
+        catch (InterruptedException e) {
             //Thread.currentThread().interrupt();
             log.warn("Проблема при засыпании после создания потока опроса", e);
         }

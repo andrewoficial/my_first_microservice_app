@@ -1,5 +1,11 @@
 package org.example.protocols;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -7,29 +13,24 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
+
+import org.example.plugins.api.ChannelSpec;
+import org.example.plugins.api.CommandSpec;
+import org.example.plugins.api.DeviceCatalog;
 import org.example.protocols.arduino.ArdCurrLoopMeterCommandRegistry;
 import org.example.protocols.arduino.ArdFeeBrdMeterCommandRegistry;
 import org.example.protocols.arduino.ArdMipexEmuCommandRegistry;
 import org.example.protocols.bkm4.Bkm4CommandRegistry;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.dvk.Dvk4rdCommandRegistry;
 import org.example.protocols.mgu.usbadcten.MguUsbAdc10CommandRegistry;
 import org.example.protocols.mgu.usbadcten.MskMguUsbAdc10;
 import org.example.protocols.mipex.Mipex2CommandRegistry;
 import org.example.protocols.owon.OwonSpe3051CommandRegistry;
-import org.example.plugins.api.ChannelSpec;
-import org.example.plugins.api.CommandSpec;
-import org.example.plugins.api.DeviceCatalog;
 import org.example.services.utilites.MyUtilities;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BuiltInCatalogFactoryTest {
 
@@ -366,7 +367,7 @@ class BuiltInCatalogFactoryTest {
         byte[] data = new byte[20];
         for (int i = 0; i < 10; i++) {
             data[i * 2] = (byte) (i + 1); // little-endian uint16
-            data[i * 2 + 1] = 0;
+            data[i * 2+1] = 0;
         }
         byte[] frame = new byte[26];
         System.arraycopy("gcon".getBytes(StandardCharsets.US_ASCII), 0, frame, 0, 4);

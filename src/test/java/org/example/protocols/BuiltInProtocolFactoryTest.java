@@ -1,19 +1,19 @@
 package org.example.protocols;
 
-import org.example.protocols.device.SomeDevice;
-import org.example.protocols.arduino.ARD_CUR_LOOP_METER;
-import org.example.protocols.arduino.ARD_FEE_BRD_METER;
-import org.example.protocols.arduino.ARD_MIPEX_EMU;
-import org.example.protocols.bkm4.BKM4_DEVICE;
-import org.example.protocols.owon.OWON_SPE3051;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.example.protocols.arduino.ARD_CUR_LOOP_METER;
+import org.example.protocols.arduino.ARD_FEE_BRD_METER;
+import org.example.protocols.arduino.ARD_MIPEX_EMU;
+import org.example.protocols.bkm4.BKM4_DEVICE;
+import org.example.protocols.device.SomeDevice;
+import org.example.protocols.owon.OWON_SPE3051;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 class BuiltInProtocolFactoryTest {
 

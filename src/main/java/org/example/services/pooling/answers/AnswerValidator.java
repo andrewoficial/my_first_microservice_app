@@ -12,7 +12,8 @@ public class AnswerValidator {
         this.al = al;
     }
 
-    public boolean isCorrectAnswerValue(DeviceAnswer answer, int tab, int typicalFieldCapacity, int currentFieldCapacity) {
+    public boolean isCorrectAnswerValue(DeviceAnswer answer, int tab, int typicalFieldCapacity,
+        int currentFieldCapacity) {
         if (answer == null) {
             log.debug("Answer is null");
             return false;
@@ -27,18 +28,19 @@ public class AnswerValidator {
             log.info("AnswerReceivedValues array of values is null");
             return false;
         }
-        if(currentFieldCapacity == 0){
+        if (currentFieldCapacity == 0) {
             log.warn("Передан typicalFieldCapacity == 0");
             currentFieldCapacity = answer.getAnswerReceivedValues().getValues().length;
         }
 
-        if(typicalFieldCapacity == 0){
+        if (typicalFieldCapacity == 0) {
             log.warn("Передан currentFieldCapacity == 0");
             typicalFieldCapacity = al.getUnitsArrayForSelectedClientOrTab(tab).size();
         }
 
         if (currentFieldCapacity != typicalFieldCapacity) {
-            log.info("typicalFieldCapacity not equal to currentFieldCapacity " + currentFieldCapacity + " != " + typicalFieldCapacity);
+            log.info("typicalFieldCapacity not equal to currentFieldCapacity " + currentFieldCapacity + " != " +
+                typicalFieldCapacity);
             return false;
         }
         return true;

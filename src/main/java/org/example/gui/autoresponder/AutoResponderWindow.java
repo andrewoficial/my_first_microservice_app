@@ -179,6 +179,7 @@ public class AutoResponderWindow extends JFrame {
                 }
             }
         });
+        listenerThread.setDaemon(true);
         listenerThread.start();
     }
 

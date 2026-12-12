@@ -1,14 +1,5 @@
 package org.example.services;
 
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.pooling.behavior.sync.AnswerSaverSync;
-import org.example.services.properties.MyProperties;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDateTime;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,6 +7,15 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+
+import java.time.LocalDateTime;
+
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.behavior.sync.AnswerSaverSync;
+import org.example.services.properties.MyProperties;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Тесты AnswerSaverSync — механизма синхронизации сохранения ответов от нескольких
@@ -25,6 +25,10 @@ import static org.mockito.Mockito.verify;
  * Окно синхронизации (SYNC_WINDOW) периодически сбрасывает историю сравнения.
  */
 public class AnswerSaverSyncTest {
+    private static final int N_1_200 = 1_200;
+    private static final int N_3 = 3;
+    private static final int N_5 = 5;
+    private static final int N_950_000 = 950_000;
 
     private static final LocalDateTime T0 = LocalDateTime.of(2026, 1, 1, 12, 0, 0);
     private static final LocalDateTime T10 = T0.plusSeconds(10);
@@ -37,8 +41,8 @@ public class AnswerSaverSyncTest {
     public void setUp() {
         properties = mock(MyProperties.class);
         storage = mock(AnswerStorage.class);
-        lenient().when(properties.getSyncSavingAnswerWindowMS()).thenReturn(950_000);
-        lenient().when(properties.getSyncSavingAnswerTimerLimitMS()).thenReturn(1_200);
+        lenient().when(properties.getSyncSavingAnswerWindowMS()).thenReturn(N_950_000);
+        lenient().when(properties.getSyncSavingAnswerTimerLimitMS()).thenReturn(N_1_200);
         sync = new AnswerSaverSync(properties, storage);
     }
 
@@ -91,10 +95,10 @@ public class AnswerSaverSyncTest {
 
         // Класс читает System.currentTimeMillis() напрямую (часы не инъектируются),
         // поэтому между вызовами должно реально пройти > 0 мс, иначе сброс окна не сработает
-        Thread.sleep(5);
+        Thread.sleep(N_5);
         assertTrue(resetting.shouldSaveAnswer(answerAt(T10, 1), 1));
 
-        Thread.sleep(5);
+        Thread.sleep(N_5);
         // Обычно T0 vs T10 — отказ, но окно сбросилось: thread 1 уже не в истории
         assertTrue(resetting.shouldSaveAnswer(answerAt(T0, 2), 2));
     }
@@ -112,7 +116,7 @@ public class AnswerSaverSyncTest {
     public void addAnswerSkipsRejected() {
         sync.addAnswer(answerAt(T0, 1), 1);
         sync.addAnswer(answerAt(T10, 2), 2); // далеко — отклонён
-        sync.addAnswer(answerAt(T10, 2), 3); // тоже далеко от thread 1
+        sync.addAnswer(answerAt(T10, 2), N_3); // тоже далеко от thread 1
 
         verify(storage, times(1)).addAnswer(any(DeviceAnswer.class));
     }

@@ -1,15 +1,5 @@
 package org.example.services.pooling.behavior.sync;
 
-import jakarta.annotation.PreDestroy;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.DeviceAnswer;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.loggers.DeviceLogger;
-import org.example.services.loggers.PoolLogger;
-import org.example.services.properties.MyProperties;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,16 +10,28 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import jakarta.annotation.PreDestroy;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.DeviceAnswer;
+import org.example.services.loggers.DeviceLogger;
+import org.example.services.loggers.PoolLogger;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.properties.MyProperties;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 @Slf4j
 @Service
 public class AnswerSaverSync {
+    private static final int N_1000 = 1000;
+
     private final ConcurrentMap<Integer, DeviceAnswer> lastAnswers = new ConcurrentHashMap<>();
     private final MyProperties properties;
     private final AnswerStorage answerStorage;
-    //private final long MAX_ALLOWED_DIFFERENCE = properties.getSyncSavingAnswerTimerLimitMS(); // Максимальный допустимый разброс
+    // private final long MAX_ALLOWED_DIFFERENCE = properties.getSyncSavingAnswerTimerLimitMS(); // Максимальный
+    // допустимый разброс
     private long MAX_ALLOWED_DIFFERENCE = 1200; // Максимальный допустимый разброс
     private long SYNC_WINDOW = 950000; // Длительность окна синхронизации
-
 
     private long currentSyncStart = System.currentTimeMillis(); // Начало текущего окна
 
@@ -69,9 +71,12 @@ public class AnswerSaverSync {
         long latestTime = answer.getAnswerReceivedTime().toEpochSecond(ZoneOffset.UTC);
         for (Map.Entry<Integer, DeviceAnswer> entry : lastAnswers.entrySet()) {
             if (!entry.getKey().equals(threadId)) {
-                long timeDiff = Math.abs(latestTime - entry.getValue().getAnswerReceivedTime().toEpochSecond(ZoneOffset.UTC)) * 1000; // мс
+                long timeDiff = Math.abs(latestTime -
+                    entry.getValue().getAnswerReceivedTime().toEpochSecond(ZoneOffset.UTC)) * N_1000;
+                // мс
                 if (timeDiff > MAX_ALLOWED_DIFFERENCE) {
-                    log.info("Ответ отклонен. Разница времени: " + timeDiff + " мс, предел: " + MAX_ALLOWED_DIFFERENCE + " мс.");
+                    log.info("Ответ отклонен. Разница времени: " + timeDiff + " мс, предел: " + MAX_ALLOWED_DIFFERENCE +
+                        " мс.");
                     return false;
                 }
             }
@@ -83,7 +88,8 @@ public class AnswerSaverSync {
         if (shouldSaveAnswer(answer, threadId)) {
             answerStorage.addAnswer(answer); // Хранилище ответов
             //log.info("Ответ сохранен для threadId: " + threadId);
-        } else {
+        }
+        else {
             //log.info("Ответ от threadId " + threadId + " отклонен.");
         }
     }
@@ -100,11 +106,13 @@ public class AnswerSaverSync {
             startWriterIfNeeded();
             try {
                 logQueue.put(new LogTask(answer, poolLogger, devLogger));
-            } catch (InterruptedException e) {
+            }
+            catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 log.warn("Не удалось поставить ответ в очередь логирования: поток прерван");
             }
-        } else {
+        }
+        else {
             //log.info("Ответ от threadId " + threadId + " отклонен для логирования.");
         }
     }
@@ -133,7 +141,8 @@ public class AnswerSaverSync {
                 // Троттлинг: партия записана — пауза, чтобы не долбить файловую систему
                 Thread.sleep(WRITE_THROTTLE_MS);
             }
-        } catch (InterruptedException e) {
+        }
+        catch (InterruptedException e) {
             Thread.currentThread().interrupt(); // shutdown — остаток допишет flushRemaining
         }
         flushRemaining();
@@ -147,7 +156,8 @@ public class AnswerSaverSync {
             if (task.devLogger() != null) {
                 task.devLogger().writeLine(task.answer());
             }
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             // Писатель не должен умирать от исключения одного логера
             log.warn("Ошибка записи ответа в лог: {}", e.getMessage());
         }
@@ -167,8 +177,9 @@ public class AnswerSaverSync {
         if (writerThread != null) {
             writerThread.interrupt();
             try {
-                writerThread.join(1000);
-            } catch (InterruptedException e) {
+                writerThread.join(N_1000);
+            }
+            catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         }
