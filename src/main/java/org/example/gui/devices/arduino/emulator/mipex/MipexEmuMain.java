@@ -1574,4 +1574,7 @@ public class MipexEmuMain {
             return new Cmd(key, label, null, true);
         }
     }
+    public void shutdown() {
+        closePort();
+    }
 }

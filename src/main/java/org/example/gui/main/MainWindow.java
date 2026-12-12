@@ -125,6 +125,7 @@ public class MainWindow extends JFrame implements Rendeble {
     private final AtomicInteger currentActiveClientId = new AtomicInteger();
     private final AtomicBoolean leftPanelRefreshQueued = new AtomicBoolean(false);
     private final Set<Integer> pendingLeftPanelClients = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean closeRequested = new AtomicBoolean(false);
     private boolean initialCalls = true;
 
     private boolean suppressConnectionTypeEvents = false;
@@ -220,7 +221,7 @@ public class MainWindow extends JFrame implements Rendeble {
             this.setIconImage(pic.getImage());
             log.debug("Установка картинки");
         }
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         super.pack();
         super.setVisible(true);
     }
@@ -843,17 +844,6 @@ public class MainWindow extends JFrame implements Rendeble {
 
         log.debug("Добавление слушателей действий");
 
-        this.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosed(WindowEvent windowEvent) {
-                saveParameters();
-                log.info("Выход из программы при активной вкладке:" + currentActiveTab);
-                anyPoolService.shutDownComDataCollectorThreadPool();
-                uiThPool.shutdownNow();
-                System.exit(0);
-            }
-        });
-
         jtpDevicesTerminal.addChangeListener(new ChangeListener() {
             public void stateChanged(ChangeEvent e) {
                 currentActiveTab.set(jtpDevicesTerminal.getSelectedIndex());
@@ -889,8 +879,8 @@ public class MainWindow extends JFrame implements Rendeble {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                anyPoolService.shutDownComDataCollectorThreadPool();
-                e.getWindow().dispose();
+                log.debug("Запрошено закрытие окна (windowClosing), активная вкладка={}", currentActiveTab.get());
+                handleWindowCloseRequest();
             }
         });
 
@@ -2109,6 +2099,44 @@ public class MainWindow extends JFrame implements Rendeble {
         prop.setTabCounter(currentTabCount.get());
         prop.setIdentAndTabBounding(answerStorage.getDeviceTabPair());
 
+    }
+
+    private void handleWindowCloseRequest() {
+        if (!closeRequested.compareAndSet(false, true)) {
+            log.debug("Повторный запрос закрытия окна проигнорирован");
+            return;
+        }
+        log.debug("Начинаю закрытие окна: сохраняю настройки и останавливаю службы");
+
+        // Close UI immediately so the window never "hangs" on X.
+        try {
+            setVisible(false);
+            dispose();
+        } catch (RuntimeException ex) {
+            log.warn("Ошибка при скрытии окна во время закрытия", ex);
+        }
+
+        Thread shutdownThread = new Thread(() -> {
+            try {
+                saveParameters();
+            } catch (RuntimeException ex) {
+                log.warn("Ошибка сохранения настроек при закрытии", ex);
+            }
+            try {
+                anyPoolService.shutDownComDataCollectorThreadPool();
+            } catch (RuntimeException ex) {
+                log.warn("Ошибка остановки пула при закрытии", ex);
+            }
+            try {
+                uiThPool.shutdownNow();
+            } catch (RuntimeException ex) {
+                log.warn("Ошибка остановки UI-пула при закрытии", ex);
+            }
+            log.info("Завершение приложения после закрытия окна (активная вкладка={})", currentActiveTab.get());
+            System.exit(0);
+        }, "app-shutdown");
+        shutdownThread.setDaemon(false);
+        shutdownThread.start();
     }
 
     /**

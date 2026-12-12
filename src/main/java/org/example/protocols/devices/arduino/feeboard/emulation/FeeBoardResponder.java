@@ -1,9 +1,9 @@
 package org.example.protocols.devices.arduino.feeboard.emulation;
 
-import org.example.services.utilites.MyUtilities;
-
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+
+import org.example.services.utilites.MyUtilities;
 
 /**
  * Минимальный имитатор ARD_FEE_BRD_METER (ccm_fee.md).
@@ -118,7 +118,7 @@ public class FeeBoardResponder {
         int hyd = (int) Math.round(humidityPct);
         int threV = (int) Math.round(consumerVolts * 100);
         int curOne = (int) Math.round(currentMa * 1000); // stored as mA*1000 in field with /1000 → A; use mA*1 for display in A scale of registry
-        // Registry divides cur fields by 1000 → treat raw as mA*1000 for milliamp display as A? 
+        // Registry divides cur fields by 1000 → treat raw as mA*1000 for milliamp display as A?
         // F units are " A" with divisor 1000, so raw 150 → 0.15 A if we want 150 mA.
         // User thinks in mA: currentMa=0.15 means 0.15 mA. For demo use currentMa as mA and store *100 so /1000 → mA/10...
         // Simpler: store as integer mA * 100 (CurrResF *100 per docs) for CurrRes, and cur fields similarly *100.
@@ -163,7 +163,8 @@ public class FeeBoardResponder {
         }
         try {
             return Integer.parseInt(p[1].trim());
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             return def;
         }
     }

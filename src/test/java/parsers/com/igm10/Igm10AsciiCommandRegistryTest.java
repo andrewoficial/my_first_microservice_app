@@ -82,8 +82,8 @@ public class Igm10AsciiCommandRegistryTest {
 
         assertNotNull(av);
         assertEquals(11, av.getCounter());
-        // term=275: 275^2 * (-6e-7) - 275 * 0.0249 + 122.08
-        assertEquals(275 * 275 * -0.0000006 - 275 * 0.0249 + 122.08, av.getValues()[0], 1e-9);
+        // term=275: 275^2 * (-6e-7) - 275 * 0.0249+122.08
+        assertEquals(275 * 275 * -0.0000006-275 * 0.0249+122.08, av.getValues()[0], 1e-9);
         assertEquals(" °C", av.getUnits()[0]);
         assertEquals(123.0, av.getValues()[1]);
         assertEquals(45.0, av.getValues()[2]);

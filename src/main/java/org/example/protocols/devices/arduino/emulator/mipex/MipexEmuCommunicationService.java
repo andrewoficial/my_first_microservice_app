@@ -1,13 +1,13 @@
 package org.example.protocols.devices.arduino.emulator.mipex;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Автономный COM-транспорт для ARD_MIPEX_EMU (ASCII, CR).
@@ -109,7 +109,8 @@ public final class MipexEmuCommunicationService {
             try {
                 readerThread.interrupt();
                 readerThread.join(1000);
-            } catch (InterruptedException ignored) {
+            }
+            catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
         }
@@ -179,11 +180,13 @@ public final class MipexEmuCommunicationService {
                             flushBuffer();
                             collecting = false;
                         }
-                    } else if (collecting && (now - lastByteAt > idleLimit)) {
+                    }
+                    else if (collecting && (now - lastByteAt > idleLimit)) {
                         flushBuffer();
                         collecting = false;
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     if (running) {
                         log.error("MipexEmu read error", e);
                     }
@@ -210,7 +213,8 @@ public final class MipexEmuCommunicationService {
                     .replace("\r\n", "\n")
                     .replace('\r', '\n')
                     .trim();
-        } else {
+        }
+        else {
             // strip trailing CR/LF only — preserve leading SO (0x0E) of F frames
             int end = data.length;
             while (end > 0 && (data[end - 1] == '\r' || data[end - 1] == '\n')) {
@@ -240,13 +244,15 @@ public final class MipexEmuCommunicationService {
                 hex.append(String.format("%02X ", b & 0xFF));
             }
             log.info("MipexEmu RX (bin): {}", hex.toString().trim());
-        } else {
+        }
+        else {
             log.info("MipexEmu RX: {}", logPreview);
         }
         for (Consumer<String> l : responseListeners) {
             try {
                 l.accept(text);
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("MipexEmu listener error: {}", ex.getMessage());
             }
         }

@@ -1,11 +1,9 @@
 package org.example.protocols.igm.igm10.ascii;
 
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.pooling.answers.AnswerValues;
+import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
+import static org.example.services.utilites.MyUtilities.isCorrectNumberFExceptMinus;
+
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
@@ -13,8 +11,12 @@ import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CoderResult;
 import java.util.ArrayList;
 import java.util.Arrays;
-import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
-import static org.example.services.utilites.MyUtilities.isCorrectNumberFExceptMinus;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 
 @Slf4j
 public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
@@ -93,7 +95,8 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
@@ -104,12 +107,14 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     value = (value*value*-0.0000006)-(value*0.0249)+122.08;
                     answerValues.addValue(value, " °C");
                     //System.out.println(termBM);
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " °C(ERR)");
                     // Баг №3 (исправлено 2026-12-01): маркер ошибки доезжает до вызывающего кода
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("Wrong isCorrectNumberF position (0)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " °C(ERR)");
                 // Баг №3 (исправлено 2026-12-01): маркер ошибки доезжает до вызывающего кода
@@ -126,7 +131,8 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     // Проверяем, что символ – цифра
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
@@ -135,11 +141,13 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                 // Применяем десятичный порядок для получения числа в формате 123.45
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 1(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("Wrong isCorrectNumberF position (1)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 1(ERR)");
                 return answerValues;
@@ -153,18 +161,21 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 2(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (2)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 2(ERR)");
                 return answerValues;
@@ -178,18 +189,21 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 3(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (3)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 3(ERR)");
                 return answerValues;
@@ -203,18 +217,21 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 4(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (4)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 4(ERR)");
                 return answerValues;
@@ -238,7 +255,8 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
@@ -247,11 +265,13 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                 if (success) {
                     value *= sign; // Умножаем значение на знак
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 5(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (5)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 5(ERR)");
                 return answerValues;
@@ -275,7 +295,8 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
@@ -284,11 +305,13 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                 if (success) {
                     value *= sign; // Умножаем значение на знак
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 6(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (6)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 6(ERR)");
                 return answerValues;
@@ -314,11 +337,13 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                 if (success) {
                     value = isNegative ? -value : value; // Применяем знак
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 7(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (7)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 7(ERR)");
                 return answerValues;
@@ -336,11 +361,13 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                 }
                 if (success) {
                     answerValues.addValue(value, " C0");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 8(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (8)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 8(ERR)");
                 return answerValues;
@@ -354,18 +381,21 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " C1");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 9(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (9)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 9(ERR)");
                 return answerValues;
@@ -386,7 +416,8 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     // Проверяем, что символ – цифра
                     if (b >= '0' && b <= '9') {
                         serialNumber = serialNumber * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         serialNumber = 0.0;
                         success = false;
                         break;
@@ -398,7 +429,7 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                 // Применяем десятичный порядок для получения числа в формате 123.45
                 if (success) {
                     //stat /= 1000.0; // Сдвигаем запятую на два знака влево
-                    if(answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null){
+                    if (answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null) {
                         answerValues.setDirection(answerStorage.getTabByIdent(String.valueOf(serialNumber)));
                     }
 
@@ -407,11 +438,13 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                     serialNumber = isNegative ? - serialNumber : serialNumber; // Применяем знак
                     answerValues.addValue(serialNumber, " SN");
                     //System.out.println(termBM);
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " SN (ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("Wrong isCorrectNumberF position (serialNumber) 61, 69 " + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " SN (ERR)");
                 return answerValues;
@@ -422,7 +455,8 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
 
             System.out.println("Answer size: " + answerValues.getCounter());
             return answerValues;
-        } else {
+        }
+        else {
 
             log.warn("Wrong answer length " + response.length);
             StringBuilder sb = new StringBuilder();
@@ -461,10 +495,10 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
     private AnswerValues parseTermQuestionCmd(byte[] response) {//
         AnswerValues answerValues = null;
         log.info("Proceed TERM? ");
-        if(response.length > 5 && response.length < 10){
+        if (response.length > 5 && response.length < 10) {
             ArrayList<Byte> cleanAnswer= new ArrayList<>();
             for (byte responseByte : response) {
-                if(responseByte > 32 && responseByte < 127)
+                if (responseByte > 32 && responseByte < 127)
                     cleanAnswer.add(responseByte);
                 //System.out.print(HexFormat.of().toHexDigits(lastAnswerByte) + " ");
             }
@@ -476,19 +510,21 @@ public class Igm10AsciiCommandRegistry extends DeviceCommandRegistry {
                 sb.append((char) aByte);
             }
 
-            try{
+            try {
                 Double answer = Double.parseDouble(sb.toString());
                 answer /= 100;
-                if(answer > 80 || answer < -80){
+                if (answer > 80 || answer < -80) {
                     log.warn("Wrong number size" + answer);
                     throw new NumberFormatException("Wrong number");
-                }else {
+                }
+                else {
                     answerValues = new AnswerValues(1);
                     answerValues.addValue(answer, "°С");
                     log.info("degree " + answer);
                 }
 
-            }catch (NumberFormatException ignored){
+            }
+            catch (NumberFormatException ignored) {
                 log.warn("Wrong number format" + sb.toString());
             }
         }

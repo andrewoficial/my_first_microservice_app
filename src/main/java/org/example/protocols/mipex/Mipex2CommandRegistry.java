@@ -1,16 +1,18 @@
 package org.example.protocols.mipex;
 
+import static org.example.services.utilites.MyUtilities.*;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.mipex.parsers.ZERO2Parser;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
-import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
-import static org.example.services.utilites.MyUtilities.*;
 
 @Slf4j
 public class Mipex2CommandRegistry extends DeviceCommandRegistry {
@@ -58,7 +60,7 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
     }
 
 
-    private AnswerValues parseFULUResponse(byte[] response){
+    private AnswerValues parseFULUResponse(byte[] response) {
         log.info("[mipex2:parse] ZERO2 -> parseFULUResponse, len={}", response.length);
         return this.fuluParser.parseZero2Response(response);
     }
@@ -100,9 +102,11 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
         AnswerValues answerValues = new AnswerValues(1);
         if (text.endsWith("OK")) {
             answerValues.addValue(1.0, "Result");
-        } else if (text.endsWith("FAULT")) {
+        }
+        else if (text.endsWith("FAULT")) {
             answerValues.addValue(-1.0, "Fault");
-        } else {
+        }
+        else {
             log.warn("[mipex2:parse] CALB неожиданный ответ [{}]", text);
             return null;
         }
@@ -161,7 +165,8 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
             answerValues.addValue(0.0, String.join(" ",
                     Arrays.copyOfRange(parts, 3, parts.length)));
             return answerValues;
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.warn("[mipex2:parse] ID? нечисловые SN/RX [{}]", Arrays.toString(parts));
             return null;
         }
@@ -207,7 +212,8 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
             AnswerValues answerValues = new AnswerValues(1);
             answerValues.addValue(Double.parseDouble(text), "SN");
             return answerValues;
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.warn("[mipex2:parse] SRAL? не число [{}]", text);
             return null;
         }
@@ -228,7 +234,8 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
             answerValues.addValue(Double.parseDouble(parts[1]), unit2);
             answerValues.addValue(Double.parseDouble(parts[2]), unit3);
             return answerValues;
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.warn("[mipex2:parse] {} нечисловые поля [{}]", marker, Arrays.toString(parts));
             return null;
         }
@@ -278,7 +285,8 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                 long raw = parseAsciiDigits(response, 1, 5);
                 value = (raw * raw * -0.00000002) - (raw * 0.0412) + 93.116;
                 answerValues.addValue(value, " °C");
-            } else {
+            }
+            else {
                 System.out.println("Wrong isCorrectNumberF position " + Arrays.toString(Arrays.copyOfRange(response, 1, 6)));
                 answerValues.addValue(-99.99, " °C(ERR)");
                 return null;
@@ -296,7 +304,8 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     // Проверяем, что символ – цифра
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
@@ -305,11 +314,13 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                 // Применяем десятичный порядок для получения числа в формате 123.45
                 if (success) {
                     answerValues.addValue(value, " St");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 1(ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 System.out.println("Wrong isCorrectNumberF position (1)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 1(ERR)");
                 return null;
@@ -324,18 +335,21 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Us");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 2(ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (2)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 2(ERR)");
                 return null;
@@ -350,18 +364,21 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Uref");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 3(ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (3)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 3(ERR)");
                 return null;
@@ -376,18 +393,21 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Stz0");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 4(ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (4)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 4(ERR)");
                 return null;
@@ -402,18 +422,21 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Stz");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 5(ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (5)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 5(ERR)");
                 return null;
@@ -428,19 +451,22 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Stzkt");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 6(ERR)");
                     return null;
                 }
 
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (6)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 6(ERR)");
                 return null;
@@ -455,18 +481,21 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Конц. заводск. калибровка (C0)");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 7(ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (7)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 7(ERR)");
                 return null;
@@ -481,18 +510,21 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Конц. пользов. калибровка (C1)");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 7(ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (8)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 8(ERR)");
                 return null;
@@ -507,18 +539,21 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Статус");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 9(ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (9)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 9(ERR)");
                 return null;
@@ -540,7 +575,8 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
                     // Проверяем, что символ – цифра
                     if (b >= '0' && b <= '9') {
                         serialNumber = serialNumber * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         serialNumber = 0.0;
                         success = false;
                         break;
@@ -557,22 +593,25 @@ public class Mipex2CommandRegistry extends DeviceCommandRegistry {
 
                     serialNumber = isNegative ? - serialNumber : serialNumber; // Применяем знак
                     answerValues.addValue(serialNumber, " SN");
-                    if(answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null){
+                    if (answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null) {
                         answerValues.setDirection(answerStorage.getTabByIdent(String.valueOf(serialNumber)));
                     }
                     //System.out.println(termBM);
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " SN (ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 System.out.println("Wrong isCorrectNumberF position (serialNumber)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " SN (ERR)");
                 return null;
             }
             value = 0.0;
             return answerValues;
-        } else {
+        }
+        else {
             System.out.println("Wrong answer length " + response.length);
             for (byte b : response) {
                 System.out.print(b + " ");

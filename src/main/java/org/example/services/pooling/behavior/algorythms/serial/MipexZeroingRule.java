@@ -2,7 +2,7 @@ package org.example.services.pooling.behavior.algorythms.serial;
 
 import org.example.protocols.device.SomeDevice;
 
-public class MipexZeroingRule implements ComRule {
+public class MipexZeroingRule implements ComRule  {
     @Override
     public String generateCommand() {
         return "ZERO2";
@@ -27,7 +27,6 @@ public class MipexZeroingRule implements ComRule {
     public RuleType getRuleType() {
         return null;
     }
-
 
     @Override
     public String getDescription() {

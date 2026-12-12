@@ -1,6 +1,11 @@
 package org.example.protocols.edwards;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public enum EdwardsAlert {
     NO_ALERT(0, "No Alert", "No Alert"),
@@ -121,7 +126,7 @@ public enum EdwardsAlert {
     }
 
     public static List<EdwardsAlert> getGaugeAlerts() {
-        return Arrays.asList(NO_GAUGE, UNKNOWN_7, NOT_SUPPORTED, NEW_ID, OVER_RANGE_10, 
+        return Arrays.asList(NO_GAUGE, UNKNOWN_7, NOT_SUPPORTED, NEW_ID, OVER_RANGE_10,
                            UNDER_RANGE_11, OVER_RANGE_12, ION_EM_TIMEOUT, NOT_STRUCK_14,
                            FILAMENT_FAIL_15, MAG_FAIL, STRIKER_FAIL, NOT_STRUCK_18,
                            FILAMENT_FAIL_19, CAL_ERROR, INITIALISING, EMISSION_ERROR,

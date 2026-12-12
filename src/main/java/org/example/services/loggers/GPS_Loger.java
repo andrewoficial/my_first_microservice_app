@@ -1,11 +1,19 @@
 package org.example.services.loggers;
 
-import org.example.services.pooling.answers.AnswerValues;
-
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
 
+import org.example.services.pooling.answers.AnswerValues;
+
 public class GPS_Loger {
+    private static final long L_300 = 300L;
+    private static final int N_3 = 3;
+
     private final String fileName;
     private File logFile;
     private Long dateTimeLastWrite = System.currentTimeMillis();
@@ -32,10 +40,12 @@ public class GPS_Loger {
                     initializeFile();
                     isFileInitialized = true;
                 }
-            } else {
+            }
+            else {
                 isFileInitialized = true; // Файл уже существует
             }
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             System.err.println("Ошибка создания файла: " + e.getMessage());
         }
     }
@@ -48,14 +58,15 @@ public class GPS_Loger {
     }
 
     public void writeLine(AnswerValues answer) {
-        if (answer == null || answer.getValues() == null || answer.getUnits() == null || answer.getValues().length < 2) {
+        if (answer == null || answer.getValues() == null || answer.getUnits() == null ||
+            answer.getValues().length < 2) {
             System.err.println("Некорректные данные AnswerValues");
             return;
         }
 
         // Формируем строку для записи: [lon, lat, "1"]
         StringBuilder line = new StringBuilder();
-        double lon = answer.getValues()[3]; // LON
+        double lon = answer.getValues()[N_3]; // LON
         double lat = answer.getValues()[2]; // LAT
         line.append("[")
                 .append(lon)
@@ -64,9 +75,10 @@ public class GPS_Loger {
                 .append(", \"1\"]");
 
         // Буферизация
-        if ((System.currentTimeMillis() - dateTimeLastWrite) < 300L) {
+        if ((System.currentTimeMillis() - dateTimeLastWrite) < L_300) {
             stringsBuffer.add(line.toString());
-        } else {
+        }
+        else {
             dateTimeLastWrite = System.currentTimeMillis();
             stringsBuffer.add(line.toString());
             appendToFile();
@@ -119,7 +131,8 @@ public class GPS_Loger {
             }
 
             stringsBuffer.clear();
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             System.err.println("Ошибка записи в файл: " + e.getMessage());
         }
     }

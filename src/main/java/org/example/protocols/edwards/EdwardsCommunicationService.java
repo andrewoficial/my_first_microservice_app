@@ -1,13 +1,14 @@
 package org.example.protocols.edwards;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.utilites.MyUtilities;
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class EdwardsCommunicationService {
@@ -73,11 +74,13 @@ public class EdwardsCommunicationService {
                             processBuffer(startTime);
                             collecting = false;
                         }
-                    } else if (collecting && (now - startTime > READ_TIMEOUT_MS * 3)) {
+                    }
+                    else if (collecting && (now - startTime > READ_TIMEOUT_MS * 3)) {
                         processBuffer(startTime);
                         collecting = false;
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     log.error("Read error", e);
                 }
             }

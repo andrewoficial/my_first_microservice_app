@@ -1,14 +1,14 @@
 package org.example.protocols.dvk.parsers;
 
+import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
+import static org.example.services.utilites.MyUtilities.parseAsciiDigits;
+
+import java.util.Arrays;
+
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.Arrays;
-
-import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
-import static org.example.services.utilites.MyUtilities.parseAsciiDigits;
 
 public class FULSParser {
     private static final Logger log = LoggerFactory.getLogger(FULSParser.class);
@@ -38,7 +38,8 @@ public class FULSParser {
                     responseString = responseString.substring(0, responseString.length() - 1);
                 }
             }
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("FULS parsing: Failed to convert response to string: {}", Arrays.toString(response));
             return null;
         }
@@ -62,7 +63,8 @@ public class FULSParser {
                 byte[] bytes = fieldValue.getBytes();
                 long raw = parseAsciiDigits(bytes, 0, bytes.length);
                 answerValues.addValue(raw, " Units");
-            } else {
+            }
+            else {
                 log.warn("FULS parsing: Wrong number format in position ({}): {}", field, fieldValue);
                 answerValues.addValue(-99.99, " " + field + "(ERR)");
                 return null;
@@ -83,7 +85,8 @@ public class FULSParser {
                 }
                 if (c >= '0' && c <= '9') {
                     serialNumber = serialNumber * 10 + (c - '0');
-                } else {
+                }
+                else {
                     success = false;
                     break;
                 }
@@ -95,12 +98,14 @@ public class FULSParser {
                 if (answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null) {
                     answerValues.setDirection(answerStorage.getTabByIdent(String.valueOf(serialNumber)));
                 }
-            } else {
+            }
+            else {
                 log.warn("FULS parsing: Invalid serial number format: {}", serialField);
                 answerValues.addValue(-88.88, " SN (ERR)");
                 return null;
             }
-        } else {
+        }
+        else {
             log.warn("FULS parsing: Wrong serial number format: {}", serialField);
             answerValues.addValue(-99.99, " SN (ERR)");
             return null;

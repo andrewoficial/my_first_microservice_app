@@ -4,9 +4,9 @@ package org.example.protocols.gpstest;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.SomeDevice;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
 
@@ -30,14 +30,14 @@ public class GPS_Test implements SomeDevice {
 
     private String devIdent = "GPS_Test";
 
-    public GPS_Test(){
+    public GPS_Test() {
         log.info("Создан объект протокола GPS_Test эмуляция");
         this.comPort = null;
         this.commandRegistry = new GpsTestCommandRegistry();
         this.commands = commandRegistry.getCommandList();
     }
 
-    public GPS_Test(SerialPort port){
+    public GPS_Test(SerialPort port) {
         log.info("Создан объект протокола GPS_Test");
         this.comPort = port;
         this.commandRegistry = new GpsTestCommandRegistry();
@@ -59,10 +59,11 @@ public class GPS_Test implements SomeDevice {
 
     @Override
     public void setCmdToSend(String str) {
-        if(str == null || str.isEmpty()){
+        if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        }else{
+        }
+        else {
             //Получает количесвто одидаемых байт
             expectedBytes = commands.getExpectedBytes(str); //ToDo распространить на сотальные девайсы
             cmdToSend = str;
@@ -72,7 +73,7 @@ public class GPS_Test implements SomeDevice {
 
 
     @Override
-    public int getExpectedBytes(){
+    public int getExpectedBytes() {
         return expectedBytes;
     }
 
@@ -101,7 +102,7 @@ public class GPS_Test implements SomeDevice {
         this.received = cnt;
     }
 
-    public void setReceived(String answer){
+    public void setReceived(String answer) {
         lastAnswerBytes = answer.getBytes();
         this.received = lastAnswerBytes.length;
     }
@@ -128,7 +129,7 @@ public class GPS_Test implements SomeDevice {
 
     @Override
     public void setLastAnswer(byte[] sb) {
-        if(sb == null || sb.length < 1){
+        if (sb == null || sb.length < 1) {
             log.error("Попытка задать в протокол пустой массив ответа");
         }
         lastAnswerBytes = sb;
@@ -141,7 +142,7 @@ public class GPS_Test implements SomeDevice {
     @Override
     public void parseData() {
         //log.info("GPS_Test start parse");
-        if(lastAnswerBytes != null && lastAnswerBytes.length > 0) {
+        if (lastAnswerBytes != null && lastAnswerBytes.length > 0) {
                 //log.info("GPS_Test run parse " + lastAnswerBytes.length);
                 answerValues = null; // Сброс предыдущих значений ответов
                 lastAnswer.setLength(0); //Очистка строкового представления ответа
@@ -149,14 +150,16 @@ public class GPS_Test implements SomeDevice {
                 //log.info("Run search pattern in string " + inputString);
                 //Костыль
                 boolean skipped = false;
-                if( ! inputString.isEmpty()){
-                    if(inputString.indexOf("RXP2P") > -1){
+                if ( ! inputString.isEmpty()) {
+                    if (inputString.indexOf("RXP2P") > -1) {
                         //log.info("Через костыль нашли паттерн для RAK");
                         answerValues = commands.getCommand("CEIVE TIME").getResult(lastAnswerBytes);
-                    }else if(inputString.indexOf("BYTE:") > -1){
+                    }
+                    else if (inputString.indexOf("BYTE:") > -1) {
                         //log.info("Через костыль нашли паттерн для EBYTE");
                         answerValues = commands.getCommand("BYTE:").getResult(lastAnswerBytes);
-                    }else if(inputString.indexOf("AK:OK") > -1 && inputString.indexOf("AK:OK") < 5){//Сообщение началось с "RAK:OK♥"
+                    }
+                    else if (inputString.indexOf("AK:OK") > -1 && inputString.indexOf("AK:OK") < 5) {//Сообщение началось с "RAK:OK♥"
                         //return;
                         lastAnswer.setLength(0);
                         lastAnswer.append(inputString.trim());
@@ -169,18 +172,20 @@ public class GPS_Test implements SomeDevice {
                 }
 
 
-                if(answerValues == null) {
+                if (answerValues == null) {
                     lastAnswer.setLength(0);
                     lastAnswer.append(clearMessage(inputString));
 
-                    if(skipped){
+                    if (skipped) {
 
-                    }else{
+                    }
+                    else {
                         log.info("GPS_Test Cant create answers obj (error in answer) " + lastAnswer);
                     }
 
-                }else{
-                    if(answerValues.getDirection() == -55) { // Магическое число, обозначающее необходимость ответа
+                }
+                else {
+                    if (answerValues.getDirection() == -55) { // Магическое число, обозначающее необходимость ответа
                         answerValues = new AnswerValues(1);
                         answerValues.setDirection(-55);
                         answerValues.addValue(-55, "NeedetString");
@@ -194,13 +199,14 @@ public class GPS_Test implements SomeDevice {
                     }
                     log.info("GPS_Test OK: " + lastAnswer);
                 }
-            }else {
+            }
+            else {
                 log.error("GPS_Test попытка обработки пустого ответа");
             }
     }
 
-    public String clearMessage(String message){
-        if(message == null){
+    public String clearMessage(String message) {
+        if (message == null) {
             return "";
         }
         String forReturn = message.replace("\r", "");
@@ -209,29 +215,30 @@ public class GPS_Test implements SomeDevice {
         forReturn = forReturn.trim();
         return forReturn;
     }
-    public String getAnswer(){
+    public String getAnswer() {
 
-        if(hasAnswer()) {
+        if (hasAnswer()) {
             String forReturn = lastAnswer.toString();
             received = 0;
             lastAnswerBytes = new byte[0];
             lastAnswer.setLength(0);
             return forReturn;
-        }else {
+        }
+        else {
             return null;
         }
     }
 
-    public boolean hasAnswer(){
+    public boolean hasAnswer() {
         return lastAnswerBytes != null && lastAnswerBytes.length > 0;
     }
 
     @Override
-    public boolean hasValue(){
+    public boolean hasValue() {
         return answerValues != null;
     }
 
-    public AnswerValues getValues(){
+    public AnswerValues getValues() {
         return this.answerValues;
     }
 }

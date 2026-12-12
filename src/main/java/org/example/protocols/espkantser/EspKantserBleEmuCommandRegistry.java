@@ -1,16 +1,16 @@
 package org.example.protocols.espkantser;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
 
 /**
  * Command registry for ESP_KANTSER_BLE_EMU (ESP32 Kantser BLE simulator).

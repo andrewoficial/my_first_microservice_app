@@ -9,13 +9,12 @@ import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.example.gui.autoresponder.DumpGenerator.safetyGetValue;
+
+import org.example.protocols.devices.dps.emulation.DpsEmulatorEngine;
+import org.example.protocols.devices.dps.emulation.DpsEmulatorState;
 
 @Slf4j
 public class DpsEmulatorWindow extends JFrame {
@@ -61,6 +60,7 @@ public class DpsEmulatorWindow extends JFrame {
     SerialPort comPort;
     private Thread listenerThread;
     private AtomicBoolean running = new AtomicBoolean(false);
+    private final DpsEmulatorEngine engine = new DpsEmulatorEngine();
 
     public DpsEmulatorWindow() {
         setTitle("DPS Emulator");
@@ -307,142 +307,59 @@ public class DpsEmulatorWindow extends JFrame {
                 }
             }
         });
+        listenerThread.setDaemon(true);
         listenerThread.start();
     }
 
     private void processPacket(byte[] packet) {
-        // Разбор пакета на команды и генерация ответов на основе текущих значений
-        int index = 0;
-        while (index < packet.length) {
-            if (packet[index] != (byte) 0xF1) {
-                index++;
-                continue;
+        DpsEmulatorState state = snapshotState();
+        DpsEmulatorEngine.HandleResult result = engine.handlePacket(packet, state);
+        if (!result.mutations.isEmpty()) {
+            for (DpsEmulatorEngine.StateMutation mutation : result.mutations) {
+                mutation.apply(state);
             }
-            if (index + 5 >= packet.length) break; // Min header + cs
-            byte cmd = packet[index + 1];
-            byte type = packet[index + 2];
-            byte len = packet[index + 3];
-            if (index + 4 + len + 1 > packet.length) break;
-            byte[] data = Arrays.copyOfRange(packet, index + 4, index + 4 + len);
-            // byte cs = packet[index + 4 + len]; // Можно проверить
-
-            byte[] response = generateResponse(cmd, type, data);
+            SwingUtilities.invokeLater(() -> applyStateToUi(state));
+        }
+        for (byte[] response : result.responses) {
             if (response != null) {
                 comPort.writeBytes(response, response.length);
                 LogUtil.logSent(jtaLog, response);
             }
-
-            index += 4 + len + 1;
         }
     }
 
-    private byte[] generateResponse(byte cmd, byte type, byte[] data) {
-        // Генерация ответа на основе type и текущих значений из полей
-        if (cmd == (byte) 0xA1) { // Get
-            byte[] respData;
-            switch (type) {
-                case (byte) 0xE1: // Status
-                    respData = new byte[]{(byte) Integer.parseInt(safetyGetValue(jtfStatus))};
-                    return buildResponse((byte) 0xA1, type, respData);
-                case (byte) 0xDE: // Model
-                    respData = jtfModel.getText().getBytes();
-                    return buildResponse((byte) 0xA1, type, respData);
-                case (byte) 0xE0: // SW Version
-                    respData = jtfSwVersion.getText().getBytes();
-                    return buildResponse((byte) 0xA1, type, respData);
-                case (byte) 0xDF: // HW Version
-                    respData = jtfHwVersion.getText().getBytes();
-                    return buildResponse((byte) 0xA1, type, respData);
-                case (byte) 0xFF: // Dump (custom, with values)
-                    try {
-                        respData = DumpGenerator.generateDump(this);
-                    } catch (IOException e) {
-                        log.error("Error generating dump", e);
-                        throw new RuntimeException(e);
-                    }
-                    return buildResponse((byte) 0xA1, type, respData);
-                case (byte) 0xC4: // Temp (example, add if needed)
-                    float temp = Float.parseFloat(safetyGetValue(jtfTemperature));
-                    respData = ByteUtils.floatToBytes(temp);
-                    return buildResponse((byte) 0xA1, type, respData);
-                case (byte) 0xC0: // Vin
-                    float vin = Float.parseFloat(safetyGetValue(jtfVin));
-                    return buildResponse((byte) 0xA1, type, ByteUtils.floatToBytes(vin));
+    private void applyStateToUi(DpsEmulatorState state) {
+        jtfVoltageSet.setText(String.format("%.3f", state.voltageSet));
+        jtfCurrentSet.setText(String.format("%.3f", state.currentSet));
+        jtfBrightness.setText(String.valueOf(state.brightness));
+        isPowerOutputOpen = state.powerOutputOpen;
+        isWakeUp = state.wakeUp;
+        updateIndicators();
+    }
 
-                case (byte) 0xE2: // Vout measured
-                    float vout = Float.parseFloat(safetyGetValue(jtfUpperLimitVoltage));
-                    return buildResponse((byte) 0xA1, type, ByteUtils.floatToBytes(vout));
-
-                case (byte) 0xE3: // Iout measured
-                    float iout = Float.parseFloat(safetyGetValue(jtfUpperLimitCurrent));
-                    return buildResponse((byte) 0xA1, type, ByteUtils.floatToBytes(iout));
-                case (byte) 0xD6: // A1 D6 — получение яркости
-                    int brightness = Integer.parseInt(safetyGetValue(jtfBrightness));
-                    respData = new byte[]{(byte) brightness};
-                    return buildResponse((byte) 0xA1, type, respData);
-
-                case (byte) 0xDB: // A1 DB — состояние выхода (boolean)
-                    respData = new byte[]{ (byte) (isPowerOutputOpen ? 0x01 : 0x00) };
-                    return buildResponse((byte) 0xA1, type, respData);
-
-                case (byte) 0xC3: // A1 C3 — выходные мощности 3 float LE
-                    respData = ByteBuffer.allocate(12)
-                            .order(ByteOrder.LITTLE_ENDIAN)
-                            .putFloat(Float.parseFloat(safetyGetValue(jtfMeasVoltOut)))
-                            .putFloat(Float.parseFloat(safetyGetValue(jtfMeasCurrentOut)))
-                            .putFloat(Float.parseFloat(safetyGetValue(jtfMeasWattOut)))
-                            .array();
-                    return buildResponse((byte)0xA1, type, respData);
-                default:
-                    return null;
-            }
-        } else if (cmd == (byte) 0xB1 || cmd == (byte) 0xC1) { // Set or special — echo or no response
-            if (cmd == (byte) 0xB1) {
-                switch (type) {
-                    case (byte) 0xC1: // set voltage
-                        float volt = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                        SwingUtilities.invokeLater(() -> jtfVoltageSet.setText(String.format("%.3f", volt)));
-                        return null;
-                    case (byte) 0xC2: // set current
-                        float curr = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                        SwingUtilities.invokeLater(() -> jtfCurrentSet.setText(String.format("%.3f", curr)));
-                        return null;
-                    case (byte) 0xD6: // brightness
-                        int bright = data[0] & 0xFF;
-                        SwingUtilities.invokeLater(() -> jtfBrightness.setText(String.valueOf(bright)));
-                        return null;
-                    case (byte) 0xDB: // PowerOutput
-                        isPowerOutputOpen = (data[0] == 0x01);
-                        SwingUtilities.invokeLater(this::updateIndicators);
-                        return null;
-                    default:
-                        return null;
-                }
-            } else if (cmd == (byte) 0xC1) {
-                if (type == (byte) 0x00) { // WakeUp
-                    isWakeUp = (data[0] == 0x01);
-                    SwingUtilities.invokeLater(this::updateIndicators);
-                    return null;
-                }
-            }
-            return null; // Or echo for confirmation
-        }
-        return null;
+    DpsEmulatorState snapshotState() {
+        DpsEmulatorState state = new DpsEmulatorState();
+        state.model = jtfModel.getText();
+        state.swVersion = jtfSwVersion.getText();
+        state.hwVersion = jtfHwVersion.getText();
+        state.voltageSet = Float.parseFloat(safetyGetValue(jtfVoltageSet));
+        state.currentSet = Float.parseFloat(safetyGetValue(jtfCurrentSet));
+        state.temperature = Float.parseFloat(safetyGetValue(jtfTemperature));
+        state.status = Integer.parseInt(safetyGetValue(jtfStatus));
+        state.vin = Float.parseFloat(safetyGetValue(jtfVin));
+        state.upperLimitVoltage = Float.parseFloat(safetyGetValue(jtfUpperLimitVoltage));
+        state.upperLimitCurrent = Float.parseFloat(safetyGetValue(jtfUpperLimitCurrent));
+        state.measCurrentOut = Float.parseFloat(safetyGetValue(jtfMeasCurrentOut));
+        state.measVoltOut = Float.parseFloat(safetyGetValue(jtfMeasVoltOut));
+        state.measWattOut = Float.parseFloat(safetyGetValue(jtfMeasWattOut));
+        state.brightness = Integer.parseInt(safetyGetValue(jtfBrightness));
+        state.wakeUp = isWakeUp;
+        state.powerOutputOpen = isPowerOutputOpen;
+        return state;
     }
 
     byte[] buildResponse(byte respCmd, byte type, byte[] data) {
-        byte len = (byte) data.length;
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        baos.write((byte) 0xF0); // Start recv
-        baos.write(respCmd);
-        baos.write(type);
-        baos.write(len);
-        try {
-            baos.write(data);
-        } catch (IOException ignored) {}
-        byte[] frame = baos.toByteArray();
-        byte cs = ByteUtils.calculateCs(frame);
-        return ByteUtils.concatenate(frame, new byte[]{cs});
+        return engine.buildResponse(respCmd, type, data);
     }
 
     public static void main(String[] args) {

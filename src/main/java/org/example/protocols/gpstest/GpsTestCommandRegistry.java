@@ -2,10 +2,10 @@ package org.example.protocols.gpstest;
 
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.services.loggers.GPS_Loger;
+import org.example.services.pooling.answers.AnswerValues;
 
 @Slf4j
 public class GpsTestCommandRegistry extends DeviceCommandRegistry {
@@ -64,13 +64,13 @@ public class GpsTestCommandRegistry extends DeviceCommandRegistry {
         int rssi = 0;
         int snr = 0;
         String inputString = byteArrayToString(response);
-        if(inputString == null){
+        if (inputString == null) {
             log.error("Прервана обработка сообщения для RAK из-за его неконсистентности");
             return null;
         }
 
         // ToDo реализовать эту отправку
-        if(! inputString.contains("RAK:")){
+        if (! inputString.contains("RAK:")) {
             log.warn("NEED send AT+PRECV=65535");
             //sendData("AT+PRECV=65535", strEndian, this.comPort, true, 5, this);
         }
@@ -79,7 +79,7 @@ public class GpsTestCommandRegistry extends DeviceCommandRegistry {
         String[] lines = inputString.split("EV");
         for (String line : lines) {
             //System.out.println("Run iter");
-            if(line == null || line.isEmpty()){
+            if (line == null || line.isEmpty()) {
                 continue;
             }
             if (line.contains("T:RXP2P")) {
@@ -100,7 +100,8 @@ public class GpsTestCommandRegistry extends DeviceCommandRegistry {
 
                 try {
                     rssi = Integer.parseInt(rssiPart.split(" ")[1]);
-                }catch (NumberFormatException e){
+                }
+                catch (NumberFormatException e) {
                     log.error("rssi Exception"+ e.getMessage());
                     rssi = 0;
                 }
@@ -109,20 +110,23 @@ public class GpsTestCommandRegistry extends DeviceCommandRegistry {
                     String snrStr = snrPart.split(" ")[1].trim();
                     snrStr = snrStr.replaceAll("[^-0-9]", "").replaceAll("(?<=.)-", "");
                     snr = Integer.parseInt(snrStr);
-                }catch (NumberFormatException e){
+                }
+                catch (NumberFormatException e) {
                     log.error("snr Exception"+ e.getMessage());
                     snr = 0;
                 }
 
-            } else if (line.startsWith("T:")) {
+            }
+            else if (line.startsWith("T:")) {
                 String payload = line.substring(line.indexOf("T:")+2);
                 //System.out.println("Payload RAK [" + payload + "]");
 
 
                 LoraMyGpsMessage loraMyGpsMessage = null;
-                try{
+                try {
                     loraMyGpsMessage = new LoraMyGpsMessage(payload);
-                }catch (IllegalArgumentException e){
+                }
+                catch (IllegalArgumentException e) {
                     log.error("Ошибка при обработке сообщения от RAK " + e.getMessage() + " обработка ответа прервана!");
                     return null;
                 }
@@ -130,7 +134,8 @@ public class GpsTestCommandRegistry extends DeviceCommandRegistry {
                 answerValues.addValue(rssi, "RSSI");
                 answerValues.addValue(snr, "SNR");
                 parsePayloadMyGpsMessage(loraMyGpsMessage, answerValues, FROM_RAK);
-            }else{
+            }
+            else {
                 //System.out.println("        Scip unknown str");
             }
         }
@@ -145,16 +150,17 @@ public class GpsTestCommandRegistry extends DeviceCommandRegistry {
         LoraMyGpsMessage loraMyGpsMessage = null;
 
         String inputString = byteArrayToString(response);
-        if(inputString == null){
+        if (inputString == null) {
             log.error("Прервана обработка сообщения для RAK из-за его неконсистентности");
             return null;
         }
         inputString = inputString.replace("EBYTE:", "");
         inputString = inputString.trim();
 
-        try{
+        try {
             loraMyGpsMessage = new LoraMyGpsMessage(inputString);
-        }catch (IllegalArgumentException e){
+        }
+        catch (IllegalArgumentException e) {
             log.error("Ошибка при обработке сообщения от EBYTE " + e.getMessage() + " обработка ответа прервана!");
             return null;
         }
@@ -172,12 +178,12 @@ public class GpsTestCommandRegistry extends DeviceCommandRegistry {
     }
 
 
-    private String byteArrayToString(byte [] toString){
-        if(toString == null){
+    private String byteArrayToString(byte [] toString) {
+        if (toString == null) {
             log.error("Попытка работы с null массивом сообщения MyGpsMessage");
             return null;
         }
-        if(toString.length < 1){
+        if (toString.length < 1) {
             log.error("Попытка работы с коротким сообщением MyGpsMessage");
             return null;
         }
@@ -206,17 +212,19 @@ public class GpsTestCommandRegistry extends DeviceCommandRegistry {
 
         ans.addValue(receivedLoraMessage.parseBatteryVoltage(), "bat, V"); //26..30
 
-        if(fromDevice == FROM_RAK){
+        if (fromDevice == FROM_RAK) {
             ans.addValue(66, "RAK");
             gpsLogerRak.writeLine(ans);
             //ans.setDirection(AnswerStorage.getTabByIdent(receivedLoraMessage.parseSerialNumber() + "_RAK"));
             //log.info("Присвоен id клиента " + AnswerStorage.getTabByIdent(receivedLoraMessage.parseSerialNumber() + "_RAK") + " по идентефикатору " + receivedLoraMessage.parseSerialNumber() + "_RAK");
-        }else if(fromDevice == FROM_EBYTE){
+        }
+        else if (fromDevice == FROM_EBYTE) {
             ans.addValue(66, "EBYTE");
             gpsLogerEbyte.writeLine(ans);
             //ans.setDirection(AnswerStorage.getTabByIdent(receivedLoraMessage.parseSerialNumber() + "_EBYTE"));
             //log.info("Присвоен id клиента " + AnswerStorage.getTabByIdent(receivedLoraMessage.parseSerialNumber() + "_RAK") + " по идентефикатору " + receivedLoraMessage.parseSerialNumber() + "_EBYTE");
-        }else{
+        }
+        else {
             ans.addValue(ans.getDirection(), "ERROR_TYPE");
         }
 

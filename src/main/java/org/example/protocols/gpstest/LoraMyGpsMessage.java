@@ -38,37 +38,37 @@ public class LoraMyGpsMessage {
         this.crcData = loraMessage.substring(30,34).toCharArray();
     }
 
-    public double parseLongitude(){
+    public double parseLongitude() {
         long longitude = parseHexValue(hexData, Field.LONGITUDE.start, Field.LONGITUDE.length);
         return convertCoordinate(longitude);
     }
 
-    public double parseLatitude(){
+    public double parseLatitude() {
         long latitude = parseHexValue(hexData, Field.LATITUDE.start, Field.LATITUDE.length);
         return convertCoordinate(latitude);
     }
 
-    public double parseActiveSatellites(){
+    public double parseActiveSatellites() {
         long activeSatellites = parseHexValue(hexData, Field.ACT_SATELLITES.start, Field.ACT_SATELLITES.length);
         return (double) activeSatellites;
     }
 
-    public double parseMessageNumber(){
+    public double parseMessageNumber() {
         long messageNumber = parseHexValue(hexData, Field.MESSAGE_NUM.start, Field.MESSAGE_NUM.length);
         return (double) messageNumber;
     }
 
-    public double parseTotalMessages(){
+    public double parseTotalMessages() {
         long messagesTotal = parseHexValue(hexData, Field.MESSAGES_TOTAL.start, Field.MESSAGES_TOTAL.length);
         return (double) messagesTotal;
     }
 
-    public double parseSerialNumber(){
+    public double parseSerialNumber() {
         long serialNumber = parseHexValue(hexData, Field.SERIAL_NUMBER.start, Field.SERIAL_NUMBER.length);
         return (double) serialNumber;
     }
 
-    public double parseBatteryVoltage(){
+    public double parseBatteryVoltage() {
         long batteryVoltage = parseHexValue(hexData, Field.SERIAL_NUMBER.start, Field.SERIAL_NUMBER.length);
         batteryVoltage /= 100;
         return (double) batteryVoltage;

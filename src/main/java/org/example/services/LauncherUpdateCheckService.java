@@ -1,13 +1,13 @@
 package org.example.services;
 
+import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.properties.MyProperties;
 import org.example.services.update.LauncherUpdater;
 import org.springframework.stereotype.Service;
-
-import java.nio.file.Path;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Тихий фоновый сервис проверки обновлений лаунчера.
@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Slf4j
 @Service
 public class LauncherUpdateCheckService {
+    private static final long L_60000 = 60000L;
 
     public enum Status {
         IDLE,
@@ -71,7 +72,7 @@ public class LauncherUpdateCheckService {
         if (!force && properties != null) {
             long last = properties.getLastLauncherUpdateCheckEpochMs();
             if (last > 0 && now - last < MIN_CHECK_INTERVAL_MS) {
-                long leftMin = (MIN_CHECK_INTERVAL_MS - (now - last)) / 60000L;
+                long leftMin = (MIN_CHECK_INTERVAL_MS - (now - last)) / L_60000;
                 log.debug("Проверка обновлений лаунчера пропущена (следующая через ~{} мин)", leftMin);
                 // Не оставляем IDLE, иначе UI-индикатор будет вечно ждать результата.
                 status = Status.UP_TO_DATE;
@@ -99,11 +100,13 @@ public class LauncherUpdateCheckService {
             if (result.updateAvailable) {
                 status = Status.UPDATE_AVAILABLE;
                 log.info("Найдено обновление лаунчера: {}", latestVersion);
-            } else {
+            }
+            else {
                 status = Status.UP_TO_DATE;
                 log.debug("Обновлений лаунчера не найдено");
             }
-        } catch (Throwable ex) {
+        }
+        catch (Throwable ex) {
             log.debug("Тихая проверка обновлений лаунчера не удалась: {}", ex.toString());
             latestVersion = "";
             status = Status.FAILED;

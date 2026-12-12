@@ -1,11 +1,11 @@
 package org.example.protocols.erstevak;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-
 import java.nio.charset.StandardCharsets;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
 
 /**
  * Команды Erstevak MTP4D (протокол Thyracont RS485 V1).
@@ -103,7 +103,8 @@ public class ErstevakMtp4dCommandRegistry extends DeviceCommandRegistry {
             AnswerValues answerValues = new AnswerValues(1);
             answerValues.addValue(value, unit);
             return answerValues;
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.warn("Erstevak MTP4D: не удалось разобрать значение '{}'", rsp);
             return null;
         }
@@ -122,7 +123,8 @@ public class ErstevakMtp4dCommandRegistry extends DeviceCommandRegistry {
             AnswerValues answerValues = new AnswerValues(1);
             answerValues.addValue(value, "");
             return answerValues;
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.warn("Erstevak MTP4D: не удалось разобрать калибровку '{}'", rsp);
             return null;
         }
@@ -141,7 +143,8 @@ public class ErstevakMtp4dCommandRegistry extends DeviceCommandRegistry {
             AnswerValues answerValues = new AnswerValues(1);
             answerValues.addValue(state, "");
             return answerValues;
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.warn("Erstevak MTP4D: не удалось разобрать состояние '{}'", rsp);
             return null;
         }

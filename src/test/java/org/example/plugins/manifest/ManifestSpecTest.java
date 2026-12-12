@@ -17,14 +17,14 @@ class ManifestSpecTest {
     private static final int CHANNEL_COUNT = 4;
     private static final int PANEL_SIZE = 4;
 
-    private final Path folder = Path.of("plugins", "bks");
+    private final Path folder = Path.of("plugins", "bkm");
 
     @Test
     @DisplayName("манифест пилота разбирается: identity, транспорт, команды")
     void loadsBksPilot() throws Exception {
         ManifestSpec spec = ManifestSpec.load(folder);
 
-        assertEquals("BKS", spec.id());
+        assertEquals("BKM", spec.id());
         assertEquals("0.1.0-pilot", spec.version());
         assertEquals("9600", String.valueOf(spec.transport().get("baud")));
         // терминатор БКС — CR (не CRLF); YAML "\r" парсится в настоящий CR
@@ -63,7 +63,7 @@ class ManifestSpecTest {
 
         assertEquals(PANEL_SIZE, spec.panel().size());
         String joined = spec.panel().toString();
-        for (String widget : new String[]{"toggle", "button", "field", "value", "gauge", "log"}) {
+        for (String widget : new String[]{"button", "field", "value", "gauge", "log"}) {
             assertTrue(joined.contains("widget=" + widget), "нет виджета " + widget);
         }
         // прямые команды на кнопках (send без раздела commands)

@@ -1,22 +1,23 @@
 package org.example.protocols.dynament;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandListClass;
-import org.example.protocols.device.NonAscii;
-import org.example.protocols.device.ProtocolComPort;
-import org.example.protocols.device.SomeDevice;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.*;
-import org.example.services.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.NonAscii;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
+import org.example.transport.serial.*;
 
 @Slf4j
 public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
@@ -81,7 +82,8 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             expectedBytes = commands.getExpectedBytes(str.split(" ")[0]); // Ignore params for expected
             cmdToSend = str;
         }
@@ -101,26 +103,31 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
 
         if ("getConc".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(0x01));
-        } else if ("getVersion".equals(cmdName)) {
+        }
+        else if ("getVersion".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(0x06));
-        } else if ("setZero".equals(cmdName)) {
+        }
+        else if ("setZero".equals(cmdName)) {
             bytesList.add(commandRegistry.buildWriteCommand(0x02, true));
             bytesList.add(commandRegistry.buildDataFrame(new byte[0]));
-        } else if ("setConc".equals(cmdName)) {
+        }
+        else if ("setConc".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setConc");
             }
             float value;
             try {
                 value = Float.parseFloat(parts[1]);
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 throw new IllegalArgumentException("Invalid value for setConc");
             }
             ByteBuffer bb = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value);
             byte[] valueBytes = bb.array();
             bytesList.add(commandRegistry.buildWriteCommand(0x03, true));
             bytesList.add(commandRegistry.buildDataFrame(valueBytes));
-        } else if ("searchBaudrate".equals(cmdName)) {
+        }
+        else if ("searchBaudrate".equals(cmdName)) {
             // Search is handled separately
             searchBaudrate();
             return new ArrayList<>();
@@ -146,7 +153,8 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
             // Flush or wait
             try {
                 Thread.sleep(100);
-            } catch (InterruptedException e) {
+            }
+            catch (InterruptedException e) {
                 // ignore
             }
             comPort.writeBytes(request, request.length);
@@ -163,7 +171,8 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
                     log.info("Found baudrate: " + baud);
                     return baud;
                 }
-            } else {
+            }
+            else {
                 log.info("[dynament:baud] " + baud + ": tx=[" + MyUtilities.bytesToHexString(request) + "] нет ответа");
             }
         }
@@ -241,7 +250,8 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
             lastAnswer.setLength(0);
             if (rawCmd == null) {
                 log.warn("RAW command is null");
-            } else {
+            }
+            else {
                 log.info("Отправленная команда RAW: " + MyUtilities.bytesToHexString(rawCmd));
             }
             log.info("Полученный ответ: " + MyUtilities.bytesToHexString(lastAnswerBytes));
@@ -268,15 +278,18 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
                         lastAnswer.append(answerValues.getValues()[i]);
                         lastAnswer.append("\t");
                     }
-                } else {
+                }
+                else {
                     lastAnswer.append(new String(MyUtilities.bytesToHexString(lastAnswerBytes)));
                     log.info("DYNAMENT Cant create answers obj (unknown command)");
                 }
-            } else {
+            }
+            else {
                 lastAnswer.append(new String(MyUtilities.bytesToHexString(lastAnswerBytes)));
                 log.info("DYNAMENT Cant create answers obj (unknown command)");
             }
-        } else {
+        }
+        else {
             log.info("DYNAMENT empty received");
         }
     }
@@ -286,7 +299,8 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }
@@ -301,7 +315,7 @@ public class Dynament implements SomeDevice, ProtocolComPort, NonAscii {
     }
 
     @Override
-    public boolean isASCII(){
+    public boolean isASCII() {
         return false;
     }
     public AnswerValues getValues() {

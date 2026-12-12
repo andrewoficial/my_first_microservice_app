@@ -1,17 +1,17 @@
 package org.example.protocols.dvk;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
+import org.example.protocols.BuiltInProtocolFactory;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
-import org.example.protocols.BuiltInProtocolFactory;
 import org.example.transport.serial.BaudRatesList;
 import org.example.transport.serial.DataBitsList;
 import org.example.transport.serial.ParityList;
 import org.example.transport.serial.StopBitsList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 class Dvk4rdProtocolTest {
 

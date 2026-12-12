@@ -1,16 +1,16 @@
 package org.example.protocols.cubic;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.utilites.MyUtilities;
+import static org.example.services.utilites.MyUtilities.getCubicUnits;
 
 import java.util.*;
 
-import static org.example.services.utilites.MyUtilities.getCubicUnits;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class CubicCommandRegistry extends DeviceCommandRegistry {
@@ -202,16 +202,16 @@ public class CubicCommandRegistry extends DeviceCommandRegistry {
     private AnswerValues parseMeasurementResponse(byte[] response) {
         if (response.length < 8 || response[0] != ACK || response[1] != 0x05 || response[2] != 0x01) {
             log.warn("CUBIC: Invalid measurement response");
-            if(response.length <  8)
+            if (response.length <  8)
                 log.info("response.length < 8" + response.length);
 
-            if(response[0] != ACK)
+            if (response[0] != ACK)
                 log.info("response[0] != ACK");
 
-            if(response[1] != 0x05)
+            if (response[1] != 0x05)
                 log.info("response[1] != 0x05");
 
-            if(response[2] != 0x01)
+            if (response[2] != 0x01)
                 log.info("response[2] != 0x01");
 
             return null;
@@ -278,11 +278,13 @@ public class CubicCommandRegistry extends DeviceCommandRegistry {
             if (Character.isDigit(c)) {
                 numericPart.append(c);
                 foundDigit = true;
-            } else if (c == '.' && foundDigit && !foundDot) {
+            }
+            else if (c == '.' && foundDigit && !foundDot) {
                 // Добавляем только первую точку для мажорной и минорной версии
                 numericPart.append(c);
                 foundDot = true;
-            } else if (foundDigit && (c == '.' || !Character.isDigit(c))) {
+            }
+            else if (foundDigit && (c == '.' || !Character.isDigit(c))) {
                 // Вторая точка или нецифровой символ — конец числовой последовательности
                 // (раньше вторая точка пропускалась и цифры за ней приклеивались:
                 // "V2.1.5" давал 2.15 вместо 2.1, баг №8)
@@ -304,7 +306,8 @@ public class CubicCommandRegistry extends DeviceCommandRegistry {
             if (parts.length == 1) {
                 // Только мажорная версия "1" -> 1.0
                 return Double.parseDouble(parts[0] + ".0");
-            } else if (parts.length >= 2) {
+            }
+            else if (parts.length >= 2) {
                 // Мажорная и минорная версия "1.2" -> 1.2
                 // Если минорная версия длинная, берем первые 2 цифры
                 String minor = parts[1];
@@ -313,7 +316,8 @@ public class CubicCommandRegistry extends DeviceCommandRegistry {
                 }
                 return Double.parseDouble(parts[0] + "." + minor);
             }
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.info("CUBIC: Cannot parse version number from: " + result);
         }
 
@@ -368,7 +372,8 @@ public class CubicCommandRegistry extends DeviceCommandRegistry {
                     String combined = lastThreeBuilder.toString();
                     numericValue = -Double.parseDouble(combined);
                     log.info("CUBIC: Combined last three values: " + combined + " -> " + numericValue);
-                } catch (NumberFormatException e) {
+                }
+                catch (NumberFormatException e) {
                     log.warn("CUBIC: Failed to parse combined serial number part: " + lastThreeBuilder.toString());
                 }
             }
@@ -377,7 +382,8 @@ public class CubicCommandRegistry extends DeviceCommandRegistry {
             answerValues.addValue(numericValue, fullSerial);
             return answerValues;
 
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("CUBIC: Error parsing serial number: " + e.getMessage());
             return null;
         }
@@ -450,7 +456,8 @@ public class CubicCommandRegistry extends DeviceCommandRegistry {
         double range;
         if (decimals == 0) {
             range = rawRange;
-        } else {
+        }
+        else {
             double divisor = Math.pow(10, decimals);
             range = rawRange / divisor;
         }
@@ -491,13 +498,15 @@ public class CubicCommandRegistry extends DeviceCommandRegistry {
                 log.warn("CUBIC: Checksum error in ACK");
             }
             answerValues.addValue(1.0, "Success");
-        } else if (responseType == NAK) {
+        }
+        else if (responseType == NAK) {
             if (response.length < 5 || response[1] != 0x02) {
                 log.warn("CUBIC: Invalid NAK response");
             }
             int errorCode = Byte.toUnsignedInt(response[3]);
             answerValues.addValue(-1.0, "Error: NAK, code " + errorCode);
-        } else {
+        }
+        else {
             answerValues.addValue(-1.0, "Error: Unexpected response type 0x" + Integer.toHexString(Byte.toUnsignedInt(responseType)));
         }
 

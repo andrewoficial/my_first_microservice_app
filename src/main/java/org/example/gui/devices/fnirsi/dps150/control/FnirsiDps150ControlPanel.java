@@ -63,6 +63,15 @@ public class FnirsiDps150ControlPanel extends JPanel {
             TYPE_IOUT_LIMIT, TYPE_TEMP, TYPE_OUTPUT, TYPE_BRIGHTNESS};
 
     private final FnirsiDps150CommunicationService service = new FnirsiDps150CommunicationService();
+
+    // запись в порт — вне EDT: блокирующий writeBytes замораживал интерфейс
+    private SkewButton openButton;
+    private final java.util.concurrent.ExecutorService txExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "Fnirsi-TX");
+                t.setDaemon(true);
+                return t;
+            });
     private final FnirsiDps150CommandRegistry registry = new FnirsiDps150CommandRegistry();
     private final Preferences prefs = Preferences.userRoot().node(PREFS_NODE);
 
@@ -148,11 +157,11 @@ public class FnirsiDps150ControlPanel extends JPanel {
         portRow.add(portCombo);
 
         portRow.add(Buttons.plain("Обновить"));
-        SkewButton open = Buttons.skewLeft("Открыть");
+        openButton = Buttons.skewLeft("Открыть");
         SkewButton close = Buttons.skewRight("Закрыть");
-        portRow.add(open);
+        portRow.add(openButton);
         portRow.add(close);
-        open.addActionListener(e -> openPort());
+        openButton.addActionListener(e -> openPort());
         close.addActionListener(e -> closePort());
         portRow.add(Box.createHorizontalStrut(12));
 
@@ -307,18 +316,24 @@ public class FnirsiDps150ControlPanel extends JPanel {
         if (portName == null || portName.startsWith("—")) {
             return;
         }
-        if (!service.open(portName)) {
-            appendLog("Не удалось открыть " + portName);
-            return;
-        }
-        prefs.put(PREFS_KEY_PORT, portName);
-        identityRequested = false;
-        startPolling();
+        // open/close порта блокирующие — на EDT замораживали интерфейс
+        openButton.setEnabled(false);
+        txExecutor.execute(() -> {
+            boolean opened = service.open(portName);
+            SwingUtilities.invokeLater(() -> openButton.setEnabled(true));
+            if (!opened) {
+                appendLog("Не удалось открыть " + portName);
+                return;
+            }
+            prefs.put(PREFS_KEY_PORT, portName);
+            identityRequested = false;
+            SwingUtilities.invokeLater(this::startPolling);
+        });
     }
 
     private void closePort() {
         stopPolling();
-        service.close();
+        txExecutor.execute(() -> service.close());
     }
 
     private void startPolling() {
@@ -341,14 +356,17 @@ public class FnirsiDps150ControlPanel extends JPanel {
         }
         if (!identityRequested) {
             identityRequested = true;
-            service.send(registry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_DEV_MODEL));
-            service.send(registry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_SW_VERSION));
-            service.send(registry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_HW_VERSION));
+            txExecutor.execute(() -> {
+                service.send(registry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_DEV_MODEL));
+                service.send(registry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_SW_VERSION));
+                service.send(registry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_HW_VERSION));
+            });
             return;
         }
         byte type = POLL_TYPES[pollIndex % POLL_TYPES.length];
         pollIndex++;
-        service.send(registry.buildReadCommand(type));
+        byte[] frame = registry.buildReadCommand(type);
+        txExecutor.execute(() -> service.send(frame));
     }
 
     // --------------------------------------------------------------- обмен
@@ -492,12 +510,14 @@ public class FnirsiDps150ControlPanel extends JPanel {
     private void sendFloat(byte type, float value, String commandName) {
         byte[] data = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value).array();
         appendLog(String.format("%s = %.2f", commandName, value));
-        service.send(registry.buildWriteCommand(type, data));
+        byte[] frame = registry.buildWriteCommand(type, data);
+        txExecutor.execute(() -> service.send(frame));
     }
 
     private void sendByte(byte type, byte value, String commandName) {
         appendLog(String.format("%s = %d", commandName, value & 0xFF));
-        service.send(registry.buildWriteCommand(type, new byte[]{value}));
+        byte[] frame = registry.buildWriteCommand(type, new byte[]{value});
+        txExecutor.execute(() -> service.send(frame));
     }
 
     private void appendLog(String line) {
@@ -507,6 +527,7 @@ public class FnirsiDps150ControlPanel extends JPanel {
 
     public void shutdown() {
         stopPolling();
+        txExecutor.shutdownNow();
         service.shutdown();
     }
 }

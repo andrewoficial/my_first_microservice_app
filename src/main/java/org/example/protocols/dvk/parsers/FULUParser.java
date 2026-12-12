@@ -1,13 +1,13 @@
 package org.example.protocols.dvk.parsers;
 
+import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
+
+import java.util.Arrays;
+
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.Arrays;
-
-import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
 
 public class FULUParser {
     private static final Logger log = LoggerFactory.getLogger(FULUParser.class);
@@ -37,7 +37,8 @@ public class FULUParser {
                     responseString = responseString.substring(0, responseString.length() - 1);
                 }
             }
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("FULU parsing: Failed to convert response to string: {}", Arrays.toString(response));
             return null;
         }
@@ -64,7 +65,8 @@ public class FULUParser {
                     char c = fieldValue.charAt(i);
                     if (c >= '0' && c <= '9') {
                         value = value * 10 + (c - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
@@ -72,12 +74,14 @@ public class FULUParser {
 
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     log.warn("FULU parsing: Invalid number format in position ({}): {}", field, fieldValue);
                     answerValues.addValue(-88.88, " " + field + "(ERR)");
                     return null;
                 }
-            } else {
+            }
+            else {
                 log.warn("FULU parsing: Wrong number format in position ({}): {}", field, fieldValue);
                 answerValues.addValue(-99.99, " " + field + "(ERR)");
                 return null;
@@ -98,7 +102,8 @@ public class FULUParser {
                 }
                 if (c >= '0' && c <= '9') {
                     serialNumber = serialNumber * 10 + (c - '0');
-                } else {
+                }
+                else {
                     success = false;
                     break;
                 }
@@ -110,12 +115,14 @@ public class FULUParser {
                 if (answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null) {
                     answerValues.setDirection(answerStorage.getTabByIdent(String.valueOf(serialNumber)));
                 }
-            } else {
+            }
+            else {
                 log.warn("FULU parsing: Invalid serial number format: {}", serialField);
                 answerValues.addValue(-88.88, " SN (ERR)");
                 return null;
             }
-        } else {
+        }
+        else {
             log.warn("FULU parsing: Wrong serial number format: {}", serialField);
             answerValues.addValue(-99.99, " SN (ERR)");
             return null;

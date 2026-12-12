@@ -1,13 +1,13 @@
 package org.example.protocols.devices.fnirsi.dps150.control;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * COM-транспорт панели управления FNIRSI DPS150 (бинарный протокол).
@@ -25,6 +25,7 @@ public class FnirsiDps150CommunicationService {
     private static final byte START_RECV = (byte) 0xF0;
     private static final int READ_TIMEOUT_MS = 20;
     private static final long FRAME_TIMEOUT_MS = 60;
+    private static final int WRITE_TIMEOUT_MS = 200;
 
     private SerialPort port;
     private volatile boolean running = false;
@@ -43,7 +44,9 @@ public class FnirsiDps150CommunicationService {
         port.setNumStopBits(SerialPort.ONE_STOP_BIT);
         port.setParity(SerialPort.NO_PARITY);
         port.setFlowControl(SerialPort.FLOW_CONTROL_DISABLED);
-        port.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, READ_TIMEOUT_MS, 0);
+        // таймаут записи 0 = блокирующая запись навсегда: на мёртвом порту
+        // замораживает поток отправки (в панели — EDT). 200 мс достаточно.
+        port.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS);
         if (!port.openPort()) {
             port = null;
             return false;
@@ -116,11 +119,13 @@ public class FnirsiDps150CommunicationService {
                             buffer.write(single[0]);
                         }
                         lastByteAt = now;
-                    } else if (collecting && (now - lastByteAt > FRAME_TIMEOUT_MS)) {
+                    }
+                    else if (collecting && (now - lastByteAt > FRAME_TIMEOUT_MS)) {
                         processBuffer();
                         collecting = false;
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     if (running) {
                         log.error("FnirsiDps150 client read error", e);
                     }
@@ -153,7 +158,8 @@ public class FnirsiDps150CommunicationService {
             for (Consumer<byte[]> listener : responseListeners) {
                 try {
                     listener.accept(frame);
-                } catch (Exception ignored) {
+                }
+                catch (Exception ignored) {
                     // один плохой слушатель не должен ронять разбор потока
                 }
             }
@@ -176,7 +182,8 @@ public class FnirsiDps150CommunicationService {
         for (Consumer<String> listener : logListeners) {
             try {
                 listener.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
                 // лог не должен ломать обмен
             }
         }
@@ -186,7 +193,8 @@ public class FnirsiDps150CommunicationService {
         for (Consumer<String> listener : statusListeners) {
             try {
                 listener.accept(status);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
                 // статус не должен ломать обмен
             }
         }

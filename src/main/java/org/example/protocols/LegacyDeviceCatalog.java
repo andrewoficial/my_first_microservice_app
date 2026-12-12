@@ -6,12 +6,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
+
 import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.Codec;
 import org.example.plugins.api.CommandSpec;
 import org.example.plugins.api.DeviceCatalog;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
 
 /**
  * Каталог встроенного прибора поверх старого command registry. Это read-only
@@ -68,14 +69,14 @@ final class LegacyDeviceCatalog implements DeviceCatalog {
             if (title == null || title.isBlank()) {
                 title = command.getMapKey();
             }
-            String id = command.getMapKey();
+            String commandId = command.getMapKey();
             // Modbus-протоколы IGM10/12 публикуют mapKey "001".."888",
             // а в GUI и правилах команда называется getConc/getVersion.
-            if (id != null && id.matches("\\d+")
+            if (commandId != null && commandId.matches("\\d+")
                     && command.getGuiName() != null && !command.getGuiName().isBlank()) {
-                id = command.getGuiName();
+                commandId = command.getGuiName();
             }
-            result.add(new CommandSpec(id, title, timeoutMs));
+            result.add(new CommandSpec(commandId, title, timeoutMs));
         }
         return List.copyOf(result);
     }

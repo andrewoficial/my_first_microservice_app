@@ -1,12 +1,11 @@
 package org.example.web.service;
 
-import org.springframework.stereotype.Service;
-
 import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+
+import org.springframework.stereotype.Service;
 
 @Service
 public class FilePathService {
@@ -24,7 +23,8 @@ public class FilePathService {
         String content;
         try {
             content = new String(Files.readAllBytes(Paths.get(logFile.getAbsolutePath())));
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             // Если чтение не удалось, возвращаем дефолтные данные
             content = "error in Java";
         }

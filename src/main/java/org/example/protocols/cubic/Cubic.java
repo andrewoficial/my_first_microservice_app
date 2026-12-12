@@ -1,21 +1,22 @@
 package org.example.protocols.cubic;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandListClass;
-import org.example.protocols.device.NonAscii;
-import org.example.protocols.device.ProtocolComPort;
-import org.example.protocols.device.SomeDevice;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.*;
-import org.example.services.utilites.MyUtilities;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.NonAscii;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
+import org.example.transport.serial.*;
 
 @Slf4j
 public class Cubic implements SomeDevice, ProtocolComPort, NonAscii {
@@ -77,7 +78,8 @@ public class Cubic implements SomeDevice, ProtocolComPort, NonAscii {
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             expectedBytes = commands.getExpectedBytes(str.split(" ")[0]);
             cmdToSend = str;
         }
@@ -93,29 +95,36 @@ public class Cubic implements SomeDevice, ProtocolComPort, NonAscii {
 
         if ("getConc".equals(cmdName)) {
             bytesList.add(commandRegistry.buildCommand(0x01, new byte[0]));
-        } else if ("getVersion".equals(cmdName)) {
+        }
+        else if ("getVersion".equals(cmdName)) {
             bytesList.add(commandRegistry.buildCommand(0x1E, new byte[0]));
-        } else if ("getSerial".equals(cmdName)) {
+        }
+        else if ("getSerial".equals(cmdName)) {
             bytesList.add(commandRegistry.buildCommand(0x1F, new byte[0]));
-        } else if ("getGasProperty".equals(cmdName)) {
+        }
+        else if ("getGasProperty".equals(cmdName)) {
             bytesList.add(commandRegistry.buildCommand(0x0D, new byte[0]));
-        } else if ("setZero".equals(cmdName)) {
+        }
+        else if ("setZero".equals(cmdName)) {
             bytesList.add(commandRegistry.buildCommand(0x4B, new byte[]{0x00, 0x00, 0x00}));
-        } else if ("setConc".equals(cmdName)) {
+        }
+        else if ("setConc".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setConc");
             }
             float value;
             try {
                 value = Float.parseFloat(parts[1]);
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 throw new IllegalArgumentException("Invalid value for setConc");
             }
             int intValue = Math.round(value); // Assume n=0
             byte df1 = (byte) ((intValue >> 8) & 0xFF);
             byte df2 = (byte) (intValue & 0xFF);
             bytesList.add(commandRegistry.buildCommand(0x03, new byte[]{df1, df2}));
-        } else if ("resetFactory".equals(cmdName)) {
+        }
+        else if ("resetFactory".equals(cmdName)) {
             bytesList.add(commandRegistry.buildCommand(0x4D, new byte[]{0x00}));
         }
         return bytesList;
@@ -228,16 +237,19 @@ public class Cubic implements SomeDevice, ProtocolComPort, NonAscii {
                         lastAnswer.append(answerValues.getValues()[i]);
                         lastAnswer.append("\t");
                     }
-                } else {
+                }
+                else {
                     lastAnswer.append(new String(lastAnswerBytes));
                     log.info("CUBIC Cant create answers obj (error in answer)");
                 }
-            } else {
+            }
+            else {
                 lastAnswer.setLength(0);
                 lastAnswer.append(MyUtilities.bytesToHexString(lastAnswerBytes));
                 log.info("CUBIC Cant create answers obj (unknown command)");
             }
-        } else {
+        }
+        else {
             log.info("CUBIC: empty received");
         }
     }
@@ -247,7 +259,8 @@ public class Cubic implements SomeDevice, ProtocolComPort, NonAscii {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }
@@ -262,7 +275,7 @@ public class Cubic implements SomeDevice, ProtocolComPort, NonAscii {
     }
 
     @Override
-    public boolean isASCII(){
+    public boolean isASCII() {
         return false;
     }
 

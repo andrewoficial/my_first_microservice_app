@@ -4,12 +4,12 @@ package org.example.protocols.ecttc290;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SlaveAddressable;
 import org.example.protocols.device.SomeDevice;
 import org.example.protocols.device.TemplatedAscii;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
 
@@ -41,14 +41,14 @@ public class ECT_TC290 implements SomeDevice, ProtocolComPort, TemplatedAscii, S
 
     private String devIdent = "ECT_TC290";
 
-    public ECT_TC290(){
+    public ECT_TC290() {
         log.info("Создан объект протокола ECT_TC290 эмуляция");
         this.comPort = null;
         this.commandRegistry = new EctTc290CommandRegistry();
         this.commands = commandRegistry.getCommandList();
     }
 
-    public ECT_TC290(SerialPort port){
+    public ECT_TC290(SerialPort port) {
         log.info("Создан объект протокола ECT_TC290");
         this.comPort = port;
         this.commandRegistry = new EctTc290CommandRegistry();
@@ -70,10 +70,11 @@ public class ECT_TC290 implements SomeDevice, ProtocolComPort, TemplatedAscii, S
 
     @Override
     public void setCmdToSend(String str) {
-        if(str == null || str.isEmpty()){
+        if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        }else{
+        }
+        else {
             //Адресный префикс — "@" + 1..2 цифры. Нормализуем к виду "@NN",
             //чтобы "1CRDG? 1" или "@1CRDG? 1" превратились в "@01CRDG? 1".
             String normalized = normalizeAddressPrefix(str);
@@ -113,7 +114,7 @@ public class ECT_TC290 implements SomeDevice, ProtocolComPort, TemplatedAscii, S
 
 
     @Override
-    public int getExpectedBytes(){
+    public int getExpectedBytes() {
         return expectedBytes;
     }
 
@@ -142,7 +143,7 @@ public class ECT_TC290 implements SomeDevice, ProtocolComPort, TemplatedAscii, S
         this.received = cnt;
     }
 
-    public void setReceived(String answer){
+    public void setReceived(String answer) {
         lastAnswerBytes = answer.getBytes();
         this.received = lastAnswerBytes.length;
     }
@@ -179,11 +180,11 @@ public class ECT_TC290 implements SomeDevice, ProtocolComPort, TemplatedAscii, S
     @Override
     public void parseData() {
         //System.out.println("ECT_TC290 run parse");
-        if(lastAnswerBytes != null && lastAnswerBytes.length > 0) {
+        if (lastAnswerBytes != null && lastAnswerBytes.length > 0) {
             lastAnswer.setLength(0); //Очистка строкового представления ответа
             if (commands.isKnownCommand(cmdToSend)) { //Проверка наличия команды в реестре команд
                 answerValues = commands.getCommand(cmdToSend).getResult(lastAnswerBytes); //Получение значений в ответе
-                if(answerValues != null){
+                if (answerValues != null) {
                     for (int i = 0; i < answerValues.getValues().length; i++) {
                         lastAnswer.append(answerValues.getValues()[i]);
                         lastAnswer.append(" ");
@@ -193,7 +194,8 @@ public class ECT_TC290 implements SomeDevice, ProtocolComPort, TemplatedAscii, S
                     //Добавление вывода в HEX находится тут
                     //lastAnswer.append("\n");
                     //lastAnswer.append(Arrays.toString(lastAnswerBytes));
-                }else{
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
@@ -202,7 +204,8 @@ public class ECT_TC290 implements SomeDevice, ProtocolComPort, TemplatedAscii, S
                     //lastAnswer.append(Arrays.toString(lastAnswerBytes));
                     log.info("ECT_TC290 Cant create answers obj (error in answer)");
                 }
-            }else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
@@ -211,32 +214,34 @@ public class ECT_TC290 implements SomeDevice, ProtocolComPort, TemplatedAscii, S
                 //lastAnswer.append(Arrays.toString(lastAnswerBytes));
                 log.info("ECT_TC290 Cant create answers obj (unknown command)");
             }
-        }else{
+        }
+        else {
             log.info("ECT_TC290 empty received");
         }
     }
 
 
-    public String getAnswer(){
-        if(hasAnswer()) {
+    public String getAnswer() {
+        if (hasAnswer()) {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        }else {
+        }
+        else {
             return null;
         }
     }
 
-    public boolean hasAnswer(){
+    public boolean hasAnswer() {
         return lastAnswerBytes != null && lastAnswerBytes.length > 0;
     }
 
     @Override
-    public boolean hasValue(){
+    public boolean hasValue() {
         return answerValues != null;
     }
 
-    public AnswerValues getValues(){
+    public AnswerValues getValues() {
         return this.answerValues;
     }
 }

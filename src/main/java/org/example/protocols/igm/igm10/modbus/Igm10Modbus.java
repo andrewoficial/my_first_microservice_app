@@ -1,21 +1,22 @@
 package org.example.protocols.igm.igm10.modbus;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.NonAscii;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SlaveAddressable;
 import org.example.protocols.device.SomeDevice;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.*;
 import org.example.services.utilites.MyUtilities;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import org.example.transport.serial.*;
 
 @Slf4j
 public class Igm10Modbus implements SomeDevice, ProtocolComPort, NonAscii, SlaveAddressable {
@@ -89,7 +90,8 @@ public class Igm10Modbus implements SomeDevice, ProtocolComPort, NonAscii, Slave
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             expectedBytes = commands.getExpectedBytes(str.split(" ")[0]);
             cmdToSend = str;
         }
@@ -115,28 +117,35 @@ public class Igm10Modbus implements SomeDevice, ProtocolComPort, NonAscii, Slave
 
         if ("getConc".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadHolding(6, 1));
-        } else if ("getVersion".equals(cmdName)) {
+        }
+        else if ("getVersion".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadHolding(16, 1));
-        } else if ("getSerial".equals(cmdName)) {
+        }
+        else if ("getSerial".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadHolding(1, 2));
-        } else if ("getGasProperty".equals(cmdName)) {
+        }
+        else if ("getGasProperty".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadHolding(3, 1)); // Gas type
             bytesList.add(commandRegistry.buildReadHolding(8, 1)); // Range
-        } else if ("setZero".equals(cmdName)) {
+        }
+        else if ("setZero".equals(cmdName)) {
             bytesList.add(commandRegistry.buildWriteSingle(6, 0xAAAA));
-        } else if ("setConc".equals(cmdName)) {
+        }
+        else if ("setConc".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setConc");
             }
             float value;
             try {
                 value = Float.parseFloat(parts[1]);
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 throw new IllegalArgumentException("Invalid value for setConc");
             }
             int intValue = Math.round(value * 10); // Assume %НКПР *10
             bytesList.add(commandRegistry.buildWriteSingle(6, intValue));
-        } else if ("resetFactory".equals(cmdName)) {
+        }
+        else if ("resetFactory".equals(cmdName)) {
             bytesList.add(commandRegistry.buildWriteSingle(6, 0xBBBB));
         }
         return bytesList;
@@ -211,9 +220,10 @@ public class Igm10Modbus implements SomeDevice, ProtocolComPort, NonAscii, Slave
         if (lastAnswerBytes != null && lastAnswerBytes.length > 0) {
             lastAnswer.setLength(0);
             boolean isKnown = false;
-            if(rawCmd == null){
+            if (rawCmd == null) {
                 log.warn("RAW command is null");
-            }else{
+            }
+            else {
                 log.info("Отправленная команда RAW: " + MyUtilities.bytesToHexString(rawCmd));
             }
             log.info("Полученный ответ     RAW: " + MyUtilities.bytesToHexString(lastAnswerBytes));
@@ -223,7 +233,7 @@ public class Igm10Modbus implements SomeDevice, ProtocolComPort, NonAscii, Slave
             if (rawCmd != null) {
                 for (SingleCommand value : commandsList.values()) {
                     log.info("Просматривваю " + MyUtilities.bytesToHexString(value.getBaseBody()) + " " + value.getGuiName());
-                    if (MyUtilities.compare(value.getBaseBody(), rawCmd, 1, false)){
+                    if (MyUtilities.compare(value.getBaseBody(), rawCmd, 1, false)) {
                         log.info("Found command for [" + value.getGuiName() + "]");
                         isKnown = true;
                         foundCommand = value;
@@ -241,16 +251,19 @@ public class Igm10Modbus implements SomeDevice, ProtocolComPort, NonAscii, Slave
                         lastAnswer.append("\t");
                         lastAnswer.append(answerValues.getUnits()[i]);
                     }
-                } else {
+                }
+                else {
                     lastAnswer.append(new String(lastAnswerBytes));
                     log.info("IGM10 Cant create answers obj (error in answer)");
                 }
-            } else {
+            }
+            else {
                 lastAnswer.setLength(0);
                 lastAnswer.append(MyUtilities.bytesToHexString(lastAnswerBytes));
                 log.warn("IGM10 Cant create answers obj (unknown command)");
             }
-        } else {
+        }
+        else {
             log.info("IGM10: empty received");
         }
     }
@@ -260,7 +273,8 @@ public class Igm10Modbus implements SomeDevice, ProtocolComPort, NonAscii, Slave
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }

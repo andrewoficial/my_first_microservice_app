@@ -1,5 +1,13 @@
 package org.example.web.controller;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.example.services.loggers.LogFolderService;
 import org.springframework.context.annotation.Profile;
@@ -14,14 +22,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-
 /**
  * Web-управление папкой логов: список, очистка, скачивание архивом.
  * Очистка — деструктивное действие и в SecurityConfig закрыта ролью ADMIN;
@@ -32,6 +32,9 @@ import java.util.List;
 @RequestMapping("/api/v1/logs")
 @RequiredArgsConstructor
 public class LogsController {
+
+    /** Минимальный размер хвоста лога, символов. */
+    private static final int MIN_TAIL_CHARS = 1000;
 
     private final LogFolderService logFolderService;
 
@@ -81,11 +84,12 @@ public class LogsController {
         }
         try {
             byte[] bytes = Files.readAllBytes(file);
-            int from = Math.max(0, bytes.length - Math.max(1000, tailChars));
+            int from = Math.max(0, bytes.length - Math.max(MIN_TAIL_CHARS, tailChars));
             String content = new String(bytes, from, bytes.length - from,
                     StandardCharsets.UTF_8);
             return java.util.Map.of("name", safeName, "content", content);
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             throw badRequest("Не удалось прочитать файл: " + e.getMessage());
         }
     }

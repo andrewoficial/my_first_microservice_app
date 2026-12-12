@@ -1,23 +1,14 @@
 package org.example.protocols.igm.igm10.modbus;
 
-import com.fazecast.jSerialComm.SerialPort;
-import org.example.protocols.device.NonAscii;
-import org.example.protocols.device.ProtocolComPort;
-import org.example.protocols.device.SlaveAddressable;
-import org.example.protocols.device.SomeDevice;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.igm.igm11.modbus.Igm11Modbus;
-import org.example.protocols.igm.igm11.modbus.Igm11ModbusCommandRegistry;
-import org.example.protocols.igm.igm12.modbus.Igm12Modbus;
-import org.example.protocols.igm.igm12.modbus.Igm12ModbusCommandRegistry;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.BaudRatesList;
-import org.example.transport.serial.DataBitsList;
-import org.example.transport.serial.ParityList;
-import org.example.transport.serial.StopBitsList;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -31,15 +22,24 @@ import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
+import com.fazecast.jSerialComm.SerialPort;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.NonAscii;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SlaveAddressable;
+import org.example.protocols.device.SomeDevice;
+import org.example.protocols.igm.igm11.modbus.Igm11Modbus;
+import org.example.protocols.igm.igm11.modbus.Igm11ModbusCommandRegistry;
+import org.example.protocols.igm.igm12.modbus.Igm12Modbus;
+import org.example.protocols.igm.igm12.modbus.Igm12ModbusCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.transport.serial.BaudRatesList;
+import org.example.transport.serial.DataBitsList;
+import org.example.transport.serial.ParityList;
+import org.example.transport.serial.StopBitsList;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Одна characterization-сетка на три почти одинаковых Modbus-устройства IGM10/11/12.
@@ -96,7 +96,8 @@ class IgmModbusFamilyCharacterizationTest {
             for (int i = 0; i < 8; i++) {
                 if ((value & 0x0001) != 0) {
                     value = (value >> 1) ^ 0xA001;
-                } else {
+                }
+                else {
                     value >>= 1;
                 }
             }
@@ -286,7 +287,8 @@ class IgmModbusFamilyCharacterizationTest {
         if (variant.supportsErrorWrite()) {
             assertEquals(-1.0, failed.getValues()[0]);
             assertEquals("Fail", failed.getUnits()[0]);
-        } else {
+        }
+        else {
             assertNull(failed);
         }
 

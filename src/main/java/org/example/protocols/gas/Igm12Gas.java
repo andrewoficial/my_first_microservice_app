@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
  */
 public enum Igm12Gas {
     // Format: GAS(CODE, NAME, FORMULA, TYPE, RANGE, PARAM1, PARAM2, PARAM3)
-    
+
     // Code 000-009
     METHANE_000(0, "Метан", "CH4", GasType.M, 9999, 2, 1.000000000, 1.000000000),
     METHANE_001(1, "Метан", "CH4", GasType.M, 440, 1, 1.000000000, 1.000000000),
@@ -22,7 +22,7 @@ public enum Igm12Gas {
     PENTANE_007(7, "Пентан", "С5Н12", GasType.M, 110, 1, 0.000000000, 1.000000000),
     CYCLOPENTANE_008(8, "Циклопентан", "С5Н10", GasType.M, 100, 1, 1.000000000, 1.000000000),
     HEXANE_009(9, "Гексан", "С6Н14", GasType.M, 100, 1, 0.000000000, 1.000000000),
-    
+
     // Code 010-019
     CYCLOHEXANE_010(10, "Циклогексан", "С6Н12", GasType.M, 100, 1, 1.000000000, 1.000000000),
     ETHYLENE_011(11, "Этилен", "С2Н4", GasType.M, 230, 1, 1.000000000, 1.000000000),
@@ -34,7 +34,7 @@ public enum Igm12Gas {
     BENZENE_017(17, "Бензол", "С6Н6", GasType.M, 120, 1, 1.000000000, 1.000000000),
     ETHYLBENZENE_018(18, "Этилбензол", "С8Н10", GasType.M, 80, 1, 0.000000000, 1.000000000),
     ACETONE_019(19, "Ацетон", "СН3СОСН3", GasType.M, 250, 1, 1.000000000, 1.000000000),
-    
+
     // Code 020-029
     P_XYLENE_020(20, "П-Ксилол", "P-С8Н10", GasType.M, 90, 1, 1.000000000, 1.000000000),
     O_XYLENE_021(21, "О-Ксилол", "O-С8Н10", GasType.M, 100, 1, 1.000000000, 1.000000000),
@@ -46,7 +46,7 @@ public enum Igm12Gas {
     NITROGEN_DIOXIDE_027(27, "Диоксид азота", "NO2", GasType.E, 20000, 1, 1.000000000, 1.000000000),
     CHLORINE_028(28, "Хлор", "CL2", GasType.E, 2000, 1, 1.000000000, 1.000000000),
     AMMONIA_029(29, "Аммиак", "NH3", GasType.E, 1000, 0, 1.000000000, 1.000000000),
-    
+
     // Code 030-039
     NITRIC_OXIDE_030(30, "Оксид азота", "NO", GasType.E, 2000, 0, 1.000000000, 1.000000000),
     HYDROGEN_CYANIDE_031(31, "Циановодород", "HCN", GasType.E, 1000, 1, 1.000000000, 1.000000000),
@@ -58,7 +58,7 @@ public enum Igm12Gas {
     MONOETHANOLAMINE_037(37, "Моноэтаноламин", "C2H7NO", GasType.P, 200, 2, 1.000000000, 1.000000000),
     PID1_038(38, "PID1", "PID1", GasType.P, 1000, 1, 1.000000000, 1.000000000),
     BUTYL_ACETATE_039(39, "Бутилацетат", "C6H12O2", GasType.M, 120, 1, 1.474836470, 1.000000000),
-    
+
     // Code 040-049
     BUTADIENE_040(40, "Бутадиен-1,3", "СН2=СНСН=СН2", GasType.M, 140, 1, 0.000000000, 1.000000000),
     HEXENE_041(41, "Гексен-1", "С6Н12", GasType.M, 120, 1, 0.000000000, 1.000000000),
@@ -70,7 +70,7 @@ public enum Igm12Gas {
     PID3_047(47, "PID3", "PID3", GasType.P, 1000, 3, 1.000000000, 1.000000000),
     ISOPENTANE_048(48, "Изопентан", "i-C5H12", GasType.M, 130, 1, 0.000000000, 1.000000000),
     ETHYLENE_OXIDE_049(49, "Этиленоксид", "C2H4O", GasType.M, 260, 1, 1.000000000, 1.000000000),
-    
+
     // Code 050-059
     ARSINE_050(50, "Арсин", "AsH3", GasType.E, 100, 2, 1.000000000, 1.000000000),
     PHOSPHINE_051(51, "Фосфин", "PH3", GasType.E, 30000, 2, 1.000000000, 1.000000000),
@@ -82,7 +82,7 @@ public enum Igm12Gas {
     FORMALDEHYDE_057(57, "Формальдегид", "CH2O", GasType.E, 100, 1, 1.000000000, 1.000000000),
     ETHYL_MERCAPTAN_058(58, "Этилмеркаптан", "C2H5SH", GasType.E, 140, 1, 1.000000000, 1.000000000),
     ETHYLENE_OXIDE_PDK_059(59, "Этиленоксид(ПДК)", "C2H4O", GasType.E, 1000, 1, 1.000000000, 1.000000000),
-    
+
     // Code 060-069
     ETHYLENE_PDK_060(60, "Этилен(ПДК)", "C2H4", GasType.E, 1000, 1, 1.000000000, 1.000000000),
     ETHANOL_PDK_061(61, "Этанол(ПДК)", "C2H5OH", GasType.E, 2000, 1, 1.000000000, 1.000000000),
@@ -94,7 +94,7 @@ public enum Igm12Gas {
     ETHYL_ACETATE_067(67, "Этилацетат", "CH3COOCH2CH3", GasType.M, 220, 1, 1.000000000, 1.000000000),
     WHITE_SPIRIT_068(68, "Уайт-спирит", "Нефрас-С4", GasType.M, 140, 1, 1.000000000, 1.000000000),
     FUEL_RD_069(69, "Топливо РД", "ТРД", GasType.M, 100, 1, 1.000000000, 1.000000000),
-    
+
     // Code 070-079
     AVIATION_GASOLINE_070(70, "Бензин авиационный", "БА", GasType.M, 600, 1, 1.000000000, 1.000000000),
     UNLEADED_GASOLINE_071(71, "Бензин неэтилированный", "БНЭ", GasType.M, 100, 1, 1.000000000, 1.000000000),
@@ -106,7 +106,7 @@ public enum Igm12Gas {
     CYCLOPROPANE_077(77, "Циклопропан", "C3H6", GasType.M, 240, 1, 1.000000000, 1.000000000),
     DIETHYL_ETHER_078(78, "Диэтиловый эфир", "C4H10O", GasType.M, 170, 1, 1.000000000, 1.000000000),
     PROPYLENE_OXIDE_079(79, "Пропиленоксид", "C3H6O", GasType.M, 190, 1, 1.000000000, 1.000000000),
-    
+
     // Code 080-088
     CHLOROBENZENE_080(80, "Хлорбензол", "C6H5CL", GasType.M, 130, 1, 1.000000000, 1.000000000),
     BUTANOL_2METHYL_2PROPANOL_081(81, "2-Метил-2-Пропанол", "(CH3)3COH", GasType.M, 180, 1, 1.000000000, 1.000000000),
@@ -117,7 +117,7 @@ public enum Igm12Gas {
     HYDROCARBONS_C3H8_TK_086(86, "Сумма CxHy по C3H8 (ТК)", "CxHy", GasType.T, 170, 2, 1.000000000, 1.000000000),
     FLUORINE_087(87, "Фтор", "F2", GasType.E, 100, 2, 1.000000000, 1.000000000),
     DICHLOROETHANE_1_2_088(88, "1,2-Дихлорэтан", "C2H4Cl2", GasType.M, 620, 1, 0.000000000, 1.000000000);
-    
+
     private final int code;
     private final String name;
     private final String formula;
@@ -126,15 +126,15 @@ public enum Igm12Gas {
     private final int param1;
     private final double param2;
     private final double param3;
-    
+
     private static final Igm12Gas[] BY_CODE = new Igm12Gas[89];
-    
+
     static {
         for (Igm12Gas gas : values()) {
             BY_CODE[gas.code] = gas;
         }
     }
-    
+
     Igm12Gas(int code, String name, String formula, GasType type, int range, int param1, double param2, double param3) {
         this.code = code;
         this.name = name;
@@ -145,7 +145,7 @@ public enum Igm12Gas {
         this.param2 = param2;
         this.param3 = param3;
     }
-    
+
     // Getters
     public int getCode() { return code; }
     public String getName() { return name; }
@@ -155,10 +155,10 @@ public enum Igm12Gas {
     public int getParam1() { return param1; }
     public double getParam2() { return param2; }
     public double getParam3() { return param3; }
-    
+
     /**
      * Returns gas information by code (0-88)
-     * 
+     *
      * @param code gas code (0-88)
      * @return Igm10Gas instance or null if code is invalid
      */
@@ -168,10 +168,10 @@ public enum Igm12Gas {
         }
         return BY_CODE[code];
     }
-    
+
     /**
      * Returns gas name by code
-     * 
+     *
      * @param code gas code (0-88)
      * @return gas name or "Unknown" if code is invalid
      */
@@ -179,10 +179,10 @@ public enum Igm12Gas {
         Igm12Gas gas = byCode(code);
         return gas != null ? gas.getName() : "Unknown";
     }
-    
+
     /**
      * Returns all gases filtered by type
-     * 
+     *
      * @param type gas type to filter by
      * @return list of gases of specified type
      */

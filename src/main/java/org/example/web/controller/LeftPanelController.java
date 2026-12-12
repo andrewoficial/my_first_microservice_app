@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+
 import lombok.RequiredArgsConstructor;
 import org.example.services.LeftPanelService;
 import org.example.services.uiagnistic.SerialLifecycleService;
@@ -130,11 +131,14 @@ public class LeftPanelController {
     private <T> T webCall(java.util.function.Supplier<T> action) {
         try {
             return action.get();
-        } catch (NoSuchElementException e) {
+        }
+        catch (NoSuchElementException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
-        } catch (IllegalStateException e) {
+        }
+        catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }
     }

@@ -486,6 +486,7 @@ public class DpsEmulatorWindowOld extends JFrame {
                 }
             }
         });
+        listenerThread.setDaemon(true);
         listenerThread.start();
     }
 

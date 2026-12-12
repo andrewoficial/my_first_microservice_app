@@ -1,13 +1,14 @@
 package org.example.protocols.edwards;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
 
 public enum EdwardsPriority {
     OK(0, "OK", "No issues"),
     WARNING(1, "Warning", "Warning condition"),
     ALARM_LOW(2, "Alarm Low", "Low priority alarm"),
     ALARM_HIGH(3, "Alarm High", "High priority alarm"),
-    
+
     UNKNOWN_PRIORITY(-1, "Unknown", "Unknown priority");
 
     private final int code;

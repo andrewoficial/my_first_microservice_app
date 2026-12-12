@@ -76,7 +76,7 @@ public class FnirsiDps150CommandRegistryTest {
         assertEquals(1, frame[3]);
         assertEquals(0, frame[4]);
         // CS = сумма байтов [2..len) mod 256: TYPE + len + data
-        int cs = ((0xDE & 0xFF) + 0x01 + 0x00) % 256;
+        int cs = ((0xDE & 0xFF) + 0x01+0x00) % 256;
         assertEquals((byte) cs, frame[frame.length - 1]);
     }
 
@@ -248,7 +248,7 @@ public class FnirsiDps150CommandRegistryTest {
         assertNotNull(av);
         assertEquals(-1.0, av.getValues()[0]);
         // hex-строка: 139 байт по "XX " минус последний разделитель
-        assertEquals(139 * 3 - 1, av.getUnits()[0].length());
+        assertEquals(139 * 3-1, av.getUnits()[0].length());
     }
 
     // ------------------------------------------------------------------

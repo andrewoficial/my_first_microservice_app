@@ -1,6 +1,11 @@
 package org.example.protocols.edwards;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public enum EdwardsState {
     // Основные состояния устройства (раздел 1.7.6)
@@ -93,7 +98,7 @@ public enum EdwardsState {
     }
 
     public static List<EdwardsState> getPumpStates() {
-        return Arrays.asList(STOPPED, STARTING_DELAY, STOPPING_SHORT_DELAY, STOPPING_NORMAL_DELAY, 
+        return Arrays.asList(STOPPED, STARTING_DELAY, STOPPING_SHORT_DELAY, STOPPING_NORMAL_DELAY,
                            RUNNING, ACCELERATING, FAULT_BRAKING, BRAKING);
     }
 

@@ -4,9 +4,9 @@ package org.example.protocols.demo;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.SomeDevice;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
 
@@ -29,14 +29,14 @@ public class DEMO_PROTOCOL implements SomeDevice {
 
     private String devIdent = "DEMO_PROTOCOL";
 
-    public DEMO_PROTOCOL(){
+    public DEMO_PROTOCOL() {
         log.info("Создан объект протокола DEMO_PROTOCOL эмуляция");
         this.comPort = null;
         this.commandRegistry = new DemoProtocolCommandRegistry();
         this.commands = commandRegistry.getCommandList();
     }
 
-    public DEMO_PROTOCOL(SerialPort port){
+    public DEMO_PROTOCOL(SerialPort port) {
         log.info("Создан объект протокола DEMO_PROTOCOL");
         this.comPort = port;
         this.commandRegistry = new DemoProtocolCommandRegistry();
@@ -58,10 +58,11 @@ public class DEMO_PROTOCOL implements SomeDevice {
 
     @Override
     public void setCmdToSend(String str) {
-        if(str == null || str.isEmpty()){
+        if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        }else{
+        }
+        else {
             //Получает количесвто одидаемых байт
             expectedBytes = commands.getExpectedBytes(str); //ToDo распространить на сотальные девайсы
             cmdToSend = str;
@@ -70,7 +71,7 @@ public class DEMO_PROTOCOL implements SomeDevice {
 
 
     @Override
-    public int getExpectedBytes(){
+    public int getExpectedBytes() {
         return expectedBytes;
     }
 
@@ -99,7 +100,7 @@ public class DEMO_PROTOCOL implements SomeDevice {
         this.received = cnt;
     }
 
-    public void setReceived(String answer){
+    public void setReceived(String answer) {
         lastAnswerBytes = answer.getBytes();
         this.received = lastAnswerBytes.length;
     }
@@ -136,11 +137,11 @@ public class DEMO_PROTOCOL implements SomeDevice {
     @Override
     public void parseData() {
         //System.out.println("DEMO_PROTOCOL run parse");
-        if(lastAnswerBytes != null && lastAnswerBytes.length > 0) {
+        if (lastAnswerBytes != null && lastAnswerBytes.length > 0) {
             lastAnswer.setLength(0); //Очистка строкового представления ответа
             if (commands.isKnownCommand(cmdToSend)) { //Проверка наличия команды в реестре команд
                 answerValues = commands.getCommand(cmdToSend).getResult(lastAnswerBytes); //Получение значений в ответе
-                if(answerValues != null){
+                if (answerValues != null) {
                     for (int i = 0; i < answerValues.getValues().length; i++) {
                         lastAnswer.append(answerValues.getValues()[i]);
                         lastAnswer.append(" ");
@@ -148,7 +149,8 @@ public class DEMO_PROTOCOL implements SomeDevice {
                     //Добавление вывода в HEX находится тут
                     //lastAnswer.append("\n");
                     //lastAnswer.append(Arrays.toString(lastAnswerBytes));
-                }else{
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
@@ -157,7 +159,8 @@ public class DEMO_PROTOCOL implements SomeDevice {
                     //lastAnswer.append(Arrays.toString(lastAnswerBytes));
                     log.info("DEMO_PROTOCOL Cant create answers obj (error in answer)");
                 }
-            }else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
@@ -166,32 +169,34 @@ public class DEMO_PROTOCOL implements SomeDevice {
                 //lastAnswer.append(Arrays.toString(lastAnswerBytes));
                 log.info("DEMO_PROTOCOL Cant create answers obj (unknown command)");
             }
-        }else{
+        }
+        else {
             log.info("DEMO_PROTOCOL empty received");
         }
     }
 
 
-    public String getAnswer(){
-        if(hasAnswer()) {
+    public String getAnswer() {
+        if (hasAnswer()) {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        }else {
+        }
+        else {
             return null;
         }
     }
 
-    public boolean hasAnswer(){
+    public boolean hasAnswer() {
         return lastAnswerBytes != null && lastAnswerBytes.length > 0;
     }
 
     @Override
-    public boolean hasValue(){
+    public boolean hasValue() {
         return answerValues != null;
     }
 
-    public AnswerValues getValues(){
+    public AnswerValues getValues() {
         return this.answerValues;
     }
 }

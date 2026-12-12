@@ -1,11 +1,13 @@
 package org.example.protocols.ecttc290;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-import java.util.Arrays;
 import static org.example.services.utilites.MyUtilities.isCorrectNumberWithDot;
+
+import java.util.Arrays;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
 
 @Slf4j
 public class EctTc290CommandRegistry extends DeviceCommandRegistry {
@@ -77,9 +79,9 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
         AnswerValues answerValues = null;
         log.info("Proceed CRDG direct");
         String example = "29.1899";
-        if(response.length >= 7 ){
+        if (response.length >= 7 ) {
 
-            if(isCorrectNumberWithDot(response)) {
+            if (isCorrectNumberWithDot(response)) {
                 Double value;
                 StringBuilder sb = new StringBuilder();
                 for (byte b : response) {
@@ -89,25 +91,29 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                 rsp = rsp.trim();
                 rsp = rsp.replaceAll("[^0-9.,-]", ""); // удалится все кроме цифр и указанных знаков
                 boolean success = false;
-                try{
+                try {
                     value = (double) Double.parseDouble(rsp);
                     success = true;
-                }catch (NumberFormatException e){
+                }
+                catch (NumberFormatException e) {
                     log.warn("Exception " + e.getMessage());
                     value = 0.0;
                     success = false;
                 }
-                if(success){
+                if (success) {
                     answerValues = new AnswerValues(1);
                     answerValues.addValue(value, " °C");
-                }else{
+                }
+                else {
                     answerValues = null;
                 }
                 return answerValues;
-            }else {
+            }
+            else {
                 log.warn("Wrong POINT position  " + Arrays.toString(response));
             }
-        }else {
+        }
+        else {
             log.warn("Wrong answer length " + response.length);
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {
@@ -123,9 +129,9 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
         AnswerValues answerValues = null;
         log.info("Proceed KRDG direct");
         String example = "35629.9";
-        if(response.length >= 27 ){
+        if (response.length >= 27 ) {
 
-            if(isCorrectNumberWithDot(response)) {
+            if (isCorrectNumberWithDot(response)) {
                 Double value;
                 StringBuilder sb = new StringBuilder();
                 for (byte b : response) {
@@ -135,25 +141,29 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                 rsp = rsp.trim();
                 rsp = rsp.replaceAll("[^0-9.,-]", ""); // удалится все кроме цифр и указанных знаков
                 boolean success = false;
-                try{
+                try {
                     value = (double) Double.parseDouble(rsp);
                     success = true;
-                }catch (NumberFormatException e){
+                }
+                catch (NumberFormatException e) {
                     log.warn("Exception " + e.getMessage());
                     value = 0.0;
                     success = false;
                 }
-                if(success){
+                if (success) {
                     answerValues = new AnswerValues(1);
                     answerValues.addValue(value, " °K");
-                }else{
+                }
+                else {
                     answerValues = null;
                 }
                 return answerValues;
-            }else {
+            }
+            else {
                 log.warn("Wrong POINT position  " + Arrays.toString(response));
             }
-        }else {
+        }
+        else {
             log.warn("Wrong answer length " + response.length);
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {
@@ -169,9 +179,9 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
         AnswerValues answerValues = null;
         log.info("Proceed SRDG direct");
 
-        if(response.length >= 37 ){
+        if (response.length >= 37 ) {
 
-            if(isCorrectNumberWithDot(response)) {
+            if (isCorrectNumberWithDot(response)) {
                 Double value;
                 StringBuilder sb = new StringBuilder();
                 for (byte b : response) {
@@ -181,25 +191,29 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                 rsp = rsp.trim();
                 rsp = rsp.replaceAll("[^0-9.,-]", ""); // удалится все кроме цифр и указанных знаков
                 boolean success = false;
-                try{
+                try {
                     value = (double) Double.parseDouble(rsp);
                     success = true;
-                }catch (NumberFormatException e){
+                }
+                catch (NumberFormatException e) {
                     log.warn("Exception " + e.getMessage());
                     value = 0.0;
                     success = false;
                 }
-                if(success){
+                if (success) {
                     answerValues = new AnswerValues(1);
                     answerValues.addValue(value, " Units");
-                }else{
+                }
+                else {
                     answerValues = null;
                 }
                 return answerValues;
-            }else {
+            }
+            else {
                 log.warn("Wrong POINT position  " + Arrays.toString(response));
             }
-        }else {
+        }
+        else {
             log.warn("Wrong answer length " + response.length);
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {
@@ -215,7 +229,7 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
         AnswerValues answerValues = null;
         log.info("Proceed KRDG broadcast");
         answerValues = null;
-        if(response.length >= 170 ){
+        if (response.length >= 170 ) {
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {
                 sb.append((char)b);
@@ -232,10 +246,11 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                 strValues[i] = strValues[i].trim();
                 strValues[i] = strValues[i].replaceAll("[^0-9.,-]", ""); // удалится все кроме цифр и указанных знаков
                 boolean success = false;
-                try{
+                try {
                     success = true;
                     value = Double.parseDouble(strValues[i]);
-                }catch (NumberFormatException e){
+                }
+                catch (NumberFormatException e) {
                     success = false;
                     log.warn("Exception " + e.getMessage());
                     //Past cleaner here
@@ -243,9 +258,10 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
 
 
                 }
-                if(success){
+                if (success) {
                     answerValues.addValue(value, " °K");
-                }else{
+                }
+                else {
                     //throw new ParseException("Exception message", "Exception message");
                     answerValues = null;
                     // Битое поле в середине ответа — выходим из цикла: после answerValues = null
@@ -253,7 +269,8 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                     break;
                 }
             }
-        }else {
+        }
+        else {
             log.warn("Wrong answer length " + response.length);
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {
@@ -269,7 +286,7 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
         AnswerValues answerValues = null;
         log.info("Proceed SRDG broadcast");
         answerValues = null;
-        if(response.length >= 200 ){
+        if (response.length >= 200 ) {
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {
                 sb.append((char)b);
@@ -286,10 +303,11 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                 strValues[i] = strValues[i].trim();
                 strValues[i] = strValues[i].replaceAll("[^0-9.,-]", ""); // удалится все кроме цифр и указанных знаков
                 boolean success = false;
-                try{
+                try {
                     success = true;
                     value = Double.parseDouble(strValues[i]);
-                }catch (NumberFormatException e){
+                }
+                catch (NumberFormatException e) {
                     success = false;
                     log.warn("Exception " + e.getMessage());
                     //Past cleaner here
@@ -297,15 +315,17 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
 
 
                 }
-                if(success){
+                if (success) {
                     answerValues.addValue(value, " Units");
-                }else{
+                }
+                else {
                     //throw new ParseException("Exception message", "Exception message");
                     answerValues = null;
                     break; // см. баг №6: не продолжать цикл с null-значением
                 }
             }
-        }else {
+        }
+        else {
             log.warn("Wrong answer length " + response.length);
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {
@@ -322,7 +342,7 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
         log.info("Proceed CRDG broadcast");
         answerValues = null;
         String example = "0.000000,0.000000,21.736603,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000";
-        if(response.length >= 85 ){
+        if (response.length >= 85 ) {
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {
                 sb.append((char)b);
@@ -339,10 +359,11 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
                 strValues[i] = strValues[i].trim();
                 strValues[i] = strValues[i].replaceAll("[^0-9.,-]", ""); // удалится все кроме цифр и указанных знаков
                 boolean success = false;
-                try{
+                try {
                     success = true;
                     value = Double.parseDouble(strValues[i]);
-                }catch (NumberFormatException e){
+                }
+                catch (NumberFormatException e) {
                     success = false;
                     log.warn("Exception " + e.getMessage());
                     //Past cleaner here
@@ -350,15 +371,17 @@ public class EctTc290CommandRegistry extends DeviceCommandRegistry {
 
 
                 }
-                if(success){
+                if (success) {
                     answerValues.addValue(value, " °C");
-                }else{
+                }
+                else {
                     //throw new ParseException("Exception message", "Exception message");
                     answerValues = null;
                     break; // см. баг №6: не продолжать цикл с null-значением
                 }
             }
-        }else {
+        }
+        else {
             log.warn("Wrong answer length " + response.length);
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {

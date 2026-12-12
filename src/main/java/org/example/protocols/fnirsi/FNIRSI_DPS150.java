@@ -1,23 +1,24 @@
 package org.example.protocols.fnirsi;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandListClass;
-import org.example.protocols.device.NonAscii;
-import org.example.protocols.device.ProtocolComPort;
-import org.example.protocols.device.SomeDevice;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.*;
-import org.example.services.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.NonAscii;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
+import org.example.transport.serial.*;
 
 @Slf4j
 public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
@@ -81,7 +82,8 @@ public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             expectedBytes = commands.getExpectedBytes(str.split(" ")[0]);
             cmdToSend = str;
         }
@@ -97,27 +99,38 @@ public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
 
         if ("getModel".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_DEV_MODEL));
-        } else if ("getSwVersion".equals(cmdName)) {
+        }
+        else if ("getSwVersion".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_SW_VERSION));
-        } else if ("getHwVersion".equals(cmdName)) {
+        }
+        else if ("getHwVersion".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_HW_VERSION));
-        } else if ("getVin".equals(cmdName)) {
+        }
+        else if ("getVin".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_DEV_VIN));
-        } else if ("getLimitVout".equals(cmdName)) {
+        }
+        else if ("getLimitVout".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_VOUT_LIMIT));
-        } else if ("getLimitCurrent".equals(cmdName)) {
+        }
+        else if ("getLimitCurrent".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_IOUT_LIMIT));
-        } else if ("getPower".equals(cmdName)) {
+        }
+        else if ("getPower".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_POWER));
-        } else if ("getTemp".equals(cmdName)) {
+        }
+        else if ("getTemp".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_TEMP));
-        } else if ("getOutput".equals(cmdName)) {
+        }
+        else if ("getOutput".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_DEV_OUTPUT));
-        } else if ("getBrightness".equals(cmdName)) {
+        }
+        else if ("getBrightness".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_BRIGHTNESS));
-        } else if ("getDump".equals(cmdName)) {
+        }
+        else if ("getDump".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand(FnirsiDps150CommandRegistry.TYPE_DUMP));
-        } else if ("setVout".equals(cmdName)) {
+        }
+        else if ("setVout".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setVout");
             }
@@ -125,7 +138,8 @@ public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
             ByteBuffer bb = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value);
             byte[] valueBytes = bb.array();
             bytesList.add(commandRegistry.buildWriteCommand(FnirsiDps150CommandRegistry.TYPE_DEV_VOUT, valueBytes));
-        } else if ("setIout".equals(cmdName)) {
+        }
+        else if ("setIout".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setIout");
             }
@@ -133,21 +147,24 @@ public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
             ByteBuffer bb = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value);
             byte[] valueBytes = bb.array();
             bytesList.add(commandRegistry.buildWriteCommand(FnirsiDps150CommandRegistry.TYPE_DEV_IOUT, valueBytes));
-        } else if ("setOutput".equals(cmdName)) {
+        }
+        else if ("setOutput".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setOutput (0 or 1)");
             }
             byte value = Byte.parseByte(parts[1]);
             byte[] valueBytes = {value};
             bytesList.add(commandRegistry.buildWriteCommand(FnirsiDps150CommandRegistry.TYPE_DEV_OUTPUT, valueBytes));
-        } else if ("setBrightness".equals(cmdName)) {
+        }
+        else if ("setBrightness".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setBrightness (0-14?)");
             }
             byte value = Byte.parseByte(parts[1]);
             byte[] valueBytes = {value};
             bytesList.add(commandRegistry.buildWriteCommand(FnirsiDps150CommandRegistry.TYPE_BRIGHTNESS, valueBytes));
-        } else if ("searchBaudrate".equals(cmdName)) {
+        }
+        else if ("searchBaudrate".equals(cmdName)) {
             searchBaudrate();
             return new ArrayList<>();
         }
@@ -162,7 +179,8 @@ public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
             comPort.setBaudRate(baud);
             try {
                 Thread.sleep(100);
-            } catch (InterruptedException e) {
+            }
+            catch (InterruptedException e) {
                 // ignore
             }
             comPort.writeBytes(request, request.length);
@@ -263,7 +281,7 @@ public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
             byte[] commandPart = new byte[3];
             log.info("Определяю команду... ");
             for (SingleCommand value : commandsList.values()) {
-                if(value.getBaseBody().length < 3){
+                if (value.getBaseBody().length < 3) {
                     log.warn("Пропустил команду " + value.getDescription() + " потому что размер команды менее трёх");
                     continue;
                 }
@@ -302,12 +320,14 @@ public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
                 lastAnswer.append(new String(MyUtilities.bytesToHexString(lastAnswerBytes)));
                 log.info("FNIRSI_DPS150 Cant create answers obj (error in answer)");
 
-            } else {
+            }
+            else {
                 lastAnswer.setLength(0);
                 lastAnswer.append(MyUtilities.bytesToHexString(lastAnswerBytes));
                 log.info("FNIRSI_DPS150 Cant create answers obj (unknown command)");
             }
-        } else {
+        }
+        else {
             log.info("FNIRSI_DPS150: empty received");
         }
     }
@@ -317,7 +337,8 @@ public class FNIRSI_DPS150 implements SomeDevice, NonAscii, ProtocolComPort {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }

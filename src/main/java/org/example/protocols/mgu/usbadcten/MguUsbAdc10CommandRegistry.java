@@ -1,14 +1,15 @@
 package org.example.protocols.mgu.usbadcten;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class MguUsbAdc10CommandRegistry extends DeviceCommandRegistry {
@@ -142,7 +143,8 @@ public class MguUsbAdc10CommandRegistry extends DeviceCommandRegistry {
             answerValues.addValue(serialNumber, "SerialNumber");
 
             return answerValues;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.error("Error parsing ginf response: " + e.getMessage());
             return null;
         }
@@ -182,12 +184,14 @@ public class MguUsbAdc10CommandRegistry extends DeviceCommandRegistry {
                 if (calibrated) {
                     double value = rawValue / 10.0; // since uint16 in 100 uV = value / 10 mV
                     answerValues.addValue(value, "mV");
-                } else {
+                }
+                else {
                     answerValues.addValue(rawValue, "raw");
                 }
             }
             return answerValues;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.error("Error parsing " + expectedCid + " response: " + e.getMessage());
             return null;
         }

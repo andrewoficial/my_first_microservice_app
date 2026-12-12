@@ -1,10 +1,5 @@
 package org.example.protocols.devices.stu.mcps.control;
 
-import com.fazecast.jSerialComm.SerialPort;
-import com.fazecast.jSerialComm.SerialPortDataListener;
-import com.fazecast.jSerialComm.SerialPortEvent;
-import org.example.protocols.devices.stu.mcps.AsyncLogger;
-
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -15,9 +10,14 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
+import com.fazecast.jSerialComm.SerialPort;
+import com.fazecast.jSerialComm.SerialPortDataListener;
+import com.fazecast.jSerialComm.SerialPortEvent;
+import org.example.protocols.devices.stu.mcps.AsyncLogger;
+
 /**
  * Автономный быстрый сервис взаимодействия с COM-портом по протоколу SPB_STU_MCPS (ASCII, 8N1).
- * 
+ *
  * Ключевые особенности (по требованиям):
  * - Собственный слушатель порта (не shared с основным приложением)
  * - Минимальные блокировки, нет синхронного логирования в hot-path
@@ -182,7 +182,8 @@ public final class McpsCommunicationService {
         for (Consumer<String> listener : responseListeners) {
             try {
                 listener.accept(response);
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 logger.warn("Ошибка в listener ответа: " + e.getMessage());
             }
         }
@@ -220,10 +221,12 @@ public final class McpsCommunicationService {
                         lastSendAt = System.currentTimeMillis();
                         logger.debug("TX: " + cmd);
                     }
-                } catch (InterruptedException e) {
+                }
+                catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     logger.error("Ошибка отправки: " + e.getMessage());
                 }
             }
@@ -289,10 +292,12 @@ public final class McpsCommunicationService {
         }
         try {
             return latch.await(timeoutMs, TimeUnit.MILLISECONDS);
-        } catch (InterruptedException e) {
+        }
+        catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
-        } finally {
+        }
+        finally {
             removeResponseListener(listener);
         }
     }
@@ -310,7 +315,8 @@ public final class McpsCommunicationService {
             cmd = durationMs > 0
                 ? String.format("@WR%s 1,%d", ch, durationMs)
                 : String.format("@WR%s 1,0", ch);
-        } else {
+        }
+        else {
             cmd = String.format("@WR%s 0", ch);
         }
         sendCommand(cmd);
@@ -331,7 +337,8 @@ public final class McpsCommunicationService {
             cmd = durationMs > 0
                 ? String.format("@WR%s 1,%d", ch, durationMs)
                 : String.format("@WR%s 1,0", ch);
-        } else {
+        }
+        else {
             cmd = String.format("@WR%s 0", ch);
         }
         return sendCommandSyncLogged(cmd, timeoutMs);
@@ -365,14 +372,17 @@ public final class McpsCommunicationService {
             boolean ok = latch.await(timeoutMs, TimeUnit.MILLISECONDS);
             if (ok) {
                 logger.info("RX ответ на " + command + ": " + received[0]);
-            } else {
+            }
+            else {
                 logger.warn("Таймаут ожидания ответа на команду: " + command);
             }
             return ok;
-        } catch (InterruptedException e) {
+        }
+        catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
-        } finally {
+        }
+        finally {
             removeResponseListener(listener);
         }
     }

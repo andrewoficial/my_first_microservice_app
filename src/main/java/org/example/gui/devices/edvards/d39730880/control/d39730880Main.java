@@ -88,8 +88,9 @@ public class d39730880Main {
 
     private final EdwardsCommunicationService service = new EdwardsCommunicationService();
     private final EdwardsD397CommandRegistry registry = new EdwardsD397CommandRegistry();
-    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+    private volatile ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
     private volatile boolean autoRefreshActive = false;
+    // scheduler пересоздаётся после shutdownNow (stopAutoRefresh)
 
     private final LampIndicator comLamp = new LampIndicator();
     private final LampIndicator deviceLamp = new LampIndicator();
@@ -342,6 +343,9 @@ public class d39730880Main {
 
     private void startAutoRefresh() {
         if (autoRefreshActive) return;
+        if (scheduler.isShutdown()) {
+            scheduler = Executors.newScheduledThreadPool(1);
+        }
         autoRefreshActive = true;
         scheduler.scheduleAtFixedRate(() -> {
             if (autoRefreshActive) {
@@ -352,6 +356,8 @@ public class d39730880Main {
 
     private void stopAutoRefresh() {
         autoRefreshActive = false;
+        // не-daemon поток scheduler иначе держит JVM после закрытия окна
+        scheduler.shutdownNow();
     }
 
     private void startDeviceSearch() {

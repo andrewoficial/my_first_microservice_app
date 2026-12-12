@@ -1,9 +1,5 @@
 package org.example.services.update;
 
-import lombok.extern.slf4j.Slf4j;
-import org.json.JSONArray;
-import org.json.JSONObject;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,12 +15,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import lombok.extern.slf4j.Slf4j;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 /**
  * Проверка/загрузка обновлений лаунчера ({@code launcher.exe}).
  * <p>
  * Лаунчер написан на Pascal и публикуется отдельным релизом в GitHub-репозитории
  * {@code andrewoficial/elephant-monitor-launcher}. Текущая установленная версия
- * определяется по SHA-256 файла {@code launcher.exe}: GitHub отдаёт дайджест ассета,
+ * определяется по SHA - 256 файла {@code launcher.exe}: GitHub отдаёт дайджест ассета,
  * поэтому сравнение хешей надёжнее разбора версий (теги бывают нечисловыми, напр. {@code publish}).
  * <p>
  * Файл лаунчера ищется в типовых местах:
@@ -36,6 +36,16 @@ import java.util.Locale;
  */
 @Slf4j
 public class LauncherUpdater {
+    private static final int N_H = 0xF;
+    private static final int N_100 = 100;
+    private static final int N_10000 = 10000;
+    private static final int N_120000 = 120000;
+    private static final int N_16 = 16;
+    private static final int N_200 = 200;
+    private static final int N_4 = 4;
+    private static final int N_6000 = 6000;
+    private static final int N_64 = 64;
+    private static final int N_8192 = 8192;
 
     public static final String GITHUB_LIST =
             "https://api.github.com/repos/andrewoficial/elephant-monitor-launcher/releases?per_page=20";
@@ -105,7 +115,8 @@ public class LauncherUpdater {
             if (dir != null) {
                 candidates.add(dir.resolve(LAUNCHER_FILE_NAME));
             }
-        } catch (Exception ignored) {
+        }
+        catch (Exception ignored) {
             // во время разработки/на экзотических classloader location может быть недоступна
         }
 
@@ -119,7 +130,8 @@ public class LauncherUpdater {
                 if (candidate != null && Files.isRegularFile(candidate)) {
                     return candidate.toAbsolutePath();
                 }
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
                 // пробуем следующий вариант
             }
         }
@@ -148,7 +160,8 @@ public class LauncherUpdater {
                     && !normalizeDigest(latest.digest).equalsIgnoreCase(localHash);
 
             return new CheckResult(updateAvailable, false, null, local, localHash, latest);
-        } catch (Exception ex) {
+        }
+        catch (Exception ex) {
             log.debug("Проверка обновления лаунчера не удалась: {}", ex.toString());
             return CheckResult.failed(ex.getMessage());
         }
@@ -193,16 +206,17 @@ public class LauncherUpdater {
     private JSONArray fetchArray(String listUrl) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(listUrl).openConnection();
         con.setRequestMethod("GET");
-        con.setConnectTimeout(6000);
-        con.setReadTimeout(10000);
+        con.setConnectTimeout(N_6000);
+        con.setReadTimeout(N_10000);
         con.setRequestProperty("Accept", "application/vnd.github+json");
         con.setRequestProperty("User-Agent", "ElephantMonitor-LauncherUpdater/1.0");
 
         try {
-            if (con.getResponseCode() != 200) {
+            if (con.getResponseCode() != N_200) {
                 throw new IOException("HTTP " + con.getResponseCode() + " from " + listUrl);
             }
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(con.getInputStream(),
+                StandardCharsets.UTF_8))) {
                 StringBuilder sb = new StringBuilder();
                 String line;
                 while ((line = reader.readLine()) != null) {
@@ -210,7 +224,8 @@ public class LauncherUpdater {
                 }
                 return new JSONArray(sb.toString());
             }
-        } finally {
+        }
+        finally {
             con.disconnect();
         }
     }
@@ -242,19 +257,20 @@ public class LauncherUpdater {
 
         HttpURLConnection con = (HttpURLConnection) new URL(release.downloadUrl).openConnection();
         con.setRequestMethod("GET");
-        con.setConnectTimeout(10000);
-        con.setReadTimeout(120000);
+        con.setConnectTimeout(N_10000);
+        con.setReadTimeout(N_120000);
         con.setInstanceFollowRedirects(true);
         con.setRequestProperty("User-Agent", "ElephantMonitor-LauncherUpdater/1.0");
 
         try {
-            if (con.getResponseCode() / 100 != 2) {
+            if (con.getResponseCode() / N_100 != 2) {
                 throw new IOException("HTTP " + con.getResponseCode() + " при скачивании лаунчера");
             }
             try (InputStream in = con.getInputStream()) {
                 Files.copy(in, temp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
-        } finally {
+        }
+        finally {
             con.disconnect();
         }
 
@@ -262,7 +278,8 @@ public class LauncherUpdater {
             Files.move(temp, targetLauncher, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             log.info("Лаунчер обновлён: {}", targetLauncher);
             return targetLauncher;
-        } catch (IOException locked) {
+        }
+        catch (IOException locked) {
             log.warn("Не удалось заменить {} (возможно, запущен): {}", targetLauncher, locked.getMessage());
             return temp;
         }
@@ -277,16 +294,16 @@ public class LauncherUpdater {
     private static String sha256(Path file) throws Exception {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         try (InputStream in = Files.newInputStream(file)) {
-            byte[] buffer = new byte[8192];
+            byte[] buffer = new byte[N_8192];
             int read;
             while ((read = in.read(buffer)) != -1) {
                 md.update(buffer, 0, read);
             }
         }
-        StringBuilder sb = new StringBuilder(64);
+        StringBuilder sb = new StringBuilder(N_64);
         for (byte b : md.digest()) {
-            sb.append(Character.forDigit((b >> 4) & 0xF, 16));
-            sb.append(Character.forDigit(b & 0xF, 16));
+            sb.append(Character.forDigit((b >> N_4) & N_H, N_16));
+            sb.append(Character.forDigit(b & N_H, N_16));
         }
         return sb.toString();
     }

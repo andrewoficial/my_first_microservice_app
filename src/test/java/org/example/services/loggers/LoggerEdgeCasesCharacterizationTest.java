@@ -1,11 +1,10 @@
 package org.example.services.loggers;
 
-import org.example.protocols.device.SomeDevice;
-import org.example.services.DeviceAnswer;
-import org.example.services.properties.MyProperties;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -15,18 +14,20 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.example.protocols.device.SomeDevice;
+import org.example.services.DeviceAnswer;
+import org.example.services.properties.MyProperties;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Characterization не-счастливых путей логгеров без записи в рабочую директорию:
  * все файлы создаются только внутри {@link TempDir}. Синглтон PoolLogger не трогаем.
  */
 class LoggerEdgeCasesCharacterizationTest {
+    private static final long L_100 = 100L;
+    private static final int N_5 = 5;
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2025-08-08T22:00:42Z"), ZoneOffset.UTC);
     private static final LocalDateTime TIME = LocalDateTime.now(CLOCK);
@@ -66,7 +67,8 @@ class LoggerEdgeCasesCharacterizationTest {
 
         try {
             Files.writeString(blocker, "occupied");
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             throw new IllegalStateException(e);
         }
 
@@ -106,7 +108,7 @@ class LoggerEdgeCasesCharacterizationTest {
         Path blocker = tempDir.resolve("pool-blocker");
         Files.writeString(blocker, "occupied");
 
-        PoolLogger logger = new PoolLogger(CLOCK, blocker.toString(), time -> "pool.log", 100L, 5);
+        PoolLogger logger = new PoolLogger(CLOCK, blocker.toString(), time -> "pool.log", L_100, N_5);
         assertNull(logger.getLogFile());
 
         logger.writeLine(validAnswer());
@@ -118,7 +120,7 @@ class LoggerEdgeCasesCharacterizationTest {
     @Test
     @DisplayName("PoolLogger: ответы без времени запроса/ответа отклоняются (баг №39 исправлен)")
     void poolLoggerRejectsMissingTimestamps() throws Exception {
-        PoolLogger logger = new PoolLogger(CLOCK, tempDir.toString(), time -> "timestamps.log", 100L, 5);
+        PoolLogger logger = new PoolLogger(CLOCK, tempDir.toString(), time -> "timestamps.log", L_100, N_5);
 
         DeviceAnswer noRequestTime = mock(DeviceAnswer.class);
         when(noRequestTime.getClientId()).thenReturn(1);
@@ -140,7 +142,7 @@ class LoggerEdgeCasesCharacterizationTest {
     @Test
     @DisplayName("PoolLogger: пустой flush и смена часов не роняют логгер")
     void poolLoggerEmptyFlushAndClockChange() throws Exception {
-        PoolLogger logger = new PoolLogger(CLOCK, tempDir.toString(), time -> "clock.log", 100L, 5);
+        PoolLogger logger = new PoolLogger(CLOCK, tempDir.toString(), time -> "clock.log", L_100, N_5);
         logger.flush();
         assertEquals(0, logger.getBufferSize());
 

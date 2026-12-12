@@ -1240,4 +1240,7 @@ public class KantserBleMain {
             return new Cmd(key, label, null, true);
         }
     }
+    public void shutdown() {
+        closePort();
+    }
 }

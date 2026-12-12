@@ -39,7 +39,7 @@ public class EdwardsTicMain {
     private JLabel statusBar;
     private final EdwardsCommunicationService service = new EdwardsCommunicationService();
     private final EdwardsD397CommandRegistry registry = new EdwardsD397CommandRegistry();
-    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+    private volatile ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
     private volatile boolean autoRefreshActive = false;
 
     private final LampIndicator comLamp = new LampIndicator();
@@ -297,6 +297,9 @@ public class EdwardsTicMain {
 
     private void startAutoRefresh() {
         if (autoRefreshActive) return;
+        if (scheduler.isShutdown()) {
+            scheduler = Executors.newScheduledThreadPool(1);
+        }
         autoRefreshActive = true;
         scheduler.scheduleAtFixedRate(() -> {
             if (autoRefreshActive) {
@@ -307,6 +310,7 @@ public class EdwardsTicMain {
 
     private void stopAutoRefresh() {
         autoRefreshActive = false;
+        scheduler.shutdownNow();
     }
 
     // ==================== Обработка ответов ====================

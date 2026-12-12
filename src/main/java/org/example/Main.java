@@ -1,24 +1,5 @@
 package org.example;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.bootstrap.ApplicationGraph;
-import org.example.bootstrap.RestartCoordinator;
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.gui.main.MainWindow;
-import org.example.services.settings.AppTheme;
-import org.example.gui.theme.ThemeManager;
-import org.example.plugins.FilePluginStateStore;
-import org.example.plugins.PluginFolderScanner;
-import org.example.plugins.PluginListing;
-import org.example.plugins.PluginManager;
-import org.example.plugins.PluginStateStore;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.context.annotation.Import;
-
-import javax.swing.*;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,6 +7,25 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Properties;
+import javax.swing.SwingUtilities;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.bootstrap.ApplicationGraph;
+import org.example.bootstrap.RestartCoordinator;
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.gui.main.MainWindow;
+import org.example.gui.theme.ThemeManager;
+import org.example.plugins.FilePluginStateStore;
+import org.example.plugins.PluginFolderScanner;
+import org.example.plugins.PluginListing;
+import org.example.plugins.PluginManager;
+import org.example.plugins.PluginStateStore;
+import org.example.services.settings.AppTheme;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Import;
 
 
 /**
@@ -33,14 +33,8 @@ import java.util.Properties;
  * have no Spring stereotypes — scanning them only wastes startup time (ASM over .class files).
  * The two GUI beans live under {@code gui} and are registered via {@link Import}.
  */
-@SpringBootApplication(scanBasePackages = {
-        "org.example.services",
-        "org.example.transport",
-        "org.example.web"
-})
-@Import({
-        MainLeftPanelStateCollection.class
-})
+@SpringBootApplication(scanBasePackages = {"org.example.services", "org.example.transport", "org.example.web"})
+@Import({MainLeftPanelStateCollection.class})
 @Slf4j
 public class Main {
     private static ConfigurableApplicationContext context;
@@ -155,10 +149,12 @@ public class Main {
     }
 
     private static String readStartupProfile() {
-        String defaultProfile = "gui-only";
+        return readStartupProfile(Paths.get("config/configAccess.properties"), "gui-only");
+    }
+
+    static String readStartupProfile(Path configFile, String defaultProfile) {
         try {
-            Path configFile = Paths.get("config/configAccess.properties");
-            if (Files.exists(configFile)) {
+            if (configFile != null && Files.exists(configFile)) {
                 Properties props = new Properties();
                 try (FileInputStream in = new FileInputStream(configFile.toFile())) {
                     props.load(in);
@@ -168,8 +164,9 @@ public class Main {
                     return profile.trim();
                 }
             }
-        } catch (IOException e) {
-            log.warn("Не удалось прочитать configAccess.properties: {}", e.getMessage());
+        }
+        catch (IOException e) {
+            log.warn("Не удалось прочитать {}: {}", configFile, e.getMessage());
         }
         return defaultProfile;
     }

@@ -1,16 +1,5 @@
 package org.example.services;
 
-import org.example.services.LauncherUpdateCheckService.Status;
-import org.example.services.properties.MyProperties;
-import org.example.services.update.LauncherUpdater;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.nio.file.Path;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -20,6 +9,17 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.file.Path;
+
+import org.example.services.LauncherUpdateCheckService.Status;
+import org.example.services.properties.MyProperties;
+import org.example.services.update.LauncherUpdater;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Characterization-тесты фоновой проверки лаунчера. LauncherUpdater подменяется моком,

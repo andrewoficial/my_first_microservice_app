@@ -66,7 +66,7 @@ public class CubicCommandRegistryTest {
         assertEquals(0x11, frame[0]);
         assertEquals(0x01, frame[1]);
         assertEquals(0x01, frame[2]);
-        // 0x100 - (0x11 + 0x01 + 0x01) = 0xED
+        // 0x100 - (0x11+0x01+0x01) = 0xED
         assertEquals((byte) 0xED, frame[3]);
     }
 
@@ -94,7 +94,7 @@ public class CubicCommandRegistryTest {
         AnswerValues av = cmd("getConc").parse(frame);
 
         assertNotNull(av);
-        assertEquals(350.0, av.getValues()[0]); // 0x01*256 + 0x5E
+        assertEquals(350.0, av.getValues()[0]); // 0x01*256+0x5E
         assertEquals("Concentration", av.getUnits()[0]);
         assertEquals("No active flags", av.getUnits()[1]);
     }
@@ -169,7 +169,7 @@ public class CubicCommandRegistryTest {
         int[] shorts = {1, 2, 3, 4, 5};
         for (int i = 0; i < 5; i++) {
             data[i * 2] = (byte) (shorts[i] >> 8);
-            data[i * 2 + 1] = (byte) shorts[i];
+            data[i * 2+1] = (byte) shorts[i];
         }
         byte[] frame = resp(0x0B, 0x1F, data);
 

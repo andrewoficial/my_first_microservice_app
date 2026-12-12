@@ -1,15 +1,16 @@
 package org.example.protocols.igm.igm10.modbus;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.*;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class Igm10ModbusCommandRegistry extends DeviceCommandRegistry {
@@ -212,7 +213,8 @@ public class Igm10ModbusCommandRegistry extends DeviceCommandRegistry {
                 if ((crc & 0x0001) != 0) {
                     crc >>= 1;
                     crc ^= 0xA001;
-                } else {
+                }
+                else {
                     crc >>= 1;
                 }
             }
@@ -324,15 +326,15 @@ public class Igm10ModbusCommandRegistry extends DeviceCommandRegistry {
 
     private AnswerValues parseWriteResponse(byte[] response) {
         if (response.length < 4 || response[0] != (byte) slaveAddress || (response[1] != 0x06 && response[1] != (byte)0x86)) {
-            if(response[1] != (byte)0x06 && response[1] != (byte)0x86) {
+            if (response[1] != (byte)0x06 && response[1] != (byte)0x86) {
                 log.warn("IGM10: Invalid write response [1] != (0x06) && [1] != (0x86). Received: " + response[1]);
             }
 
-            if(response[0] != (byte) slaveAddress){
+            if (response[0] != (byte) slaveAddress) {
                 log.warn("IGM10: Invalid write response [0] != slaveAddress. SlaveID" + slaveAddress + " Received: " + response[0]);
             }
 
-            if(response.length != 8){
+            if (response.length != 8) {
                 log.warn("IGM10: Invalid write response [length] != 8. Received: " + response.length);
             }
             log.warn("IGM10: Invalid write response");
@@ -344,7 +346,7 @@ public class Igm10ModbusCommandRegistry extends DeviceCommandRegistry {
         }
         AnswerValues answerValues = new AnswerValues(1);
 
-        if(response[1] == (byte)0x86) {
+        if (response[1] == (byte)0x86) {
             log.warn("IGM10: Write response for error: " + MyUtilities.bytesToHexString(response));
             answerValues.addValue(-1.0, "Fail");
             return answerValues;

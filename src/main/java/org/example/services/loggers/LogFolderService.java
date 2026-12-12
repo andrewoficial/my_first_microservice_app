@@ -1,8 +1,5 @@
 package org.example.services.loggers;
 
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +12,9 @@ import java.util.List;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
 /**
  * Сценарий «папка логов» для обоих UI: список файлов, очистка и архив.
@@ -55,11 +55,13 @@ public class LogFolderService {
                                     p.getFileName().toString(),
                                     Files.size(p),
                                     Files.getLastModifiedTime(p).toString()));
-                        } catch (IOException e) {
+                        }
+                        catch (IOException e) {
                             log.debug("LogFolder: пропущен недоступный файл {}: {}", p, e.toString());
                         }
                     });
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.warn("LogFolder: не удалось прочитать папку логов: {}", e.toString());
         }
         return out;
@@ -85,12 +87,14 @@ public class LogFolderService {
                 try {
                     Files.deleteIfExists(p);
                     deleted++;
-                } catch (IOException busy) {
+                }
+                catch (IOException busy) {
                     locked++;
                     log.info("LogFolder: файл {} занят и не удалён", p.getFileName());
                 }
             }
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.warn("LogFolder: очистка прервана: {}", e.toString());
         }
         log.info("LogFolder: очистка логов — удалено {}, занято {}", deleted, locked);
@@ -108,7 +112,8 @@ public class LogFolderService {
         if (Files.isDirectory(dir)) {
             try (Stream<Path> stream = Files.list(dir)) {
                 stream.filter(Files::isRegularFile).sorted().forEach(files::add);
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 log.warn("LogFolder: не удалось собрать список для архива: {}", e.toString());
                 return null;
             }
@@ -125,7 +130,8 @@ public class LogFolderService {
                 Files.copy(file, out);
                 out.closeEntry();
             }
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.warn("LogFolder: архив не собран: {}", e.toString());
             return null;
         }

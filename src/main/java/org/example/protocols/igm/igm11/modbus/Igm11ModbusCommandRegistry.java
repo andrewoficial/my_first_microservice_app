@@ -1,14 +1,15 @@
 package org.example.protocols.igm.igm11.modbus;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.*;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
 
 @Slf4j
 public class Igm11ModbusCommandRegistry extends DeviceCommandRegistry {
@@ -207,7 +208,8 @@ public class Igm11ModbusCommandRegistry extends DeviceCommandRegistry {
                 if ((crc & 0x0001) != 0) {
                     crc >>= 1;
                     crc ^= 0xA001;
-                } else {
+                }
+                else {
                     crc >>= 1;
                 }
             }

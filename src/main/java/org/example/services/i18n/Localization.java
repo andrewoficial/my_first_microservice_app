@@ -1,11 +1,11 @@
 package org.example.services.i18n;
 
-import org.example.services.properties.MyProperties;
-
 import java.text.MessageFormat;
 import java.util.Locale;
 import java.util.MissingResourceException;
 import java.util.ResourceBundle;
+
+import org.example.services.properties.MyProperties;
 
 /**
  * Простой сервис локализации Swing-интерфейса.
@@ -101,7 +101,8 @@ public final class Localization {
         String pattern;
         try {
             pattern = bundle.getString(key);
-        } catch (MissingResourceException e) {
+        }
+        catch (MissingResourceException e) {
             return key;
         }
         return args == null || args.length == 0

@@ -4,18 +4,19 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.services.loggers.DeviceLogger;
 import org.example.core.ConnectionType;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.protocols.ProtocolEntry;
+import org.example.services.loggers.DeviceLogger;
+import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.transport.serial.BaudRatesList;
 import org.example.transport.serial.DataBitsList;
 import org.example.transport.serial.ParityList;
 import org.example.transport.serial.StopBitsList;
 import org.example.transport.serial.StringEndianList;
-import org.example.services.uiagnistic.SerialLifecycleService;
 import org.springframework.stereotype.Service;
 
 /**
@@ -195,7 +196,8 @@ public class LeftPanelService {
             if (resolved >= 0) {
                 connectionSettingsService.setComPortComboNumber(clientId, resolved);
             }
-        } else if (update.portIndex() != null) {
+        }
+        else if (update.portIndex() != null) {
             connectionSettingsService.setComPortComboNumber(clientId, update.portIndex());
         }
         if (update.baudIndex() != null) {

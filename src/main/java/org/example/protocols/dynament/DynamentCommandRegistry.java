@@ -1,16 +1,17 @@
 package org.example.protocols.dynament;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.utilites.MyUtilities;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.*;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class DynamentCommandRegistry extends DeviceCommandRegistry {
@@ -301,7 +302,8 @@ public class DynamentCommandRegistry extends DeviceCommandRegistry {
         if (dataLen != 0x08) {
             log.warn("DYNAMENT: Неожиданный размер блока данных: " + dataLen);
             return null;
-        }else{
+        }
+        else {
             log.info("Найден пакет данных размером:" + dataLen);
         }
 
@@ -347,10 +349,12 @@ public class DynamentCommandRegistry extends DeviceCommandRegistry {
         byte responseType = response[1];
         if (responseType == ACK) {
             answerValues.addValue(1.0, "Успех");
-        } else if (responseType == NAK) {
+        }
+        else if (responseType == NAK) {
             int errorCode = (response.length > 2) ? Byte.toUnsignedInt(response[2]) : -1;
             answerValues.addValue(-1.0, "Ошибка: NAK, код " + errorCode);
-        } else {
+        }
+        else {
             answerValues.addValue(-1.0, "Ошибка: Неожиданный тип ответа 0x" + Integer.toHexString(Byte.toUnsignedInt(responseType)));
         }
 

@@ -3,15 +3,15 @@ package org.example.protocols.mipex;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
 import org.example.protocols.device.TemplatedAscii;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.*;
 import org.example.services.utilites.MyUtilities;
+import org.example.transport.serial.*;
 
 /**
  * MIPEX-4 — тот же проводной ASCII-протокол, что и MIPEX-2: кадры
@@ -48,24 +48,24 @@ public class Mipex4 implements SomeDevice, TemplatedAscii, ProtocolComPort {
 
     private String devIdent = "Mipex4";
 
-    public Mipex4(){
+    public Mipex4() {
         this((AnswerStorage) null);
     }
 
     /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
-    public Mipex4(AnswerStorage answerStorage){
+    public Mipex4(AnswerStorage answerStorage) {
         log.info("Создан объект протокола Mipex4 эмуляция");
         this.comPort = null;
         this.commandRegistry = new Mipex2CommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
     }
 
-    public Mipex4(SerialPort port){
+    public Mipex4(SerialPort port) {
         this(port, null);
     }
 
     /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
-    public Mipex4(SerialPort port, AnswerStorage answerStorage){
+    public Mipex4(SerialPort port, AnswerStorage answerStorage) {
         log.info("Создан объект протокола Mipex4");
         this.comPort = port;
         this.commandRegistry = new Mipex2CommandRegistry(answerStorage);
@@ -87,10 +87,11 @@ public class Mipex4 implements SomeDevice, TemplatedAscii, ProtocolComPort {
 
     @Override
     public void setCmdToSend(String str) {
-        if(str == null || str.isEmpty()){
+        if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        }else{
+        }
+        else {
             //Получает количесвто одидаемых байт
             expectedBytes = commands.getExpectedBytes(str);
             cmdToSend = str;
@@ -99,7 +100,7 @@ public class Mipex4 implements SomeDevice, TemplatedAscii, ProtocolComPort {
 
 
     @Override
-    public int getExpectedBytes(){
+    public int getExpectedBytes() {
         return expectedBytes;
     }
 
@@ -128,7 +129,7 @@ public class Mipex4 implements SomeDevice, TemplatedAscii, ProtocolComPort {
         this.received = cnt;
     }
 
-    public void setReceived(String answer){
+    public void setReceived(String answer) {
         lastAnswerBytes = answer.getBytes();
         this.received = lastAnswerBytes.length;
     }
@@ -164,30 +165,33 @@ public class Mipex4 implements SomeDevice, TemplatedAscii, ProtocolComPort {
 
     @Override
     public void parseData() {
-        if(lastAnswerBytes != null && lastAnswerBytes.length > 0) {
+        if (lastAnswerBytes != null && lastAnswerBytes.length > 0) {
             lastAnswer.setLength(0); //Очистка строкового представления ответа
             log.info("[mipex4:raw] rx(" + lastAnswerBytes.length + ")=[" + MyUtilities.bytesToHexString(lastAnswerBytes) + "]");
             if (commands.isKnownCommand(cmdToSend)) { //Проверка наличия команды в реестре команд
                 answerValues = commands.getCommand(cmdToSend).getResult(lastAnswerBytes); //Получение значений в ответе
-                if(answerValues != null){
+                if (answerValues != null) {
                     for (int i = 0; i < answerValues.getValues().length; i++) { //Преобразование в строковое представление
-                        if(i == 0){
+                        if (i == 0) {
                             double ans = answerValues.getValues()[i] * 100;
                             ans = Math.round(ans) / 100.0;
                             lastAnswer.append(ans);
                             lastAnswer.append("\t");
-                        }else {
+                        }
+                        else {
                             lastAnswer.append(Math.round(answerValues.getValues()[i]));
                             lastAnswer.append("\t");
                         }
                     }
-                }else{
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
                     log.info("Mipex4 Cant create answers obj (error in answer)");
                 }
-            }else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
@@ -196,32 +200,34 @@ public class Mipex4 implements SomeDevice, TemplatedAscii, ProtocolComPort {
                 answerValues = null;
                 log.info("Mipex4 Cant create answers obj (unknown command)");
             }
-        }else{
+        }
+        else {
             log.info("Mipex4 empty received");
         }
     }
 
 
-    public String getAnswer(){
-        if(hasAnswer()) {
+    public String getAnswer() {
+        if (hasAnswer()) {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        }else {
+        }
+        else {
             return null;
         }
     }
 
-    public boolean hasAnswer(){
+    public boolean hasAnswer() {
         return lastAnswerBytes != null && lastAnswerBytes.length > 0;
     }
 
     @Override
-    public boolean hasValue(){
+    public boolean hasValue() {
         return answerValues != null;
     }
 
-    public AnswerValues getValues(){
+    public AnswerValues getValues() {
         return this.answerValues;
     }
 }

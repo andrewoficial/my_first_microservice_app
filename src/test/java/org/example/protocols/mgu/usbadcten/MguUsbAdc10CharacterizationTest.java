@@ -1,20 +1,5 @@
 package org.example.protocols.mgu.usbadcten;
 
-import com.fazecast.jSerialComm.SerialPort;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.BaudRatesList;
-import org.example.transport.serial.DataBitsList;
-import org.example.transport.serial.ParityList;
-import org.example.transport.serial.StopBitsList;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,6 +15,21 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+import com.fazecast.jSerialComm.SerialPort;
+import org.example.protocols.command.SingleCommand;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.transport.serial.BaudRatesList;
+import org.example.transport.serial.DataBitsList;
+import org.example.transport.serial.ParityList;
+import org.example.transport.serial.StopBitsList;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Characterization-тесты протокола МГУ АЦП-10: кадры, CRC, парсеры и поведение

@@ -1,10 +1,10 @@
 package org.example.protocols.devices.fnirsi.dps150.emulation;
 
-import org.example.protocols.fnirsi.FnirsiDps150CommandRegistry;
-
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+
+import org.example.protocols.fnirsi.FnirsiDps150CommandRegistry;
 
 /**
  * Чистая модель эмулируемого источника питания FNIRSI DPS150.
@@ -137,11 +137,14 @@ public class FnirsiDps150Emulator {
     private void apply(byte type, byte[] data) {
         if (type == FnirsiDps150CommandRegistry.TYPE_DEV_VOUT && data.length >= 4) {
             setVoutSet(readFloat(data, 0));
-        } else if (type == FnirsiDps150CommandRegistry.TYPE_DEV_IOUT && data.length >= 4) {
+        }
+        else if (type == FnirsiDps150CommandRegistry.TYPE_DEV_IOUT && data.length >= 4) {
             setIoutSet(readFloat(data, 0));
-        } else if (type == FnirsiDps150CommandRegistry.TYPE_DEV_OUTPUT && data.length >= 1) {
+        }
+        else if (type == FnirsiDps150CommandRegistry.TYPE_DEV_OUTPUT && data.length >= 1) {
             setOutput(data[0]);
-        } else if (type == FnirsiDps150CommandRegistry.TYPE_BRIGHTNESS && data.length >= 1) {
+        }
+        else if (type == FnirsiDps150CommandRegistry.TYPE_BRIGHTNESS && data.length >= 1) {
             setBrightness(data[0]);
         }
     }

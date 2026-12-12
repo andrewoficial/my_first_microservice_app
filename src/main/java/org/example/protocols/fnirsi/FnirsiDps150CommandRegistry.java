@@ -1,18 +1,19 @@
 package org.example.protocols.fnirsi;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.utilites.MyUtilities;
+import static org.example.services.utilites.MyUtilities.getAnyNumber;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
-import static org.example.services.utilites.MyUtilities.getAnyNumber;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class FnirsiDps150CommandRegistry extends DeviceCommandRegistry {
@@ -80,7 +81,8 @@ public class FnirsiDps150CommandRegistry extends DeviceCommandRegistry {
                     byte byteValue;
                     if (value instanceof Number) {
                         byteValue = ((Number) value).byteValue();
-                    } else {
+                    }
+                    else {
                         throw new IllegalArgumentException("Значение должно быть числом (0 или 1)");
                     }
                     return buildCommand(SPECIAL_SET, TYPE_WAKE_SET, new byte[]{byteValue});
@@ -339,7 +341,8 @@ public class FnirsiDps150CommandRegistry extends DeviceCommandRegistry {
                     byte byteValue;
                     if (value instanceof Number) {
                         byteValue = ((Number) value).byteValue();
-                    } else {
+                    }
+                    else {
                         throw new IllegalArgumentException("Значение выхода должно быть числом (0 или 1)");
                     }
                     byte[] valueBytes = {byteValue};
@@ -377,7 +380,8 @@ public class FnirsiDps150CommandRegistry extends DeviceCommandRegistry {
                     byte byteValue;
                     if (value instanceof Number) {
                         byteValue = ((Number) value).byteValue();
-                    } else {
+                    }
+                    else {
                         throw new IllegalArgumentException("Яркость должна быть числом");
                     }
                     byte[] valueBytes = {byteValue};
@@ -610,7 +614,8 @@ public class FnirsiDps150CommandRegistry extends DeviceCommandRegistry {
         String value;
         try {
             value = new String(data, StandardCharsets.US_ASCII);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("FNIRSI_DPS150: Error decoding string: " + e.getMessage());
             return null;
         }

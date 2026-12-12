@@ -3,11 +3,11 @@ package org.example.protocols.edwards;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
 import org.example.protocols.device.TemplatedAscii;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
 
@@ -38,14 +38,14 @@ public class EDWARDS_D397_00_000 implements SomeDevice, ProtocolComPort, Templat
 
     private String devIdent = "EDWARDS_D397_00_000";
 
-    public EDWARDS_D397_00_000(){
+    public EDWARDS_D397_00_000() {
         log.info("Создан объект протокола EDWARDS_D397_00_000 эмуляция");
         this.comPort = null;
         this.commandRegistry = new EdwardsD397CommandRegistry();
         this.commands = commandRegistry.getCommandList();
     }
 
-    public EDWARDS_D397_00_000(SerialPort port){
+    public EDWARDS_D397_00_000(SerialPort port) {
         log.info("Создан объект протокола EDWARDS_D397_00_000");
         this.comPort = port;
         this.commandRegistry = new EdwardsD397CommandRegistry();
@@ -67,10 +67,11 @@ public class EDWARDS_D397_00_000 implements SomeDevice, ProtocolComPort, Templat
 
     @Override
     public void setCmdToSend(String str) {
-        if(str == null || str.isEmpty()){
+        if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        }else{
+        }
+        else {
             //Получает количесвто одидаемых байт
             expectedBytes = commands.getExpectedBytes(str); //ToDo распространить на сотальные девайсы
             cmdToSend = str;
@@ -79,7 +80,7 @@ public class EDWARDS_D397_00_000 implements SomeDevice, ProtocolComPort, Templat
 
 
     @Override
-    public int getExpectedBytes(){
+    public int getExpectedBytes() {
         return expectedBytes;
     }
 
@@ -108,7 +109,7 @@ public class EDWARDS_D397_00_000 implements SomeDevice, ProtocolComPort, Templat
         this.received = cnt;
     }
 
-    public void setReceived(String answer){
+    public void setReceived(String answer) {
         lastAnswerBytes = answer.getBytes();
         this.received = lastAnswerBytes.length;
     }
@@ -145,55 +146,59 @@ public class EDWARDS_D397_00_000 implements SomeDevice, ProtocolComPort, Templat
     @Override
     public void parseData() {
         //System.out.println("EDWARDS_D397_00_000 run parse");
-        if(lastAnswerBytes != null && lastAnswerBytes.length > 0) {
+        if (lastAnswerBytes != null && lastAnswerBytes.length > 0) {
             lastAnswer.setLength(0); //Очистка строкового представления ответа
             if (commands.isKnownCommand(cmdToSend)) { //Проверка наличия команды в реестре команд
                 answerValues = commands.getCommand(cmdToSend).getResult(lastAnswerBytes); //Получение значений в ответе
-                if(answerValues != null){
+                if (answerValues != null) {
                     for (int i = 0; i < answerValues.getValues().length; i++) {
                         lastAnswer.append(answerValues.getValues()[i]);
                         lastAnswer.append(" ");
                         lastAnswer.append(answerValues.getUnits()[i]);
                         lastAnswer.append("  ");
                     }
-                }else{
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
                     log.info("EDWARDS_D397_00_000 Cant create answers obj (error in answer)");
                 }
-            }else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
                 log.info("EDWARDS_D397_00_000 Cant create answers obj (unknown command)");
             }
-        }else{
+        }
+        else {
             log.info("EDWARDS_D397_00_000 empty received");
         }
     }
 
 
-    public String getAnswer(){
-        if(hasAnswer()) {
+    public String getAnswer() {
+        if (hasAnswer()) {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        }else {
+        }
+        else {
             return null;
         }
     }
 
-    public boolean hasAnswer(){
+    public boolean hasAnswer() {
         return lastAnswerBytes != null && lastAnswerBytes.length > 0;
     }
 
     @Override
-    public boolean hasValue(){
+    public boolean hasValue() {
         return answerValues != null;
     }
 
-    public AnswerValues getValues(){
+    public AnswerValues getValues() {
         return this.answerValues;
     }
 }

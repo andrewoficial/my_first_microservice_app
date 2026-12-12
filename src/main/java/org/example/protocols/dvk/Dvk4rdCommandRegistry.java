@@ -1,14 +1,16 @@
 package org.example.protocols.dvk;
 
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.pooling.answers.AnswerValues;
-import java.util.Arrays;
 import static org.example.services.utilites.MyUtilities.*;
 import static org.example.services.utilites.MyUtilities.isCorrectNumberF;
-import org.example.protocols.dvk.parsers.FULUParser;
+
+import java.util.Arrays;
+
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.dvk.parsers.FULSParser;
+import org.example.protocols.dvk.parsers.FULUParser;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,12 +41,12 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
         commandList.addCommand(createFuluCommand());
         // Добавление других команд
     }
-    
+
     private SingleCommand createFCommand() {
         return new SingleCommand(
-            "F", 
-            "F - Основная команда опроса", 
-            this::parseFResponse, 
+            "F",
+            "F - Основная команда опроса",
+            this::parseFResponse,
             74
         );
     }
@@ -66,7 +68,7 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                 156
         );
     }
-    private AnswerValues parseFULUResponse(byte[] response){
+    private AnswerValues parseFULUResponse(byte[] response) {
         return this.fuluParser.parseFULUResponse(response);
     }
 
@@ -98,7 +100,8 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
@@ -109,11 +112,13 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                     value = (value*value*-0.0000006)-(value*0.0249)+122.08;
                     answerValues.addValue(value, " °C");
                     //System.out.println(termBM);
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " °C(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("Wrong isCorrectNumberF position " + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " °C(ERR)");
                 return answerValues;
@@ -129,7 +134,8 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                     // Проверяем, что символ – цифра
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
@@ -138,11 +144,13 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                 // Применяем десятичный порядок для получения числа в формате 123.45
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 1(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("Wrong isCorrectNumberF position (1)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 1(ERR)");
                 return answerValues;
@@ -156,18 +164,21 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 2(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (2)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 2(ERR)");
                 return answerValues;
@@ -181,18 +192,21 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 3(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (3)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 3(ERR)");
                 return answerValues;
@@ -206,18 +220,21 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 4(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (4)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 4(ERR)");
                 return answerValues;
@@ -231,18 +248,21 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 5(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (5)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 5(ERR)");
                 return answerValues;
@@ -268,12 +288,14 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                 if (success) {
                     value = isNegative ? -value : value; // Применяем знак
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 6(ERR)");
                     return answerValues;
                 }
 
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (6)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 6(ERR)");
                 return answerValues;
@@ -299,11 +321,13 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                 if (success) {
                     value = isNegative ? -value : value; // Применяем знак
                     answerValues.addValue(value, " Units");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 7(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (7)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 7(ERR)");
                 return answerValues;
@@ -321,11 +345,13 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                 }
                 if (success) {
                     answerValues.addValue(value, " C0");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 8(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (8)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 8(ERR)");
                 return answerValues;
@@ -339,18 +365,21 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                     byte b = subResponse[i];
                     if (b >= '0' && b <= '9') {
                         value = value * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         success = false;
                         break;
                     }
                 }
                 if (success) {
                     answerValues.addValue(value, " C1");
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " 9(ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("isCorrectNumberF found error in position (9)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " 9(ERR)");
                 return answerValues;
@@ -371,7 +400,8 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
                     // Проверяем, что символ – цифра
                     if (b >= '0' && b <= '9') {
                         serialNumber = serialNumber * 10 + (b - '0');
-                    } else {
+                    }
+                    else {
                         serialNumber = 0.0;
                         success = false;
                         break;
@@ -388,22 +418,25 @@ public class Dvk4rdCommandRegistry extends DeviceCommandRegistry {
 
                     serialNumber = isNegative ? - serialNumber : serialNumber; // Применяем знак
                     answerValues.addValue(serialNumber, " SN");
-                    if(answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null){
+                    if (answerStorage != null && answerStorage.getTabByIdent(String.valueOf(serialNumber)) != null) {
                         answerValues.setDirection(answerStorage.getTabByIdent(String.valueOf(serialNumber)));
                     }
                     //System.out.println(termBM);
-                } else {
+                }
+                else {
                     answerValues.addValue(-88.88, " SN (ERR)");
                     return answerValues;
                 }
-            } else {
+            }
+            else {
                 System.out.println("Wrong isCorrectNumberF position (serialNumber)" + Arrays.toString(subResponse));
                 answerValues.addValue(-99.99, " SN (ERR)");
                 return answerValues;
             }
             value = 0.0;
             return answerValues;
-        } else {
+        }
+        else {
             System.out.println("Wrong answer length " + response.length);
             for (byte b : response) {
                 System.out.print(b + " ");
