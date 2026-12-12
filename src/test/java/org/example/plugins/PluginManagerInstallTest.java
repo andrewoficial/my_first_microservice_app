@@ -1,8 +1,9 @@
 package org.example.plugins;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -11,16 +12,14 @@ import java.nio.file.Path;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Кнопка «Добавить плагин»: копирование jar в папку плагинов с валидацией
- * имени, защитой от перезаписи и .part-стейджингом.
- */
+/** Установка jar в папку плагинов. */
 class PluginManagerInstallTest {
+    private static final byte[] JAR_BYTES = {1, 2, 3, 4};
+    private static final int JAR_SIZE = JAR_BYTES.length;
 
     @TempDir
     Path tempDir;
@@ -42,14 +41,14 @@ class PluginManagerInstallTest {
     @DisplayName("из потока: jar сохраняется в папку под чистым именем")
     void installFromStream() throws IOException {
         Path folder = tempDir.resolve("plugins");
-        byte[] content = {1, 2, 3, 4};
+        byte[] content = JAR_BYTES;
 
         Path added = managerOver(folder)
                 .installJar(new ByteArrayInputStream(content), "my-plugin.jar");
 
         assertEquals("my-plugin.jar", added.getFileName().toString());
         assertTrue(Files.exists(folder.resolve("my-plugin.jar")));
-        assertEquals(4, Files.size(folder.resolve("my-plugin.jar")));
+        assertEquals(JAR_SIZE, Files.size(folder.resolve("my-plugin.jar")));
         // .part-файл не остаётся
         assertFalse(Files.exists(folder.resolve("my-plugin.jar.part")));
     }

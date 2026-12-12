@@ -1,9 +1,11 @@
 package org.example.bootstrap;
 
+import java.util.Collections;
+
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.GraphDataRepository;
 import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.properties.MyProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,16 +17,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
 
-import java.util.Collections;
-
 /**
- * Перезапуск Spring-контекста при смене профиля.
- * <p>
- * Раньше вся эта логика лежала в {@code Main}: сохранить бины, закрыть контекст,
- * через {@code BeanFactoryPostProcessor} удалить их определения, зарегистрировать
- * старые экземпляры и только после {@code run()} восстановить статические ссылки.
- * Теперь порядок зафиксирован в одном месте, а статические ссылки выставляются
- * <b>до</b> создания новых бинов, а не после.
+ * Перезапуск Spring-контекста при смене профиля с сохранением живых бинов.
  */
 public final class RestartCoordinator {
 
@@ -33,6 +27,15 @@ public final class RestartCoordinator {
     private RestartCoordinator() {
     }
 
+    /**
+     * Закрывает текущий контекст и поднимает новый с тем же набором сохранённых бинов.
+     *
+     * @param current    контекст, который закрываем; может быть {@code null}
+     * @param source     класс-источник Spring Boot
+     * @param profile    активный профиль
+     * @param serverPort порт HTTP-сервера
+     * @return новый контекст
+     */
     public static ConfigurableApplicationContext restart(
             ConfigurableApplicationContext current,
             Class<?> source,

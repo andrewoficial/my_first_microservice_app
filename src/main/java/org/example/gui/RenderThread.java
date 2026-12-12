@@ -1,12 +1,12 @@
 package org.example.gui;
 
+import java.time.LocalDateTime;
+import javax.swing.*;
+
 import lombok.Getter;
 import lombok.Setter;
 
-import javax.swing.*;
-import java.time.LocalDateTime;
-
-public class RenderThread implements Runnable{
+public class RenderThread implements Runnable {
 
     private LocalDateTime now = LocalDateTime.now();
     private final Rendeble renderedWindow;
@@ -16,7 +16,7 @@ public class RenderThread implements Runnable{
 
     @Getter @Setter
     private long renderDelay = 800L;
-    public RenderThread(Rendeble mainWindow){
+    public RenderThread(Rendeble mainWindow) {
         super();
         renderedWindow = mainWindow;
     }
@@ -28,11 +28,13 @@ public class RenderThread implements Runnable{
             if (System.currentTimeMillis() - millisPrev > renderDelay) {
                 millisPrev = System.currentTimeMillis();
                 renderedWindow.renderData();
-            }else{
+            }
+            else {
                 try {
-                    Thread.sleep(renderDelay/ 2L);
+                    Thread.sleep(renderDelay / 2L);
                     //System.out.println("Sleep " + (Math.min((millisLimit / 3), 300L)) + " time limit is " + millisLimit);
-                } catch (InterruptedException e) {
+                }
+                catch (InterruptedException e) {
                     Thread.currentThread().interrupt(); // Восстанавливаем флаг для корректного завершения потока
                 }
             }

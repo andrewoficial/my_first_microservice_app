@@ -1,11 +1,11 @@
 package org.example.gui;
 
+import java.awt.*;
+import javax.swing.*;
+
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import org.example.services.uiagnistic.CommandCatalogService;
-
-import javax.swing.*;
-import java.awt.*;
 
 /**
  * Утилита «Список команд»: выбор протокола и справочник его команд.

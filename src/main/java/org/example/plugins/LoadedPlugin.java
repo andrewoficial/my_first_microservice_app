@@ -1,6 +1,7 @@
 package org.example.plugins;
 
 import java.io.IOException;
+
 import org.example.plugins.api.DeviceCatalog;
 import org.example.plugins.api.PluginCard;
 

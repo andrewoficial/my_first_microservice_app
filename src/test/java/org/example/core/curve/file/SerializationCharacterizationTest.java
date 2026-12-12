@@ -1,5 +1,15 @@
 package org.example.core.curve.file;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import org.example.core.curve.CurveData;
 import org.example.core.curve.CurveDataTypes;
 import org.example.core.curve.CurveMetaData;
@@ -7,21 +17,18 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 /**
  * Characterization-тесты разбора заголовков и данных кривых.
  * Все файлы создаются в изолированном @TempDir — пользовательские кривые не трогаются.
  */
 class SerializationCharacterizationTest {
+    private static final int SET_POINT = 325;
+    private static final int BREAKPOINTS = 160;
+    private static final int DEFAULT_SET_POINT = 800;
+    private static final int DEFAULT_BREAKPOINTS = 99999;
+    private static final double UNITS = 1.2345;
+    private static final double KELVIN_100 = 100.0;
+    private static final double KELVIN_200 = 200.0;
     private final Serialization serialization = new Serialization();
 
     @TempDir
@@ -56,8 +63,8 @@ class SerializationCharacterizationTest {
         assertEquals("GD97-BPI", meta.getSensorModel());
         assertEquals("G20109", meta.getSerialNumber());
         assertEquals(CurveDataTypes.V_V_K, meta.getDataFormat());
-        assertEquals(325, meta.getSetPointLimit());
-        assertEquals(160, meta.getNumberOfBreakpoints());
+        assertEquals(SET_POINT, meta.getSetPointLimit());
+        assertEquals(BREAKPOINTS, meta.getNumberOfBreakpoints());
         assertNull(meta.getTemperatureCoefficient());
     }
 
@@ -71,7 +78,7 @@ class SerializationCharacterizationTest {
 
         assertEquals(CurveDataTypes.O_V_K, meta.getDataFormat());
         assertEquals("1 (Negative)", meta.getTemperatureCoefficient());
-        assertEquals(325, meta.getSetPointLimit());
+        assertEquals(SET_POINT, meta.getSetPointLimit());
     }
 
     @Test
@@ -98,8 +105,8 @@ class SerializationCharacterizationTest {
 
         CurveMetaData meta = serialization.fileHeaderToCurveMetaData(header);
 
-        assertEquals(800, meta.getSetPointLimit());
-        assertEquals(99999, meta.getNumberOfBreakpoints());
+        assertEquals(DEFAULT_SET_POINT, meta.getSetPointLimit());
+        assertEquals(DEFAULT_BREAKPOINTS, meta.getNumberOfBreakpoints());
     }
 
     @Test
@@ -116,9 +123,9 @@ class SerializationCharacterizationTest {
         assertEquals(CurveDataTypes.V_V_K, curve.getCurveMetaData().getDataFormat());
         assertEquals(2, curve.getCurvePoints().size());
         assertEquals(1.0, curve.getCurvePoints().get(0).getKey());
-        assertEquals(100.0, curve.getCurvePoints().get(0).getValue());
+        assertEquals(KELVIN_100, curve.getCurvePoints().get(0).getValue());
         assertEquals(2.0, curve.getCurvePoints().get(1).getKey());
-        assertEquals(200.0, curve.getCurvePoints().get(1).getValue());
+        assertEquals(KELVIN_200, curve.getCurvePoints().get(1).getValue());
         assertTrue(curve.isConsistent());
     }
 
@@ -136,9 +143,9 @@ class SerializationCharacterizationTest {
         CurveData curve = serialization.deserializeCurveData(file);
 
         assertEquals(1, curve.getCurvePoints().size());
-        assertEquals(1.2345, curve.getCurvePoints().get(0).getKey());
-        assertEquals(100.0, curve.getCurvePoints().get(0).getValue());
-        assertEquals(325, curve.getCurveMetaData().getSetPointLimit());
+        assertEquals(UNITS, curve.getCurvePoints().get(0).getKey());
+        assertEquals(KELVIN_100, curve.getCurvePoints().get(0).getValue());
+        assertEquals(SET_POINT, curve.getCurveMetaData().getSetPointLimit());
     }
 
     @Test

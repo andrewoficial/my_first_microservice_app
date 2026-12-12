@@ -1,10 +1,11 @@
 package org.example.core.curve.file;
 
+import java.io.File;
+import javax.swing.JFileChooser;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
-import java.io.File;
 
 @Slf4j
 public class FileHandler {
@@ -25,15 +26,15 @@ public class FileHandler {
         int result = fileChooser.showOpenDialog(null);
         if (result == JFileChooser.APPROVE_OPTION) {
             File selectedFile = fileChooser.getSelectedFile();
-            if(selectedFile == null){
+            if (selectedFile == null) {
                 log.error("Файл не выбран");
                 throw new CurveFileAccessException("Файл не выбран");
             }
-            if(selectedFile.exists() != true){
+            if (selectedFile.exists() != true) {
                 log.error("Выбранный файл не существует");
                 throw new CurveFileAccessException("Выбранный файл не существует");
             }
-            if(selectedFile.canRead() != true){
+            if (selectedFile.canRead() != true) {
                 log.error("Выбранный файл недоступен для чтения");
                 throw new CurveFileAccessException("Выбранный файл недоступен для чтения");
             }

@@ -1,13 +1,16 @@
 package org.example.core.utilites;
 
-import javax.swing.*;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.text.JTextComponent;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.text.JTextComponent;
 
 
 public class ListenerUtils {
@@ -43,11 +46,19 @@ public class ListenerUtils {
     private static DocumentListener createDocumentListener(Runnable action) {
         return new DocumentListener() {
             @Override
-            public void insertUpdate(DocumentEvent e) { trigger(); }
+            public void insertUpdate(DocumentEvent e) {
+                trigger();
+            }
+
             @Override
-            public void removeUpdate(DocumentEvent e) { trigger(); }
+            public void removeUpdate(DocumentEvent e) {
+                trigger();
+            }
+
             @Override
-            public void changedUpdate(DocumentEvent e) { trigger(); }
+            public void changedUpdate(DocumentEvent e) {
+                trigger();
+            }
 
             private void trigger() {
                 SwingUtilities.invokeLater(action);
@@ -58,7 +69,8 @@ public class ListenerUtils {
     private static KeyListener createEnterKeyListener(Runnable action) {
         return new KeyListener() {
             @Override
-            public void keyTyped(KeyEvent e) {}
+            public void keyTyped(KeyEvent e) {
+            }
             @Override
             public void keyPressed(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_ENTER) {
@@ -66,7 +78,8 @@ public class ListenerUtils {
                 }
             }
             @Override
-            public void keyReleased(KeyEvent e) {}
+            public void keyReleased(KeyEvent e) {
+            }
         };
     }
 }

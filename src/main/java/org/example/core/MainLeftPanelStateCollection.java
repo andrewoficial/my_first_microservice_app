@@ -1,17 +1,21 @@
 package org.example.core;
 
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.core.ConnectionType;
-import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
 @Component
 @Slf4j
 public class MainLeftPanelStateCollection {
+    private static final int CLIENT_ID_BASE = 500000;
+    private static final int CLIENT_ID_SPREAD = 10000;
+    private static final int CLIENT_ID_JITTER = 10;
+
     private static volatile MainLeftPanelStateCollection instance = null;
     private final ConcurrentHashMap<Integer, Integer> clientIdTab = new ConcurrentHashMap<>(); // <RandomID, TabNumber>
     @Getter
@@ -40,20 +44,20 @@ public class MainLeftPanelStateCollection {
         MainLeftPanelStateCollection.instance = leftPanState;
     }
 
-    public boolean isCollectionEmpty(){
+    public boolean isCollectionEmpty() {
         return clientIdTab.isEmpty() || clientIdTabState.isEmpty();
     }
 
-    public int getSize(){
+    public int getSize() {
         return Math.max(clientIdTab.size(), clientIdTabState.size());
     }
 
-    public void clearCollection(){
+    public void clearCollection() {
         clientIdTabState.clear();
         clientIdTab.clear();
     }
 
-    public ArrayList <MainLeftPanelState> getIdTabStateAsList(){
+    public ArrayList<MainLeftPanelState> getIdTabStateAsList() {
         ArrayList<MainLeftPanelState> forReturn = new ArrayList<>();
         for (Map.Entry<Integer, MainLeftPanelState> entry : clientIdTabState.entrySet()) {
             entry.getValue().setClientId(entry.getKey());
@@ -62,7 +66,7 @@ public class MainLeftPanelStateCollection {
         }
         return forReturn;
     }
-    public boolean removeEntryByClientId(Integer clientId){
+    public boolean removeEntryByClientId(Integer clientId) {
         if (clientId != null && clientId >= 0 && findTabNumberByClientId(clientId) != -1) {
             clientIdTab.remove(clientId);
             clientIdTabState.remove(clientId);
@@ -70,7 +74,7 @@ public class MainLeftPanelStateCollection {
         }
         return false;
     }
-    public boolean addOrUpdateIdState(Integer clientId, MainLeftPanelState paneState){
+    public boolean addOrUpdateIdState(Integer clientId, MainLeftPanelState paneState) {
         if (clientId != null && paneState != null && clientId >= 0) {
             clientIdTabState.put(clientId, paneState);
             log.debug("Обновлён state clientId={} tabNumber={}", clientId, paneState.getTabNumber());
@@ -187,7 +191,7 @@ public class MainLeftPanelStateCollection {
         }
         return false;
     }
-    public void setDataBits(int clientId, int state){
+    public void setDataBits(int clientId, int state) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -196,7 +200,7 @@ public class MainLeftPanelStateCollection {
         stateObj.setDataBits(state);
     }
 
-    public void setComPortComboNumber(int clientId, int state){
+    public void setComPortComboNumber(int clientId, int state) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -205,7 +209,7 @@ public class MainLeftPanelStateCollection {
         stateObj.setComPortComboNumber(state);
     }
 
-    public void setDataBitsValue(int clientId, int state){
+    public void setDataBitsValue(int clientId, int state) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -214,7 +218,7 @@ public class MainLeftPanelStateCollection {
         stateObj.setDataBitsValue(state);
     }
 
-    public void setClientId(int clientId, int clientIdForSet){
+    public void setClientId(int clientId, int clientIdForSet) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -222,7 +226,7 @@ public class MainLeftPanelStateCollection {
         stateObj.setClientId(clientIdForSet);
     }
 
-    public void setTabNumber(int clientId, int tabNumber){
+    public void setTabNumber(int clientId, int tabNumber) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -230,7 +234,7 @@ public class MainLeftPanelStateCollection {
         stateObj.setClientId(tabNumber);
     }
 
-    public void setParityBits(int clientId, int state){
+    public void setParityBits(int clientId, int state) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -238,7 +242,7 @@ public class MainLeftPanelStateCollection {
         stateObj.setParityBit(state);
     }
 
-    public void setParityBitsValue(int clientId, int state){
+    public void setParityBitsValue(int clientId, int state) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -294,7 +298,7 @@ public class MainLeftPanelStateCollection {
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
         }
-        if(command == null || command.isEmpty()){
+        if (command == null || command.isEmpty()) {
             //System.out.println("В сохранение состояния передана пустая команда");
             command = "";
         }
@@ -306,7 +310,7 @@ public class MainLeftPanelStateCollection {
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
         }
-        if(prefix == null ){
+        if (prefix == null ) {
             System.out.println("В сохранение состояния передан пустой префикс");
             prefix = "";
         }
@@ -318,7 +322,7 @@ public class MainLeftPanelStateCollection {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
         }
 
-        if(visibleName == null ){
+        if (visibleName == null ) {
             System.out.println("В сохранение состояния передан пустой visibleName");
             visibleName = "";
         }
@@ -333,7 +337,7 @@ public class MainLeftPanelStateCollection {
         stateObj.setProtocol(state);
     }
 
-    public void setRawCommand(int clientId, byte [] cmd){
+    public void setRawCommand(int clientId, byte[] cmd) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -341,24 +345,28 @@ public class MainLeftPanelStateCollection {
         stateObj.setRawCommand(cmd);
     }
 
-    public void setDevName(int clientId, String name){
+    public void setDevName(int clientId, String name) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
         }
-        if(name == null ){
+        if (name == null ) {
             System.out.println("В сохранение состояния передано пустое имя клиента");
             name = "";
         }
         stateObj.setVisibleName(name);
     }
 
-    public int getNewRandomId(){
-        int candidate = (int) (500000 + Math.random() * 10000 + Math.random() * 10);
-        while(clientIdTab.containsKey(candidate)){
-            candidate = (int) (500000 + Math.random() * 10000 + Math.random() * 10);
+    public int getNewRandomId() {
+        int candidate = nextClientId();
+        while (clientIdTab.containsKey(candidate)) {
+            candidate = nextClientId();
         }
         return candidate;
+    }
+
+    private static int nextClientId() {
+        return (int) (CLIENT_ID_BASE + Math.random() * CLIENT_ID_SPREAD + Math.random() * CLIENT_ID_JITTER);
     }
 
     public int getParityBits(int clientId) {
@@ -382,7 +390,6 @@ public class MainLeftPanelStateCollection {
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
         }
-        //System.out.println("По запрсу с ИД " + clientId + " внутри найденого объекта данные getClientId " + stateObj.getClientId() + " getTabNumber " + stateObj.getTabNumber() + " getDataBits " + stateObj.getDataBits());
         return stateObj.getDataBits();
     }
 
@@ -391,7 +398,6 @@ public class MainLeftPanelStateCollection {
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
         }
-        //System.out.println("По запрсу с ИД " + clientId + " внутри найденого объекта данные getClientId " + stateObj.getClientId() + " getTabNumber " + stateObj.getTabNumber() + " getDataBits " + stateObj.getDataBits());
         return stateObj.getDataBitsValue();
     }
 
@@ -468,7 +474,7 @@ public class MainLeftPanelStateCollection {
         return t != null ? t : ConnectionType.COM;
     }
 
-    public String getCommand(int clientId){
+    public String getCommand(int clientId) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -476,7 +482,7 @@ public class MainLeftPanelStateCollection {
         return stateObj.getCommand();
     }
 
-    public String getPrefix(int clientId){
+    public String getPrefix(int clientId) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -484,7 +490,7 @@ public class MainLeftPanelStateCollection {
         return stateObj.getPrefix();
     }
 
-    public byte [] getRawCommand(int clientId){
+    public byte[] getRawCommand(int clientId) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");
@@ -492,7 +498,7 @@ public class MainLeftPanelStateCollection {
         return stateObj.getRawCommand();
     }
 
-    public String getDevName(int clientId){
+    public String getDevName(int clientId) {
         MainLeftPanelState stateObj = clientIdTabState.getOrDefault(clientId, null);
         if (stateObj == null) {
             throw new IndexOutOfBoundsException("Для клиента " + clientId + " не найдено состояние панели");

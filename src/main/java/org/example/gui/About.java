@@ -1,20 +1,19 @@
 package org.example.gui;
 
-import com.intellij.uiDesigner.core.GridConstraints;
-import com.intellij.uiDesigner.core.GridLayoutManager;
-import com.intellij.uiDesigner.core.Spacer;
-
-import org.example.services.AboutInfo;
-import org.example.services.properties.MyProperties;
-
-import javax.swing.*;
-import javax.swing.plaf.FontUIResource;
-import javax.swing.text.StyleContext;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.net.URI;
 import java.util.Locale;
+import javax.swing.*;
+import javax.swing.plaf.FontUIResource;
+import javax.swing.text.StyleContext;
+
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
+import com.intellij.uiDesigner.core.Spacer;
+import org.example.services.AboutInfo;
+import org.example.services.properties.MyProperties;
 
 public class About extends JDialog {
     private JPanel rootPanel;
@@ -60,7 +59,8 @@ public class About extends JDialog {
     private static void openUrl(String url) {
         try {
             Desktop.getDesktop().browse(URI.create(url));
-        } catch (Exception ignored) {
+        }
+        catch (Exception ignored) {
         }
     }
 
@@ -117,11 +117,13 @@ public class About extends JDialog {
         String resultName;
         if (fontName == null) {
             resultName = currentFont.getName();
-        } else {
+        }
+        else {
             Font testFont = new Font(fontName, Font.PLAIN, 10);
             if (testFont.canDisplay('a') && testFont.canDisplay('1')) {
                 resultName = fontName;
-            } else {
+            }
+            else {
                 resultName = currentFont.getName();
             }
         }

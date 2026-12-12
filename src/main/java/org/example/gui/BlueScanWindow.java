@@ -1,11 +1,5 @@
 package org.example.gui;
 
-import org.example.gui.components.StyledTableFactory;
-import org.example.services.uiagnistic.BleLifecycleService;
-import org.example.services.uiagnistic.BleTerminalService;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.KeyAdapter;
@@ -19,6 +13,12 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Objects;
 import java.util.function.Consumer;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
+import org.example.gui.components.StyledTableFactory;
+import org.example.services.uiagnistic.BleLifecycleService;
+import org.example.services.uiagnistic.BleTerminalService;
 
 /**
  * Утилита «BLE - устройства»: сканирование эфира, список устройств,
@@ -229,9 +229,11 @@ public class BlueScanWindow extends JFrame {
             public void keyPressed(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_ENTER) {
                     sendFromInput();
-                } else if (e.getKeyCode() == KeyEvent.VK_UP) {
+                }
+                else if (e.getKeyCode() == KeyEvent.VK_UP) {
                     stepHistory(1);
-                } else if (e.getKeyCode() == KeyEvent.VK_DOWN) {
+                }
+                else if (e.getKeyCode() == KeyEvent.VK_DOWN) {
                     stepHistory(-1);
                 }
             }
@@ -258,7 +260,8 @@ public class BlueScanWindow extends JFrame {
         BleLifecycleService.AdapterStatus status;
         try {
             status = bleLifecycleService.refreshAdapterStatus();
-        } catch (RuntimeException | LinkageError e) {
+        }
+        catch (RuntimeException | LinkageError e) {
             adapterComboBox.removeAllItems();
             adapterComboBox.addItem("BLE недоступно");
             statusLabel.setForeground(ERROR);
@@ -292,7 +295,8 @@ public class BlueScanWindow extends JFrame {
                     row -> SwingUtilities.invokeLater(() -> upsertRow(row)),
                     () -> SwingUtilities.invokeLater(this::onScanFinished));
             updateScanControls();
-        } catch (Throwable e) {
+        }
+        catch (Throwable e) {
             // включая LinkageError от нативной библиотеки — иначе клик «пропадает» молча
             updateScanControls();
             statusLabel.setForeground(ERROR);
@@ -306,7 +310,8 @@ public class BlueScanWindow extends JFrame {
     private void stopScanning() {
         try {
             bleLifecycleService.stopScan();
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             statusLabel.setForeground(ERROR);
             statusLabel.setText("Ошибка остановки скана: " + e.getMessage());
         }
@@ -319,7 +324,8 @@ public class BlueScanWindow extends JFrame {
         if (count == 0) {
             statusLabel.setForeground(WARN);
             statusLabel.setText("Устройства не найдены (устройство в режиме рекламы?)");
-        } else {
+        }
+        else {
             statusLabel.setForeground(OK);
             statusLabel.setText("Скан завершён");
         }
@@ -436,10 +442,12 @@ public class BlueScanWindow extends JFrame {
         }
         try {
             bleTerminalService.connect(address);
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        }
+        catch (IllegalArgumentException | IllegalStateException e) {
             statusLabel.setForeground(ERROR);
             statusLabel.setText(e.getMessage());
-        } catch (LinkageError e) {
+        }
+        catch (LinkageError e) {
             statusLabel.setForeground(ERROR);
             statusLabel.setText("BLE-ядро недоступно: " + e.getMessage());
         }
@@ -460,7 +468,8 @@ public class BlueScanWindow extends JFrame {
             bleTerminalService.send(text, appendCrCheckBox.isSelected());
             rememberHistory(text);
             inputField.setText("");
-        } catch (IllegalStateException e) {
+        }
+        catch (IllegalStateException e) {
             statusLabel.setForeground(ERROR);
             statusLabel.setText(e.getMessage());
         }
@@ -489,13 +498,16 @@ public class BlueScanWindow extends JFrame {
             if (connecting) {
                 statusLabel.setForeground(MUTED);
                 statusLabel.setText("Подключение к " + safe(state.address()) + "…");
-            } else if (connected) {
+            }
+            else if (connected) {
                 statusLabel.setForeground(OK);
                 statusLabel.setText("Подключено · " + safe(state.summary()));
-            } else if (state.lastError() != null && !state.lastError().isBlank()) {
+            }
+            else if (state.lastError() != null && !state.lastError().isBlank()) {
                 statusLabel.setForeground(ERROR);
                 statusLabel.setText("Ошибка: " + firstLine(state.lastError()));
-            } else {
+            }
+            else {
                 statusLabel.setForeground(ERROR);
                 statusLabel.setText("Не подключено");
             }
@@ -524,7 +536,8 @@ public class BlueScanWindow extends JFrame {
         int index;
         if (historyCursor == null) {
             index = direction > 0 ? items.length - 1 : -1;
-        } else {
+        }
+        else {
             index = indexOf(items, historyCursor) - direction;
         }
         if (index >= 0 && index < items.length) {

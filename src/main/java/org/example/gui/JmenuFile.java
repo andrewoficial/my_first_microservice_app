@@ -1,6 +1,5 @@
 package org.example.gui;
 
-import javax.swing.*;
 import java.awt.Dimension;
 import java.awt.KeyboardFocusManager;
 import java.awt.Window;
@@ -10,31 +9,32 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.concurrent.ExecutorService;
+import javax.swing.*;
+
 import lombok.extern.slf4j.Slf4j;
 import org.example.gui.accu10fd.Acu10fdWindow;
-import org.example.services.uiagnistic.Acu10fdService;
 import org.example.gui.curve.CurveHandlerWindow;
 import org.example.gui.devices.arduino.emulator.mipex.MipexEmuMain;
 import org.example.gui.devices.arduino.feeboard.control.FeeBoardMain;
 import org.example.gui.devices.arduino.feeboard.emulation.FeeBoardTestFrame;
-import org.example.gui.devices.binder.camera.control.BinderControlPanel;
-import org.example.gui.devices.binder.camera.emulation.BinderEmulatorFrame;
 import org.example.gui.devices.belead.control.BeLeadControlFrame;
 import org.example.gui.devices.belead.emulation.BeLeadEmulatorFrame;
+import org.example.gui.devices.binder.camera.control.BinderControlPanel;
+import org.example.gui.devices.binder.camera.emulation.BinderEmulatorFrame;
 import org.example.gui.devices.bkm4.control.Bkm4Main;
 import org.example.gui.devices.bkm4.emulation.Bkm4EmulatorFrame;
-import org.example.gui.devices.boto800.serial.control.Boto800Main;
-import org.example.gui.devices.boto800.serial.emulation.Boto800EmulatorFrame;
 import org.example.gui.devices.boto120.serial.control.Boto120Main;
 import org.example.gui.devices.boto120.serial.emulation.Boto120EmulatorFrame;
+import org.example.gui.devices.boto800.serial.control.Boto800Main;
+import org.example.gui.devices.boto800.serial.emulation.Boto800EmulatorFrame;
 import org.example.gui.devices.boto800.tcp.emulation.Boto800TcpEmulatorFrame;
+import org.example.gui.devices.edvards.d39730880.control.d39730880Main;
+import org.example.gui.devices.edvards.d39730880.emulation.EdwardsTicTestFrame;
+import org.example.gui.devices.esp32.kantser.emu.ble.KantserBleMain;
 import org.example.gui.devices.fnirsi.dps150.control.FnirsiDps150Main;
 import org.example.gui.devices.fnirsi.dps150.emulation.FnirsiDps150EmulatorFrame;
 import org.example.gui.devices.owon.spe3051.control.OwonSpe3051Main;
 import org.example.gui.devices.owon.spe3051.debug.OwonSpe3051DebugFrame;
-import org.example.gui.devices.esp32.kantser.emu.ble.KantserBleMain;
-import org.example.gui.devices.edvards.d39730880.control.d39730880Main;
-import org.example.gui.devices.edvards.d39730880.emulation.EdwardsTicTestFrame;
 import org.example.gui.devices.qidian.qdl80a.control.Qdl80aMain;
 import org.example.gui.devices.qidian.qdl80a.emulation.Qdl80aTestFrame;
 import org.example.gui.devices.stu.mcps.control.spbStuMcpsMain;
@@ -44,24 +44,25 @@ import org.example.gui.devices.testa.emulation.TestaEmulatorFrame;
 import org.example.gui.devices.tt5166.control.TT5166Main;
 import org.example.gui.devices.tt5166.emulation.TT5166EmulatorFrame;
 import org.example.gui.graph.ChartWindow;
-import org.example.services.pooling.answers.AnswerLoader;
 import org.example.gui.plugins.PluginManagerWindow;
+import org.example.gui.plugins.manifest.ManifestPilotFrame;
 import org.example.gui.settings.ExperementalSettingsTabbedWindow;
 import org.example.gui.settings.SettingsTabbedWindow;
 import org.example.gui.system.logs.ViewLogsWindow;
 import org.example.gui.system.resources.DebugWindow;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.GraphDataRepository;
-import org.example.services.LauncherUpdateCheckService;
-import org.example.services.SettingsService;
-import org.example.services.UpdateCheckService;
-import org.example.gui.plugins.manifest.ManifestPilotFrame;
 import org.example.plugins.FilePluginStateStore;
 import org.example.plugins.PluginFolderScanner;
 import org.example.plugins.PluginManager;
 import org.example.plugins.PluginStateStore;
+import org.example.services.GraphDataRepository;
+import org.example.services.LauncherUpdateCheckService;
+import org.example.services.SettingsService;
+import org.example.services.UpdateCheckService;
 import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.pooling.answers.AnswerLoader;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.properties.MyProperties;
+import org.example.services.uiagnistic.Acu10fdService;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
@@ -101,25 +102,25 @@ public class JmenuFile {
     private CustomRulesService customRulesService;
     private Acu10fdService acu10fdService;
 
-    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage){
+    public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage) {
         this(extProp, anyPoolService, answerStorage, null, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
-                      UpdateCheckService updateCheckService){
+                      UpdateCheckService updateCheckService) {
         this(extProp, anyPoolService, answerStorage, updateCheckService, null, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
                       UpdateCheckService updateCheckService,
-                      LauncherUpdateCheckService launcherUpdateCheckService){
+                      LauncherUpdateCheckService launcherUpdateCheckService) {
         this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService, null, null);
     }
 
     public JmenuFile (MyProperties extProp, AnyPoolService anyPoolService, AnswerStorage answerStorage,
                       UpdateCheckService updateCheckService,
                       LauncherUpdateCheckService launcherUpdateCheckService,
-                      GraphDataRepository graphDataRepository){
+                      GraphDataRepository graphDataRepository) {
         this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
                 graphDataRepository, null, null, null, null, null, null, null, null, null, null);
     }
@@ -128,7 +129,7 @@ public class JmenuFile {
                       UpdateCheckService updateCheckService,
                       LauncherUpdateCheckService launcherUpdateCheckService,
                       GraphDataRepository graphDataRepository,
-                      SettingsService settingsService){
+                      SettingsService settingsService) {
         this(extProp, anyPoolService, answerStorage, updateCheckService, launcherUpdateCheckService,
                 graphDataRepository, settingsService, null, null, null, null, null, null, null, null, null);
     }
@@ -146,7 +147,7 @@ public class JmenuFile {
                       BleTerminalService bleTerminalService,
                       VegaConsoleService vegaConsoleService,
                       CustomRulesService customRulesService,
-                      Acu10fdService acu10fdService){
+                      Acu10fdService acu10fdService) {
         super();
         this.prop = extProp;
         this.anyPoolService = anyPoolService;
@@ -171,7 +172,7 @@ public class JmenuFile {
         this.vegaConsoleService = vegaConsoleService;
         this.customRulesService = customRulesService;
         this.acu10fdService = acu10fdService;
-        if(anyPoolService == null){
+        if (anyPoolService == null) {
             log.warn("В конструктор JmenuFile передан null anyPoolService");
         }
     }
@@ -287,7 +288,8 @@ public class JmenuFile {
                     logWindows.setVisible(true);
                     logWindows.startMonitor();
                     thPool.submit(new RenderThread(logWindows));
-                } else {
+                }
+                else {
                     logWindows.toFront();
                 }
 
@@ -575,9 +577,12 @@ public class JmenuFile {
         utilitiesMenu.add(customRules);
         utilitiesMenu.add(curveWindow);
         utilitiesMenu.add(acuTenFd);
-        JMenuItem manifestPilot = new JMenuItem("БКМ-4 — пилот манифеста");
-        manifestPilot.setToolTipText("Панель БКМ-4, построенная из plugin.yaml (манифест-формат)");
+        JMenuItem manifestPilot = new JMenuItem("БКМ — пилот манифеста");
+        manifestPilot.setToolTipText("Панель БКС, построенная из plugin.yaml (манифест-формат)");
         utilitiesMenu.add(manifestPilot);
+        JMenuItem stuManifestPilot = new JMenuItem("STU MCPS — пилот манифеста");
+        stuManifestPilot.setToolTipText("Панель STU MCPS из plugin.yaml (CRLF-терминатор)");
+        utilitiesMenu.add(stuManifestPilot);
 
 
         // Serial-трафик (Grabber) — окно в разработке; вместо него заглушка
@@ -744,12 +749,31 @@ public class JmenuFile {
             public void actionPerformed(ActionEvent arg0) {
                 try {
                     ManifestPilotFrame frame = new ManifestPilotFrame(
-                            java.nio.file.Path.of("plugins", "bkm4"));
+                            java.nio.file.Path.of("plugins", "bks"));
                     frame.setVisible(true);
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     JOptionPane.showMessageDialog(null,
                             "Не удалось открыть пилот манифеста: " + e.getMessage(),
-                            "БКМ-4", JOptionPane.ERROR_MESSAGE);
+                            "БКС", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        });
+
+        // Пилот 2 манифест-формата: STU MCPS (терминатор CRLF из манифеста)
+        stuManifestPilot.addActionListener(new ActionListener()
+        {
+            @Override
+            public void actionPerformed(ActionEvent arg0) {
+                try {
+                    ManifestPilotFrame stuFrame = new ManifestPilotFrame(
+                            java.nio.file.Path.of("plugins", "stu-mcps"));
+                    stuFrame.setVisible(true);
+                }
+                catch (Exception e) {
+                    JOptionPane.showMessageDialog(null,
+                            "Не удалось открыть пилот манифеста: " + e.getMessage(),
+                            "STU MCPS", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });

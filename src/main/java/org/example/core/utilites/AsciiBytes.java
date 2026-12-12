@@ -21,7 +21,8 @@ public final class AsciiBytes {
         byte[] result;
         if (endian != 0) {
             result = new byte[str.length() + 1];
-        } else {
+        }
+        else {
             result = new byte[str.length()];
         }
         for (int i = 0; i < str.length(); i++) {

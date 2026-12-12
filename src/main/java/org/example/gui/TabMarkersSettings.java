@@ -1,15 +1,16 @@
 package org.example.gui;
 
-import com.intellij.uiDesigner.core.GridConstraints;
-import com.intellij.uiDesigner.core.GridLayoutManager;
-import lombok.extern.slf4j.Slf4j;
-import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.List;
-import org.example.services.pooling.answers.AnswerStorage;
+import javax.swing.*;
+
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
+import lombok.extern.slf4j.Slf4j;
 import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.properties.MyProperties;
 import org.example.services.uiagnistic.TabRedirectService;
 
@@ -69,7 +70,8 @@ public class TabMarkersSettings extends JDialog {
         Integer clientId = tabs.get(selected).clientId();
         try {
             tabRedirectService.addPair(ident, clientId);
-        } catch (IllegalArgumentException ex) {
+        }
+        catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this,
                     ex.getMessage(), "Переадресация вкладок",
                     JOptionPane.WARNING_MESSAGE);

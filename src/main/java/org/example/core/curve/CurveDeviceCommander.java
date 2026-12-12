@@ -1,36 +1,60 @@
 package org.example.core.curve;
 
+import java.nio.charset.StandardCharsets;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.IntConsumer;
+
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.core.utilites.AsciiBytes;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.function.IntConsumer;
 
 @Slf4j
 public class CurveDeviceCommander {
+    private static final int PRINTABLE_MIN = 32;
+    private static final int PRINTABLE_MAX = 127;
+    private static final int CURVE_LIST_LIMIT = 65;
+    private static final int HEADER_PARTS = 5;
+    private static final int SET_POINT_PART = 3;
+    private static final int COEFF_PART = 4;
+    private static final int FULL_PERCENT = 100;
+    private static final int USER_CURVE_FROM = 20;
+    private static final double PERCENT = 100.0;
+    private static final double READ_PROGRESS_SPAN = 350;
+    private static final int POINT_PACE_MS = 25;
+    private static final double WRITE_PROGRESS_SCALE = 99.0;
+    private static final int STATE_WAIT_MS = 20;
+    private static final int READ_BUFFER = 600;
+    private static final int EMPTY_RETRIES = 5;
+    private static final int RETRY_WAIT_MS = 10;
+
     private SerialPort comPort;
     @Getter
     private volatile boolean inSendingProcess = false;
     @Getter
     private volatile int percent = 0;
 
-    public CurveDeviceCommander (SerialPort port){
+    public CurveDeviceCommander (SerialPort port) {
         comPort = port;
     }
 
-    public boolean isPortConsistent(){
+    public boolean isPortConsistent() {
         return comPort != null && comPort.isOpen();
     }
 
-    public String pingDevice(){
-        if(!isPortConsistent()) return "Порт не инициализирован";
+    public String pingDevice() {
+        if (!isPortConsistent()) return "Порт не инициализирован";
 
         byte[] testCommand = AsciiBytes.strToByte("*IDN?", '\r');
         try {
             comPort.writeBytes(testCommand, testCommand.length);
-        } catch (Exception ex) {
+        }
+        catch (Exception ex) {
             return "Ошибка 002. Команда не отправлена." + ex.getMessage();
         }
 
@@ -38,14 +62,15 @@ public class CurveDeviceCommander {
         log.info("Начинаю считывание ответа *IDN?");
         try {
             response = readAnswer();
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
             return "Ошибка 003. Ответ не прочитан." + e.getMessage();
         }
 
         StringBuilder sb = new StringBuilder();
         for (byte b : response) {
-            if (b > 32 && b < 127) {
+            if (b > PRINTABLE_MIN && b < PRINTABLE_MAX) {
                 sb.append((char) b);
             }
         }
@@ -54,25 +79,27 @@ public class CurveDeviceCommander {
         }
         if ("ECT,MODEL290,SN2307,Ver1.01/ECT,MODEL2901,SN1234,Ver1.00".equalsIgnoreCase(sb.toString().trim())) {
             return "Прибор обнаружен";
-        } else {
+        }
+        else {
             System.out.println("Найденный ИД: [" + sb.toString().trim() + "]");
             return " Прибор не обнаружен (неверный ответ)";
         }
     }
 
-    public ArrayList<CurveMetaData> getListOfCurvesInDevice(IntConsumer progressConsumer){
+    public ArrayList<CurveMetaData> getListOfCurvesInDevice(IntConsumer progressConsumer) {
 
-        if(!isPortConsistent()) return null;
+        if (!isPortConsistent()) return null;
         ArrayList<CurveMetaData> list = new ArrayList<>();
         //[CRVHDR? 22] //
-        int READ_LIMIT = 65;//Limit for curve list reading. Ограничение на размер считываемых кривых.
+        int readLimit = CURVE_LIST_LIMIT;
         int percentOfAsking = 0;
-        for (int i = 1; i < READ_LIMIT; i++) {
-            String cmdToSend= "CRVHDR? " + i;
+        for (int i = 1; i < readLimit; i++) {
+            String cmdToSend = "CRVHDR? " + i;
             byte[] curveInfoAsk = AsciiBytes.strToByte("CRVHDR? " + i, '\r');
             try {
                 comPort.writeBytes(curveInfoAsk, curveInfoAsk.length);
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 return null;
             }
 
@@ -80,7 +107,8 @@ public class CurveDeviceCommander {
             log.info("Начинаю считывание ответа " + cmdToSend);
             try {
                 response = readAnswer();
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 System.out.println("Error: " + e.getMessage());
                 return null;
             }
@@ -104,7 +132,7 @@ public class CurveDeviceCommander {
 
             StringBuilder sb = new StringBuilder();
             for (byte b : response) {
-                if (b > 32 && b < 127) {
+                if (b > PRINTABLE_MIN && b < PRINTABLE_MAX) {
                     sb.append((char) b);
                 }
             }
@@ -117,7 +145,7 @@ public class CurveDeviceCommander {
             String[] parts = responseStr.split(",", -1); // -1 сохраняет пустые значения
 
             // Проверяем что получили ровно 5 частей
-            if(parts.length < 5) {
+            if (parts.length < HEADER_PARTS) {
                 log.warn("Неверный формат ответа для кривой " + i + ": " + responseStr);
                 continue;
             }
@@ -126,11 +154,11 @@ public class CurveDeviceCommander {
             String sensorModel = parts[0].trim();
             String serialNumber = parts[1].trim();
             String dataFormatStr = parts[2].trim();
-            String setPointStr = parts[3].trim().replace("+", ""); // Удаляем возможный плюс
-            String tempCoeff = parts[4].trim();
+            String setPointStr = parts[SET_POINT_PART].trim().replace("+", "");
+            String tempCoeff = parts[COEFF_PART].trim();
 
             // Проверяем что кривая не пустая (серийник должен быть заполнен)
-            if(serialNumber.isEmpty()) {
+            if (serialNumber.isEmpty()) {
                 continue; // Пропускаем пустые кривые
             }
 
@@ -152,15 +180,17 @@ public class CurveDeviceCommander {
                 CurveMetaData.setTemperatureCoefficient(tempCoeff);
 
                 CurveMetaData.setNumberInDeviceMemory(i);
-                if(i > 20){
+                if (i > USER_CURVE_FROM) {
                     CurveMetaData.setIsUserCurve(true);
-                }else{
+                }
+                else {
                     CurveMetaData.setIsUserCurve(false);
                 }
                 list.add(CurveMetaData);
-                percentOfAsking = (int) ((i + 1) * 100.0 / READ_LIMIT);
+                percentOfAsking = (int) ((i + 1) * PERCENT / readLimit);
                 progressConsumer.accept(percentOfAsking);
-            } catch (IllegalArgumentException e) {
+            }
+            catch (IllegalArgumentException e) {
                 log.warn("Ошибка парсинга кривой " + i + ": " + e.getMessage() + "\nОтвет: " + responseStr);
             }
         }
@@ -168,7 +198,8 @@ public class CurveDeviceCommander {
         return list;
     }
 
-    public List<Map.Entry<Double, Double>> readCurveFromDevice(int curveAddress, IntConsumer progressConsumer) throws Exception {
+    public List<Map.Entry<Double, Double>> readCurveFromDevice(
+            int curveAddress, IntConsumer progressConsumer) throws Exception {
         if (!isPortConsistent()) {
             throw new Exception("Порт не инициализирован");
         }
@@ -195,7 +226,7 @@ public class CurveDeviceCommander {
                 // Преобразуем ответ в строку и очищаем
                 StringBuilder sb = new StringBuilder();
                 for (byte b : response) {
-                    if (b > 32 && b < 127) {
+                    if (b > PRINTABLE_MIN && b < PRINTABLE_MAX) {
                         sb.append((char) b);
                     }
                 }
@@ -221,7 +252,7 @@ public class CurveDeviceCommander {
                     pointsRead++;
 
                     // Обновляем прогресс
-                    int progress = (int) ((pointIndex * 100.0) / 350);
+                    int progress = (int) ((pointIndex * PERCENT) / READ_PROGRESS_SPAN);
                     progressConsumer.accept(progress);
 
                     // Дополнительная проверка на конец кривой
@@ -229,15 +260,17 @@ public class CurveDeviceCommander {
                         log.info("Обнаружена нулевая точка, завершение чтения");
                         break;
                     }
-                } catch (NumberFormatException e) {
+                }
+                catch (NumberFormatException e) {
                     log.warn("Ошибка парсинга точки: " + responseStr, e);
                 }
-                safetySleep(25);
+                safetySleep(POINT_PACE_MS);
             }
 
-            log.info("Прочитано точек для кривой {"+curveAddress+"}: {"+pointsRead+"}");
+            log.info("Прочитано точек для кривой {" + curveAddress + "}: {" + pointsRead + "}");
             return points;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.error("Ошибка чтения кривой: " + curveAddress, e);
             throw new Exception("Ошибка чтения кривой: " + e.getMessage());
         }
@@ -269,7 +302,7 @@ public class CurveDeviceCommander {
                 sendCommand(pointCommand);
 
                 // Обновление прогресса
-                percent = (int) ((i + 1) * 99.0 / totalPoints);
+                percent = (int) ((i + 1) * WRITE_PROGRESS_SCALE / totalPoints);
                 progressCallback.accept(percent);
             }
             // Подтсверждение завершения отправки
@@ -283,8 +316,9 @@ public class CurveDeviceCommander {
                     1); // Коэффициент температуры
 
             sendCommand(headerCommand);
-            progressCallback.accept(100);
-        } finally {
+            progressCallback.accept(FULL_PERCENT);
+        }
+        finally {
             inSendingProcess = false;
         }
     }
@@ -299,7 +333,7 @@ public class CurveDeviceCommander {
 
     public StateWords getState() throws Exception {
         sendCommand("STATE?\n");
-        safetySleep(20);
+        safetySleep(STATE_WAIT_MS);
 
         byte[] response = null;
         log.info("Начинаю считывание ответа getState");
@@ -308,7 +342,7 @@ public class CurveDeviceCommander {
 
         StringBuilder sb = new StringBuilder();
         for (byte b : response) {
-            if (b > 32 && b < 127) {
+            if (b > PRINTABLE_MIN && b < PRINTABLE_MAX) {
                 sb.append((char) b);
             }
         }
@@ -326,23 +360,23 @@ public class CurveDeviceCommander {
         }
 
         // Небольшая задержка для обработки прибором
-        Thread.sleep(10);
+        Thread.sleep(RETRY_WAIT_MS);
     }
 
     private byte[] readAnswer() throws Exception {
-        ArrayList <Byte> response = new ArrayList<>();
-        byte[] buffer = new byte[600];
+        ArrayList<Byte> response = new ArrayList<>();
+        byte[] buffer = new byte[READ_BUFFER];
         int available = comPort.bytesAvailable();
         //log.info("Готово для считывания данных: " + available);
-        int repeatLimit = 5;
+        int repeatLimit = EMPTY_RETRIES;
         int repeatCount = 0;
-        while(available == 0 && repeatCount < repeatLimit){
-            safetySleep(10);
+        while (available == 0 && repeatCount < repeatLimit) {
+            safetySleep(RETRY_WAIT_MS);
             available = comPort.bytesAvailable();
             repeatCount++;
             //log.info("После ожидания ответа " + repeatCount + " раз данных получено:" + available);
         }
-        while(available > 0){
+        while (available > 0) {
             for (int i = 0; i < available; i++) {
                 comPort.readBytes(buffer, available);
             }
@@ -350,7 +384,7 @@ public class CurveDeviceCommander {
                 response.add(buffer[i]);
             }
             Arrays.fill(buffer, (byte) 0);
-            safetySleep(10);
+            safetySleep(RETRY_WAIT_MS);
             available = comPort.bytesAvailable();
         }
         byte[] forReturn = new byte[response.size()];
@@ -361,10 +395,11 @@ public class CurveDeviceCommander {
         return forReturn;
     }
 
-    private void safetySleep(long time){
+    private void safetySleep(long time) {
         try {
             Thread.sleep(time);
-        } catch (InterruptedException ex) {
+        }
+        catch (InterruptedException ex) {
             System.out.println(ex.getMessage());
         }
     }

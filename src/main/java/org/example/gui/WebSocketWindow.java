@@ -1,15 +1,12 @@
 package org.example.gui;
 
-import com.intellij.uiDesigner.core.GridConstraints;
-import com.intellij.uiDesigner.core.GridLayoutManager;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.properties.MyProperties;
-import org.example.services.uiagnistic.VegaConsoleService;
-import org.example.services.uiagnistic.WebSocketLifecycleService;
-
+import java.awt.BorderLayout;
+import java.awt.Checkbox;
+import java.awt.Dimension;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -26,13 +23,16 @@ import javax.swing.JTextPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
-import java.awt.BorderLayout;
-import java.awt.Checkbox;
-import java.awt.Dimension;
-import java.awt.GridLayout;
-import java.awt.Insets;
-import java.util.ArrayList;
-import java.util.List;
+
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.properties.MyProperties;
+import org.example.services.uiagnistic.VegaConsoleService;
+import org.example.services.uiagnistic.WebSocketLifecycleService;
 
 /**
  * Тонкое окно утилиты Vega. Команды, разбор ответов и журнал живут в
@@ -176,7 +176,8 @@ public class WebSocketWindow extends JDialog implements Rendeble {
     public void renderData() {
         if (SwingUtilities.isEventDispatchThread()) {
             paintSnapshot();
-        } else {
+        }
+        else {
             SwingUtilities.invokeLater(this::paintSnapshot);
         }
     }

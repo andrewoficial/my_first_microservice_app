@@ -1,14 +1,14 @@
 package org.example.gui;
 
-import com.intellij.uiDesigner.core.GridConstraints;
-import com.intellij.uiDesigner.core.GridLayoutManager;
-import com.intellij.uiDesigner.core.Spacer;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.connectionPool.AnyPoolService;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.properties.MyProperties;
-import org.example.services.uiagnistic.CustomRulesService;
+import static org.example.gui.utilites.GuiUtilities.changeFont;
 
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Insets;
+import java.awt.Toolkit;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
@@ -23,15 +23,15 @@ import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Insets;
-import java.awt.Toolkit;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
-import static org.example.gui.utilites.GuiUtilities.changeFont;
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
+import com.intellij.uiDesigner.core.Spacer;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.properties.MyProperties;
+import org.example.services.uiagnistic.CustomRulesService;
 
 /**
  * Тонкое окно «Пользовательские правила». Шаблоны, создание и связки живут в
@@ -134,7 +134,8 @@ public class RuleManagmentDialog extends JDialog {
         inputs.clear();
         try {
             fields = rules.fields(selectedTemplateId);
-        } catch (IllegalArgumentException ex) {
+        }
+        catch (IllegalArgumentException ex) {
             showError(ex);
             return;
         }
@@ -168,7 +169,8 @@ public class RuleManagmentDialog extends JDialog {
         }
         try {
             rules.create(selectedTemplateId, values);
-        } catch (RuntimeException ex) {
+        }
+        catch (RuntimeException ex) {
             showError(ex);
             return;
         }
@@ -185,7 +187,8 @@ public class RuleManagmentDialog extends JDialog {
         }
         try {
             rules.bind(client.index(), rule.index());
-        } catch (RuntimeException ex) {
+        }
+        catch (RuntimeException ex) {
             showError(ex);
             return;
         }
@@ -205,7 +208,8 @@ public class RuleManagmentDialog extends JDialog {
         }
         try {
             rules.unbind(client.index(), rule.index());
-        } catch (RuntimeException ex) {
+        }
+        catch (RuntimeException ex) {
             showError(ex);
             return;
         }

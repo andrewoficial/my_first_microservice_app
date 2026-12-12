@@ -14,6 +14,7 @@ import java.util.Properties;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
+
 import org.example.plugins.api.PluginApiVersion;
 import org.example.plugins.api.PluginCard;
 
@@ -36,7 +37,8 @@ public final class PluginFolderScanner {
                     .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
                     .sorted(Comparator.comparing(path -> path.getFileName().toString(), String.CASE_INSENSITIVE_ORDER))
                     .toList();
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             return List.of(PluginListing.unreadableFolder(folder, e.getMessage()));
         }
         if (jars.isEmpty()) {
@@ -62,7 +64,8 @@ public final class PluginFolderScanner {
                 properties.load(reader);
             }
             return fromCard(fileName, properties, hostVersion);
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             return PluginListing.broken(fileName, e.getMessage());
         }
     }

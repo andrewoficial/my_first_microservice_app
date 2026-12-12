@@ -1,9 +1,9 @@
 package org.example.gui;
 
-import com.intellij.uiDesigner.core.GridLayoutManager;
-
-import javax.swing.*;
 import java.awt.*;
+import javax.swing.*;
+
+import com.intellij.uiDesigner.core.GridLayoutManager;
 
 public class GrabberWindow extends JFrame implements Rendeble {
 

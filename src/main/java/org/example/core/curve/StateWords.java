@@ -1,10 +1,10 @@
 package org.example.core.curve;
 
-import lombok.Getter;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import lombok.Getter;
 
 public enum StateWords {
 
@@ -12,7 +12,7 @@ public enum StateWords {
     WKP(1, "Is waking up"),
     RNG(2, "Running"),
     SHD(3, "Is shutting down"),
-    S04(4, "State 4"),//Going to sleep
+    S04(4, "State 4"),
     S05(5, "State 5"),
     S06(6, "State 6"),
     S07(7, "State 7");
@@ -42,7 +42,7 @@ public enum StateWords {
         return Collections.unmodifiableList(VALUES);
     }
 
-    public static  String getNameLikeArray(int number){
+    public static String getNameLikeArray(int number) {
         StateWords[] stateWords  = StateWords.values();
         return stateWords[number].name;
     }

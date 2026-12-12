@@ -3,6 +3,7 @@ package org.example.plugins;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
+
 import org.example.plugins.api.DeviceCatalog;
 
 /** Итог обхода папки плагинов: что загрузилось и что пропущено с причиной. */
@@ -34,10 +35,12 @@ public final class PluginLoadResult implements AutoCloseable {
         for (LoadedPlugin plugin : plugins) {
             try {
                 plugin.close();
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 if (failure == null) {
                     failure = e;
-                } else {
+                }
+                else {
                     failure.addSuppressed(e);
                 }
             }

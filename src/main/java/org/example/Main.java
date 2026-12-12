@@ -48,6 +48,9 @@ public class Main {
     private static MainWindow mainWindow = null;
     public static void main(String[] args) {
         System.setProperty("java.awt.headless", "false"); // Устанавливаем GUI-режим
+        // Skip Spring's BackgroundPreinitializer (e.g. Hibernate Validator warmup) on startup.
+        // gui-only excludes ValidationAutoConfiguration, but preinit still touches the classpath.
+        System.setProperty("spring.backgroundpreinitializer.ignore", "true");
 
         String startupProfile = readStartupProfile();
         log.info("Профиль запуска: {}", startupProfile);

@@ -1,5 +1,9 @@
 package org.example.gui;
 
+import java.awt.*;
+import java.util.ArrayList;
+import javax.swing.*;
+
 import lombok.extern.slf4j.Slf4j;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
@@ -8,9 +12,6 @@ import org.jfree.chart.plot.XYPlot;
 import org.jfree.data.xy.XYDataset;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
-import javax.swing.*;
-import java.awt.*;
-import java.util.ArrayList;
 
 @Slf4j
 public class SimpleChartWindow extends JFrame {
@@ -28,29 +29,29 @@ public class SimpleChartWindow extends JFrame {
     private void initUI() {
         XYSeriesCollection dataset = new XYSeriesCollection(series);
         JFreeChart chart = createChart(dataset);
-        
+
         chartPanel = new ChartPanel(chart);
         chartPanel.setPreferredSize(new Dimension(800, 600));
         chartPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
         chartPanel.setBackground(Color.white);
-        
+
         add(chartPanel);
     }
 
     private JFreeChart createChart(final XYDataset dataset) {
         JFreeChart chart = ChartFactory.createXYLineChart(
-            "Data Visualization", 
-            "Measurement (Volts)", 
-            "Temp (K)", 
+            "Data Visualization",
+            "Measurement (Volts)",
+            "Temp (K)",
             dataset
         );
-        
+
         chart.setBackgroundPaint(Color.WHITE);
         XYPlot plot = chart.getXYPlot();
         plot.setBackgroundPaint(Color.white);
         plot.setRangeGridlinePaint(Color.lightGray);
         plot.setDomainGridlinePaint(Color.lightGray);
-        
+
         return chart;
     }
 

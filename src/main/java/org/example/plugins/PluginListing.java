@@ -1,6 +1,7 @@
 package org.example.plugins;
 
 import java.nio.file.Path;
+
 import org.example.plugins.api.PluginCard;
 
 /**

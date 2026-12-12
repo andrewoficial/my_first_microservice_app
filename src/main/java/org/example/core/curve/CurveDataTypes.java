@@ -1,10 +1,10 @@
 package org.example.core.curve;
 
-import lombok.Getter;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import lombok.Getter;
 
 public enum CurveDataTypes {
 
@@ -22,13 +22,13 @@ public enum CurveDataTypes {
 
 
 
-    static final public String[] CurveFormats= {
-            "million Volts vs Kelvin",
-            "Volts vs Kelvin",
-            "Ohms vs Kelvin",
-            "Log Omhs vs Kelvin",
-            "Volts vs Kelvin (spline)",
-            "Ohms vs Kelvin (spline)"
+    static final public String[] curveFormats = {
+        "million Volts vs Kelvin",
+        "Volts vs Kelvin",
+        "Ohms vs Kelvin",
+        "Log Omhs vs Kelvin",
+        "Volts vs Kelvin (spline)",
+        "Ohms vs Kelvin (spline)"
     };
     private static final List<Integer> VALUES;
 
@@ -44,17 +44,17 @@ public enum CurveDataTypes {
     }
 
 
-    public String[] getTypes(){
-        return CurveFormats;
+    public String[] getTypes() {
+        return curveFormats;
     }
 
     public static List<Integer> getValues() {
         return Collections.unmodifiableList(VALUES);
     }
 
-    public static  String getNameLikeArray(int number){
-        CurveDataTypes[] curveFormats  = CurveDataTypes.values();
-        return curveFormats[number].name;
+    public static String getNameLikeArray(int number) {
+        CurveDataTypes[] types = CurveDataTypes.values();
+        return types[number].name;
     }
 
     public static CurveDataTypes getByValue(int value) {

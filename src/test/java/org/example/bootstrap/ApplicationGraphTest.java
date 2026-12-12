@@ -1,29 +1,35 @@
 package org.example.bootstrap;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.*;
-import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.ConnectionSettingsService;
+import org.example.services.GraphDataRepository;
+import org.example.services.LauncherUpdateCheckService;
+import org.example.services.PollingService;
+import org.example.services.SettingsService;
+import org.example.services.TabService;
+import org.example.services.UpdateCheckService;
 import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.properties.MyProperties;
+import org.example.services.uiagnistic.Acu10fdService;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
 import org.example.services.uiagnistic.CommandCatalogService;
-import org.example.services.uiagnistic.Acu10fdService;
 import org.example.services.uiagnistic.CustomRulesService;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
 import org.example.services.uiagnistic.SerialLifecycleService;
 import org.example.services.uiagnistic.VegaConsoleService;
 import org.example.services.uiagnistic.WebSocketLifecycleService;
-import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;
-
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class ApplicationGraphTest {
 

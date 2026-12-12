@@ -1,11 +1,5 @@
 package org.example.gui;
 
-import org.example.gui.components.StyledTableFactory;
-import org.example.services.uiagnistic.HidLifecycleService;
-import org.example.services.uiagnistic.HidMonitorService;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.MouseAdapter;
@@ -13,6 +7,12 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
+import org.example.gui.components.StyledTableFactory;
+import org.example.services.uiagnistic.HidLifecycleService;
+import org.example.services.uiagnistic.HidMonitorService;
 
 /**
  * Утилита просмотра HID-устройств.
@@ -202,7 +202,8 @@ public class HidDevWindow extends JFrame implements Rendeble {
         HidLifecycleService.HidScanResult result;
         try {
             result = hidLifecycleService.scan(vendorFilter.getText(), productFilter.getText());
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             summaryLabel.setForeground(ERROR);
             summaryLabel.setText("Ошибка сканирования HID: " + safe(e.getMessage()));
             return;
@@ -232,7 +233,8 @@ public class HidDevWindow extends JFrame implements Rendeble {
         }
         try {
             hidMonitorService.open(row.path());
-        } catch (RuntimeException | LinkageError e) {
+        }
+        catch (RuntimeException | LinkageError e) {
             showOpenError(row, e.getMessage());
             return;
         }
@@ -254,7 +256,8 @@ public class HidDevWindow extends JFrame implements Rendeble {
         HidLifecycleService.HidDeviceInfo details;
         try {
             details = hidLifecycleService.info(row.path());
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e) {
             JOptionPane.showMessageDialog(this, "Не удалось прочитать устройство: " + e.getMessage(),
                     "HID", JOptionPane.ERROR_MESSAGE);
             return;

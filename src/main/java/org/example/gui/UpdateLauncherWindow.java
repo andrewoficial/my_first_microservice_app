@@ -1,13 +1,13 @@
 package org.example.gui;
 
+import java.awt.*;
+import java.nio.file.Path;
+import javax.swing.*;
+
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import org.example.services.update.LauncherUpdater;
-
-import javax.swing.*;
-import java.awt.*;
-import java.nio.file.Path;
 
 /**
  * Окно ручной проверки/загрузки обновлений лаунчера ({@code launcher.exe}).
@@ -70,7 +70,8 @@ public class UpdateLauncherWindow extends JDialog implements Rendeble {
                 LauncherUpdater.CheckResult result;
                 try {
                     result = get();
-                } catch (Exception ex) {
+                }
+                catch (Exception ex) {
                     result = null;
                 }
                 renderResult(result);
@@ -108,7 +109,8 @@ public class UpdateLauncherWindow extends JDialog implements Rendeble {
                     ? notes
                     : "Есть новая версия лаунчера, но описание изменений отсутствует.");
             TF_DownloadResult.setText("Проверка завершена: есть обновление!");
-        } else {
+        }
+        else {
             sb.append("\nОбновлений лаунчера не найдено.");
             TP_CheckResult.setText(sb.toString());
             TP_WhatsNews.setText("Обновлений не найдено.");
@@ -131,7 +133,8 @@ public class UpdateLauncherWindow extends JDialog implements Rendeble {
             protected Path doInBackground() {
                 try {
                     return launcherUpdater.download(pendingRelease, installedLauncher);
-                } catch (Exception ex) {
+                }
+                catch (Exception ex) {
                     error = ex;
                     return null;
                 }
@@ -141,11 +144,13 @@ public class UpdateLauncherWindow extends JDialog implements Rendeble {
             protected void done() {
                 if (error != null) {
                     TF_DownloadResult.setText("Ошибка загрузки: " + error.getMessage());
-                } else {
+                }
+                else {
                     Path saved = null;
                     try {
                         saved = get();
-                    } catch (Exception ignored) {
+                    }
+                    catch (Exception ignored) {
                         // get() уже отработал в doInBackground
                     }
                     PB_Download.setValue(100);

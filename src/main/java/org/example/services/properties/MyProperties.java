@@ -83,22 +83,17 @@ public class MyProperties {
     @Value("${fromSpringBooleanMarker}")
     private boolean fromSpring = false;
 
-    @Setter
     @Getter
     private String drv = "";
 
-    @Setter
     @Getter
     private String url = "";
 
-    @Setter
     @Getter
     private String pwd = "";
 
-    @Setter
     @Getter
     private String usr = "";
-
 
     @Getter
     private String prt = "";
@@ -514,6 +509,46 @@ public class MyProperties {
         }
         this.prt = prt;
         settingsLoader.setString("prt", prt);
+    }
+
+    public void setDrv(String value) {
+        if (value == null || value.isBlank()) {
+            log.warn("в setDrv не передан параметр драйвера");
+            return;
+        }
+        this.drv = value;
+        settingsLoader.setString("drv", value);
+    }
+
+    public void setUrl(String value) {
+        if (value == null || value.isBlank()) {
+            log.warn("в setUrl не передан параметр url");
+            return;
+        }
+        this.url = value;
+        settingsLoader.setString("url", value);
+    }
+
+    public void setUsr(String value) {
+        if (value == null) {
+            log.warn("в setUsr не передан параметр пользователя");
+            return;
+        }
+        this.usr = value;
+        // settingsLoader.setString rejects empty values; allow explicit empty username.
+        properties.setProperty("usr", value);
+        fileHandler.updateFileFromProperties(properties);
+    }
+
+    public void setPwd(String value) {
+        if (value == null) {
+            log.warn("в setPwd не передан параметр пароля");
+            return;
+        }
+        this.pwd = value;
+        // settingsLoader.setString rejects empty values; password may legitimately be empty (H2).
+        properties.setProperty("pwd", value);
+        fileHandler.updateFileFromProperties(properties);
     }
 
     public void setCsvLogOutputASCII (boolean state) {

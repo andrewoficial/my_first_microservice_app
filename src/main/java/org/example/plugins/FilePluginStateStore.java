@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Properties;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,7 +63,8 @@ public final class FilePluginStateStore implements PluginStateStore {
         try (InputStreamReader reader = new InputStreamReader(
                 Files.newInputStream(file), StandardCharsets.UTF_8)) {
             entries.load(reader);
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.warn("Не удалось прочитать состояние плагинов из {}: {}", file, e.getMessage());
         }
     }
@@ -82,10 +84,12 @@ public final class FilePluginStateStore implements PluginStateStore {
             try {
                 Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING,
                         StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
+            }
+            catch (AtomicMoveNotSupportedException e) {
                 Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             throw new IllegalStateException("Не удалось сохранить состояние плагинов в " + file, e);
         }
     }

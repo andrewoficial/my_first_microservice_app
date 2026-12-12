@@ -80,13 +80,15 @@ public final class PluginManager {
             Path target = folder.resolve(name);
             try {
                 Files.move(staging, target);
-            } catch (IOException alreadyExists) {
+            }
+            catch (IOException alreadyExists) {
                 Files.deleteIfExists(staging);
                 throw new IllegalStateException(
                         "Файл \"" + name + "\" уже лежит в папке плагинов", alreadyExists);
             }
             return target;
-        } finally {
+        }
+        finally {
             Files.deleteIfExists(staging);
         }
     }

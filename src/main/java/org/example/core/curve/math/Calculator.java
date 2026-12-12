@@ -1,39 +1,52 @@
 package org.example.core.curve.math;
 
-import org.example.core.curve.CurveData;
-import org.example.core.curve.CurveMetaData;
-
-import java.awt.event.ActionEvent;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.example.core.curve.CurveData;
+import org.example.core.curve.CurveMetaData;
+
 public class Calculator {
 
 
-    public CalculatedCurveData calculateActionHandlerNew(String kelvinString, String voltsString, CurveData selectedCurve) throws CurveCalculationException{
+    public CalculatedCurveData calculateActionHandlerNew(
+            String kelvinString, String voltsString, CurveData selectedCurve) throws CurveCalculationException {
         //1. Серия проверок
-        if(kelvinString == null || kelvinString.isEmpty()) throw new CurveCalculationException("Пустое значение температуры");
-        if(voltsString == null || voltsString.isEmpty()) throw new CurveCalculationException("Пустое значение напряжения");
-        if(selectedCurve == null || selectedCurve.getCurvePoints() == null || selectedCurve.getCurvePoints().isEmpty()) throw new CurveCalculationException("Пустой набор данных кривой");
+        if (kelvinString == null || kelvinString.isEmpty()) {
+            throw new CurveCalculationException("Пустое значение температуры");
+        }
+        if (voltsString == null || voltsString.isEmpty()) {
+            throw new CurveCalculationException("Пустое значение напряжения");
+        }
+        if (selectedCurve == null || selectedCurve.getCurvePoints() == null
+                || selectedCurve.getCurvePoints().isEmpty()) {
+            throw new CurveCalculationException("Пустой набор данных кривой");
+        }
 
         kelvinString = kelvinString.trim();
         kelvinString = kelvinString.replaceAll(",", ".");
         voltsString = voltsString.trim();
         voltsString = voltsString.replaceAll(",", ".");
-        if(kelvinString.isEmpty()) throw new CurveCalculationException("Пустое значение температуры после очистки строки");
-        if(voltsString.isEmpty()) throw new CurveCalculationException("Пустое значение напряжения после очистки строки");
+        if (kelvinString.isEmpty()) {
+            throw new CurveCalculationException("Пустое значение температуры после очистки строки");
+        }
+        if (voltsString.isEmpty()) {
+            throw new CurveCalculationException("Пустое значение напряжения после очистки строки");
+        }
         double measuredKelvin;
         double measuredVolts;
-        try{
+        try {
             measuredKelvin = Double.parseDouble(kelvinString);
-        }catch (NumberFormatException ex){
+        }
+        catch (NumberFormatException ex) {
             throw new CurveCalculationException("Неверное значение температуры" + ex.getMessage());
         }
-        try{
+        try {
             measuredVolts = Double.parseDouble(voltsString);
-        }catch (NumberFormatException ex){
+        }
+        catch (NumberFormatException ex) {
             throw new CurveCalculationException("Неверное значение напряжения" + ex.getMessage());
         }
 
@@ -43,7 +56,8 @@ public class Calculator {
         calculatedCurve.setCurveMetaData(CurveMetaData);
         List<Map.Entry<Double, Double>> selectedPoints = new ArrayList<>();
         for (Map.Entry<Double, Double> curvePoint : selectedCurve.getCurvePoints()) {
-            Map.Entry<Double, Double> selectedPoint = new AbstractMap.SimpleEntry<>(curvePoint.getKey(), curvePoint.getValue());
+            Map.Entry<Double, Double> selectedPoint = new AbstractMap.SimpleEntry<>(
+                    curvePoint.getKey(), curvePoint.getValue());
             selectedPoints.add(selectedPoint);
         }
 

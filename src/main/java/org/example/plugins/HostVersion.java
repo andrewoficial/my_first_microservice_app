@@ -41,7 +41,8 @@ final class HostVersion {
             }
             try {
                 numbers[i] = Integer.parseInt(parts[i]);
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 return null;
             }
         }

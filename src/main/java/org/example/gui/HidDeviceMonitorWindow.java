@@ -1,8 +1,5 @@
 package org.example.gui;
 
-import org.example.services.uiagnistic.HidMonitorService;
-
-import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -10,6 +7,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.function.Consumer;
+import javax.swing.*;
+
+import org.example.services.uiagnistic.HidMonitorService;
 
 /**
  * Ручной HID-монитор: HEX-команда, отправка, ответ устройства.
@@ -72,7 +72,8 @@ public class HidDeviceMonitorWindow extends JFrame {
                     if (sessionPath != null && sessionPath.equals(monitorService.state().path())) {
                         monitorService.close();
                     }
-                } catch (RuntimeException ex) {
+                }
+                catch (RuntimeException ex) {
                     // окно уже закрывается — молчание важнее диагностики
                 }
             }
@@ -179,7 +180,8 @@ public class HidDeviceMonitorWindow extends JFrame {
                     reportIdField.getText(),
                     padToPacket.isSelected(),
                     timeoutField.getText());
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        }
+        catch (IllegalArgumentException | IllegalStateException e) {
             showInputError(e.getMessage());
         }
     }
@@ -187,7 +189,8 @@ public class HidDeviceMonitorWindow extends JFrame {
     private void closeDevice() {
         try {
             monitorService.close();
-        } catch (IllegalStateException e) {
+        }
+        catch (IllegalStateException e) {
             showInputError(e.getMessage());
         }
     }
@@ -211,17 +214,21 @@ public class HidDeviceMonitorWindow extends JFrame {
         if (state.busy()) {
             statusLabel.setForeground(MUTED);
             statusLabel.setText("Отправка...");
-        } else if (state.lastError() != null && !state.lastError().isBlank()) {
+        }
+        else if (state.lastError() != null && !state.lastError().isBlank()) {
             statusLabel.setForeground(ERROR);
             statusLabel.setText("Ошибка обмена: " + firstLine(state.lastError()));
-        } else if (!state.lastMessage().isBlank()) {
+        }
+        else if (!state.lastMessage().isBlank()) {
             boolean noAnswer = state.lastMessage().contains("ответа нет");
             statusLabel.setForeground(noAnswer ? WARN : OK);
             statusLabel.setText(state.lastMessage());
-        } else if (state.open()) {
+        }
+        else if (state.open()) {
             statusLabel.setForeground(OK);
             statusLabel.setText("Готово");
-        } else {
+        }
+        else {
             statusLabel.setForeground(ERROR);
             statusLabel.setText("Устройство закрыто");
         }

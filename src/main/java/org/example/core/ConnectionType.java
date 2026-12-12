@@ -2,11 +2,7 @@ package org.example.core;
 
 import java.util.Arrays;
 
-/**
- * Type of device connection for the main window left panel.
- * Not nested in GUI — used by services, state, and forms.
- * Only {@link #isSelectable()} types appear in the connection-type combo.
- */
+/** Тип подключения прибора на левой панели. */
 public enum ConnectionType {
     COM("COM", true),
     HID("HID", true),
@@ -25,7 +21,7 @@ public enum ConnectionType {
         return displayName;
     }
 
-    /** Shown in MainWindow jcbConnectionType when true. */
+    /** Попадает в список типов подключения. */
     public boolean isSelectable() {
         return selectable;
     }
@@ -41,7 +37,7 @@ public enum ConnectionType {
         return displayName;
     }
 
-    /** Parse config / UI storage; unknown → COM. */
+    /** Имя из конфига. Неизвестное значение даёт COM. */
     public static ConnectionType fromStoredName(String name) {
         if (name == null || name.isBlank()) {
             return COM;

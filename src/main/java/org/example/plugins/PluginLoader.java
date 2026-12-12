@@ -5,6 +5,7 @@ import java.net.URL;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+
 import org.example.plugins.api.DeviceCatalog;
 import org.example.plugins.api.PluginApiVersion;
 import org.example.plugins.api.PluginCard;
@@ -51,7 +52,8 @@ public final class PluginLoader {
             }
             try {
                 loaded.add(loadOne(folder, listing));
-            } catch (Exception | LinkageError e) {
+            }
+            catch (Exception | LinkageError e) {
                 PluginListing broken = PluginListing.broken(listing.fileName(), describe(e));
                 skipped.add(broken);
                 log.warn(broken.logLine(), e);
@@ -81,10 +83,12 @@ public final class PluginLoader {
                         + " не совпадает с id карточки " + card.id());
             }
             return new LoadedPlugin(card, catalog, classLoader);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             closeQuietly(classLoader);
             throw e;
-        } catch (LinkageError e) {
+        }
+        catch (LinkageError e) {
             closeQuietly(classLoader);
             throw e;
         }
@@ -110,7 +114,8 @@ public final class PluginLoader {
     private static void closeQuietly(PluginClassLoader classLoader) {
         try {
             classLoader.close();
-        } catch (IOException ignored) {
+        }
+        catch (IOException ignored) {
             log.debug("Не удалось закрыть classloader повреждённого плагина");
         }
     }

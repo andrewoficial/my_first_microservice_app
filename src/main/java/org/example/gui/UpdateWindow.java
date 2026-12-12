@@ -1,18 +1,18 @@
 package org.example.gui;
 
-import com.intellij.uiDesigner.core.GridConstraints;
-import com.intellij.uiDesigner.core.GridLayoutManager;
-import com.intellij.uiDesigner.core.Spacer;
-import org.example.gui.components.CustomScrollBarUI;
-import org.example.services.utilites.*;
-import org.example.services.properties.MyProperties;
-import org.example.services.update.*;
-
-import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
+import javax.swing.*;
+
+import com.intellij.uiDesigner.core.GridConstraints;
+import com.intellij.uiDesigner.core.GridLayoutManager;
+import com.intellij.uiDesigner.core.Spacer;
+import org.example.gui.components.CustomScrollBarUI;
+import org.example.services.properties.MyProperties;
+import org.example.services.update.*;
+import org.example.services.utilites.*;
 
 
 public class UpdateWindow extends JDialog implements Rendeble {
@@ -66,7 +66,8 @@ public class UpdateWindow extends JDialog implements Rendeble {
                 report.append("Текущая версия: ").append(currentVersion).append("\n");
                 if (checkAll) {
                     report.append("Проверяем все источники...\n\n");
-                } else {
+                }
+                else {
                     report.append("Проверяем источник: ").append(selectedSource).append("\n\n");
                 }
 
@@ -117,7 +118,8 @@ public class UpdateWindow extends JDialog implements Rendeble {
                         fullChangelog.append(cl.getCombinedNotes()).append("\n\n");
                     }
 
-                } catch (Exception ex) {
+                }
+                catch (Exception ex) {
                     report.append("Критическая ошибка при проверке: ").append(ex.getMessage());
                 }
 
@@ -136,7 +138,8 @@ public class UpdateWindow extends JDialog implements Rendeble {
 
                     whatsNewsStr = whatsNewsStr.replaceAll("\r", "");
                     TP_WhatsNews.setText(whatsNewsStr);
-                } else {
+                }
+                else {
                     BT_Download.setEnabled(false);
                     TP_WhatsNews.setText("Обновлений не найдено.");
                 }
@@ -164,15 +167,18 @@ public class UpdateWindow extends JDialog implements Rendeble {
 
                             if (pendingDownloadUrl != null && !pendingDownloadUrl.isEmpty()) {
                                 programUpdater.downloadFromDirectUrl(pendingDownloadUrl, pendingDownloadFileName);
-                            } else {
+                            }
+                            else {
                                 programUpdater.downloadUpdate();
                             }
 
-                        } catch (IOException | InterruptedException exception) {
+                        }
+                        catch (IOException | InterruptedException exception) {
                             System.out.println("Ошибка в ходе загрузки: " + exception.getMessage());
                             TF_DownloadResult.setText(exception.getMessage());
                             error = true;
-                        } finally {
+                        }
+                        finally {
                             BT_Download.setEnabled(true);
                         }
                         return null;
@@ -199,7 +205,8 @@ public class UpdateWindow extends JDialog implements Rendeble {
             downloadProgress = programUpdater.getUpdatePercents();
             System.out.println("Progress" + downloadProgress);
             PB_Download.setValue(downloadProgress);
-        } else {
+        }
+        else {
             PB_Download.setValue(0);
             System.out.println("Wait");
         }

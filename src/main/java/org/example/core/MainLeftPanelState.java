@@ -1,10 +1,9 @@
 package org.example.core;
 
+import static org.example.core.utilites.Constants.Gui.Windows.DEVICE_NAME_LIMIT;
+
 import lombok.Getter;
 import lombok.Setter;
-import org.example.core.ConnectionType;
-
-import static org.example.core.utilites.Constants.Gui.Windows.DEVICE_NAME_LIMIT;
 
 @Setter
 @Getter
@@ -31,7 +30,7 @@ public class MainLeftPanelState {
 
     private int baudRateValue = 0;
 
-    /** -1 = не задано, взять типовое значение протокола. */
+    /** -1: endian ещё не задан. */
     private int stringEndian = -1;
 
     private int protocol = 0;
@@ -42,14 +41,13 @@ public class MainLeftPanelState {
 
     private int comPortComboNumber = 0;
 
-    /** Per-tab transport: COM / HID / WEBSOCKET — drives left panel CardLayout. */
     private ConnectionType connectionType = ConnectionType.COM;
 
-    private byte [] rawCommand = null;
+    private byte[] rawCommand = null;
 
     public void setVisibleName(String visibleName) {
-        if(visibleName == null) return;
-        if(visibleName.length() > DEVICE_NAME_LIMIT){
+        if (visibleName == null) return;
+        if (visibleName.length() > DEVICE_NAME_LIMIT) {
             visibleName = visibleName.substring(0, DEVICE_NAME_LIMIT);
         }
         this.visibleName = visibleName;

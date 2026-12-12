@@ -1,5 +1,9 @@
 package org.example.plugins;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URL;
@@ -9,14 +13,11 @@ import java.nio.file.Path;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
+
 import org.example.plugins.fixture.TestCatalog;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PluginLoaderTest {
 
@@ -34,7 +35,8 @@ class PluginLoaderTest {
             assertEquals("FIXTURE_CATALOG", result.catalogs().get(0).id());
             assertEquals(1, result.catalogs().get(0).commands().size());
             assertEquals("value", result.catalogs().get(0).channels().get(0).id());
-            assertEquals(42, result.catalogs().get(0).codec().decode("READ", new byte[0]).get("value"));
+            assertEquals(TestCatalog.DECODED_VALUE,
+                    result.catalogs().get(0).codec().decode("READ", new byte[0]).get("value"));
             assertTrue(result.skipped().isEmpty());
         }
     }
