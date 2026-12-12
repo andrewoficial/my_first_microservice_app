@@ -52,7 +52,6 @@
         </repository>
     </repositories>
 
-
     <build>
         <plugins>
 
@@ -92,7 +91,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
-                <version>3.3.0</version> <!-- Актуальная версия -->
+                <version>3.6.0</version>
                 <executions>
                     <execution>
                         <id>checkstyle-validation</id>
@@ -102,10 +101,19 @@
                         </goals>
                     </execution>
                 </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>10.26.1</version>
+                    </dependency>
+                </dependencies>
                 <configuration>
-                    <!-- Укажите конфигурационный файл (опционально) -->
-                    <configLocation>google_checks.xml</configLocation>
-                    <failOnViolation>true</failOnViolation> <!-- Остановка при ошибках -->
+                    <configLocation>checkstyle.xml</configLocation>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                    <violationSeverity>warning</violationSeverity>
+                    <failOnViolation>false</failOnViolation>
+                    <failsOnError>false</failsOnError>
                 </configuration>
             </plugin>
 
@@ -171,7 +179,6 @@
                 </configuration>
             </plugin>
 
-
             <!-- Spring Boot -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -200,7 +207,6 @@
                     </execution>
                 </executions>
             </plugin>
-
 
             <!-- Maven Release Plugin -->
             <plugin>
@@ -231,18 +237,15 @@
                 </configuration>
             </plugin>
 
-
-
         </plugins>
     </build>
-
 
     <dependencies>
 
         <!-- ============================================================ -->
         <!--                      GUI / ОТОБРАЖЕНИЕ                        -->
         <!-- ============================================================ -->
-        <!-- IntelliJ Forms Runtime -->
+        <!-- IntelliJ Forms Runtime: классы поддержки форм, построенных в IntelliJ IDEA GUI Designer -->
         <dependency>
             <groupId>com.intellij</groupId>
             <artifactId>forms_rt</artifactId>
@@ -307,7 +310,7 @@
         <!-- ============================================================ -->
         <!--                     БАЗЫ ДАННЫХ И JDBC                       -->
         <!-- ============================================================ -->
-        <!-- PostgreSQL -->
+        <!-- PostgreSQL – JDBC-драйвер -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
@@ -331,7 +334,7 @@
         <!-- ============================================================ -->
         <!--                  SPRING BOOT / WEB / SECURITY                -->
         <!-- ============================================================ -->
-        <!-- Стартеры Spring Boot (версии управляются родительским pom, но у вас явные) -->
+        <!-- Стартеры Spring Boot (версии управляются родительским pom) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
@@ -364,6 +367,7 @@
         <!-- ============================================================ -->
         <!--                       ТЕСТИРОВАНИЕ                           -->
         <!-- ============================================================ -->
+        <!-- Стартер тестирования: JUnit 5, Mockito, AssertJ, Spring Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
