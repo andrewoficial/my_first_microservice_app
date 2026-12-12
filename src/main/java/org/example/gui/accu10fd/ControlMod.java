@@ -1,8 +1,6 @@
 package org.example.gui.accu10fd;
 
 import lombok.Getter;
-import org.example.core.curve.CurveDataTypes;
-import org.example.core.curve.StateWords;
 
 import java.util.ArrayList;
 import java.util.Collections;

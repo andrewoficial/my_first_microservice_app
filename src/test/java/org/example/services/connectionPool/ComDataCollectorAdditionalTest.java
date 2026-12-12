@@ -1,25 +1,28 @@
 package org.example.services.connectionPool;
 
-import com.fazecast.jSerialComm.SerialPort;
-import org.example.protocols.device.Answerable;
-import org.example.protocols.device.NonAscii;
-import org.example.protocols.device.SomeDevice;
-import org.example.core.MainLeftPanelState;
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.DeviceAnswer;
-import org.example.services.loggers.PoolLogger;
-import org.example.services.pooling.behavior.algorythms.serial.ComRule;
-import org.example.transport.serial.StringEndianList;
-import org.example.services.utilites.MyUtilities;
-import org.example.services.properties.MyProperties;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.MockedStatic;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -28,17 +31,47 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import com.fazecast.jSerialComm.SerialPort;
+import org.example.core.MainLeftPanelState;
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.protocols.device.Answerable;
+import org.example.protocols.device.NonAscii;
+import org.example.protocols.device.SomeDevice;
+import org.example.services.DeviceAnswer;
+import org.example.services.loggers.PoolLogger;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.example.services.properties.MyProperties;
+import org.example.services.utilites.MyUtilities;
+import org.example.transport.serial.StringEndianList;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 /**
- * Дополнительные сценарии для {@link ComDataCollector}, собранные из очереди в docs/todo.md (архив: docs/backlog-details.md) (п. 1.2/5).
+ * Дополнительные сценарии для {@link ComDataCollector},
+     собранные из очереди в docs/todo.md (архив: docs/backlog-details.md) (п. 1.2/5).
  * Production-код не меняется: найденные особенности лишь фиксируются тестами.
  */
 class ComDataCollectorAdditionalTest {
+    private static final double D_12_34 = 12.34;
+    private static final double D_1eneg8 = 1e-8;
+    private static final double D_1eneg9 = 1e-9;
+    private static final double D_61_0 = 61.0;
+    private static final double D_neg55_29782432 = -55.29782432;
+    private static final int N_10 = 10;
+    private static final int N_1000 = 1000;
+    private static final int N_11 = 11;
+    private static final int N_12 = 12;
+    private static final int N_200 = 200;
+    private static final int N_4 = 4;
+    private static final int N_70 = 70;
+    private static final int N_72 = 72;
+    private static final int N_H03 = 0x03;
 
     private static final int CLIENT_ID = 1001;
 
@@ -83,7 +116,7 @@ class ComDataCollectorAdditionalTest {
         poolLoggerMock.when(PoolLogger::getInstance).thenReturn(poolLogger);
 
         collector = new ComDataCollector(state, "DEMO_PROTOCOL", "", "getTemp",
-                port, 200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage);
     }
 
     @AfterEach
@@ -114,7 +147,7 @@ class ComDataCollectorAdditionalTest {
     @DisplayName("Null-параметр конструктора оставляет коллектор неинициализированным")
     void constructorWithNullLeavesCollectorUninitialized() throws Exception {
         ComDataCollector broken = new ComDataCollector(null, "DEMO_PROTOCOL", "", "getTemp",
-                port, 200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage);
         assertNull(broken.getComPort());
         assertEquals(0, broken.getClientsCount());
         assertDoesNotThrow(broken::shutdown);
@@ -166,13 +199,13 @@ class ComDataCollectorAdditionalTest {
     @Test
     @DisplayName("Для не-ASCII протокола отправляется raw-команда из состояния")
     void sendOnceUsesRawCommandForNonAsciiDevice() throws Exception {
-        state.setRawCommand(CLIENT_ID, new byte[]{0x01, 0x03, 0x00, 0x02});
+        state.setRawCommand(CLIENT_ID, new byte[] {0x01, N_H03, 0x00, 0x02});
         ComDataCollector hexCollector = new ComDataCollector(state, "SIMPLE_HEX", "", "RAW",
-                port, 200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage);
 
         hexCollector.sendOnce("", "RAW", CLIENT_ID, false);
 
-verify(port).writeBytes(any(byte[].class), eq(4));
+        verify(port).writeBytes(any(byte[].class), eq(N_4));
         assertTrue(readDevice(hexCollector) instanceof NonAscii);
         hexCollector.shutdown();
     }
@@ -197,10 +230,12 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             System.setProperty(key, "nonsense");
             assertEquals(ComDataCollector.ProtocolContractMode.LEGACY,
                     ComDataCollector.resolveProtocolContractMode());
-        } finally {
+        }
+        finally {
             if (previous == null) {
                 System.clearProperty(key);
-            } else {
+            }
+            else {
                 System.setProperty(key, previous);
             }
         }
@@ -215,19 +250,21 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         ComDataCollector bkm = null;
         try {
             bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
-                    port, 200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage);
             bkm.sendOnce("", "A?", CLIENT_ID, false);
 
             ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
             verify(port).writeBytes(captor.capture(), anyInt());
             assertEquals("&A?\r", new String(captor.getValue(), StandardCharsets.US_ASCII));
-        } finally {
+        }
+        finally {
             if (bkm != null) {
                 bkm.shutdown();
             }
             if (previous == null) {
                 System.clearProperty(key);
-            } else {
+            }
+            else {
                 System.setProperty(key, previous);
             }
         }
@@ -237,7 +274,7 @@ verify(port).writeBytes(any(byte[].class), eq(4));
     @DisplayName("saveReceivedByEvent разбирает ответ командой, которая была отправлена")
     void responseParsesActuallySentCommand() throws Exception {
         SomeDevice device = mock(SomeDevice.class);
-        when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+        when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
         when(device.isASCII()).thenReturn(true);
         setField(collector, "device", device);
         setField(collector, "deviceAnswer",
@@ -259,10 +296,10 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         ComDataCollector mipex = null;
         try {
             mipex = new ComDataCollector(state, "Sens_Mipex2", "", "F",
-                    port, 200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage);
 
             SomeDevice device = mock(SomeDevice.class);
-            when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+            when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
             when(device.isASCII()).thenReturn(true);
             when(device.getAnswer()).thenReturn("legacy");
             when(device.getValues()).thenReturn(null);
@@ -277,18 +314,20 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             verify(storage).addAnswer(saved.capture());
             AnswerValues values = saved.getValue().getAnswerReceivedValues();
             assertNotNull(values);
-            assertEquals(11, values.getCounter());
-            assertEquals(-55.29782432, values.getValues()[0], 1e-8);
+            assertEquals(N_11, values.getCounter());
+            assertEquals(D_neg55_29782432, values.getValues()[0], D_1eneg8);
             assertEquals(" °C", values.getUnits()[0]);
             assertEquals(" St", values.getUnits()[1]);
             assertTrue(saved.getValue().getAnswerReceivedString().startsWith("-55.3\t"));
-        } finally {
+        }
+        finally {
             if (mipex != null) {
                 mipex.shutdown();
             }
             if (previous == null) {
                 System.clearProperty(key);
-            } else {
+            }
+            else {
                 System.setProperty(key, previous);
             }
         }
@@ -303,10 +342,10 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         ComDataCollector bkm = null;
         try {
             bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
-                    port, 200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage);
 
             SomeDevice device = mock(SomeDevice.class);
-            when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+            when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
             when(device.isASCII()).thenReturn(true);
             when(device.getAnswer()).thenReturn("legacy");
             when(device.getValues()).thenReturn(null);
@@ -328,23 +367,25 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             AnswerValues mode = saved.getAllValues().get(0).getAnswerReceivedValues();
             assertNotNull(mode);
             assertEquals(1, mode.getCounter());
-            assertEquals(1.0, mode.getValues()[0], 1e-9);
+            assertEquals(1.0, mode.getValues()[0], D_1eneg9);
             assertEquals("Режим", mode.getUnits()[0]);
             assertEquals("1.0\t", saved.getAllValues().get(0).getAnswerReceivedString());
 
             AnswerValues flow = saved.getAllValues().get(1).getAnswerReceivedValues();
             assertNotNull(flow);
             assertEquals(1, flow.getCounter());
-            assertEquals(61.0, flow.getValues()[0], 1e-9);
+            assertEquals(D_61_0, flow.getValues()[0], D_1eneg9);
             assertEquals("мл/мин", flow.getUnits()[0]);
             assertEquals("61.0\t", saved.getAllValues().get(1).getAnswerReceivedString());
-        } finally {
+        }
+        finally {
             if (bkm != null) {
                 bkm.shutdown();
             }
             if (previous == null) {
                 System.clearProperty(key);
-            } else {
+            }
+            else {
                 System.setProperty(key, previous);
             }
         }
@@ -359,10 +400,10 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         ComDataCollector owon = null;
         try {
             owon = new ComDataCollector(state, "OWON_SPE3051", "", "MEAS:VOLT?",
-                    port, 200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage);
 
             SomeDevice device = mock(SomeDevice.class);
-            when(device.getStrEndian()).thenReturn(new byte[]{'\r', '\n'});
+            when(device.getStrEndian()).thenReturn(new byte[] {'\r', '\n'});
             when(device.isASCII()).thenReturn(true);
             when(device.getAnswer()).thenReturn("legacy");
             when(device.getValues()).thenReturn(null);
@@ -378,12 +419,12 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             AnswerValues voltage = saved.getValue().getAnswerReceivedValues();
             assertNotNull(voltage);
             assertEquals(1, voltage.getCounter());
-            assertEquals(12.34, voltage.getValues()[0], 1e-9);
+            assertEquals(D_12_34, voltage.getValues()[0], D_1eneg9);
             assertEquals("V", voltage.getUnits()[0]);
             assertEquals("12.34\t", saved.getValue().getAnswerReceivedString());
 
             // *IDN? — текстовый канал: каталог вернёт null, значения остаются legacy.
-            AnswerValues idnLegacy = new AnswerValues(4);
+            AnswerValues idnLegacy = new AnswerValues(N_4);
             idnLegacy.addValue(0, "OWON");
             idnLegacy.addValue(0, "SPE3051");
             idnLegacy.addValue(0, "123");
@@ -400,13 +441,15 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             assertSame(idnLegacy, savedBoth.getAllValues().get(1).getAnswerReceivedValues());
             assertEquals("OWON,SPE3051,123,FV:1.0",
                     savedBoth.getAllValues().get(1).getAnswerReceivedString());
-        } finally {
+        }
+        finally {
             if (owon != null) {
                 owon.shutdown();
             }
             if (previous == null) {
                 System.clearProperty(key);
-            } else {
+            }
+            else {
                 System.setProperty(key, previous);
             }
         }
@@ -421,10 +464,10 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         ComDataCollector fee = null;
         try {
             fee = new ComDataCollector(state, "ARD_FEE_BRD_METER", "", "FPWR?",
-                    port, 200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage);
 
             SomeDevice device = mock(SomeDevice.class);
-            when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+            when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
             when(device.isASCII()).thenReturn(true);
             when(device.getAnswer()).thenReturn("legacy");
             setField(fee, "device", device);
@@ -441,13 +484,13 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             verify(storage).addAnswer(saved.capture());
             AnswerValues fromCatalog = saved.getValue().getAnswerReceivedValues();
             assertNotSame(legacyPower, fromCatalog);
-            assertEquals(0.0, fromCatalog.getValues()[0], 1e-9);
+            assertEquals(0.0, fromCatalog.getValues()[0], D_1eneg9);
             assertEquals(" feePWR", fromCatalog.getUnits()[0]);
             assertEquals("0.0\t", saved.getValue().getAnswerReceivedString());
 
             // MMESU — динамический ответ: каталог даёт 1 канал, legacy 12 → fallback.
-            AnswerValues legacyMmesu = new AnswerValues(12);
-            for (int i = 0; i < 12; i++) {
+            AnswerValues legacyMmesu = new AnswerValues(N_12);
+            for (int i = 0; i < N_12; i++) {
                 legacyMmesu.addValue(i, " u" + i);
             }
             when(device.getValues()).thenReturn(legacyMmesu);
@@ -462,13 +505,15 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             assertSame(legacyMmesu, savedBoth.getAllValues().get(1).getAnswerReceivedValues());
             assertEquals("legacy-mmesu",
                     savedBoth.getAllValues().get(1).getAnswerReceivedString());
-        } finally {
+        }
+        finally {
             if (fee != null) {
                 fee.shutdown();
             }
             if (previous == null) {
                 System.clearProperty(key);
-            } else {
+            }
+            else {
                 System.setProperty(key, previous);
             }
         }
@@ -479,10 +524,11 @@ verify(port).writeBytes(any(byte[].class), eq(4));
     void stringEndianFromStateAppliedOnCreate() throws Exception {
         state.setStringEndian(CLIENT_ID, StringEndianList.LF.ordinal());
         ComDataCollector bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
-                port, 200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage);
         try {
-            assertArrayEquals(new byte[]{10}, readDevice(bkm).getStrEndian());
-        } finally {
+            assertArrayEquals(new byte[] {N_10}, readDevice(bkm).getStrEndian());
+        }
+        finally {
             bkm.shutdown();
         }
     }
@@ -502,7 +548,7 @@ verify(port).writeBytes(any(byte[].class), eq(4));
     @DisplayName("После смены терминатора следующий кадр уходит с новым окончанием")
     void sendUsesChangedEndian() throws Exception {
         ComDataCollector bkm = new ComDataCollector(state, "BKM4_DEVICE", "", "A?",
-                port, 200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage);
         try {
             bkm.setStringEndian(StringEndianList.CR_LF);
             bkm.sendOnce("", "A?", CLIENT_ID, false);
@@ -510,7 +556,8 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
             verify(port).writeBytes(captor.capture(), anyInt());
             assertEquals("&A?\r\n", new String(captor.getValue(), StandardCharsets.US_ASCII));
-        } finally {
+        }
+        finally {
             bkm.shutdown();
         }
     }
@@ -524,10 +571,10 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         ComDataCollector igm = null;
         try {
             igm = new ComDataCollector(state, "IGM10ASCII", "", "ALMH?",
-                    port, 200, false, CLIENT_ID, parent, storage);
+                    port, N_200, false, CLIENT_ID, parent, storage);
 
             SomeDevice device = mock(SomeDevice.class);
-            when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+            when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
             when(device.isASCII()).thenReturn(true);
             when(device.getAnswer()).thenReturn("5.229");
             AnswerValues legacy = new AnswerValues(1);
@@ -545,16 +592,18 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             AnswerValues values = saved.getValue().getAnswerReceivedValues();
             assertNotSame(legacy, values);
             assertEquals(1, values.getCounter());
-            assertEquals(0.0, values.getValues()[0], 1e-9);
+            assertEquals(0.0, values.getValues()[0], D_1eneg9);
             assertEquals("5.229\r\n", values.getUnits()[0]);
             assertEquals("5.229", saved.getValue().getAnswerReceivedString());
-        } finally {
+        }
+        finally {
             if (igm != null) {
                 igm.shutdown();
             }
             if (previous == null) {
                 System.clearProperty(key);
-            } else {
+            }
+            else {
                 System.setProperty(key, previous);
             }
         }
@@ -564,13 +613,13 @@ verify(port).writeBytes(any(byte[].class), eq(4));
     private static byte[] mipexFFrame() {
         StringBuilder sb = new StringBuilder();
         sb.append('0').append("03596");
-        for (String field : new String[]{"09971", "10253", "11013", "09983", "09983",
-                "09983", "00043", "00044", "00010"}) {
+        for (String field : new String[] {"09971", "10253", "11013", "09983", "09983",
+            "09983", "00043", "00044", "00010"}) {
             sb.append('\t').append(field);
         }
         sb.append('\t').append("00100395").append('\t');
-        byte[] out = Arrays.copyOf(sb.toString().getBytes(StandardCharsets.US_ASCII), 72);
-        out[70] = MyUtilities.calculateCRCforF(out);
+        byte[] out = Arrays.copyOf(sb.toString().getBytes(StandardCharsets.US_ASCII), N_72);
+        out[N_70] = MyUtilities.calculateCRCforF(out);
         return out;
     }
 
@@ -582,7 +631,7 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         SomeDevice answerable = mock(SomeDevice.class, withSettings().extraInterfaces(Answerable.class));
         when(((Answerable) answerable).generateAnswer(any(byte[].class)))
                 .thenReturn("ANSWER".getBytes(StandardCharsets.US_ASCII));
-        when(answerable.getStrEndian()).thenReturn(new byte[]{'\r'});
+        when(answerable.getStrEndian()).thenReturn(new byte[] {'\r'});
         when(answerable.isASCII()).thenReturn(true);
         setField(collector, "device", answerable);
 
@@ -634,7 +683,7 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         setField(collector, "deviceAnswer", startedAnswer);
 
         SomeDevice device = mock(SomeDevice.class);
-        when(device.getStrEndian()).thenReturn(new byte[]{'\r'});
+        when(device.getStrEndian()).thenReturn(new byte[] {'\r'});
         when(device.isASCII()).thenReturn(true);
         // Точка перезаписи: sendOnce подменяет поле deviceAnswer прямо во время parseData().
         doAnswer(invocation -> {
@@ -678,7 +727,7 @@ verify(port).writeBytes(any(byte[].class), eq(4));
                 "saveAndLogSome", DeviceAnswer.class, int.class);
         saveAndLogSome.setAccessible(true);
 
-        saveAndLogSome.invoke(collector, new Object[]{null, CLIENT_ID});
+        saveAndLogSome.invoke(collector, new Object[] {null, CLIENT_ID});
         saveAndLogSome.invoke(collector, new DeviceAnswer(java.time.LocalDateTime.now(), "cmd", -1), -1);
 
         verifyNoInteractions(storage);
@@ -769,14 +818,14 @@ verify(port).writeBytes(any(byte[].class), eq(4));
     @DisplayName("closePort без объекта порта бросает ConnectException")
     void closePortWithoutPortThrows() throws Exception {
         ComDataCollector noPort = new ComDataCollector(state, null, "", "getTemp",
-                port, 200, false, CLIENT_ID, parent, storage);
+                port, N_200, false, CLIENT_ID, parent, storage);
         assertThrows(java.net.ConnectException.class, () -> noPort.closePort(CLIENT_ID));
     }
 
     @Test
     @DisplayName("closePort отказывает, когда порт занят другой вкладкой")
     void closePortRejectsNonRootClient() throws Exception {
-        collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", false, true, 200);
+        collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", false, true, N_200);
         assertFalse(collector.isRootThread(CLIENT_ID));
         assertThrows(java.net.ConnectException.class, () -> collector.closePort(CLIENT_ID));
         verify(port, never()).closePort();
@@ -818,7 +867,7 @@ verify(port).writeBytes(any(byte[].class), eq(4));
         AtomicInteger notified = new AtomicInteger();
         collector.setLogFileStartedListener(notified::set);
 
-        collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", true, false, 200);
+        collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", true, false, N_200);
 
         assertEquals(CLIENT_ID + 1, notified.get());
         assertNotNull(collector.getLogger(CLIENT_ID + 1));
@@ -831,14 +880,14 @@ verify(port).writeBytes(any(byte[].class), eq(4));
             throw new RuntimeException("GUI unavailable");
         });
         assertDoesNotThrow(() ->
-                collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", true, false, 200));
+                collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", true, false, N_200));
     }
 
     @Test
     @DisplayName("Переполнение буфера приёма сбрасывает его и не сохраняет ответ")
     void handleDataAvailableEventDropsOversizedMessage() throws Exception {
         // 3 чтения по 1000 байт > sizeLimit=2048 → буфер сбрасывается.
-        when(port.bytesAvailable()).thenReturn(1000, 1000, 1000, 0);
+        when(port.bytesAvailable()).thenReturn(N_1000, N_1000, N_1000, 0);
         when(port.readBytes(any(byte[].class), anyInt())).thenAnswer(inv -> {
             byte[] buffer = inv.getArgument(0);
             int length = inv.getArgument(1);
@@ -860,7 +909,7 @@ verify(port).writeBytes(any(byte[].class), eq(4));
     @Test
     @DisplayName("shutdown очищает клиентов и закрывает порт")
     void shutdownClearsClientsAndClosesPort() {
-        collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", false, false, 200);
+        collector.addDeviceToService(CLIENT_ID + 1, "", "MEAS", false, false, N_200);
         collector.shutdown();
 
         assertFalse(collector.isAlive());
@@ -922,7 +971,8 @@ verify(port).writeBytes(any(byte[].class), eq(4));
                 Field field = type.getDeclaredField(name);
                 field.setAccessible(true);
                 return field;
-            } catch (NoSuchFieldException ignored) {
+            }
+            catch (NoSuchFieldException ignored) {
                 type = type.getSuperclass();
             }
         }

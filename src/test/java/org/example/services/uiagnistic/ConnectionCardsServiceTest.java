@@ -1,5 +1,17 @@
 package org.example.services.uiagnistic;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.NoSuchElementException;
+
 import org.example.services.TabService;
 import org.example.transport.ble.BleDeviceEntry;
 import org.example.transport.hid.HidDeviceEntry;
@@ -8,20 +20,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.NoSuchElementException;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 class ConnectionCardsServiceTest {
+    private static final long L_5 = 5L;
+    private static final long L_7 = 7L;
+    private static final int N_10 = 10;
+    private static final int N_11 = 11;
+    private static final int N_22 = 22;
+    private static final int N_3 = 3;
+    private static final int N_9 = 9;
+    private static final int N_H1234 = 0x1234;
+    private static final int N_H5678 = 0x5678;
+    private static final int N_neg40 = -40;
 
     private final TabService tabService = mock(TabService.class);
     private final HidLifecycleService hid = mock(HidLifecycleService.class);
@@ -40,7 +49,7 @@ class ConnectionCardsServiceTest {
     void hidMasksList() {
         List<ConnectionCardsService.MaskOption> masks = service.hidMasks();
 
-        assertEquals(3, masks.size());
+        assertEquals(N_3, masks.size());
         assertEquals("ALL", masks.get(0).name());
         assertEquals("Все типы", masks.get(0).label());
     }
@@ -53,8 +62,8 @@ class ConnectionCardsServiceTest {
         when(entry.getDisplayLabel()).thenReturn("MGS 123");
         when(entry.getDeviceType()).thenReturn(org.example.core.utilites.Constants
                 .SupportedHidDeviceType.MULTIGASSENSE);
-        when(entry.getVendorId()).thenReturn(0x1234);
-        when(entry.getProductId()).thenReturn(0x5678);
+        when(entry.getVendorId()).thenReturn(N_H1234);
+        when(entry.getProductId()).thenReturn(N_H5678);
         when(entry.getSerialNumber()).thenReturn("SN");
         when(hid.refreshDevices(true, HidDeviceTypeFilter.MULTIGASSENSE))
                 .thenReturn(List.of(entry));
@@ -107,16 +116,16 @@ class ConnectionCardsServiceTest {
     @Test
     @DisplayName("bleCard: адаптер, устройства, сохранённый адрес и состояние")
     void bleCardSnapshot() {
-        when(tabService.getClientIdByTab(2)).thenReturn(22);
+        when(tabService.getClientIdByTab(2)).thenReturn(N_22);
         when(ble.getAdapterStatus()).thenReturn(
                 new BleLifecycleService.AdapterStatus("адаптер", "tooltip", true));
         BleDeviceEntry device = mock(BleDeviceEntry.class);
         when(device.getAddress()).thenReturn("AA:BB:CC:DD:EE:FF");
         when(device.getName()).thenReturn("Sensor");
-        when(device.getRssi()).thenReturn(-40);
+        when(device.getRssi()).thenReturn(N_neg40);
         when(device.isConnectable()).thenReturn(true);
         when(ble.getCachedDevices()).thenReturn(List.of(device));
-        when(ble.isOpen(22)).thenReturn(true);
+        when(ble.isOpen(N_22)).thenReturn(true);
         when(ble.isScanning()).thenReturn(false);
         when(ble.getSavedAddress(2)).thenReturn("AA:BB:CC:DD:EE:FF");
 
@@ -133,7 +142,7 @@ class ConnectionCardsServiceTest {
     @Test
     @DisplayName("bleCard: во время скана состояние «Поиск»")
     void bleCardScanningState() {
-        when(tabService.getClientIdByTab(0)).thenReturn(10);
+        when(tabService.getClientIdByTab(0)).thenReturn(N_10);
         when(ble.getAdapterStatus()).thenReturn(
                 new BleLifecycleService.AdapterStatus("ok", "", true));
         when(ble.isScanning()).thenReturn(true);
@@ -144,19 +153,19 @@ class ConnectionCardsServiceTest {
     @Test
     @DisplayName("bleCard: ошибка подключения попадает в состояние и журнал")
     void bleCardExposesConnectionError() {
-        when(tabService.getClientIdByTab(0)).thenReturn(10);
+        when(tabService.getClientIdByTab(0)).thenReturn(N_10);
         when(ble.getAdapterStatus()).thenReturn(
                 new BleLifecycleService.AdapterStatus("ok", "", true));
         when(ble.lastMessage()).thenReturn("BLE: не удалось подключиться: NUS RX missing");
-        when(ble.lastMessageSeq()).thenReturn(7L);
-        when(ble.messagesSince(5L)).thenReturn(List.of(
+        when(ble.lastMessageSeq()).thenReturn(L_7);
+        when(ble.messagesSince(L_5)).thenReturn(List.of(
                 new org.example.services.connectionPool.BlePoolService.MessageLine(
-                        7L, "BLE: не удалось подключиться: NUS RX missing")));
+                        L_7, "BLE: не удалось подключиться: NUS RX missing")));
 
-        ConnectionCardsService.BleCard card = service.bleCard(0, 5L);
+        ConnectionCardsService.BleCard card = service.bleCard(0, L_5);
 
         assertEquals("BLE: не удалось подключиться: NUS RX missing", card.state());
-        assertEquals(7L, card.lastSeq());
+        assertEquals(L_7, card.lastSeq());
         assertEquals(1, card.messages().size());
         assertEquals("BLE: не удалось подключиться: NUS RX missing",
                 card.messages().get(0).text());
@@ -172,24 +181,24 @@ class ConnectionCardsServiceTest {
     @Test
     @DisplayName("bleOpen/bleClose: работают через clientId вкладки и сохраняют адрес")
     void bleOpenClose() {
-        when(tabService.getClientIdByTab(1)).thenReturn(11);
+        when(tabService.getClientIdByTab(1)).thenReturn(N_11);
         when(ble.getAdapterStatus()).thenReturn(
                 new BleLifecycleService.AdapterStatus("ok", "", true));
         when(ble.getSavedAddress(1)).thenReturn("AA:BB");
 
-        service.bleOpen(1, "AA:BB", 3);
-        verify(ble).open(11, "AA:BB", 3, false, false, 0);
+        service.bleOpen(1, "AA:BB", N_3);
+        verify(ble).open(N_11, "AA:BB", N_3, false, false, 0);
         verify(ble).saveAddressForTab("AA:BB", 1);
 
         service.bleClose(1);
-        verify(ble).close(11);
+        verify(ble).close(N_11);
     }
 
     @Test
     @DisplayName("bleCard: неизвестная вкладка → NoSuchElementException")
     void bleUnknownTab() {
-        when(tabService.getClientIdByTab(9)).thenReturn(-1);
-        assertThrows(NoSuchElementException.class, () -> service.bleCard(9));
+        when(tabService.getClientIdByTab(N_9)).thenReturn(-1);
+        assertThrows(NoSuchElementException.class, () -> service.bleCard(N_9));
     }
 
     @Test

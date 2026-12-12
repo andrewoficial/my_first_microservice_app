@@ -1,37 +1,61 @@
 package org.example.services.connectionPool;
 
-import com.fazecast.jSerialComm.SerialPort;
-import com.fazecast.jSerialComm.SerialPortDataListener;
-import com.fazecast.jSerialComm.SerialPortEvent;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.SomeDevice;
-import org.example.services.loggers.DeviceLogger;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.DeviceAnswer;
+import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import static org.awaitility.Awaitility.await;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.*;
+
+import com.fazecast.jSerialComm.SerialPort;
+import com.fazecast.jSerialComm.SerialPortDataListener;
+import com.fazecast.jSerialComm.SerialPortEvent;
+import lombok.extern.slf4j.Slf4j;
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.protocols.device.SomeDevice;
+import org.example.services.DeviceAnswer;
+import org.example.services.loggers.DeviceLogger;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
 @Slf4j
 public class ComDataCollectorTest {
+    private static final int N_10 = 10;
+    private static final int N_1000 = 1000;
+    private static final int N_110 = 110;
+    private static final int N_3000 = 3000;
+    private static final int N_4 = 4;
+    private static final int N_50 = 50;
+    private static final int N_500 = 500;
+    private static final int N_55 = 55;
+    private static final int N_8 = 8;
+    private static final int N_9600 = 9600;
+
     private ComDataCollector collector;
     private SerialPort mockPort;
     private MainLeftPanelStateCollection mockState;
@@ -48,8 +72,8 @@ public class ComDataCollectorTest {
         mockLogger = mock(DeviceLogger.class);
 
         // Настройка моков
-        when(mockState.getBaudRateValue(anyInt())).thenReturn(9600);
-        when(mockState.getDataBitsValue(anyInt())).thenReturn(8);
+        when(mockState.getBaudRateValue(anyInt())).thenReturn(N_9600);
+        when(mockState.getDataBitsValue(anyInt())).thenReturn(N_8);
         when(mockState.getStopBitsValue(anyInt())).thenReturn(1);
         when(mockState.getParityBitsValue(anyInt())).thenReturn(0);
         when(mockPort.isOpen()).thenReturn(true);
@@ -62,7 +86,7 @@ public class ComDataCollectorTest {
                 "",
                 "TEST",
                 mockPort,
-                1000,
+                N_1000,
                 true,
                 1,
                 mockParentService,
@@ -87,7 +111,7 @@ public class ComDataCollectorTest {
 
         // Создание тестовых данных
         //String testData = "Test data";
-        byte[] testData = {55, 55, 55};
+        byte[] testData = {N_55, N_55, N_55};
         boolean isResponse = true;
         long timestamp = System.currentTimeMillis();
 
@@ -101,13 +125,15 @@ public class ComDataCollectorTest {
 
         // Проверка исключения
         Throwable exception = null;
-        try{
+        try {
             method.invoke(collector, testData, isResponse, receiveTimestamp);
-        }catch (InvocationTargetException ex) {
+        }
+        catch (InvocationTargetException ex) {
             System.out.println(ex.toString());
             exception = ex.getCause();
-        }finally {
-            if(exception != null){
+        }
+        finally {
+            if (exception != null) {
                 System.out.println("Exception occurred: " + exception.getMessage());
             }
         }
@@ -148,7 +174,7 @@ public class ComDataCollectorTest {
         collectorThread.start();
         log.info("Collector thread started");
         // Ждем запуска потока
-        await().atMost(4, TimeUnit.SECONDS).until(collectorSpy::isAlive);
+        await().atMost(N_4, TimeUnit.SECONDS).until(collectorSpy::isAlive);
 
         // Имитируем событие DATA_AVAILABLE
         SerialPortEvent event = mock(SerialPortEvent.class);
@@ -186,7 +212,7 @@ public class ComDataCollectorTest {
         // Останавливаем поток
         collectorSpy.shutdown();
         log.info("shutdown down thread");
-        collectorThread.join(3000);
+        collectorThread.join(N_3000);
         assertFalse(collectorSpy.isAlive(), "Поток должен завершиться после shutdown");
         log.info("OK");
     }
@@ -272,13 +298,14 @@ public class ComDataCollectorTest {
                 collector.getSerialPortDataListener().serialEvent(event);
 
                 // Ждем, пока данные не будут полностью прочитаны
-                await().atMost(110, TimeUnit.MILLISECONDS)
+                await().atMost(N_110, TimeUnit.MILLISECONDS)
                         .until(() -> bytesToReturn.get() == 0);
 
                 // Задержка между сообщениями
                 try {
-                    Thread.sleep(10);
-                } catch (InterruptedException e) {
+                    Thread.sleep(N_10);
+                }
+                catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
             }
@@ -287,7 +314,7 @@ public class ComDataCollectorTest {
 
         // ========== ПРОВЕРКА ==========
         // Ждем обработки всех сообщений
-        await().atMost(500, TimeUnit.SECONDS).untilAsserted(() -> {
+        await().atMost(N_500, TimeUnit.SECONDS).untilAsserted(() -> {
             List<DeviceAnswer> answers = mockAnswerStorage.getAnswersForGraph(CLIENT_ID);
             assertEquals(MESSAGE_COUNT, answers.size(),
                     "Все сообщения должны быть сохранены в хранилище");
@@ -312,8 +339,8 @@ public class ComDataCollectorTest {
         // ========== ЗАВЕРШЕНИЕ ==========
         // Останавливаем потоки
         collector.shutdown();
-        eventGeneratorThread.join(50);
-        collectorThread.join(10);
+        eventGeneratorThread.join(N_50);
+        collectorThread.join(N_10);
         assertFalse(collector.isAlive(), "Поток должен завершиться после shutdown");
     }
 

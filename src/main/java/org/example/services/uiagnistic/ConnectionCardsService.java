@@ -1,5 +1,9 @@
 package org.example.services.uiagnistic;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.TabService;
@@ -7,10 +11,6 @@ import org.example.transport.ble.BleDeviceEntry;
 import org.example.transport.hid.HidDeviceEntry;
 import org.example.transport.hid.HidDeviceTypeFilter;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
 
 /**
  * Данные карточек HID / WebSocket / BLE для левой панели терминала.
@@ -24,6 +24,9 @@ import java.util.NoSuchElementException;
 @Slf4j
 @RequiredArgsConstructor
 public class ConnectionCardsService {
+    private static final int N_5 = 5;
+    private static final int N_6 = 6;
+    private static final int N_6000 = 6000;
 
     private final TabService tabService;
     private final HidLifecycleService hidLifecycleService;
@@ -77,7 +80,8 @@ public class ConnectionCardsService {
                         entry.getProductId(),
                         entry.getSerialNumber()));
             }
-        } catch (RuntimeException | LinkageError e) {
+        }
+        catch (RuntimeException | LinkageError e) {
             log.warn("HID: не удалось получить список устройств: {}", e.getMessage());
             throw new IllegalStateException("HID-стек недоступен: " + e.getMessage());
         }
@@ -89,7 +93,8 @@ public class ConnectionCardsService {
     public HidCard selectHidDevice(String path) {
         if (path == null || path.isBlank()) {
             hidLifecycleService.selectDevice(null);
-        } else {
+        }
+        else {
             hidLifecycleService.selectDevice(hidLifecycleService.findDevice(path));
         }
         HidDeviceEntry selected = hidLifecycleService.getActiveDevice();
@@ -105,7 +110,8 @@ public class ConnectionCardsService {
         int clientId = requireClientId(tabNumber);
         try {
             return newBleCard(tabNumber, clientId, since);
-        } catch (RuntimeException | LinkageError e) {
+        }
+        catch (RuntimeException | LinkageError e) {
             log.warn("BLE: не удалось получить состояние: {}", e.getMessage());
             throw new IllegalStateException("BLE-стек недоступен: " + e.getMessage());
         }
@@ -124,11 +130,14 @@ public class ConnectionCardsService {
         String state;
         if (open) {
             state = "BLE подключён";
-        } else if (scanning) {
+        }
+        else if (scanning) {
             state = "Поиск BLE-устройств…";
-        } else if (isError(lastMessage)) {
+        }
+        else if (isError(lastMessage)) {
             state = lastMessage;
-        } else {
+        }
+        else {
             state = "BLE отключён";
         }
         List<BleMessage> messages = new ArrayList<>();
@@ -161,8 +170,9 @@ public class ConnectionCardsService {
 
     public void bleScan(int timeoutMs) {
         try {
-            bleLifecycleService.startScan(timeoutMs <= 0 ? 6000 : timeoutMs, null);
-        } catch (RuntimeException | LinkageError e) {
+            bleLifecycleService.startScan(timeoutMs <= 0 ? N_6000 : timeoutMs, null);
+        }
+        catch (RuntimeException | LinkageError e) {
             log.warn("BLE: не удалось запустить скан: {}", e.getMessage());
             throw new IllegalStateException("BLE-стек недоступен: " + e.getMessage());
         }
@@ -189,9 +199,10 @@ public class ConnectionCardsService {
         String host = raw == null ? "" : raw.trim();
         String port = "";
         if (host.startsWith("ws://")) {
-            host = host.substring(5);
-        } else if (host.startsWith("wss://")) {
-            host = host.substring(6);
+            host = host.substring(N_5);
+        }
+        else if (host.startsWith("wss://")) {
+            host = host.substring(N_6);
         }
         int slash = host.indexOf('/');
         if (slash >= 0) {
@@ -231,7 +242,8 @@ public class ConnectionCardsService {
         }
         try {
             return HidDeviceTypeFilter.valueOf(name.trim().toUpperCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e) {
             return HidDeviceTypeFilter.ALL;
         }
     }

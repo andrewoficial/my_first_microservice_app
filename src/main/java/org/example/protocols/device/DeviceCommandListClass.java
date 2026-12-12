@@ -1,14 +1,14 @@
 package org.example.protocols.device;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
 import lombok.Getter;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.command.normalizers.DeviceCommandNameNormalizer;
 import org.example.protocols.command.normalizers.PrefixCutNormalizer;
 import org.example.protocols.command.normalizers.TrimNormalizer;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 
 public class DeviceCommandListClass {
     @Getter
@@ -74,7 +74,7 @@ public class DeviceCommandListClass {
         return normalized;
     }
 
-    public void addCommand(SingleCommand command){
+    public void addCommand(SingleCommand command) {
         commandPool.put(command.getMapKey(), command);
         // Allow lookup by guiName too (fixes IGM10/12 numeric mapKey vs guiName usage).
         if (command.getGuiName() != null && !command.getGuiName().equals(command.getMapKey())) {
@@ -84,17 +84,17 @@ public class DeviceCommandListClass {
 
 
 
-    public boolean isKnownCommand(String name){
+    public boolean isKnownCommand(String name) {
 
-        if(name == null){
+        if (name == null) {
             return false;
         }
         return getCommand(name) != null;
     }
 
-    public int getExpectedBytes(String name){
+    public int getExpectedBytes(String name) {
 
-        if(getCommand(name) == null){
+        if (getCommand(name) == null) {
             return 500000;
         }
         return getCommand(name).getExpectedBytes();

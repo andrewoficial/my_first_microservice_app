@@ -1,6 +1,5 @@
 package org.example.services.connectionPool;
 
-
 import tools.jackson.databind.JsonNode;
 
 public interface DataUpdateListener {

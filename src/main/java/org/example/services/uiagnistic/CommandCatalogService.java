@@ -1,5 +1,10 @@
 package org.example.services.uiagnistic;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
 import lombok.extern.slf4j.Slf4j;
 import org.example.plugins.api.CommandSpec;
 import org.example.plugins.api.DeviceCatalog;
@@ -10,11 +15,6 @@ import org.example.protocols.command.SingleCommand;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.SomeDevice;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Справочник «протокол → команды» — общий сценарий для Swing-окна
@@ -87,7 +87,8 @@ public class CommandCatalogService {
         SomeDevice device;
         try {
             device = BuiltInProtocolFactory.create(id, null, null);
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             log.warn("Не удалось создать протокол '{}' для списка команд: {}", id, e.getMessage());
             return new CommandList(id, title, List.of(),
                     "Не удалось открыть протокол " + id + ": " + e.getMessage());

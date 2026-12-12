@@ -1,21 +1,27 @@
 package org.example.services;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import java.util.concurrent.atomic.AtomicInteger;
+
 import org.example.core.ConnectionType;
 import org.example.core.MainLeftPanelStateCollection;
+import org.example.services.properties.MyProperties;
 import org.example.transport.serial.DataBitsList;
 import org.example.transport.serial.StopBitsList;
 import org.example.transport.serial.StringEndianList;
-import org.example.services.properties.MyProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * Тесты ConnectionSettingsService — настроек подключения вкладки (baud, parity, stop/data bits,
@@ -24,6 +30,16 @@ import static org.mockito.Mockito.when;
  * сервис не должен трогать файлы настроек в тестах.
  */
 public class ConnectionSettingsServiceTest {
+    private static final int N_3 = 3;
+    private static final int N_4 = 4;
+    private static final int N_42 = 42;
+    private static final int N_5 = 5;
+    private static final int N_50 = 50;
+    private static final int N_500_000 = 500_000;
+    private static final int N_60 = 60;
+    private static final int N_7 = 7;
+    private static final int N_8 = 8;
+    private static final int N_9600 = 9600;
 
     private MainLeftPanelStateCollection stateCollection;
     private MyProperties properties;
@@ -51,19 +67,19 @@ public class ConnectionSettingsServiceTest {
     @Test
     @DisplayName("ensureClientId: новая вкладка получает clientId >= 500000, связку и состояние")
     public void ensureClientIdCreatesStateAndMapping() {
-        int fresh = service.ensureClientId(5);
+        int fresh = service.ensureClientId(N_5);
 
-        assertTrue(fresh >= 500_000, "clientId генерируется getNewRandomId() из диапазона 500000+");
-        assertEquals(fresh, stateCollection.getClientIdByTabNumber(5));
-        assertEquals(5, stateCollection.findTabNumberByClientId(fresh));
+        assertTrue(fresh >= N_500_000, "clientId генерируется getNewRandomId() из диапазона 500000+");
+        assertEquals(fresh, stateCollection.getClientIdByTabNumber(N_5));
+        assertEquals(N_5, stateCollection.findTabNumberByClientId(fresh));
         assertNotNull(stateCollection.getClientIdTabState().get(fresh));
     }
 
     @Test
     @DisplayName("ensureClientId: повторный вызов для той же вкладки возвращает тот же clientId")
     public void ensureClientIdTwiceReturnsSameClient() {
-        int first = service.ensureClientId(3);
-        int second = service.ensureClientId(3);
+        int first = service.ensureClientId(N_3);
+        int second = service.ensureClientId(N_3);
 
         assertEquals(first, second);
     }
@@ -86,11 +102,11 @@ public class ConnectionSettingsServiceTest {
     @Test
     @DisplayName("updateBaudRate: сохраняет и индекс в комбобоксе, и числовое значение (index 8 -> 9600)")
     public void updateBaudRateStoresIndexAndValue() {
-        service.updateBaudRate(clientId, 8);
+        service.updateBaudRate(clientId, N_8);
 
-        assertEquals(8, service.getBaudRate(clientId));
+        assertEquals(N_8, service.getBaudRate(clientId));
         // index 8 в BaudRatesList — это B9600
-        assertEquals(9600, stateCollection.getBaudRateValue(clientId));
+        assertEquals(N_9600, stateCollection.getBaudRateValue(clientId));
     }
 
     @Test
@@ -123,9 +139,9 @@ public class ConnectionSettingsServiceTest {
     @Test
     @DisplayName("updateProtocol: индекс протокола сохраняется")
     public void updateProtocolStoresIndex() {
-        service.updateProtocol(clientId, 7);
+        service.updateProtocol(clientId, N_7);
 
-        assertEquals(7, service.getProtocol(clientId));
+        assertEquals(N_7, service.getProtocol(clientId));
     }
 
     // ------------------------------------------------------------------
@@ -143,13 +159,13 @@ public class ConnectionSettingsServiceTest {
     @Test
     @DisplayName("setDeviceName: имя до 50 символов хранится целиком (баг №1 исправлен), длиннее — обрезается до 50")
     public void deviceNameTruncatedToLimit() {
-        String longName = "X".repeat(50);
+        String longName = "X".repeat(N_50);
         service.setDeviceName(clientId, longName);
         assertEquals(longName, service.getDeviceName(clientId));
 
-        String overLimit = "X".repeat(60);
+        String overLimit = "X".repeat(N_60);
         service.setDeviceName(clientId, overLimit);
-        assertEquals(50, service.getDeviceName(clientId).length());
+        assertEquals(N_50, service.getDeviceName(clientId).length());
     }
 
     @Test
@@ -183,9 +199,9 @@ public class ConnectionSettingsServiceTest {
     @Test
     @DisplayName("setComPortComboNumber/getComPortComboNumber: round trip")
     public void comPortComboNumberRoundTrip() {
-        service.setComPortComboNumber(clientId, 4);
+        service.setComPortComboNumber(clientId, N_4);
 
-        assertEquals(4, service.getComPortComboNumber(clientId));
+        assertEquals(N_4, service.getComPortComboNumber(clientId));
     }
 
     @Test
@@ -217,19 +233,19 @@ public class ConnectionSettingsServiceTest {
         assertEquals(2, calls.get());
 
         service.setDeviceName(clientId, "ДМ-1");
-        assertEquals(3, calls.get());
+        assertEquals(N_3, calls.get());
         service.setDeviceName(clientId, "ДМ-1");
-        assertEquals(3, calls.get());
+        assertEquals(N_3, calls.get());
 
         service.notifyUi(clientId);
-        assertEquals(4, calls.get());
+        assertEquals(N_4, calls.get());
     }
 
     @Test
     @DisplayName("getClientIdByTab: существующая вкладка — clientId, несуществующая — -1")
     public void getClientIdByTabDelegates() {
         assertEquals(clientId, service.getClientIdByTab(0));
-        assertEquals(-1, service.getClientIdByTab(42));
+        assertEquals(-1, service.getClientIdByTab(N_42));
     }
 
     // ------------------------------------------------------------------

@@ -1,10 +1,10 @@
 package org.example.services.pooling.behavior.algorythms.serial;
 
-import org.example.protocols.device.SomeDevice;
-
 import java.io.Serializable;
 
-public interface ComRule extends Serializable {
+import org.example.protocols.device.SomeDevice;
+
+public interface ComRule extends Serializable  {
     String generateCommand(); // Генерация команды с параметрами
     void processResponse(byte[] response); // Обрабатывает ответ (если нужно)
     void reset(); // Сброс состояния
@@ -16,9 +16,8 @@ public interface ComRule extends Serializable {
     long getNextPoolDelay(); // Возвращает задержку до следующего опроса (в мс)
     boolean isActiveRule(); // Логика меняет состояние системы или просто получение данных?
     SomeDevice getTargetDevice(); // Возвращает устройство, для которого правило (опционально)
-    
-    
-    boolean waitingForAnswer = false;    
+
+    boolean waitingForAnswer = false;
     void setWaitingForAnswer(boolean state);
     boolean isWaitingForAnswer();
 

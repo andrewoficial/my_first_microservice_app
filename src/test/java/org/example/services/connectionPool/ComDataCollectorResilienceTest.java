@@ -1,13 +1,32 @@
 package org.example.services.connectionPool;
 
+import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import com.fazecast.jSerialComm.SerialPort;
 import com.fazecast.jSerialComm.SerialPortEvent;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.DeviceAnswer;
 import org.example.services.GraphDataRepository;
 import org.example.services.loggers.PoolLogger;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.behavior.algorythms.RuleStorage;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.junit.jupiter.api.AfterEach;
@@ -17,23 +36,21 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.awaitility.Awaitility.await;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.*;
-
 /**
- * Сценарии живучести ComDataCollector — согласованы с автором (2026-11-29).
+ * Сценарии живучести ComDataCollector — согласованы с автором (2026-11 - 29).
  *
  * Мок-порт ведёт себя как физический: у него есть состояние «кабель воткнут» (plugged)
  * и «порт открыт» (portOpen). Колбэк serialEvent вызывается тестом напрямую — так же,
  * как его вызвал бы jSerialComm, но детерминированно, без реальных таймингов.
  */
 public class ComDataCollectorResilienceTest {
+    private static final int N_100 = 100;
+    private static final int N_2000 = 2000;
+    private static final int N_3 = 3;
+    private static final int N_300 = 300;
+    private static final int N_3000 = 3000;
+    private static final int N_4 = 4;
+    private static final int N_6 = 6;
 
     private static final int CLIENT_ID = 1001;
     private static final int POOL_DELAY_MS = 200;
@@ -95,7 +112,7 @@ public class ComDataCollectorResilienceTest {
             runningCollector.shutdown();
         }
         if (pollThread != null && pollThread.isAlive()) {
-            pollThread.join(3000);
+            pollThread.join(N_3000);
         }
         state.clearCollection();
     }
@@ -127,16 +144,16 @@ public class ComDataCollectorResilienceTest {
         pollThread.start();
 
         // 1. Опрос пошёл: команда ушла в порт
-        await().atMost(3, TimeUnit.SECONDS).untilAsserted(() ->
+        await().atMost(N_3, TimeUnit.SECONDS).untilAsserted(() ->
                 verify(port, atLeastOnce()).writeBytes(any(byte[].class), anyInt()));
 
         // 2. Прибор отвечает (задержка имитирует разброс времени ответа)
-        Thread.sleep(100);
+        Thread.sleep(N_100);
         deliverResponse("25.6".getBytes());
         collector.getSerialPortDataListener().serialEvent(event(SerialPort.LISTENING_EVENT_DATA_AVAILABLE));
 
         // Ответ разобран и сохранён в хранилище
-        await().atMost(3, TimeUnit.SECONDS).untilAsserted(() ->
+        await().atMost(N_3, TimeUnit.SECONDS).untilAsserted(() ->
                 assertNotNull(storage.getLastAnswerForTab(CLIENT_ID), "Ответ должен быть сохранён"));
 
         // 3. Девайс отключился
@@ -148,7 +165,7 @@ public class ComDataCollectorResilienceTest {
         // 4. Опросный поток жив, порт закрыт. Важно: после последней отправки без ответа
         //    флаги держатся до RESPONSE_TIMEOUT_MS = 1500 мс (flopBusyFlag), и только после
         //    этого pollCommands снова зовёт sendOnce → идут попытки переоткрытия порта
-        Thread.sleep(2000);
+        Thread.sleep(N_2000);
         assertTrue(pollThread.isAlive(), "Опросный поток не должен умирать при отключении девайса");
         assertFalse(portOpen, "Порт должен оставаться закрытым, пока кабель вынут");
         verify(port, atLeastOnce()).openPort();
@@ -158,13 +175,13 @@ public class ComDataCollectorResilienceTest {
 
         // 6. Опрос возобновился: новые записи в порт
         int writesBefore = writeCount.get();
-        await().atMost(4, TimeUnit.SECONDS).untilAsserted(() ->
+        await().atMost(N_4, TimeUnit.SECONDS).untilAsserted(() ->
                 assertTrue(writeCount.get() > writesBefore, "После возврата порта запись должна возобновиться"));
         assertTrue(pollThread.isAlive());
 
         // 7. Корректное завершение по shutdown
         collector.shutdown();
-        pollThread.join(3000);
+        pollThread.join(N_3000);
         assertFalse(pollThread.isAlive(), "После shutdown поток должен завершиться");
     }
 
@@ -187,10 +204,10 @@ public class ComDataCollectorResilienceTest {
         pollThread.start();
 
         // Ошибка записи случилась
-        await().atMost(3, TimeUnit.SECONDS).until(() -> throwsLeft.get() == 0);
+        await().atMost(N_3, TimeUnit.SECONDS).until(() -> throwsLeft.get() == 0);
 
         // Опрос пережил ошибку: поток жив и снова пишет в порт
-        await().atMost(4, TimeUnit.SECONDS).untilAsserted(() ->
+        await().atMost(N_4, TimeUnit.SECONDS).untilAsserted(() ->
                 assertTrue(writeCount.get() >= 1, "После ошибки записи опрос должен продолжиться"));
         assertTrue(pollThread.isAlive(), "Опросный поток не должен умирать от исключения записи");
     }
@@ -236,18 +253,18 @@ public class ComDataCollectorResilienceTest {
         runningCollector = collector2;
         pollThread = new Thread(collector2, "storage-exception-test");
         pollThread.start();
-        await().atMost(3, TimeUnit.SECONDS).untilAsserted(() ->
+        await().atMost(N_3, TimeUnit.SECONDS).untilAsserted(() ->
                 verify(port, atLeastOnce()).writeBytes(any(byte[].class), anyInt()));
 
         // Прибор отвечает → saveAndLogSome → addAnswer бросает исключение — цикл должен выжить
         deliverResponse("31.0".getBytes());
         collector2.getSerialPortDataListener().serialEvent(event(SerialPort.LISTENING_EVENT_DATA_AVAILABLE));
-        await().atMost(3, TimeUnit.SECONDS).untilAsserted(() ->
+        await().atMost(N_3, TimeUnit.SECONDS).untilAsserted(() ->
                 verify(throwingStorage, atLeastOnce()).addAnswer(any(DeviceAnswer.class)));
 
         // Известная особенность (документируем): ранний return после ошибки addAnswer не сбрасывает
         // waitingForAnswer — следующая отправка возможна только после RESPONSE_TIMEOUT_MS (1.5 с)
-        await().atMost(6, TimeUnit.SECONDS).untilAsserted(() ->
+        await().atMost(N_6, TimeUnit.SECONDS).untilAsserted(() ->
                 assertTrue(writeCount.get() >= 2, "Опрос должен продолжиться после ошибки сохранения"));
         assertTrue(pollThread.isAlive(), "Опросный поток не должен умирать от исключения сохранения");
     }
@@ -268,11 +285,12 @@ public class ComDataCollectorResilienceTest {
             pollThread = new Thread(collector, "rule-exception-test");
             pollThread.start();
 
-            await().atMost(3, TimeUnit.SECONDS).until(pollThread::isAlive);
-            Thread.sleep(300); // несколько оборотов цикла — правило успевает сработать
+            await().atMost(N_3, TimeUnit.SECONDS).until(pollThread::isAlive);
+            Thread.sleep(N_300); // несколько оборотов цикла — правило успевает сработать
 
             assertTrue(pollThread.isAlive(), "Опросный поток не должен умирать от исключения в правиле");
-        } finally {
+        }
+        finally {
             RuleStorage.getInstance().unRegistryRule(CLIENT_ID, brokenRule);
         }
     }

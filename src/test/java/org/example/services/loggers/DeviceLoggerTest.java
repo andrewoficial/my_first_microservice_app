@@ -1,10 +1,40 @@
 package org.example.services.loggers;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.channels.FileLock;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
 import lombok.extern.slf4j.Slf4j;
-import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.DeviceAnswer;
+import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.properties.MyProperties;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,33 +44,25 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.channels.FileLock;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.*;
-import java.util.Arrays;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.time.format.DateTimeFormatter;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 @Slf4j
 class DeviceLoggerTest {
+    private static final int N_10 = 10;
+    private static final int N_100 = 100;
+    private static final int N_1000 = 1000;
+    private static final int N_3 = 3;
+    private static final int N_4 = 4;
+    private static final int N_5 = 5;
+    private static final int N_50 = 50;
+
     private static final String UTC_ZONE = "UTC+03:00";
     private static final String TIME_FOR_TEST = "2025-08-08T22:00:42.682Z";
     private static final Instant INSTANT_FOR_TEST = Instant.parse(TIME_FOR_TEST);
     private static final Clock FIXED_CLOCK = Clock.fixed(INSTANT_FOR_TEST, ZoneId.of(UTC_ZONE));
 
     private static final LocalDateTime FIXED_TIME = LocalDateTime.now(FIXED_CLOCK);
-    private static final String FIXED_TIME_STR = FIXED_TIME.format(DateTimeFormatter.ofPattern("yyyy.MM.dd;HH:mm:ss.SSS"));
+    private static final String FIXED_TIME_STR =
+        FIXED_TIME.format(DateTimeFormatter.ofPattern("yyyy.MM.dd;HH:mm:ss.SSS"));
     /*
     ToDo
     1. Добавить проверку: DeviceAnswer (DA) содержит одно значение null. [Done.]
@@ -50,7 +72,8 @@ class DeviceLoggerTest {
     5. Контроль записи не по таймеру а по накоплению буфера
     6. Контроль записи по таймеру а не по накоплению буфера [Done.]
     7. При создании логгера (файла) с одинаковым именем просто открывает его и дописывает
-    8. Spy метод writeLine внутри DeviceLogger с выбросом исключения. Нужно корректное логирование и корректная работа после этого
+    8. Spy метод writeLine внутри DeviceLogger с выбросом исключения. Нужно корректное логирование и корректная работа
+        после этого
      */
     @TempDir
     Path tempDir;
@@ -66,7 +89,6 @@ class DeviceLoggerTest {
         log.info("Run test: " + testInfo.getDisplayName());
         System.out.println("Run test: " + testInfo.getDisplayName());
 
-
         // Общие настройки для всех тестов
         lenient().when(properties.isCsvLogInputParsed()).thenReturn(true);
         lenient().when(properties.isCsvLogInputASCII()).thenReturn(true);
@@ -81,7 +103,7 @@ class DeviceLoggerTest {
     }
 
     @AfterEach
-    void logEndTestName(TestInfo testInfo){
+    void logEndTestName(TestInfo testInfo) {
         log.info("--- Завершён тест: " + testInfo.getDisplayName() + " ---");
     }
 
@@ -122,8 +144,8 @@ class DeviceLoggerTest {
         assertEquals(0, logger.getLogFile().length());
 
         // Simulate time passage beyond flush interval
-        Clock laterClock = Clock.offset(clock, Duration.ofMillis(flushInterval + 100));
-        logger.setLastWriteTime(laterClock.millis() - flushInterval - 50);
+        Clock laterClock = Clock.offset(clock, Duration.ofMillis(flushInterval + N_100));
+        logger.setLastWriteTime(laterClock.millis() - flushInterval - N_50);
         logger.writeLine(deviceAnswer);
 
         // Verify buffer flushed to file
@@ -150,10 +172,10 @@ class DeviceLoggerTest {
 
     @ParameterizedTest
     @CsvSource({
-            "true, false, 1, 0",    // только TXT
-            "false, true, 0, 1",    // только CSV
-            "true, true, 1, 1",     // оба формата
-            "false, false, 0, 0"    // оба отключены
+        "true, false, 1, 0",    // только TXT
+        "false, true, 0, 1",    // только CSV
+        "true, true, 1, 1",     // оба формата
+        "false, false, 0, 0"    // оба отключены
     })
     @DisplayName("Check logger configuration")
     void logger_respectsConfiguration(
@@ -172,15 +194,14 @@ class DeviceLoggerTest {
         assertEquals(expectedCsvSize, logger.getCsvBuffer().size());
     }
 
-
     @Test
     @DisplayName("DA contain one of measuring fields as NULL")
     void writeLineWithBrokenMeasureResult() throws IOException {
         // Настройка свойств логирования
         when(properties.isDbgLogState()).thenReturn(true);
         when(properties.isCsvLogState()).thenReturn(true);
-        AnswerValues answers = new AnswerValues(5);
-        for (int i = 0; i < 4; i++) {
+        AnswerValues answers = new AnswerValues(N_5);
+        for (int i = 0; i < N_4; i++) {
             answers.addValue(i, "units for " + i);
         }
         answers.addValue(0, null);
@@ -212,14 +233,16 @@ class DeviceLoggerTest {
                 FIXED_TIME_STR + " | {77 111 99 107 101 100 32 82 101 113 117 101 115 116 32 48 49 50}",
                 FIXED_TIME_STR + " | {82 97 119 32 65 110 115 119 101 114 32 83 116 114 105 110 103 32 51 52 53}",
                 FIXED_TIME_STR + " | Raw Answer String 345",
-                FIXED_TIME_STR + " | 0,0 | units for 0 | 1,0 | units for 1 | 2,0 | units for 2 | 3,0 | units for 3 | 0,0 | null |"
+                FIXED_TIME_STR + " | 0,0 | units for 0 | 1,0 | units for 1 | 2,0 | units for 2 "
+                + "| 3,0 | units for 3 | 0,0 | null |"
         );
 
         // Ожидаемое содержимое CSV-файла
         List<String> expectedCsvLines = Arrays.asList(
                 FIXED_TIME_STR + " | Mocked Request 012",
                 FIXED_TIME_STR + " | Raw Answer String 345",
-                FIXED_TIME_STR + " | 0,0 | units for 0 | 1,0 | units for 1 | 2,0 | units for 2 | 3,0 | units for 3 | 0,0 | null |"
+                FIXED_TIME_STR + " | 0,0 | units for 0 | 1,0 | units for 1 | 2,0 | units for 2 "
+                + "| 3,0 | units for 3 | 0,0 | null |"
         );
 
         // Проверяем содержимое TXT-файла
@@ -409,7 +432,7 @@ class DeviceLoggerTest {
 
         // Создаем логгер
         DeviceLogger logger = createTestLogger(FIXED_CLOCK);
-        logger.setBufferLineLimit(3);
+        logger.setBufferLineLimit(N_3);
         // Создаем тестовые данные
 
         DeviceAnswer realAnswerOne = createTestAnswer(FIXED_TIME,
@@ -482,7 +505,8 @@ class DeviceLoggerTest {
     }
 
     @Test
-    @EnabledOnOs(OS.WINDOWS) // обязательная блокировка файла — семантика Windows («открыт в Excel»); POSIX-лок писателю не мешает
+    @EnabledOnOs(OS.WINDOWS)
+    // обязательная блокировка файла — семантика Windows («открыт в Excel»); POSIX-лок писателю не мешает
     @DisplayName("DBG logger when file is busy")
     void writeLineWhenFileIsLocked() throws IOException {
         // Настройка свойств
@@ -577,21 +601,20 @@ class DeviceLoggerTest {
         System.out.println(firstContent);
 
         System.out.println(newContent.size());
-        assertEquals(10, newContent.size());
+        assertEquals(N_10, newContent.size());
     }
-
 
     @Test
     @DisplayName("competitive access to the logger")
     void concurrentAccess() throws InterruptedException {
         when(properties.isDbgLogState()).thenReturn(true);
         DeviceLogger logger = createTestLogger(null);
-        logger.setBufferLineLimit(100);
+        logger.setBufferLineLimit(N_100);
 
-        int threadsCount = 10;
+        int threadsCount = N_10;
         ExecutorService executor = Executors.newFixedThreadPool(threadsCount);
 
-        for (int i = 0; i < 1000; i++) {
+        for (int i = 0; i < N_1000; i++) {
             executor.submit(() -> {
                 DeviceAnswer answer = createTestAnswer(FIXED_TIME, "req", "rAns", "csvAns", null);
                 logger.writeLine(answer);
@@ -599,7 +622,7 @@ class DeviceLoggerTest {
         }
 
         executor.shutdown();
-        assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
+        assertTrue(executor.awaitTermination(N_5, TimeUnit.SECONDS));
         logger.flush();
 
         assertEquals(0, logger.getTxtBuffer().size());
@@ -632,7 +655,7 @@ class DeviceLoggerTest {
         assertEquals(expectedLines.size(), actualLines.size(), "Wrong number of lines");
 
         for (int i = 0; i < expectedLines.size(); i++) {
-            assertEquals(expectedLines.get(i), actualLines.get(i), "Error in line " + (i+1));
+            assertEquals(expectedLines.get(i), actualLines.get(i), "Error in line " + (i + 1));
         }
     }
 

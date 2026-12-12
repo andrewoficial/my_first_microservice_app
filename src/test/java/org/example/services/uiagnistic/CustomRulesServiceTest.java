@@ -1,13 +1,10 @@
 package org.example.services.uiagnistic;
 
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.pooling.behavior.algorythms.RuleStorage;
-import org.example.services.pooling.behavior.algorythms.serial.ComRule;
-import org.example.services.pooling.behavior.algorythms.serial.RuleType;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
@@ -17,16 +14,27 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.behavior.algorythms.RuleStorage;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.example.services.pooling.behavior.algorythms.serial.RuleType;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Сценарий окна «Пользовательские правила» без Swing и без записи в {@code rules/}.
  */
 class CustomRulesServiceTest {
+    private static final long L_1000 = 1000L;
+    private static final int N_24 = 24;
+    private static final int N_3 = 3;
+    private static final int N_4 = 4;
+    private static final int N_41 = 41;
+    private static final int N_42 = 42;
+    private static final int N_7 = 7;
+    private static final int N_8 = 8;
 
     private AnswerStorage answers;
     private ConcurrentLinkedQueue<Integer> clients;
@@ -87,10 +95,10 @@ class CustomRulesServiceTest {
         assertEquals("Start Voltage", fields.get(0).name());
         assertEquals("FLOAT", fields.get(0).type());
         assertEquals(0, fields.get(0).min());
-        assertEquals(24, fields.get(0).max());
-        assertEquals("Interval (ms)", fields.get(3).name());
-        assertEquals("INT", fields.get(3).type());
-        assertEquals("Rule description", fields.get(4).name());
+        assertEquals(N_24, fields.get(0).max());
+        assertEquals("Interval (ms)", fields.get(N_3).name());
+        assertEquals("INT", fields.get(N_3).type());
+        assertEquals("Rule description", fields.get(N_4).name());
         assertThrows(IllegalArgumentException.class, () -> service.fields("NO_SUCH"));
         assertThrows(IllegalArgumentException.class, () -> service.fields(" "));
     }
@@ -109,7 +117,7 @@ class CustomRulesServiceTest {
         assertTrue(created.label().startsWith("0. Описание: лестница id: "));
         assertTrue(created.label().contains(" периодичность: 1000 протокол: OWON_SPE3051"));
         assertEquals("лестница", created.description());
-        assertEquals(1000L, created.delayMs());
+        assertEquals(L_1000, created.delayMs());
         assertEquals("OWON_SPE3051", created.protocol());
         assertEquals(created.label(), service.snapshot().rules().get(0).label());
     }
@@ -132,15 +140,15 @@ class CustomRulesServiceTest {
     @Test
     @DisplayName("вкладки подписываются devN (id) и не копятся при повторном снимке")
     void clientsLabeledOnce() {
-        clients.add(41);
-        clients.add(42);
+        clients.add(N_41);
+        clients.add(N_42);
 
         CustomRulesService.Snapshot first = service.snapshot();
         CustomRulesService.Snapshot second = service.snapshot();
 
         assertEquals(List.of(
-                new CustomRulesService.ClientRow(0, 41, "dev1 (id:41)"),
-                new CustomRulesService.ClientRow(1, 42, "dev2 (id:42)")), first.clients());
+                new CustomRulesService.ClientRow(0, N_41, "dev1 (id:41)"),
+                new CustomRulesService.ClientRow(1, N_42, "dev2 (id:42)")), first.clients());
         assertEquals(first.clients(), second.clients());
         assertTrue(new CustomRulesService(null).snapshot().clients().isEmpty());
     }
@@ -148,14 +156,14 @@ class CustomRulesServiceTest {
     @Test
     @DisplayName("связка идёт по индексам списков; подпись пары как в окне")
     void bindAndUnbindByIndex() {
-        clients.add(41);
+        clients.add(N_41);
         CustomRulesService.RuleRow created = service.create("MIPEX_ZEROING", Map.of());
         service.bind(0, 0);
 
         CustomRulesService.PairRow pair = service.snapshot().pairs().get(0);
-        assertEquals(41, pair.clientId());
+        assertEquals(N_41, pair.clientId());
         assertEquals(created.id(), pair.ruleId());
-        assertEquals(41 + " приписан правилу " + created.id() + ")", pair.label());
+        assertEquals(N_41 + " приписан правилу " + created.id() + ")", pair.label());
 
         service.unbind(0, 0);
         assertTrue(service.snapshot().pairs().isEmpty());
@@ -164,21 +172,21 @@ class CustomRulesServiceTest {
     @Test
     @DisplayName("unbindPair снимает конкретную связку; пустой выбор — ошибка")
     void unbindPairByIdentity() {
-        clients.add(7);
-        clients.add(8);
+        clients.add(N_7);
+        clients.add(N_8);
         CustomRulesService.RuleRow created = service.create("MIPEX_ZEROING", Map.of());
         service.bind(0, 0);
         service.bind(1, 0);
 
-        service.unbindPair(7, created.id());
+        service.unbindPair(N_7, created.id());
 
         List<CustomRulesService.PairRow> pairs = service.snapshot().pairs();
         assertEquals(1, pairs.size());
-        assertEquals(8, pairs.get(0).clientId());
-        assertThrows(IllegalArgumentException.class, () -> service.unbindPair(8, " "));
-        assertThrows(IllegalArgumentException.class, () -> service.unbindPair(8, "missing"));
+        assertEquals(N_8, pairs.get(0).clientId());
+        assertThrows(IllegalArgumentException.class, () -> service.unbindPair(N_8, " "));
+        assertThrows(IllegalArgumentException.class, () -> service.unbindPair(N_8, "missing"));
         assertThrows(IllegalArgumentException.class, () -> service.bind(-1, 0));
-        assertThrows(IllegalArgumentException.class, () -> service.unbind(0, 3));
+        assertThrows(IllegalArgumentException.class, () -> service.unbind(0, N_3));
     }
 
     private static ConcurrentMap<?, ?> staticMap(String name) throws Exception {

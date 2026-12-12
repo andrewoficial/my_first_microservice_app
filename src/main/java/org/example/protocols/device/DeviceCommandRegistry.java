@@ -12,13 +12,13 @@ public abstract class DeviceCommandRegistry {
      * вне поднятого контекста. DI-шов 2: приходит конструктором, а не из статики.
      */
     protected final AnswerStorage answerStorage;
-    
+
     public DeviceCommandListClass getCommandList() {
         return commandList;
     }
-    
+
     protected abstract void initCommands();
-    
+
     public DeviceCommandRegistry() {
         this(null);
     }

@@ -1,12 +1,7 @@
 package org.example.services.loggers;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.DeviceAnswer;
-import org.example.services.utilites.MyUtilities;
-import org.example.services.properties.MyProperties;
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -17,6 +12,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
+
+import lombok.Getter;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.DeviceAnswer;
+import org.example.services.properties.MyProperties;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class DeviceLogger {
@@ -116,7 +118,8 @@ public class DeviceLogger {
             }
             return path.toFile();
 
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.error("Ошибка создания файла " + fileName, e);
             return null;
         }
@@ -141,21 +144,22 @@ public class DeviceLogger {
             }
 
             // Добавление в буферы
-            if(properties.isDbgLogState()) {
+            if (properties.isDbgLogState()) {
                 if (txtLine != null) {
                     txtBuffer.add(txtLine);
-                } else {
+                }
+                else {
                     log.info("txtLine is null");
                 }
             }
-            if(properties.isCsvLogState()){
-                if (csvLine != null){
+            if (properties.isCsvLogState()) {
+                if (csvLine != null) {
                     csvBuffer.add(csvLine);
-                }else{
+                }
+                else {
                     log.info("csvLine is null");
                 }
             }
-
 
             // Проверка необходимости записи
             long currentTime = clock.millis();
@@ -165,7 +169,8 @@ public class DeviceLogger {
                 flush();
                 lastWriteTime = currentTime;
             }
-        } finally {
+        }
+        finally {
             lock.unlock();
         }
     }
@@ -177,29 +182,29 @@ public class DeviceLogger {
             writeBuffer(txtBuffer, logFile, properties.isDbgLogState());
             writeBuffer(csvBuffer, logFileCSV, properties.isCsvLogState());
             //log.info("Done writing");
-        } finally {
+        }
+        finally {
             lock.unlock();
         }
     }
 
     private void writeBuffer(List<String> buffer, File file, boolean isEnabled) {
-        if(!isEnabled){
+        if (!isEnabled) {
             //log.info("For current file logging is disabled");
             return;
         }
 
         // null/exists проверяем ДО разыменования: буфер пуст + файл не создан
         // раньше давали NPE на file.getAbsolutePath() (баг вскрыл Linux-CI)
-        if(file == null || !file.exists()){
+        if (file == null || !file.exists()) {
             log.info("For FILE is null or does not exist");
             return;
         }
 
-        if(buffer.isEmpty()){
+        if (buffer.isEmpty()) {
             log.info("For " + file.getAbsolutePath() + " is empty");
             return;
         }
-
 
         try {
             Files.write(
@@ -209,7 +214,8 @@ public class DeviceLogger {
                     StandardOpenOption.CREATE
             );
             buffer.clear();
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.error("Ошибка записи в лог: " + e.getMessage());
         }
     }
@@ -221,6 +227,5 @@ public class DeviceLogger {
     public List<String> getCsvBuffer() {
         return new ArrayList<>(csvBuffer);
     }
-
 
 }

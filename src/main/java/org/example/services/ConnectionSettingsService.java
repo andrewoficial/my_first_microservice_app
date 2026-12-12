@@ -3,15 +3,16 @@ package org.example.services;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.IntConsumer;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.core.ConnectionType;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
+import org.example.services.properties.MyProperties;
 import org.example.transport.serial.BaudRatesList;
 import org.example.transport.serial.DataBitsList;
 import org.example.transport.serial.StopBitsList;
-import org.example.services.properties.MyProperties;
 import org.springframework.stereotype.Service;
 
 @Service

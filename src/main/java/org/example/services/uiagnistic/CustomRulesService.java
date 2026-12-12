@@ -1,5 +1,11 @@
 package org.example.services.uiagnistic;
 
+import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.behavior.algorythms.ParamMetadata;
 import org.example.services.pooling.behavior.algorythms.RuleFactory;
@@ -7,12 +13,6 @@ import org.example.services.pooling.behavior.algorythms.RuleStorage;
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.example.services.pooling.behavior.algorythms.serial.RuleType;
 import org.springframework.stereotype.Service;
-
-import java.lang.reflect.InvocationTargetException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * Сценарий «Пользовательские правила»: шаблоны, создание, список и связка
@@ -130,11 +130,14 @@ public class CustomRulesService {
         ComRule rule;
         try {
             rule = RuleFactory.createRule(type.getRuleClass(), params);
-        } catch (InvocationTargetException e) {
+        }
+        catch (InvocationTargetException e) {
             throw new IllegalArgumentException("InvocationTargetException" + e.getMessage(), e);
-        } catch (InstantiationException e) {
+        }
+        catch (InstantiationException e) {
             throw new IllegalArgumentException("InstantiationException" + e.getMessage(), e);
-        } catch (IllegalAccessException e) {
+        }
+        catch (IllegalAccessException e) {
             throw new IllegalArgumentException("IllegalAccessException" + e.getMessage(), e);
         }
         if (rule == null) {
@@ -217,7 +220,8 @@ public class CustomRulesService {
         }
         try {
             return RuleType.valueOf(templateId);
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Неизвестный шаблон правила: " + templateId, e);
         }
     }

@@ -1,9 +1,9 @@
 package org.example.protocols.erstevak;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.example.protocols.erstevak.ERSTEVAK_MTP4D;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 
 public class ConvertTest {
@@ -23,7 +23,7 @@ public class ConvertTest {
         assertEquals(1000.2,device.getValues().getValues()[0]);
         String devAnswer = device.getAnswer();
         String exceptedValue = "1000.2  mbar  ";
-        if(! exceptedValue.equals(devAnswer)){
+        if (! exceptedValue.equals(devAnswer)) {
             System.out.println(devAnswer);
             System.out.println(exceptedValue);
         }
@@ -37,7 +37,7 @@ public class ConvertTest {
         assertEquals(4.9582,device.getValues().getValues()[0]);
         devAnswer = device.getAnswer();
         exceptedValue = "4.9582  mbar  ";
-        if(! exceptedValue.equals(devAnswer)){
+        if (! exceptedValue.equals(devAnswer)) {
             System.out.println(devAnswer);
             System.out.println(exceptedValue);
         }
@@ -50,7 +50,7 @@ public class ConvertTest {
         assertEquals(4.9582,device.getValues().getValues()[0]);
         devAnswer = device.getAnswer();
         exceptedValue = "4.9582  mbar  ";
-        if(! exceptedValue.equals(devAnswer)){
+        if (! exceptedValue.equals(devAnswer)) {
             System.out.println(devAnswer);
             System.out.println(exceptedValue);
         }
@@ -64,7 +64,7 @@ public class ConvertTest {
         assertEquals(4.9582,device.getValues().getValues()[0]);
         devAnswer = device.getAnswer();
         exceptedValue = "4.9582  mbar  ";
-        if(! exceptedValue.equals(devAnswer)){
+        if (! exceptedValue.equals(devAnswer)) {
             System.out.println(devAnswer);
             System.out.println(exceptedValue);
         }
