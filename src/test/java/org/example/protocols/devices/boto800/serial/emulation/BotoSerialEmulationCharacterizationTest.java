@@ -1,20 +1,20 @@
 package org.example.protocols.devices.boto800.serial.emulation;
 
-import org.example.protocols.boto.BotoModbusUtil;
-import org.example.protocols.devices.emulation.EmulatorCommandLog;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDateTime;
-import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.LocalDateTime;
+import java.util.Map;
+
+import org.example.protocols.boto.BotoModbusUtil;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Characterization чистой модели BOTO и её Modbus-ответчика: только кадры через

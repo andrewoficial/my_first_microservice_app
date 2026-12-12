@@ -3,12 +3,12 @@ package org.example.protocols.arduino;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
 import org.example.protocols.device.TemplatedAscii;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
@@ -87,7 +87,8 @@ public class ARD_MIPEX_EMU implements SomeDevice, ProtocolComPort, TemplatedAsci
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             cmdToSend = str;
             SingleCommand resolved = resolveCommand(str);
             expectedBytes = resolved != null ? resolved.getExpectedBytes() : 500;
@@ -167,19 +168,22 @@ public class ARD_MIPEX_EMU implements SomeDevice, ProtocolComPort, TemplatedAsci
                         lastAnswer.append(answerValues.getUnits()[i]);
                         lastAnswer.append("  ");
                     }
-                } else {
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
                     log.warn("Failed to parse answer for command '{}'", cmdToSend);
                 }
-            } else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
                 log.warn("Unknown command '{}'", cmdToSend);
             }
-        } else {
+        }
+        else {
             log.debug("Empty received");
         }
     }
@@ -220,7 +224,8 @@ public class ARD_MIPEX_EMU implements SomeDevice, ProtocolComPort, TemplatedAsci
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }

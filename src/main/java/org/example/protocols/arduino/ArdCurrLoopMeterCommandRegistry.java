@@ -1,11 +1,13 @@
 package org.example.protocols.arduino;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-import java.util.Arrays;
 import static org.example.services.utilites.MyUtilities.*;
+
+import java.util.Arrays;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
 
 @Slf4j
 public class ArdCurrLoopMeterCommandRegistry extends DeviceCommandRegistry {
@@ -27,7 +29,7 @@ public class ArdCurrLoopMeterCommandRegistry extends DeviceCommandRegistry {
 
 
     private AnswerValues parseGResponse(byte[] response) {
-        if(response[0] != (byte)14) {
+        if (response[0] != (byte)14) {
             log.error("ERROR G. Expected: 14, received: " + response[0]);
             return null;
             //throw new RuntimeException("ERROR G parsing. Wrong zero symbol");
@@ -84,7 +86,7 @@ public class ArdCurrLoopMeterCommandRegistry extends DeviceCommandRegistry {
     /**
      * Конвертирует ASCII байты в double с учетом знака и делителя
      */
-    private double convertAsciiBytesToDouble(byte[] bytes, double divisor) throws IllegalArgumentException{
+    private double convertAsciiBytesToDouble(byte[] bytes, double divisor) throws IllegalArgumentException {
         boolean isNegative = false;
         double result = 0.0;
 
@@ -98,7 +100,8 @@ public class ArdCurrLoopMeterCommandRegistry extends DeviceCommandRegistry {
 
             if (b >= '0' && b <= '9') {
                 result = result * 10 + (b - '0');
-            } else {
+            }
+            else {
                 log.warn("Unexpected character in number: " + (char) b);
                 throw new IllegalArgumentException("Unexpected character in number: " + (char) b);
             }

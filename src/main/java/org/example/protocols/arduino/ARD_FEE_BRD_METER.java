@@ -3,12 +3,12 @@ package org.example.protocols.arduino;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
 import org.example.protocols.device.TemplatedAscii;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
@@ -41,24 +41,24 @@ public class ARD_FEE_BRD_METER implements SomeDevice, ProtocolComPort, Templated
 
     private String devIdent = "ARD_FEE_BRD_METER";
 
-    public ARD_FEE_BRD_METER(){
+    public ARD_FEE_BRD_METER() {
         this((AnswerStorage) null);
     }
 
     /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
-    public ARD_FEE_BRD_METER(AnswerStorage answerStorage){
+    public ARD_FEE_BRD_METER(AnswerStorage answerStorage) {
         log.info("Создан объект протокола ARD_FEE_BRD_METER эмуляция");
         this.comPort = null;
         this.commandRegistry = new ArdFeeBrdMeterCommandRegistry(answerStorage);
         this.commands = commandRegistry.getCommandList();
     }
 
-    public ARD_FEE_BRD_METER(SerialPort port){
+    public ARD_FEE_BRD_METER(SerialPort port) {
         this(port, null);
     }
 
     /** @param answerStorage привязка «серийник → вкладка»; null — не пишется (тесты) */
-    public ARD_FEE_BRD_METER(SerialPort port, AnswerStorage answerStorage){
+    public ARD_FEE_BRD_METER(SerialPort port, AnswerStorage answerStorage) {
         log.info("Создан объект протокола ARD_FEE_BRD_METER");
         this.comPort = port;
         this.commandRegistry = new ArdFeeBrdMeterCommandRegistry(answerStorage);
@@ -81,10 +81,11 @@ public class ARD_FEE_BRD_METER implements SomeDevice, ProtocolComPort, Templated
 
     @Override
     public void setCmdToSend(String str) {
-        if(str == null || str.isEmpty()){
+        if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        }else{
+        }
+        else {
             cmdToSend = str;
             SingleCommand resolved = resolveCommand(str);
             expectedBytes = resolved != null ? resolved.getExpectedBytes() : 500;
@@ -92,7 +93,7 @@ public class ARD_FEE_BRD_METER implements SomeDevice, ProtocolComPort, Templated
     }
 
     @Override
-    public int getExpectedBytes(){
+    public int getExpectedBytes() {
         return expectedBytes;
     }
 
@@ -115,7 +116,7 @@ public class ARD_FEE_BRD_METER implements SomeDevice, ProtocolComPort, Templated
         this.received = cnt;
     }
 
-    public void setReceived(String answer){
+    public void setReceived(String answer) {
         lastAnswerBytes = answer.getBytes();
         this.received = lastAnswerBytes.length;
     }
@@ -160,26 +161,29 @@ public class ARD_FEE_BRD_METER implements SomeDevice, ProtocolComPort, Templated
             SingleCommand command = resolveCommand(cmdToSend);
             if (command != null) {
                 answerValues = command.getResult(lastAnswerBytes);
-                if(answerValues != null){
+                if (answerValues != null) {
                     for (int i = 0; i < answerValues.getValues().length; i++) {
                         lastAnswer.append(String.valueOf(answerValues.getValues()[i]).replace(".", ","));
                         lastAnswer.append(" ");
                         lastAnswer.append(answerValues.getUnits()[i]);
                         lastAnswer.append("  ");
                     }
-                }else{
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
                     log.warn("Failed to parse answer for command '{}'", cmdToSend);
                 }
-            }else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
                 log.warn("Unknown command '{}'", cmdToSend);
             }
-        }else{
+        }
+        else {
             log.debug("Empty received");
         }
     }
@@ -207,26 +211,27 @@ public class ARD_FEE_BRD_METER implements SomeDevice, ProtocolComPort, Templated
         return resolveCommand(cmdToSend) != null;
     }
 
-    public String getAnswer(){
-        if(hasAnswer()) {
+    public String getAnswer() {
+        if (hasAnswer()) {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        }else {
+        }
+        else {
             return null;
         }
     }
 
-    public boolean hasAnswer(){
+    public boolean hasAnswer() {
         return lastAnswerBytes != null && lastAnswerBytes.length > 0;
     }
 
     @Override
-    public boolean hasValue(){
+    public boolean hasValue() {
         return answerValues != null;
     }
 
-    public AnswerValues getValues(){
+    public AnswerValues getValues() {
         return this.answerValues;
     }
 

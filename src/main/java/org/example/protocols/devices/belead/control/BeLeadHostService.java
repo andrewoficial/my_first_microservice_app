@@ -1,11 +1,11 @@
 package org.example.protocols.devices.belead.control;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Хост-сторона протокола BeLead для панели управления: открывает COM,
@@ -122,7 +122,8 @@ public final class BeLeadHostService {
                     append(chunk, read);
                     drain();
                 }
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 if (running && readerThread == self) {
                     log.error("BeLeadHost read error", e);
                 }
@@ -201,7 +202,8 @@ public final class BeLeadHostService {
         for (Consumer<byte[]> listener : frameListeners) {
             try {
                 listener.accept(frame.clone());
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("BeLeadHost frame listener error: {}", ex.getMessage());
             }
         }
@@ -211,7 +213,8 @@ public final class BeLeadHostService {
         for (Consumer<String> listener : logListeners) {
             try {
                 listener.accept(line);
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("BeLeadHost log listener error: {}", ex.getMessage());
             }
         }

@@ -31,7 +31,8 @@ public class AcuTableFileHandler {
                         Double.parseDouble(parts[4].trim())
                     );
                     gasList.add(gas);
-                } catch (NumberFormatException ignored) {
+                }
+                catch (NumberFormatException ignored) {
                 }
             }
         }

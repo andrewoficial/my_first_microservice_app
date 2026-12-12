@@ -72,7 +72,8 @@ public class BotoEmulator {
             // всегда (отдельного регистра отключения не найдено, запись в рег 18 игнорируется)
             currentHumidity = clamp(rampTowards(currentHumidity, humiditySetpoint,
                     humidityRampPerSec, d), 0, 100);
-        } else {
+        }
+        else {
             // выключено: медленный дрейф к «комнате» (медленнее, чем у Testa)
             currentTempC = clamp(rampTowards(currentTempC, ROOM_TEMP_C, OFF_DRIFT_C_PER_SEC, d), 0, 400);
             currentHumidity = clamp(rampTowards(currentHumidity, ROOM_HUM_PCT, OFF_HUM_PER_SEC, d), 0, 100);

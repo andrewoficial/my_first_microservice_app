@@ -1,5 +1,14 @@
 package org.example.transport.ble;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
 import blecore.Adapter;
 import blecore.Blecore;
 import blecore.LogListener;
@@ -9,33 +18,12 @@ import blecore.ScanDevice;
 import blecore.ScanListener;
 import blecore.ScanOptions;
 import blecore.ScanSession;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.properties.MyProperties;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-import jakarta.annotation.PreDestroy;
-
-/**
- * Транспортный слой BLE поверх нативного ядра elephant-ble ({@code io.blecore:ble-core},
- * Windows WinRT). Ядро грузится лениво при первом обращении; DLL извлекается из jar
- * в {@code %LOCALAPPDATA%\blecore} силами самого биндинга.
- * <p>
- * Сервис держит не более одного активного скана (результаты дедуплицируются по id
- * устройства) и выдаёт готовые NUS-соединения ({@link BleLink}). Все колбэки ядра
- * приходят на внутренних потоках ble-core — вызывающий код обязан сам маршалировать
- * их в EDT.
- * <p>
- * {@code Blecore} внутри — процессно-глобальная статика JNA: несколько экземпляров
- * этого сервиса безвредны (панельные окна создают его напрямую, минуя Spring).
- */
+/** BLE-транспорт поверх нативного ядра. Не больше одного активного скана. */
 @Service
 @Slf4j
 public class BleTransportService {
@@ -46,6 +34,8 @@ public class BleTransportService {
     public static final String NUS_RX_UUID = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E";
     /** UUID TX-характеристики NUS — откуда приходят уведомления. */
     public static final String NUS_TX_UUID = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E";
+    private static final int SCAN_MIN_MS = 100;
+    private static final int SCAN_GRACE_MS = 250;
 
     private volatile Blecore core;
     private volatile String loadFailure;
@@ -73,7 +63,8 @@ public class BleTransportService {
     public synchronized String version() {
         try {
             return core().version();
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             return "недоступно: " + e.getMessage();
         }
     }
@@ -139,7 +130,8 @@ public class BleTransportService {
                 }
             });
             return core;
-        } catch (LinkageError | RuntimeException e) {
+        }
+        catch (LinkageError | RuntimeException e) {
             // BleException/BleLibraryException — RuntimeException; текст самодостаточный
             loadFailure = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             sharedLoadFailure = loadFailure;
@@ -186,7 +178,7 @@ public class BleTransportService {
         };
         scanSession = core().startScan(listener,
                 new ScanOptions(0, "", List.of(), false, false, timeoutMs, false));
-        scanStopTask = scanTimer.schedule(this::finishScan, Math.max(100, timeoutMs) + 250,
+        scanStopTask = scanTimer.schedule(this::finishScan, Math.max(SCAN_MIN_MS, timeoutMs) + SCAN_GRACE_MS,
                 TimeUnit.MILLISECONDS);
         log.info("BLE: скан запущен (автостоп через {} мс)", timeoutMs);
     }
@@ -230,7 +222,8 @@ public class BleTransportService {
         }
         try {
             session.stop();
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             log.warn("BLE: ошибка остановки скана: {}", e.getMessage());
         }
         session.release();
@@ -249,7 +242,8 @@ public class BleTransportService {
         if (notify != null) {
             try {
                 notify.run();
-            } catch (RuntimeException e) {
+            }
+            catch (RuntimeException e) {
                 log.warn("BLE: ошибка в onFinished слушателе: {}", e.getMessage());
             }
         }
@@ -282,7 +276,8 @@ public class BleTransportService {
     public void shutdown() {
         try {
             stopScan();
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             log.warn("BLE: ошибка при остановке скана при завершении: {}", e.getMessage());
         }
     }

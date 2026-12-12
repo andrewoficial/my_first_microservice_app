@@ -54,7 +54,8 @@ public class BinderEmulator {
         if (dist <= EPS) {
             actual = setpoint;
             stageTarget = Double.NaN;
-        } else if (Double.isNaN(stageTarget) || Math.signum(stageTarget - actual) != dir) {
+        }
+        else if (Double.isNaN(stageTarget) || Math.signum(stageTarget - actual) != dir) {
             // начали новый переход к уставке
             beginApproach(dir, dist);
         }
@@ -69,7 +70,8 @@ public class BinderEmulator {
                     // достигли перелёта — возвращаемся к уставке
                     stageFirst = false;
                     stageTarget = setpoint;
-                } else {
+                }
+                else {
                     stageTarget = Double.NaN;
                     actual = setpoint;
                 }

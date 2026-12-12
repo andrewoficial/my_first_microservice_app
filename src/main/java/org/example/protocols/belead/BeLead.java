@@ -1,23 +1,24 @@
 package org.example.protocols.belead;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandListClass;
-import org.example.protocols.device.NonAscii;
-import org.example.protocols.device.ProtocolComPort;
-import org.example.protocols.device.SomeDevice;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.*;
-import org.example.services.utilites.MyUtilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.NonAscii;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
+import org.example.transport.serial.*;
 
 @Slf4j
 public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
@@ -81,7 +82,8 @@ public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             expectedBytes = commands.getExpectedBytes(str.split(" ")[0]);
             cmdToSend = str;
         }
@@ -97,32 +99,41 @@ public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
 
         if ("getAllData".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand((byte) 0x01, null));
-        } else if ("getSimpleData".equals(cmdName)) {
+        }
+        else if ("getSimpleData".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand((byte) 0x06, null));
-        } else if ("readLive".equals(cmdName)) {
+        }
+        else if ("readLive".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand((byte) 0x05, null));
-        } else if ("readConfig".equals(cmdName)) {
+        }
+        else if ("readConfig".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand((byte) 0x12, null));
-        } else if ("configEnter".equals(cmdName)) {
+        }
+        else if ("configEnter".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand((byte) 0x10, null));
-        } else if ("configExit".equals(cmdName)) {
+        }
+        else if ("configExit".equals(cmdName)) {
             bytesList.add(commandRegistry.buildReadCommand((byte) 0x11, null));
-        } else if ("setZero".equals(cmdName)) {
+        }
+        else if ("setZero".equals(cmdName)) {
             bytesList.add(commandRegistry.buildWriteCommand((byte) 0x02, null));
-        } else if ("setConc".equals(cmdName)) {
+        }
+        else if ("setConc".equals(cmdName)) {
             if (parts.length < 2) {
                 throw new IllegalArgumentException("Value required for setConc");
             }
             float value;
             try {
                 value = Float.parseFloat(parts[1]);
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 throw new IllegalArgumentException("Invalid value for setConc");
             }
             ByteBuffer bb = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value);
             byte[] valueBytes = bb.array();
             bytesList.add(commandRegistry.buildWriteCommand((byte) 0x03, valueBytes));
-        } else if ("searchBaudrate".equals(cmdName)) {
+        }
+        else if ("searchBaudrate".equals(cmdName)) {
             searchBaudrate();
             return new ArrayList<>();
         }
@@ -138,7 +149,8 @@ public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
             comPort.setBaudRate(baud);
             try {
                 Thread.sleep(100);
-            } catch (InterruptedException e) {
+            }
+            catch (InterruptedException e) {
                 // ignore
             }
             comPort.writeBytes(request, request.length);
@@ -248,7 +260,7 @@ public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
                 //log.info("Готовлюсь к просмотру тела команды (значение): " +  MyUtilities.bytesToHexString(value.getBaseBody()));
                 System.arraycopy(value.getBaseBody(), 0, commandPart, 0, 3);
                 log.info("Сравниваю commandPart: " +  MyUtilities.bytesToHexString(commandPart)  + " sentPart: " + MyUtilities.bytesToHexString(sentPart));
-                if(Arrays.equals(commandPart, sentPart)){
+                if (Arrays.equals(commandPart, sentPart)) {
                     log.info("Found command pattern for command [" + value.getMapKey() + "]");
                     isKnown = true;
                     foundetCommand = value;
@@ -265,16 +277,19 @@ public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
                         lastAnswer.append(answerValues.getValues()[i]);
                         lastAnswer.append("\t");
                     }
-                } else {
+                }
+                else {
                     lastAnswer.append(new String(lastAnswerBytes));
                     log.info("BELEAD Cant create answers obj (error in answer)");
                 }
-            } else {
+            }
+            else {
                 lastAnswer.setLength(0);
                 lastAnswer.append(MyUtilities.bytesToHexString(lastAnswerBytes));
                 log.info("BELEAD Cant create answers obj (unknown command)");
             }
-        } else {
+        }
+        else {
             log.info("BELEAD: empty received");
         }
     }
@@ -284,7 +299,8 @@ public class BeLead implements SomeDevice, NonAscii, ProtocolComPort {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }

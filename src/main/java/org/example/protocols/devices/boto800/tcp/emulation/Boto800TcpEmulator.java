@@ -303,7 +303,8 @@ public class Boto800TcpEmulator {
             runTimeMs += ms;
             humiActual = clampHumi(rampTowards(humiActual, singleTempMode ? humiActual : humiSetpoint,
                     humiRatePerMin / 60.0, dtSec));
-        } else {
+        }
+        else {
             humiActual = clampHumi(rampTowards(humiActual, 40.0, 0.2 / 60.0, dtSec));
         }
 
@@ -313,7 +314,8 @@ public class Boto800TcpEmulator {
         if (dist <= EPS) {
             actual = setpoint;
             stageTarget = Double.NaN;
-        } else if (Double.isNaN(stageTarget) || Math.signum(stageTarget - actual) != dir) {
+        }
+        else if (Double.isNaN(stageTarget) || Math.signum(stageTarget - actual) != dir) {
             beginApproach(dir);
         }
 
@@ -326,7 +328,8 @@ public class Boto800TcpEmulator {
                 if (stageFirst) {
                     stageFirst = false;
                     stageTarget = setpoint;
-                } else {
+                }
+                else {
                     stageTarget = Double.NaN;
                     actual = setpoint;
                 }

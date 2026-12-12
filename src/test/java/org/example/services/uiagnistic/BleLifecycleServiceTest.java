@@ -1,5 +1,21 @@
 package org.example.services.uiagnistic;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+
 import blecore.Adapter;
 import blecore.AdapterState;
 import blecore.AddressType;
@@ -7,20 +23,23 @@ import blecore.AdvType;
 import blecore.ScanDevice;
 import blecore.ScanMeta;
 import org.example.services.connectionPool.BlePoolService;
-import org.example.transport.ble.BleTransportService;
 import org.example.services.properties.MyProperties;
+import org.example.transport.ble.BleTransportService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.IntConsumer;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 class BleLifecycleServiceTest {
+    private static final long L_1000 = 1000L;
+    private static final long L_2000 = 2000L;
+    private static final int N_10 = 10;
+    private static final int N_3 = 3;
+    private static final int N_500 = 500;
+    private static final int N_6000 = 6000;
+    private static final int N_7 = 7;
+    private static final int N_700 = 700;
+    private static final int N_neg42 = -42;
+    private static final int N_neg80 = -80;
 
     private BleTransportService transport;
     private BlePoolService pool;
@@ -47,11 +66,11 @@ class BleLifecycleServiceTest {
     @DisplayName("isScanning/isOpen делегируют в transport/pool")
     void delegatesState() {
         when(transport.isScanning()).thenReturn(true);
-        when(pool.isOpen(7)).thenReturn(true);
+        when(pool.isOpen(N_7)).thenReturn(true);
 
         assertTrue(service.isScanning());
-        assertTrue(service.isOpen(7));
-        verify(pool).isOpen(7);
+        assertTrue(service.isOpen(N_7));
+        verify(pool).isOpen(N_7);
     }
 
     @Test
@@ -59,9 +78,9 @@ class BleLifecycleServiceTest {
     void startScanDelegates() {
         Runnable onFinished = () -> { };
 
-        service.startScan(6000, onFinished);
+        service.startScan(N_6000, onFinished);
 
-        verify(transport).startDeviceScan(eq(6000), any(), eq(onFinished));
+        verify(transport).startDeviceScan(eq(N_6000), any(), eq(onFinished));
     }
 
     @Test
@@ -123,22 +142,22 @@ class BleLifecycleServiceTest {
     @Test
     @DisplayName("open/close/delay/log/command делегируют в pool")
     void delegatesOperations() {
-        when(pool.closeClient(3)).thenReturn("closed");
+        when(pool.closeClient(N_3)).thenReturn("closed");
 
-        service.open(3, "AA:BB:CC:DD:EE:FF", 2, true, false, 500);
-        verify(pool).createOrUpdate(3, "AA:BB:CC:DD:EE:FF", 2, true, false, 500);
+        service.open(N_3, "AA:BB:CC:DD:EE:FF", 2, true, false, N_500);
+        verify(pool).createOrUpdate(N_3, "AA:BB:CC:DD:EE:FF", 2, true, false, N_500);
 
-        assertEquals("closed", service.close(3));
-        verify(pool).closeClient(3);
+        assertEquals("closed", service.close(N_3));
+        verify(pool).closeClient(N_3);
 
-        service.setPoolDelay(3, 700);
-        verify(pool).setPoolDelay(3, 700);
+        service.setPoolDelay(N_3, N_700);
+        verify(pool).setPoolDelay(N_3, N_700);
 
-        service.toggleLog(3, true);
-        verify(pool).toggleLog(3, true);
+        service.toggleLog(N_3, true);
+        verify(pool).toggleLog(N_3, true);
 
-        service.updateCommand(3, "p", "cmd");
-        verify(pool).updateCommand(3, "p", "cmd");
+        service.updateCommand(N_3, "p", "cmd");
+        verify(pool).updateCommand(N_3, "p", "cmd");
     }
 
     @Test
@@ -157,12 +176,12 @@ class BleLifecycleServiceTest {
     @Test
     @DisplayName("getSavedAddress: возвращает только валидный BLE MAC для вкладки")
     void getSavedAddress() {
-        when(properties.getPorts()).thenReturn(new String[]{"AA:BB:CC:DD:EE:FF", "COM3", null});
+        when(properties.getPorts()).thenReturn(new String[] {"AA:BB:CC:DD:EE:FF", "COM3", null});
 
         assertEquals("AA:BB:CC:DD:EE:FF", service.getSavedAddress(0));
         assertNull(service.getSavedAddress(1));
         assertNull(service.getSavedAddress(2));
-        assertNull(service.getSavedAddress(10));
+        assertNull(service.getSavedAddress(N_10));
     }
 
     @Test
@@ -176,12 +195,12 @@ class BleLifecycleServiceTest {
     @Test
     @DisplayName("scanResults: отдаёт строки с типом рекламы и connectable")
     void scanResultsMapsDevices() {
-        ScanDevice connectable = new ScanDevice("id-1", "Sensor", -42,
+        ScanDevice connectable = new ScanDevice("id-1", "Sensor", N_neg42,
                 new ScanMeta("AA:BB:CC:DD:EE:01", AddressType.PUBLIC,
-                        AdvType.CONNECTABLE_UNDIRECTED, true, true, false, false, 1000L));
-        ScanDevice advertiser = new ScanDevice("id-2", "", -80,
+                        AdvType.CONNECTABLE_UNDIRECTED, true, true, false, false, L_1000));
+        ScanDevice advertiser = new ScanDevice("id-2", "", N_neg80,
                 new ScanMeta("AA:BB:CC:DD:EE:02", AddressType.RANDOM,
-                        AdvType.SCANNABLE_UNDIRECTED, false, true, false, false, 2000L));
+                        AdvType.SCANNABLE_UNDIRECTED, false, true, false, false, L_2000));
         when(transport.lastResults()).thenReturn(List.of(connectable, advertiser));
 
         List<BleLifecycleService.BleDeviceRow> rows = service.scanResults();
@@ -190,7 +209,7 @@ class BleLifecycleServiceTest {
         assertEquals("connectable", rows.get(0).type());
         assertEquals("AA:BB:CC:DD:EE:01", rows.get(0).address());
         assertEquals("Sensor", rows.get(0).name());
-        assertEquals(-42, rows.get(0).rssi());
+        assertEquals(N_neg42, rows.get(0).rssi());
         assertTrue(rows.get(0).connectable());
         assertEquals("scannable_undirected", rows.get(1).type());
         assertFalse(rows.get(1).connectable());

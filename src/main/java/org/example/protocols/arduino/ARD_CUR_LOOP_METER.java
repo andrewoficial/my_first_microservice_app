@@ -3,9 +3,9 @@ package org.example.protocols.arduino;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.SomeDevice;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
 
@@ -28,14 +28,14 @@ public class ARD_CUR_LOOP_METER implements SomeDevice {
 
     private String devIdent = "ARD_CUR_LOOP_METER";
 
-    public ARD_CUR_LOOP_METER(){
+    public ARD_CUR_LOOP_METER() {
         log.info("Создан объект протокола ARD_CUR_LOOP_METER эмуляция");
         this.comPort = null;
         this.commandRegistry = new ArdCurrLoopMeterCommandRegistry();
         this.commands = commandRegistry.getCommandList();
     }
 
-    public ARD_CUR_LOOP_METER(SerialPort port){
+    public ARD_CUR_LOOP_METER(SerialPort port) {
         log.info("Создан объект протокола ARD_CUR_LOOP_METER");
         this.comPort = port;
         this.commandRegistry = new ArdCurrLoopMeterCommandRegistry();
@@ -58,10 +58,11 @@ public class ARD_CUR_LOOP_METER implements SomeDevice {
 
     @Override
     public void setCmdToSend(String str) {
-        if(str == null || str.isEmpty()){
+        if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        }else{
+        }
+        else {
             //Получает количесвто одидаемых байт
             expectedBytes = commands.getExpectedBytes(str); //ToDo распространить на сотальные девайсы
             cmdToSend = str;
@@ -69,7 +70,7 @@ public class ARD_CUR_LOOP_METER implements SomeDevice {
     }
 
     @Override
-    public int getExpectedBytes(){
+    public int getExpectedBytes() {
         return expectedBytes;
     }
 
@@ -97,7 +98,7 @@ public class ARD_CUR_LOOP_METER implements SomeDevice {
         this.received = cnt;
     }
 
-    public void setReceived(String answer){
+    public void setReceived(String answer) {
         lastAnswerBytes = answer.getBytes();
         this.received = lastAnswerBytes.length;
     }
@@ -141,51 +142,55 @@ public class ARD_CUR_LOOP_METER implements SomeDevice {
             lastAnswer.setLength(0);
             if (commands.isKnownCommand(cmdToSend)) {
                 answerValues = commands.getCommand(cmdToSend).getResult(lastAnswerBytes); //Получение значений в ответе
-                if(answerValues != null){
+                if (answerValues != null) {
                     for (int i = 0; i < answerValues.getValues().length; i++) {
                         lastAnswer.append(String.valueOf(answerValues.getValues()[i]).replace(".", ","));
                         lastAnswer.append(" ");
                         lastAnswer.append(answerValues.getUnits()[i]);
                         lastAnswer.append("  ");
                     }
-                }else{
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
                     log.info("ARD_CUR_LOOP_METER Cant create answers obj (error in answer)");
                 }
-            }else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
                 log.info("DVK_4RD Cant create answers obj (unknown command)");
             }
-        }else{
+        }
+        else {
             log.info("DVK_4RD empty received");
         }
         //parseMMESU(lastAnswerBytes);
     }
 
-    public String getAnswer(){
-        if(hasAnswer()) {
+    public String getAnswer() {
+        if (hasAnswer()) {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        }else {
+        }
+        else {
             return null;
         }
     }
 
-    public boolean hasAnswer(){
+    public boolean hasAnswer() {
         return lastAnswerBytes != null && lastAnswerBytes.length > 0;
     }
 
     @Override
-    public boolean hasValue(){
+    public boolean hasValue() {
         return answerValues != null;
     }
 
-    public AnswerValues getValues(){
+    public AnswerValues getValues() {
         return this.answerValues;
     }
 
@@ -219,8 +224,8 @@ public class ARD_CUR_LOOP_METER implements SomeDevice {
                 double currRes = Double.parseDouble(parts[21]);
 
                 double gainStatus = - 1.0;
-                if(gainStat.equals("OFF")) gainStatus = 0.0;
-                if(gainStat.equals("ON")) gainStatus = 1.0;
+                if (gainStat.equals("OFF")) gainStatus = 0.0;
+                if (gainStat.equals("ON")) gainStatus = 1.0;
 
                 // Добавление значений в `answerValues` (или другая обработка)
                 answerValues.addValue(vltToAmperN0, " V");
@@ -238,11 +243,13 @@ public class ARD_CUR_LOOP_METER implements SomeDevice {
 
                 System.out.println("Data parsed successfully!");
 
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 System.out.println("Error parsing number: " + e.getMessage());
                 answerValues.addValue(-88.88, "ERR");
             }
-        } else {
+        }
+        else {
             System.out.println("Incomplete response data");
             answerValues.addValue(-99.99, "ERR");
         }

@@ -1,19 +1,19 @@
 package org.example.protocols.arduino;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.pooling.answers.AnswerValues;
+import static org.example.services.utilites.MyUtilities.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static org.example.services.utilites.MyUtilities.*;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 
 /**
  * Command registry for ARD_FEE_BRD_METER (CCM Fee Board / CurMeter).
@@ -232,14 +232,16 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
                     if ("deg".equalsIgnoreCase(unit) && "C".equalsIgnoreCase(tokens[i + 2])) {
                         unit = "deg C";
                         consumed = 3;
-                    } else if ("mm".equalsIgnoreCase(unit) && "Hg".equalsIgnoreCase(tokens[i + 2])) {
+                    }
+                    else if ("mm".equalsIgnoreCase(unit) && "Hg".equalsIgnoreCase(tokens[i + 2])) {
                         unit = "mm Hg";
                         consumed = 3;
                     }
                 }
                 units.add(" " + unit);
                 i += consumed;
-            } catch (NumberFormatException ex) {
+            }
+            catch (NumberFormatException ex) {
                 i++;
             }
         }
@@ -290,7 +292,8 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
             AnswerValues av = new AnswerValues(1);
             av.addValue(v, "");
             return av;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             return parseOkOrText(response);
         }
     }

@@ -1,12 +1,5 @@
 package org.example.transport.ble;
 
-import blecore.BleException;
-import blecore.ConnInfo;
-import blecore.NusConnection;
-import blecore.NusListener;
-import blecore.ScanDevice;
-import lombok.extern.slf4j.Slf4j;
-
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -18,17 +11,14 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/**
- * Одно BLE-соединение по NUS (Nordic UART) поверх {@link BleTransportService}.
- * Фасад повторяет контракт COM-транспорта {@code KantserBleCommunicationService}:
- * ASCII-команды с CR-терминатором, ответ кадрируется по CR/LF либо по паузе
- * (idle gap), доставка через {@code Consumer}-слушатели.
- * <p>
- * Потоки: события ядра приходят на внутренних потоках ble-core; слушатели
- * вызываются там же — графический код обязан маршалировать в EDT сам.
- * {@link #connectByAddress} блокирует вызывающий поток до готовности NUS
- * (внутри — до 3 попыток ядра) — звать только из фонового потока.
- */
+import blecore.BleException;
+import blecore.ConnInfo;
+import blecore.NusConnection;
+import blecore.NusListener;
+import blecore.ScanDevice;
+import lombok.extern.slf4j.Slf4j;
+
+/** Одно BLE-соединение по NUS. {@code connectByAddress} блокирует вызывающий поток. */
 @Slf4j
 public class BleLink {
 
@@ -38,6 +28,11 @@ public class BleLink {
     private static final long WRITE_TIMEOUT_MS = 2000;
     private static final long IDLE_FLUSH_MS = 280;
     private static final long MULTILINE_IDLE_FLUSH_MS = 800;
+    private static final long MIN_CONNECT_WAIT_MS = 1000;
+    private static final int ATT_HEADER_BYTES = 3;
+    private static final int DEFAULT_NUS_LIMIT = 20;
+    private static final int RX_LIMIT = 4096;
+    private static final int LOG_PREVIEW = 120;
 
     private final BleTransportService transport;
     private final ScheduledExecutorService idleTimer =
@@ -96,7 +91,8 @@ public class BleLink {
 
         try {
             connection = transport.openNus(deviceId, new LinkListener());
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             lastError = e.getMessage();
             log.error("BLE: не удалось начать подключение к {}: {}", deviceId, e.getMessage());
             notifyStatus("DISCONNECTED");
@@ -104,13 +100,14 @@ public class BleLink {
         }
 
         try {
-            if (!latch.await(Math.max(1000, timeoutMs), TimeUnit.MILLISECONDS)) {
+            if (!latch.await(Math.max(MIN_CONNECT_WAIT_MS, timeoutMs), TimeUnit.MILLISECONDS)) {
                 lastError = "устройство не ответило за " + timeoutMs + " мс";
                 log.warn("BLE: таймаут подключения к {}", deviceId);
                 disconnect();
                 return false;
             }
-        } catch (InterruptedException e) {
+        }
+        catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             lastError = "подключение прервано";
             disconnect();
@@ -152,7 +149,8 @@ public class BleLink {
             String mtu = info.mtu() > 0 ? String.valueOf(info.mtu()) : "n/a";
             return info.address().isEmpty() ? deviceAddress : info.address()
                     + " · MTU " + mtu + (info.bonded() ? " · bonded" : "");
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             return deviceAddress;
         }
     }
@@ -221,7 +219,8 @@ public class BleLink {
         try {
             if (payload.length <= chunkLimit) {
                 conn.sendAndWait(payload, WRITE_TIMEOUT_MS);
-            } else {
+            }
+            else {
                 int offset = 0;
                 while (offset < payload.length) {
                     int len = Math.min(chunkLimit, payload.length - offset);
@@ -233,10 +232,12 @@ public class BleLink {
             }
             log.info("BLE TX ({} байт): {}", payload.length,
                     new String(payload, StandardCharsets.ISO_8859_1).trim());
-        } catch (InterruptedException e) {
+        }
+        catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             lastError = "отправка прервана";
-        } catch (BleException | IllegalStateException e) {
+        }
+        catch (BleException | IllegalStateException e) {
             lastError = e.getMessage();
             log.warn("BLE: ошибка отправки ({} байт): {}", payload.length, e.getMessage());
         }
@@ -246,13 +247,14 @@ public class BleLink {
     private static int mtuLimit(NusConnection conn) {
         try {
             ConnInfo info = conn.connInfo();
-            if (info != null && info.mtu() > 3) {
-                return info.mtu() - 3;
+            if (info != null && info.mtu() > ATT_HEADER_BYTES) {
+                return info.mtu() - ATT_HEADER_BYTES;
             }
-        } catch (RuntimeException ignored) {
+        }
+        catch (RuntimeException ignored) {
             // сессия закрыта/линк умер — отправка всё равно упадёт ниже
         }
-        return 20;
+        return DEFAULT_NUS_LIMIT;
     }
 
     public boolean isConnected() {
@@ -275,7 +277,8 @@ public class BleLink {
         if (conn != null) {
             try {
                 conn.close();
-            } catch (RuntimeException e) {
+            }
+            catch (RuntimeException e) {
                 log.warn("BLE: ошибка закрытия NUS-соединения: {}", e.getMessage());
             }
         }
@@ -296,7 +299,8 @@ public class BleLink {
         if (listener != null) {
             try {
                 listener.accept(status);
-            } catch (RuntimeException e) {
+            }
+            catch (RuntimeException e) {
                 log.warn("BLE: ошибка в connectionStatusListener: {}", e.getMessage());
             }
         }
@@ -309,14 +313,15 @@ public class BleLink {
             return;
         }
         synchronized (rxBuffer) {
-            if (rxBuffer.size() > 4096) {
+            if (rxBuffer.size() > RX_LIMIT) {
                 rxBuffer.reset();
                 log.warn("BLE: переполнение RX-буфера, сброс");
             }
             rxBuffer.write(data, 0, data.length);
             if (!multilineMode && containsLineBreak(data)) {
                 flushBuffer();
-            } else {
+            }
+            else {
                 scheduleFlush(multilineMode ? MULTILINE_IDLE_FLUSH_MS : IDLE_FLUSH_MS);
             }
         }
@@ -361,7 +366,8 @@ public class BleLink {
         for (Consumer<byte[]> listener : dataListeners) {
             try {
                 listener.accept(data);
-            } catch (RuntimeException ex) {
+            }
+            catch (RuntimeException ex) {
                 log.warn("BLE: ошибка в dataListener: {}", ex.getMessage());
             }
         }
@@ -377,18 +383,22 @@ public class BleLink {
                 end--;
             }
             text = end > 0 ? text.substring(0, end) : "";
-        } else {
+        }
+        else {
             text = text.trim();
         }
         if (text.isEmpty()) {
             return;
         }
-        String preview = text.length() > 120 ? text.substring(0, 120) + "…" : text.replace('\n', '|');
+        String preview = text.length() > LOG_PREVIEW
+                ? text.substring(0, LOG_PREVIEW) + "…"
+                : text.replace('\n', '|');
         log.info("BLE RX: {}", preview);
         for (Consumer<String> listener : responseListeners) {
             try {
                 listener.accept(text);
-            } catch (RuntimeException ex) {
+            }
+            catch (RuntimeException ex) {
                 log.warn("BLE: ошибка в responseListener: {}", ex.getMessage());
             }
         }
@@ -415,7 +425,8 @@ public class BleLink {
                 if (info != null && !info.address().isEmpty()) {
                     deviceAddress = info.address();
                 }
-            } catch (RuntimeException ignored) {
+            }
+            catch (RuntimeException ignored) {
                 // info может быть недоступен до полной настройки
             }
         }

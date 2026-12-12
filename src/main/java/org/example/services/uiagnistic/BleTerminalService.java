@@ -1,12 +1,5 @@
 package org.example.services.uiagnistic;
 
-import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.example.transport.ble.BleLink;
-import org.example.transport.ble.BleTransportService;
-import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -17,6 +10,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+
+import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.example.transport.ble.BleLink;
+import org.example.transport.ble.BleTransportService;
+import org.springframework.stereotype.Service;
 
 /**
  * Серверная сессия ручного NUS-терминала для веба — дубль нижней панели
@@ -142,7 +142,8 @@ public class BleTerminalService {
             newLink.setConnectionStatusListener(status -> onStatus(token, status));
             link = newLink;
             executor.submit(() -> runConnect(token, newLink, deviceAddress));
-        } catch (RuntimeException | LinkageError e) {
+        }
+        catch (RuntimeException | LinkageError e) {
             connecting = false;
             lastError = describe(e);
             append("ERROR", "ошибка подключения: " + lastError);
@@ -155,7 +156,8 @@ public class BleTerminalService {
             if (bleTransportService.isScanning()) {
                 try {
                     bleTransportService.stopScan();
-                } catch (RuntimeException e) {
+                }
+                catch (RuntimeException e) {
                     log.warn("BLE: не удалось остановить скан перед подключением: {}", e.getMessage());
                 }
             }
@@ -169,11 +171,13 @@ public class BleTerminalService {
             if (connected) {
                 summary = safe(newLink.getLinkSummary());
                 append("INFO", "NUS готов: " + summary);
-            } else {
+            }
+            else {
                 lastError = safe(newLink.getLastError());
                 append("ERROR", "ошибка подключения: " + lastError);
             }
-        } catch (Throwable e) {
+        }
+        catch (Throwable e) {
             if (token != generation) {
                 closeQuietly(newLink);
                 return;
@@ -181,7 +185,8 @@ public class BleTerminalService {
             lastError = describe(e);
             append("ERROR", "ошибка подключения: " + lastError);
             log.warn("BLE: ошибка подключения из веба", e);
-        } finally {
+        }
+        finally {
             if (token == generation) {
                 connecting = false;
             }
@@ -191,7 +196,8 @@ public class BleTerminalService {
     private void closeQuietly(BleLink stale) {
         try {
             stale.disconnect();
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             log.debug("BLE: не удалось закрыть устаревший линк: {}", e.getMessage());
         }
     }
@@ -202,7 +208,8 @@ public class BleTerminalService {
         }
         if ("LINKLOST".equals(status)) {
             append("INFO", "линк потерян (Windows может восстановить)…");
-        } else if ("DISCONNECTED".equals(status)) {
+        }
+        else if ("DISCONNECTED".equals(status)) {
             append("INFO", "соединение закрыто");
         }
     }
@@ -231,7 +238,8 @@ public class BleTerminalService {
         }
         if (appendCr) {
             current.sendCommand(text);
-        } else {
+        }
+        else {
             current.sendRaw(text.getBytes(StandardCharsets.US_ASCII));
         }
         append("TX", text + (appendCr ? " ⏎" : ""));
@@ -262,7 +270,8 @@ public class BleTerminalService {
         for (Consumer<BleLine> listener : lineListeners) {
             try {
                 listener.accept(line);
-            } catch (RuntimeException e) {
+            }
+            catch (RuntimeException e) {
                 log.debug("BLE: слушатель терминала упал: {}", e.getMessage());
             }
         }

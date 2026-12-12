@@ -3,11 +3,11 @@ package org.example.protocols.boto;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
 
@@ -101,11 +101,13 @@ public class BOTO800_DEVICE implements SomeDevice, ProtocolComPort {
                     for (int i = 0; i < answerValues.getValues().length; i++) {
                         lastAnswer.append(answerValues.getValues()[i]).append(" ");
                     }
-                } else {
+                }
+                else {
                     for (byte b : lastAnswerBytes) lastAnswer.append((char) b);
                     log.warn("BOTO800: parse failed for '{}'", cmdToSend);
                 }
-            } else {
+            }
+            else {
                 for (byte b : lastAnswerBytes) lastAnswer.append((char) b);
                 log.warn("BOTO800: unknown command '{}'", cmdToSend);
             }

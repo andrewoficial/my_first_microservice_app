@@ -1,16 +1,17 @@
 package org.example.protocols.belead;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.utilites.MyUtilities;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.*;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class BeLeadCommandRegistry extends DeviceCommandRegistry {
@@ -222,7 +223,8 @@ public class BeLeadCommandRegistry extends DeviceCommandRegistry {
             checksumBytes[2] = (byte) ((sum >> 4) & 0x0F);
             checksumBytes[3] = (byte) (sum & 0x0F);
             return checksumBytes;
-        } else {
+        }
+        else {
             // Для приема: возвращаем 2 байта (старший и младший) в big-endian порядке
             return new byte[] { (byte) (sum >> 8), (byte) (sum & 0xFF) };
         }
@@ -477,10 +479,12 @@ public class BeLeadCommandRegistry extends DeviceCommandRegistry {
         byte responseType = response[1];
         if (responseType == ACK) {
             answerValues.addValue(1.0, "Успех");
-        } else if (responseType == NAK) {
+        }
+        else if (responseType == NAK) {
             int errorCode = (response.length > 2) ? Byte.toUnsignedInt(response[2]) : -1;
             answerValues.addValue(-1.0, "Ошибка: NAK, код " + errorCode);
-        } else {
+        }
+        else {
             answerValues.addValue(-1.0, "Ошибка: Неожиданный тип ответа 0x" + Integer.toHexString(Byte.toUnsignedInt(responseType)));
         }
 
@@ -562,7 +566,8 @@ public class BeLeadCommandRegistry extends DeviceCommandRegistry {
         }
         if (isHostSend) {
             calculated &= 0xFFFFFFFFL;
-        } else {
+        }
+        else {
             calculated &= 0xFFFF;
             received &= 0xFFFF;
         }

@@ -1,17 +1,6 @@
 package org.example.services.connectionPool;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.SomeDevice;
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.DeviceAnswer;
-import org.example.services.loggers.DeviceLogger;
-import org.example.services.loggers.PoolLogger;
-import org.example.transport.ble.BleLink;
-import org.example.services.properties.MyProperties;
+import static org.example.services.utilites.MyUtilities.createDeviceByProtocol;
 
 import java.net.ConnectException;
 import java.time.Instant;
@@ -24,7 +13,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntConsumer;
 
-import static org.example.services.utilites.MyUtilities.createDeviceByProtocol;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.protocols.device.SomeDevice;
+import org.example.services.DeviceAnswer;
+import org.example.services.loggers.DeviceLogger;
+import org.example.services.loggers.PoolLogger;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.properties.MyProperties;
+import org.example.transport.ble.BleLink;
 
 /**
  * Поток опроса одного BLE-соединения — аналог {@link ComDataCollector} для транспорта
@@ -36,7 +36,9 @@ import static org.example.services.utilites.MyUtilities.createDeviceByProtocol;
  * обрыв линка требует повторного подключения из GUI.
  */
 @Slf4j
-public class BleDataCollector implements Runnable {
+public class BleDataCollector implements Runnable  {
+    private static final int N_3 = 3;
+    private static final int N_50 = 50;
 
     private final BlePoolService parentService;
     private volatile IntConsumer logFileStartedListener;
@@ -102,7 +104,8 @@ public class BleDataCollector implements Runnable {
             if (device == null) {
                 throw new IllegalArgumentException("Не удалось создать устройство по протоколу " + protocolId);
             }
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             throw new ConnectException("Ошибка создания устройства BLE: " + e.getMessage());
         }
 
@@ -136,8 +139,9 @@ public class BleDataCollector implements Runnable {
                 processIncomingMessages();
                 pollCommands();
                 processIncomingMessages();
-            } else {
-                sleepSafely(50);
+            }
+            else {
+                sleepSafely(N_50);
             }
         }
         log.info("BLE-поток опроса {} завершён", bleLink.getDeviceAddress());
@@ -149,7 +153,8 @@ public class BleDataCollector implements Runnable {
             if (data != null) {
                 try {
                     saveReceivedByEvent(data.message, data.isResponseRequested, data.timestamp);
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     log.warn("Исключение при обработке входящего BLE-сообщения", e);
                 }
             }
@@ -167,7 +172,7 @@ public class BleDataCollector implements Runnable {
     private void pollCommands() {
         for (ClientData client : clientsMap.values()) {
             if (client.needPool && (System.currentTimeMillis() - client.getMillisPrev()
-                    > (client.millisInterval * 3))) {
+                    > (client.millisInterval * N_3))) {
                 waitingForAnswer.set(false);
                 collectorBusy.set(false);
             }
@@ -181,12 +186,12 @@ public class BleDataCollector implements Runnable {
         }
     }
 
-    public void sendOnce(String pref, String cmd, int clientId, boolean internal) {
-        if (!internal && !containClientId(clientId)) {
+    public void sendOnce(String pref, String cmd, int tabId, boolean internal) {
+        if (!internal && !containClientId(tabId)) {
             log.error("Попытка внешней отправки sendOnce для клиента, которого нет в BLE-потоке");
             return;
         }
-        currentDirection.set(clientId);
+        currentDirection.set(tabId);
         if (collectorBusy.get()) {
             log.info("BLE: пропущена отправка — канал занят предыдущей командой");
             return;
@@ -217,7 +222,7 @@ public class BleDataCollector implements Runnable {
         System.arraycopy(endian, 0, buffer, textToSend.length(), endian.length);
         bleLink.sendRaw(buffer);
 
-        deviceAnswer = new DeviceAnswer(LocalDateTime.now(), collection.getCommand(clientId), clientId);
+        deviceAnswer = new DeviceAnswer(LocalDateTime.now(), collection.getCommand(tabId), tabId);
     }
 
     public void saveReceivedByEvent(byte[] message, boolean responseRequested, long receiveTimestamp) {
@@ -239,7 +244,8 @@ public class BleDataCollector implements Runnable {
         if (responseRequested && collection != null && collection.containClientId(clientId)) {
             device.setCmdToSend(collection.getCommand(clientId));
             deviceAnswer.setAnswerSendBytes(collection.getRawCommand(clientId));
-        } else {
+        }
+        else {
             device.setCmdToSend(null);
             deviceAnswer.setRequestSendTime(
                     LocalDateTime.ofInstant(Instant.ofEpochMilli(receiveTimestamp), ZoneId.systemDefault()));
@@ -250,7 +256,8 @@ public class BleDataCollector implements Runnable {
 
         try {
             deviceAnswer.setDeviceType(device);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.error("deviceAnswer.setDeviceType Exception {}", e.getMessage());
         }
         deviceAnswer.setAnswerReceivedTime(
@@ -264,7 +271,8 @@ public class BleDataCollector implements Runnable {
                 answer = new String(message, java.nio.charset.StandardCharsets.US_ASCII);
                 log.info("BLE: пустой ответ после разбора, отправляю как есть: {}", answer.trim());
             }
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("Исключение при разборе BLE-ответа: {}", e.getMessage());
             answer = "Исключение во время разбора ответа внутри класса прибора";
         }
@@ -275,7 +283,8 @@ public class BleDataCollector implements Runnable {
                 tabDirection = device.getValues().getDirection();
             }
             deviceAnswer.setAnswerReceivedValues(device.getValues());
-        } else {
+        }
+        else {
             deviceAnswer.setAnswerReceivedValues(new AnswerValues(0));
         }
 
@@ -283,12 +292,13 @@ public class BleDataCollector implements Runnable {
         saveAndLogSome(deviceAnswer, tabDirection);
     }
 
-    public void setNeedPool(int clientId, boolean needStatePool) {
-        if (containClientId(clientId)) {
-            clientsMap.get(clientId).needPool = needStatePool;
-            log.info("Флаг опроса BLE-клиента {} изменён на {}", clientId, needStatePool);
-        } else {
-            log.warn("Невозможно изменить флаг опроса — клиента {} нет в BLE-потоке", clientId);
+    public void setNeedPool(int tabId, boolean needStatePool) {
+        if (containClientId(tabId)) {
+            clientsMap.get(tabId).needPool = needStatePool;
+            log.info("Флаг опроса BLE-клиента {} изменён на {}", tabId, needStatePool);
+        }
+        else {
+            log.warn("Невозможно изменить флаг опроса — клиента {} нет в BLE-потоке", tabId);
         }
     }
 
@@ -300,7 +310,7 @@ public class BleDataCollector implements Runnable {
         bleLink.disconnect();
     }
 
-    private void saveAndLogSome(DeviceAnswer answer, int clientId) {
+    private void saveAndLogSome(DeviceAnswer answer, int tabId) {
         if (answer == null) {
             log.warn("Попытка сохранить null ответ (BLE)");
             return;
@@ -311,35 +321,39 @@ public class BleDataCollector implements Runnable {
         }
         try {
             answerStorage.addAnswer(answer);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.error("Исключение при выполнении saveAndLogSome (BLE): {}", e.getMessage());
             return;
         }
         try {
             PoolLogger.getInstance().writeLine(answer);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.error("saveAndLogSome (PoolLogger) Exception {}", e.getMessage());
         }
 
         DeviceLogger deviceLogger;
-        if (clientsMap.containsKey(clientId) && clientsMap.get(clientId).needLog) {
-            deviceLogger = clientsMap.get(clientId).logger;
+        if (clientsMap.containsKey(tabId) && clientsMap.get(tabId).needLog) {
+            deviceLogger = clientsMap.get(tabId).logger;
             if (deviceLogger == null) {
-                String name = collection.getDevName(clientId);
+                String name = collection.getDevName(tabId);
                 if (name == null || name.isEmpty()) {
-                    name = String.valueOf(clientsMap.get(clientId).clientId);
+                    name = String.valueOf(clientsMap.get(tabId).clientId);
                 }
-                clientsMap.get(clientId).logger = new DeviceLogger(name, myProperties);
-                deviceLogger = clientsMap.get(clientId).logger;
-                notifyLogFileStarted(clientId);
+                clientsMap.get(tabId).logger = new DeviceLogger(name, myProperties);
+                deviceLogger = clientsMap.get(tabId).logger;
+                notifyLogFileStarted(tabId);
             }
             if (myProperties != null && myProperties.getNeedSyncSavingAnswer()) {
-                parentService.getAnswerSaverLogger().doLog(answer, clientId,
+                parentService.getAnswerSaverLogger().doLog(answer, tabId,
                         PoolLogger.getInstance(), deviceLogger);
-            } else if (deviceLogger != null) {
+            }
+            else if (deviceLogger != null) {
                 try {
                     deviceLogger.writeLine(answer);
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     log.error("saveAndLogSome (DeviceLogger) Exception {}", e.getMessage());
                 }
             }
@@ -355,7 +369,7 @@ public class BleDataCollector implements Runnable {
         log.info("Новое значение задержки BLE-опроса {}", poolDelay);
     }
 
-    public void setTextToSendString(String prf, String cmd, int clientId) {
+    public void setTextToSendString(String prf, String cmd, int tabId) {
         if (cmd == null || cmd.isEmpty()) {
             log.warn("Пустая команда (BLE)");
             return;
@@ -363,56 +377,57 @@ public class BleDataCollector implements Runnable {
         if (prf == null) {
             prf = "";
         }
-        if (containClientId(clientId)) {
-            clientsMap.get(clientId).prefix = prf;
-            clientsMap.get(clientId).command = cmd;
-            log.info("Команда BLE-опроса обновлена для вкладки {}", clientId);
-        } else {
-            log.info("Клиент с вкладкой {} не найден в BLE-потоке", clientId);
+        if (containClientId(tabId)) {
+            clientsMap.get(tabId).prefix = prf;
+            clientsMap.get(tabId).command = cmd;
+            log.info("Команда BLE-опроса обновлена для вкладки {}", tabId);
+        }
+        else {
+            log.info("Клиент с вкладкой {} не найден в BLE-потоке", tabId);
         }
     }
 
-    public void setNeedLog(boolean bool, int clientId) {
-        if (containClientId(clientId)) {
-            clientsMap.get(clientId).needLog = bool;
+    public void setNeedLog(boolean bool, int tabId) {
+        if (containClientId(tabId)) {
+            clientsMap.get(tabId).needLog = bool;
         }
     }
 
-    public boolean isNeedLog(int clientId) {
-        if (containClientId(clientId)) {
-            return clientsMap.get(clientId).needLog;
-        }
-        return false;
-    }
-
-    public boolean isNeedPool(int clientId) {
-        if (containClientId(clientId)) {
-            return clientsMap.get(clientId).needPool;
+    public boolean isNeedLog(int tabId) {
+        if (containClientId(tabId)) {
+            return clientsMap.get(tabId).needLog;
         }
         return false;
     }
 
-    public boolean containClientId(int clientId) {
-        return clientsMap.containsKey(clientId);
+    public boolean isNeedPool(int tabId) {
+        if (containClientId(tabId)) {
+            return clientsMap.get(tabId).needPool;
+        }
+        return false;
     }
 
-    public void addDeviceToService(int clientId, String prf, String cmd, boolean needLog,
-                                   boolean needPoolFlag, long poolDelay) {
+    public boolean containClientId(int tabId) {
+        return clientsMap.containsKey(tabId);
+    }
+
+    public void addDeviceToService(int tabId, String prf, String cmd, boolean needLog,
+                                   boolean needPoolFlag, long poolDelayMs) {
         DeviceLogger deviceLogger = null;
         if (needLog) {
-            deviceLogger = new DeviceLogger(clientId, myProperties);
+            deviceLogger = new DeviceLogger(tabId, myProperties);
         }
-        clientsMap.put(clientId, new ClientData(clientId, needLog, needPoolFlag, prf, cmd,
-                deviceLogger, poolDelay));
+        clientsMap.put(tabId, new ClientData(tabId, needLog, needPoolFlag, prf, cmd,
+                deviceLogger, poolDelayMs));
         if (deviceLogger != null) {
-            notifyLogFileStarted(clientId);
+            notifyLogFileStarted(tabId);
         }
     }
 
     /** Удаляет вкладку-клиента из потока (при закрытии вкладки). */
-    public void removeClient(int clientId) {
-        if (containClientId(clientId)) {
-            clientsMap.remove(clientId);
+    public void removeClient(int tabId) {
+        if (containClientId(tabId)) {
+            clientsMap.remove(tabId);
         }
     }
 
@@ -421,8 +436,8 @@ public class BleDataCollector implements Runnable {
     }
 
     /** Закрывает BLE-соединение потока (корневая вкладка). */
-    public String closeLink(int clientId) {
-        if (!isRootThread(clientId)) {
+    public String closeLink(int tabId) {
+        if (!isRootThread(tabId)) {
             return "BLE-соединение " + bleLink.getDeviceAddress() + " занято другими вкладками. В управлении отказано";
         }
         if (bleLink.isConnected()) {
@@ -432,9 +447,9 @@ public class BleDataCollector implements Runnable {
         return "BLE-соединение " + bleLink.getDeviceAddress() + " уже было закрыто ранее";
     }
 
-    public boolean isRootThread(Integer clientId) {
+    public boolean isRootThread(Integer tabId) {
         for (ClientData client : clientsMap.values()) {
-            if (!Objects.equals(client.clientId, clientId) && client.needPool) {
+            if (!Objects.equals(client.clientId, tabId) && client.needPool) {
                 log.warn("Найден другой активный клиент {} в BLE-потоке", client.clientId);
                 return false;
             }
@@ -442,9 +457,9 @@ public class BleDataCollector implements Runnable {
         return true;
     }
 
-    public DeviceLogger getLogger(int clientId) {
-        if (clientsMap.containsKey(clientId)) {
-            return clientsMap.get(clientId).logger;
+    public DeviceLogger getLogger(int tabId) {
+        if (clientsMap.containsKey(tabId)) {
+            return clientsMap.get(tabId).logger;
         }
         return null;
     }
@@ -453,22 +468,24 @@ public class BleDataCollector implements Runnable {
         this.logFileStartedListener = listener;
     }
 
-    private void notifyLogFileStarted(int clientId) {
+    private void notifyLogFileStarted(int tabId) {
         IntConsumer listener = logFileStartedListener;
         if (listener == null) {
             return;
         }
         try {
-            listener.accept(clientId);
-        } catch (RuntimeException e) {
-            log.warn("Колбэк старта файла лога BLE-клиента {}: {}", clientId, e.getMessage());
+            listener.accept(tabId);
+        }
+        catch (RuntimeException e) {
+            log.warn("Колбэк старта файла лога BLE-клиента {}: {}", tabId, e.getMessage());
         }
     }
 
     private void sleepSafely(long millis) {
         try {
             Thread.sleep(millis);
-        } catch (InterruptedException e) {
+        }
+        catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
     }

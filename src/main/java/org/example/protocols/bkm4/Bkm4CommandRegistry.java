@@ -1,14 +1,14 @@
 package org.example.protocols.bkm4;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.services.pooling.answers.AnswerValues;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 
 /**
  * Command registry for БКМ-4 (блок коммутации, RS-232C, 9600 8N1, CR).
@@ -110,7 +110,8 @@ public class Bkm4CommandRegistry extends DeviceCommandRegistry {
         }
         try {
             return (int) Math.round(Double.parseDouble(text.replace(',', '.')));
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.warn("BKM-4: не удалось разобрать значение '{}'", text);
             return null;
         }
@@ -145,7 +146,8 @@ public class Bkm4CommandRegistry extends DeviceCommandRegistry {
             AnswerValues av = new AnswerValues(1);
             av.addValue(value, unit);
             return av;
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.warn("BKM-4: не удалось разобрать ответ '{}'", text);
             return null;
         }

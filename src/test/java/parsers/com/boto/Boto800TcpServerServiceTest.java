@@ -78,7 +78,7 @@ class Boto800TcpServerServiceTest {
         assertThat(reply[1] & 0xFF).isEqualTo(0x34);
         assertThat(reply[2] & 0xFF).isEqualTo(0x00);
         assertThat(reply[3] & 0xFF).isEqualTo(0x00);
-        assertThat(((reply[4] & 0xFF) << 8) | (reply[5] & 0xFF)).isEqualTo(1 + 4);  // unitId + PDU
+        assertThat(((reply[4] & 0xFF) << 8) | (reply[5] & 0xFF)).isEqualTo(1+4);  // unitId + PDU
         assertThat(reply[6] & 0xFF).isEqualTo(1);                                  // unitId
         assertThat(reply[7] & 0xFF).isEqualTo(0x03);
         assertThat(reply[8] & 0xFF).isEqualTo(0x02);
@@ -135,7 +135,7 @@ class Boto800TcpServerServiceTest {
         emulator.setStatusWord(0x0200);
         assertThat(emulator.readRegister(0x1FAC)).isZero();
         assertThat(emulator.readRegister(0x22C4)).isEqualTo(0x0200);
-        assertThat(emulator.readRegister(0x22C4 + 10)).isZero();
+        assertThat(emulator.readRegister(0x22C4+10)).isZero();
         assertThat(emulator.readRegister(0x2304)).isZero();
         assertThat(emulator.readRegister(0x157E)).isZero();
 
@@ -302,8 +302,8 @@ class Boto800TcpServerServiceTest {
     @DisplayName("D0250+ — сегменты программы, шаг 5 (T, RH, время, TS1, TS2)")
     void segmentsAreFiveRegistersWithStride() {
         emulator.setSetpoint(25.0);
-        assertThat(emulator.readRegister(250)).isEqualTo(260);   // сегмент 1: 25 + 1 °C
-        assertThat(emulator.readRegister(255)).isEqualTo(270);   // сегмент 2: 25 + 2 °C
+        assertThat(emulator.readRegister(250)).isEqualTo(260);   // сегмент 1: 25+1 °C
+        assertThat(emulator.readRegister(255)).isEqualTo(270);   // сегмент 2: 25+2 °C
         assertThat(emulator.readRegister(251)).isZero();         // влажность
         assertThat(emulator.readRegister(252)).isZero();         // время
         assertThat(emulator.readRegister(253)).isZero();         // TS1
@@ -331,7 +331,7 @@ class Boto800TcpServerServiceTest {
 
     /** Значение i-го регистра из ответа 0x03. */
     private static int reg(byte[] reply, int i) {
-        int off = 3 + 2 * i;
+        int off = 3+2 * i;
         return ((reply[off] & 0xFF) << 8) | (reply[off + 1] & 0xFF);
     }
 

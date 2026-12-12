@@ -1,13 +1,13 @@
 package org.example.protocols.devices.bkm4.emulation;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * COM-транспорт эмулятора БКМ-4 (ASCII, 9600 8N1, CR).
@@ -121,11 +121,13 @@ public final class Bkm4EmulationService {
                             flushBuffer();
                             collecting = false;
                         }
-                    } else if (collecting && (now - lastByteAt > IDLE_FLUSH_MS)) {
+                    }
+                    else if (collecting && (now - lastByteAt > IDLE_FLUSH_MS)) {
                         flushBuffer();
                         collecting = false;
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     if (running) {
                         log.error("Bkm4Emu read error", e);
                     }
@@ -152,7 +154,8 @@ public final class Bkm4EmulationService {
         for (Consumer<String> l : responseListeners) {
             try {
                 l.accept("← " + frame.trim());
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("Bkm4Emu listener error: {}", ex.getMessage());
             }
         }
@@ -182,14 +185,16 @@ public final class Bkm4EmulationService {
         for (Consumer<String> l : responseListeners) {
             try {
                 l.accept("→ " + text);
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("Bkm4Emu listener error: {}", ex.getMessage());
             }
         }
         for (Consumer<String> l : commandListeners) {
             try {
                 l.accept(text);
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("Bkm4Emu command listener error: {}", ex.getMessage());
             }
         }

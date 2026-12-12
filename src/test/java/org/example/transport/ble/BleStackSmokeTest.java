@@ -1,11 +1,11 @@
 package org.example.transport.ble;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 /**
  * Ручной smoke нативного BLE-стека: загрузка DLL ble-core, опрос адаптеров,
@@ -15,6 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @EnabledIfSystemProperty(named = "ble.smoke", matches = "true")
 public class BleStackSmokeTest {
+    private static final int SCAN_MS = 3000;
+    private static final int WAIT_MS = 3600;
 
     @Test
     public void nativeCoreLoadsAndScans() throws Exception {
@@ -29,10 +31,10 @@ public class BleStackSmokeTest {
 
         System.out.println("BLE smoke: адаптеры = " + service.adapters());
 
-        service.startDeviceScan(3000, device ->
+        service.startDeviceScan(SCAN_MS, device ->
                         System.out.println("BLE smoke: найдено " + device),
                 () -> System.out.println("BLE smoke: скан завершён"));
-        Thread.sleep(3600);
+        Thread.sleep(WAIT_MS);
         service.stopScan();
 
         System.out.println("BLE smoke: устройств в последнем скане = " + service.lastResults().size());

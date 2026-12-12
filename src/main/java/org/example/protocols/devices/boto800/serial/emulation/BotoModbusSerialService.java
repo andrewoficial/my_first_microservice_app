@@ -1,14 +1,14 @@
 package org.example.protocols.devices.boto800.serial.emulation;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.boto.BotoModbusUtil;
-
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.boto.BotoModbusUtil;
 
 /**
  * COM-транспорт эмулятора BOTO (Modbus RTU, 9600 8N1).
@@ -87,11 +87,13 @@ public final class BotoModbusSerialService {
                         }
                         synchronized (buffer) { buffer.write(single[0]); }
                         lastByteAt = now;
-                    } else if (collecting && (now - lastByteAt > FRAME_TIMEOUT_MS)) {
+                    }
+                    else if (collecting && (now - lastByteAt > FRAME_TIMEOUT_MS)) {
                         processBuffer();
                         collecting = false;
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     if (running) log.error("BotoEmu read error", e);
                 }
             }
@@ -131,7 +133,8 @@ public final class BotoModbusSerialService {
         if (response != null && response.length > 0) {
             port.writeBytes(response, response.length);
             fireLog("TX >> " + BotoModbusUtil.bytesToHex(response));
-        } else {
+        }
+        else {
             fireLog("TX >> (нет ответа)");
         }
     }

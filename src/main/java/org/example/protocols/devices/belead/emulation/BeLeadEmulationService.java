@@ -1,12 +1,12 @@
 package org.example.protocols.devices.belead.emulation;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.utilites.MyUtilities;
-
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.utilites.MyUtilities;
 
 /**
  * COM-транспорт эмулятора BeLead (бинарный протокол, 38400 8N1).
@@ -125,7 +125,8 @@ public final class BeLeadEmulationService {
                 for (byte[] frame : assembler.feed(copyOf(chunk, read))) {
                     handleFrame(frame);
                 }
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 if (running && readerThread == self) {
                     log.error("BeLeadEmu read error", e);
                 }
@@ -157,7 +158,8 @@ public final class BeLeadEmulationService {
         for (Consumer<String> listener : logListeners) {
             try {
                 listener.accept(line);
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("BeLeadEmu log listener error: {}", ex.getMessage());
             }
         }
@@ -167,7 +169,8 @@ public final class BeLeadEmulationService {
         for (Consumer<byte[]> listener : listeners) {
             try {
                 listener.accept(data.clone());
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("BeLeadEmu {} error: {}", name, ex.getMessage());
             }
         }

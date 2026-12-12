@@ -1,12 +1,6 @@
 package org.example.protocols.arduino;
 
-import com.fazecast.jSerialComm.SerialPort;
-import org.example.plugins.api.DeviceCatalog;
-import org.example.protocols.BuiltInCatalogFactory;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerValues;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -15,7 +9,13 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import com.fazecast.jSerialComm.SerialPort;
+import org.example.plugins.api.DeviceCatalog;
+import org.example.protocols.BuiltInCatalogFactory;
+import org.example.protocols.command.SingleCommand;
+import org.example.services.pooling.answers.AnswerValues;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 /**
  * Ручная проверка ARD_MIPEX_EMU на реальном порту (TODO п.6/п.8, журнал docs/hw-check.md).
@@ -108,7 +108,8 @@ class ArdMipexEmuHardwareTest {
                 AnswerValues legacyValues = legacyCommand.getResult(rx);
                 if (legacyValues == null) {
                     System.out.println("legacy parse: FAILED (CRC/длина/формат)");
-                } else {
+                }
+                else {
                     System.out.println("legacy parse: " + render(legacyValues));
                 }
 
@@ -122,10 +123,12 @@ class ArdMipexEmuHardwareTest {
                     System.out.println("[contract:COMPARE] decode ok protocol=" + PROTOCOL_ID
                             + " id='" + id + "' channels=" + catalogCount + " data=" + decoded);
                     passed++;
-                } else if (decoded == null || decoded.isEmpty()) {
+                }
+                else if (decoded == null || decoded.isEmpty()) {
                     System.out.println("[contract:COMPARE] decode пуст protocol=" + PROTOCOL_ID
                             + " id='" + id + "'");
-                } else {
+                }
+                else {
                     System.out.println("[contract:COMPARE] decode число каналов не совпало protocol="
                             + PROTOCOL_ID + " id='" + id + "' legacy=" + legacyCount
                             + " catalog=" + catalogCount + " data=" + decoded);
@@ -147,7 +150,8 @@ class ArdMipexEmuHardwareTest {
             assertTrue(encodeMismatch.isEmpty(),
                     "encode разошёлся с каталогом: " + encodeMismatch);
             assertFContract(catalog, device, port);
-        } finally {
+        }
+        finally {
             port.closePort();
         }
     }
@@ -220,7 +224,8 @@ class ArdMipexEmuHardwareTest {
                         && System.currentTimeMillis() - lastByteAt >= 40) {
                     break;
                 }
-            } else if (buffer.size() > 0 && System.currentTimeMillis() - lastByteAt >= 60) {
+            }
+            else if (buffer.size() > 0 && System.currentTimeMillis() - lastByteAt >= 60) {
                 break;
             }
         }
@@ -261,10 +266,12 @@ class ArdMipexEmuHardwareTest {
                     System.out.println("probe SREV? @" + baud + " → " + toAscii(probe));
                     return baud;
                 }
-            } catch (InterruptedException e) {
+            }
+            catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return 0;
-            } finally {
+            }
+            finally {
                 port.closePort();
             }
         }

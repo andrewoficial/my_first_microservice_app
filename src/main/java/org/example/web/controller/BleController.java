@@ -1,5 +1,8 @@
 package org.example.web.controller;
 
+import java.util.List;
+import java.util.Map;
+
 import lombok.RequiredArgsConstructor;
 import org.example.services.uiagnistic.BleLifecycleService;
 import org.example.services.uiagnistic.BleTerminalService;
@@ -12,9 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * Web-аналог окна «BLE-устройства»: адаптер, скан/список и ручной NUS-терминал.
@@ -71,7 +71,8 @@ public class BleController {
         try {
             bleLifecycleService.startScan(SCAN_TIMEOUT_MS, () -> { });
             return Map.of("ok", true);
-        } catch (RuntimeException | LinkageError e) {
+        }
+        catch (RuntimeException | LinkageError e) {
             return Map.of("ok", false, "error", message(e));
         }
     }
@@ -87,9 +88,11 @@ public class BleController {
         try {
             bleTerminalService.connect(address);
             return Map.of("ok", true);
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        }
+        catch (IllegalArgumentException | IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message(e));
-        } catch (LinkageError e) {
+        }
+        catch (LinkageError e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, message(e));
         }
     }
@@ -107,7 +110,8 @@ public class BleController {
                     request == null ? null : request.text(),
                     request != null && request.appendCr());
             return Map.of("ok", true);
-        } catch (IllegalStateException e) {
+        }
+        catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, message(e));
         }
     }
@@ -129,7 +133,8 @@ public class BleController {
             return force
                     ? bleLifecycleService.refreshAdapterStatus()
                     : bleLifecycleService.getAdapterStatus();
-        } catch (RuntimeException | LinkageError e) {
+        }
+        catch (RuntimeException | LinkageError e) {
             return new BleLifecycleService.AdapterStatus("недоступно", message(e), false);
         }
     }
@@ -137,7 +142,8 @@ public class BleController {
     private String safeVersion() {
         try {
             return bleLifecycleService.version();
-        } catch (RuntimeException | LinkageError e) {
+        }
+        catch (RuntimeException | LinkageError e) {
             return "недоступно: " + message(e);
         }
     }

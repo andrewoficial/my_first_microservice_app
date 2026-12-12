@@ -1,5 +1,9 @@
 package org.example.services.uiagnistic;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.acu10fd.Acu10fsCommander;
@@ -15,10 +19,6 @@ import org.example.transport.serial.ParityList;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Сценарий утилиты «Расходомер ACU10FD-MM»: один порт на процесс, команды
  * Modbus и расчёт смеси. Общий для {@code Acu10fdWindow} и будущего веба.
@@ -29,6 +29,11 @@ import java.util.List;
 @Service
 @Slf4j
 public class Acu10fdService {
+    private static final double D_100_0 = 100.0;
+    private static final int N_100 = 100;
+    private static final int N_120 = 120;
+    private static final int N_8 = 8;
+    private static final int N_80 = 80;
 
     private final MyProperties properties;
     private final Acu10fsCommander commander;
@@ -128,7 +133,8 @@ public class Acu10fdService {
                 show("Выбранный порт оказался null");
                 return new OpenOutcome(statusText(), List.copyOf(notices));
             }
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             log.error("Ошибка разбора параметров", e);
             show("Ошибка разбора параметров");
             notices.add(new Notice("Ошибка разбора параметров: " + e.getMessage(), "Ошибка разбора параметров"));
@@ -139,21 +145,23 @@ public class Acu10fdService {
             }
             comPort.setComPortParameters(
                     selectedBaudRate,
-                    8,
+                    N_8,
                     SerialPort.ONE_STOP_BIT,
                     selectedParity);
-            int readTimeout = 80;
-            int writeTimeout = 120;
+            int readTimeout = N_80;
+            int writeTimeout = N_120;
             comPort.setComPortTimeouts(SerialPort.TIMEOUT_NONBLOCKING, readTimeout, writeTimeout);
             boolean opened = comPort.openPort(readTimeout);
             if (opened) {
                 show("Порт " + comPort.getDescriptivePortName() + " открыт");
-            } else {
+            }
+            else {
                 notices.add(new Notice(
                         "Не удалось открыть порт. Код ошибки: " + comPort.getLastErrorCode(),
                         "Такое иногда случается..."));
             }
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             log.error("Ошибка при открытии COM-порта", e);
             show("Ошибка открытия порта");
             notices.add(new Notice("Ошибка открытия порта:" + e.getMessage(), "Такое иногда случается..."));
@@ -196,10 +204,12 @@ public class Acu10fdService {
         if (!pool) {
             if (commander.isPortConsistent()) {
                 pool = checkboxSelected;
-            } else {
+            }
+            else {
                 pool = false;
             }
-        } else {
+        }
+        else {
             pool = checkboxSelected;
         }
         return pool;
@@ -248,28 +258,34 @@ public class Acu10fdService {
         String secondAskError = null;
         try {
             firstAskResult = String.valueOf(commander.readCumulativeFlow());
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             firstAskError = "Ошибка запроса в фоне CumulativeFlow \n" + e.getMessage();
         }
         try {
             secondAskResult = String.valueOf(commander.readInstantaneousFlow());
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             secondAskError = "Ошибка запроса в фоне InstantaneousFlow \n" + e.getMessage();
         }
         String resultOne;
         if (firstAskResult != null) {
             resultOne = "Текущий накопленный расход: \n" + firstAskResult;
-        } else if (firstAskError != null) {
+        }
+        else if (firstAskError != null) {
             resultOne = "Текущий накопленный расход \nне был считан: \n" + firstAskError;
-        } else {
+        }
+        else {
             resultOne = "Текущий накопленный расход \nне был считан: \n(неизвестная ошибка)";
         }
         String resultSecond;
         if (secondAskResult != null) {
             resultSecond = "\nТекущий мгновенный расход: \n" + secondAskResult;
-        } else if (secondAskError != null) {
+        }
+        else if (secondAskError != null) {
             resultSecond = "\nТекущий мгновенный расход \nне был считан: \n" + secondAskError;
-        } else {
+        }
+        else {
             resultSecond = "\nТекущий мгновенный расход \nне был считан: \n(неизвестная ошибка)";
         }
         return new PollOutcome(show(resultOne + resultSecond), false);
@@ -319,14 +335,14 @@ public class Acu10fdService {
     }
 
     public double complementConcentration(double first) {
-        return 100.0 - first;
+        return D_100_0 - first;
     }
 
     /** Считает коэффициент и запоминает его для «Задать». Сумма не 100 расчёт не отменяет. */
     public CalculateOutcome calculate(String name1, double conc1, int index1,
                                       String name2, double conc2, int index2) {
         double totalConc = conc1 + conc2;
-        boolean sumIsHundred = totalConc == 100;
+        boolean sumIsHundred = totalConc == N_100;
         GasData firstGas = gasByName(name1);
         GasData secondGas = gasByName(name2);
         calculatedCoefficient = AcuGasMix.conversionCoefficient(
@@ -389,12 +405,14 @@ public class Acu10fdService {
             List<Notice> notices = new ArrayList<>();
             try {
                 AcuTableCreator.createDefaultIfNotExists();
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 notices.add(new Notice(e.getMessage(), "Ошибка работы с файлом коэффициентов"));
             }
             try {
                 return new GasCatalog(new AcuTableFileHandler().getAll(), List.copyOf(notices));
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 notices.add(new Notice(e.getMessage(), "Разбора файла коэффициентов"));
                 return new GasCatalog(List.of(), List.copyOf(notices));
             }

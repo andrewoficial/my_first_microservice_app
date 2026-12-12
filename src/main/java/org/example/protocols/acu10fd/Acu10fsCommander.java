@@ -1,15 +1,16 @@
 package org.example.protocols.acu10fd;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.acu10fd.Acu10fdFrames;
 import org.example.services.utilites.MyUtilities;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.util.Arrays;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 public class Acu10fsCommander {
@@ -27,11 +28,11 @@ public class Acu10fsCommander {
         this.comPort = port;
     }
 
-    public boolean isBusy(){
+    public boolean isBusy() {
         return this.busyStatus.get();
     }
 
-    public void forceRelease(){
+    public void forceRelease() {
         this.busyStatus.set(false);
     }
 
@@ -55,7 +56,7 @@ public class Acu10fsCommander {
                 log.debug("Testing baud rate: " + baud);
                 comPort.setBaudRate(baud);
                 comPort.flushIOBuffers();
-                for(byte adr = 0; adr < 3; adr++) {
+                for (byte adr = 0; adr < 3; adr++) {
                     DEVICE_ADDRESS = adr;
                     for (int i = 0; i < READ_RETRIES; i++) {
                         try {
@@ -63,13 +64,15 @@ public class Acu10fsCommander {
                             log.info("Device found at " + baud + " baud, test value=" + value + " address " + DEVICE_ADDRESS + " retries " + i);
                             detectedBaudRate = baud;
                             return baud;
-                        } catch (Exception ignored) {
+                        }
+                        catch (Exception ignored) {
                         }
                     }
 
                 }
             }
-        } finally {
+        }
+        finally {
             comPort.setBaudRate(originalBaud);
             comPort.setParity(originalParity);
         }
@@ -143,11 +146,11 @@ public class Acu10fsCommander {
     // ===== Отправка и чтение ответа =====
 
     private byte[] sendModbusRequest(byte[] request, boolean waitForAnswer) throws Exception {
-        if (!isPortConsistent()){
+        if (!isPortConsistent()) {
             log.info("COM port not open");
             throw new Exception("COM port not open");
         }
-        if(busyStatus.get()){
+        if (busyStatus.get()) {
             log.warn("COM connection busy");
             return null;
         }
@@ -157,15 +160,15 @@ public class Acu10fsCommander {
         Thread.sleep(50L);
         comPort.writeBytes(request, request.length);
         log.info("Sent: " + bytesToHex(request) + " wait for answer? " + waitForAnswer);
-        if(waitForAnswer) {
+        if (waitForAnswer) {
             byte[] response = null;
             response = readResponse(request[0], request[1]);
-            if (response == null){
+            if (response == null) {
                 this.busyStatus.set(false);
                 log.warn("Нет ответа от прибора");
                 throw new Exception("Нет ответа от прибора");
             }
-            if (!Acu10fdFrames.checkCrc(response)){
+            if (!Acu10fdFrames.checkCrc(response)) {
                 this.busyStatus.set(false);
                 log.warn("Ошибка проверки CRC");
                 throw new Exception("Ошибка проверки CRC");
@@ -197,7 +200,8 @@ public class Acu10fsCommander {
                 accumulatedBuffer.write(Arrays.copyOf(tempBuffer, read));
                 log.debug("Received chunk: " + bytesToHex(Arrays.copyOf(tempBuffer, read)) +
                         ", Accumulated: " + bytesToHex(accumulatedBuffer.toByteArray()));
-            } else {
+            }
+            else {
                 log.warn("Read returned 0 bytes despite available=" + available);
                 Thread.sleep(20);
                 continue;
@@ -210,7 +214,8 @@ public class Acu10fsCommander {
                     currentData[1] == expectedFunction) {
                 log.debug("Valid packet received: " + bytesToHex(currentData));
                 return currentData;
-            } else {
+            }
+            else {
                 log.info("Accumulated data invalid: length=" + currentData.length +
                         ", address=" + (currentData.length > 0 ? currentData[0] : "N/A") +
                         ", function=" + (currentData.length > 1 ? currentData[1] : "N/A"));

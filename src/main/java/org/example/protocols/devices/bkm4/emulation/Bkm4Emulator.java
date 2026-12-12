@@ -126,7 +126,8 @@ public class Bkm4Emulator {
         for (Runnable listener : stateListeners) {
             try {
                 listener.run();
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }

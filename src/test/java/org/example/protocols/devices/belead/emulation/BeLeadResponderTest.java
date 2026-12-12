@@ -1,10 +1,9 @@
 package org.example.protocols.devices.belead.emulation;
 
-import org.example.protocols.belead.BeLeadCommandRegistry;
-import org.example.services.pooling.answers.AnswerValues;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -12,10 +11,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.example.protocols.belead.BeLeadCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Эмулятор BeLead должен отдавать кадры, которые принимает штатный парсер.
@@ -129,10 +129,10 @@ class BeLeadResponderTest {
         assertEquals(0.25f, payload.getFloat(19), 1e-6);             // Fa
         assertEquals(0x1234, payload.getShort(23) & 0xFFFF);         // MainVpp
         assertEquals(0x5678, payload.getShort(25) & 0xFFFF);         // RefVpp
-        assertEquals((0x1234 - 100) & 0xFFFF, payload.getShort(27) & 0xFFFF); // MainMin
-        assertEquals((0x1234 + 100) & 0xFFFF, payload.getShort(29) & 0xFFFF); // MainMax
-        assertEquals((0x5678 - 100) & 0xFFFF, payload.getShort(31) & 0xFFFF); // RefMin
-        assertEquals((0x5678 + 100) & 0xFFFF, payload.getShort(33) & 0xFFFF); // RefMax
+        assertEquals((0x1234-100) & 0xFFFF, payload.getShort(27) & 0xFFFF); // MainMin
+        assertEquals((0x1234+100) & 0xFFFF, payload.getShort(29) & 0xFFFF); // MainMax
+        assertEquals((0x5678-100) & 0xFFFF, payload.getShort(31) & 0xFFFF); // RefMin
+        assertEquals((0x5678+100) & 0xFFFF, payload.getShort(33) & 0xFFFF); // RefMax
     }
 
     @Test
@@ -213,8 +213,8 @@ class BeLeadResponderTest {
         assertEquals(0.3, values.getValues()[4], 1e-6);
         assertEquals(0x2222, values.getValues()[5], 1e-6);
         assertEquals(0x4444, values.getValues()[6], 1e-6);
-        assertEquals((0x2222 - 100) & 0xFFFF, values.getValues()[7], 1e-6);
-        assertEquals((0x4444 + 100) & 0xFFFF, values.getValues()[10], 1e-6);
+        assertEquals((0x2222-100) & 0xFFFF, values.getValues()[7], 1e-6);
+        assertEquals((0x4444+100) & 0xFFFF, values.getValues()[10], 1e-6);
     }
 
     @Test
@@ -422,7 +422,8 @@ class BeLeadResponderTest {
             byte[] nak = responder.process(new byte[]{0x00});
             assertEquals((byte) 0xA5, nak[0]);
             assertEquals((byte) 0x19, nak[1]);
-        } finally {
+        }
+        finally {
             responder.setManualResponse(null);
         }
     }

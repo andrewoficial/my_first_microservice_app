@@ -325,4 +325,7 @@ public class BinderControlPanel {
             frame.setVisible(true);
         });
     }
+    public void shutdown() {
+        disconnect();
+    }
 }

@@ -3,12 +3,12 @@ package org.example.protocols.bkm4;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
 import org.example.protocols.device.TemplatedAscii;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
 
@@ -78,7 +78,8 @@ public class BKM4_DEVICE implements SomeDevice, ProtocolComPort, TemplatedAscii 
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             cmdToSend = str;
             SingleCommand resolved = resolveCommand(str);
             expectedBytes = resolved != null ? resolved.getExpectedBytes() : 500;
@@ -158,19 +159,22 @@ public class BKM4_DEVICE implements SomeDevice, ProtocolComPort, TemplatedAscii 
                         lastAnswer.append(answerValues.getUnits()[i]);
                         lastAnswer.append("  ");
                     }
-                } else {
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
                     log.warn("BKM4: не удалось разобрать ответ для '{}'", cmdToSend);
                 }
-            } else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
                 log.warn("BKM4: неизвестная команда '{}'", cmdToSend);
             }
-        } else {
+        }
+        else {
             log.debug("BKM4: получен пустой ответ");
         }
     }
@@ -201,7 +205,8 @@ public class BKM4_DEVICE implements SomeDevice, ProtocolComPort, TemplatedAscii 
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }

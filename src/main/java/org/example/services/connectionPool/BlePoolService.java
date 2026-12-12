@@ -1,22 +1,22 @@
 package org.example.services.connectionPool;
 
-import jakarta.annotation.PreDestroy;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.BuiltInProtocolFactory;
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.behavior.sync.AnswerSaverSync;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.transport.ble.BleLink;
-import org.example.transport.ble.BleTransportService;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+
+import jakarta.annotation.PreDestroy;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.protocols.BuiltInProtocolFactory;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.behavior.sync.AnswerSaverSync;
+import org.example.transport.ble.BleLink;
+import org.example.transport.ble.BleTransportService;
+import org.springframework.stereotype.Service;
 
 /**
  * Реестр BLE-потоков опроса ({@link BleDataCollector}) — BLE-аналог подмножества
@@ -27,6 +27,8 @@ import java.util.function.IntConsumer;
 @Service
 @Slf4j
 public class BlePoolService {
+    private static final int N_3000 = 3000;
+    private static final int N_30_000 = 30_000;
 
     private final ExecutorService thPool = Executors.newCachedThreadPool();
     private final BleTransportService bleTransportService;
@@ -82,7 +84,8 @@ public class BlePoolService {
         if (listener != null) {
             try {
                 listener.accept(message);
-            } catch (RuntimeException e) {
+            }
+            catch (RuntimeException e) {
                 log.warn("BLE messageListener error: {}", e.getMessage());
             }
         }
@@ -159,7 +162,7 @@ public class BlePoolService {
                 bleTransportService.stopScan();
                 BleLink link = bleTransportService.createLink();
                 link.setDeviceAddress(deviceAddress);
-                if (!link.connectByAddress(deviceAddress, 30_000)) {
+                if (!link.connectByAddress(deviceAddress, N_30_000)) {
                     notify("BLE: не удалось подключиться к " + deviceAddress + ": "
                             + link.getLastError());
                     return;
@@ -167,7 +170,7 @@ public class BlePoolService {
                 String prefix = stateCollection.getPrefix(clientId);
                 String command = stateCollection.getCommand(clientId);
                 BleDataCollector collector = new BleDataCollector(stateCollection, protocolId,
-                        prefix, command, link, poolDelay > 0 ? poolDelay : 3000, false,
+                        prefix, command, link, poolDelay > 0 ? poolDelay : N_3000, false,
                         clientId, this, answerStorage);
                 collector.setLogFileStartedListener(logFileStartedListener);
                 synchronized (collectors) {
@@ -179,7 +182,8 @@ public class BlePoolService {
                         + (link.getDeviceName().isEmpty() ? "" : " (" + link.getDeviceName() + ")"));
                 log.info("BLE-поток создан для клиента {} ({}), протокол {}", clientId,
                         deviceAddress, protocolId);
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 log.error("Ошибка подключения BLE для клиента {}: {}", clientId, e.getMessage());
                 notify("BLE: ошибка подключения: " + e.getMessage());
             }
@@ -193,13 +197,15 @@ public class BlePoolService {
             if (isBtn) {
                 collector.sendOnce(stateCollection.getPrefix(clientId),
                         stateCollection.getCommand(clientId), clientId, false);
-            } else {
+            }
+            else {
                 collector.setNeedPool(clientId, true);
                 collector.setPoolDelay(poolDelay);
                 collector.setTextToSendString(stateCollection.getPrefix(clientId),
                         stateCollection.getCommand(clientId), clientId);
             }
-        } else {
+        }
+        else {
             log.info("BLE: команда к остановке опроса для клиента {}", clientId);
             collector.setNeedPool(clientId, false);
         }
@@ -267,7 +273,8 @@ public class BlePoolService {
             for (BleDataCollector collector : new ArrayList<>(collectors)) {
                 try {
                     collector.shutdown();
-                } catch (RuntimeException e) {
+                }
+                catch (RuntimeException e) {
                     log.warn("Ошибка завершения BLE-потока: {}", e.getMessage());
                 }
             }

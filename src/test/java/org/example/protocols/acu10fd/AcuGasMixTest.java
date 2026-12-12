@@ -1,9 +1,9 @@
 package org.example.protocols.acu10fd;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class AcuGasMixTest {
 
@@ -28,7 +28,7 @@ class AcuGasMixTest {
                 "Ar", 2.0, 1.0,
                 "N2", 4.0, 1.0);
 
-        double numerator = 0.3106 * (1.01 * 0.5 + 1.00 * 0.5);
+        double numerator = 0.3106 * (1.01 * 0.5+1.00 * 0.5);
         assertEquals(numerator / 3.0, coefficient);
     }
 

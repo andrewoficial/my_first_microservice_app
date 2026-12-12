@@ -1,8 +1,5 @@
 package org.example.protocols.devices.bkm4.control;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -12,6 +9,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Коммуникационный сервис для БКМ-4 (RS-232C, 9600 8N1, ASCII/CR).
@@ -124,7 +124,8 @@ public class Bkm4CommunicationService {
             }
             pollTask = pollScheduler.scheduleWithFixedDelay(
                     this::pollOnce, 0, DEFAULT_POLL_MS, TimeUnit.MILLISECONDS);
-        } else if (pollTask != null) {
+        }
+        else if (pollTask != null) {
             pollTask.cancel(false);
             pollTask = null;
         }
@@ -161,11 +162,13 @@ public class Bkm4CommunicationService {
                             flushBuffer();
                             collecting = false;
                         }
-                    } else if (collecting && (now - lastByteAt > 120)) {
+                    }
+                    else if (collecting && (now - lastByteAt > 120)) {
                         flushBuffer();
                         collecting = false;
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     if (running) {
                         log.error("Bkm4Client read error", e);
                     }
@@ -203,11 +206,13 @@ public class Bkm4CommunicationService {
             for (Consumer<Double> l : flowListeners) {
                 try {
                     l.accept(flow);
-                } catch (Exception ex) {
+                }
+                catch (Exception ex) {
                     log.warn("Bkm4Client flow listener error", ex);
                 }
             }
-        } else if (text.equalsIgnoreCase("@ERROR")) {
+        }
+        else if (text.equalsIgnoreCase("@ERROR")) {
             fireStatus("@ERROR");
         }
     }
@@ -225,7 +230,8 @@ public class Bkm4CommunicationService {
         }
         try {
             return Double.parseDouble(sb.toString().replace(',', '.'));
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             return 0;
         }
     }
@@ -234,7 +240,8 @@ public class Bkm4CommunicationService {
         for (Consumer<String> l : logListeners) {
             try {
                 l.accept(line);
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("Bkm4Client log listener error", ex);
             }
         }
@@ -244,7 +251,8 @@ public class Bkm4CommunicationService {
         for (Consumer<String> l : statusListeners) {
             try {
                 l.accept(s);
-            } catch (Exception ex) {
+            }
+            catch (Exception ex) {
                 log.warn("Bkm4Client status listener error", ex);
             }
         }

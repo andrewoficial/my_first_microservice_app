@@ -1,5 +1,9 @@
 package org.example.web.controller;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import lombok.RequiredArgsConstructor;
 import org.example.services.uiagnistic.Acu10fdService;
 import org.example.transport.serial.BaudRatesList;
@@ -13,10 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Веб-дубль окна «Расходомер ACU10FD-MM». Кадры и сценарий остаются в
@@ -202,7 +202,8 @@ public class Acu10fdController {
             return session.calculate(
                     request.name1(), request.conc1(), request.index1(),
                     request.name2(), request.conc2(), request.index2());
-        } catch (NullPointerException e) {
+        }
+        catch (NullPointerException e) {
             throw new IllegalArgumentException("Газ не найден");
         }
     }
@@ -212,9 +213,11 @@ public class Acu10fdController {
         try {
             session.setGasCoefficient();
             return new StatusResult(session.statusText());
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e) {
             throw e;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             throw device(e);
         }
     }
@@ -235,9 +238,11 @@ public class Acu10fdController {
         try {
             float value = reader.read();
             return new ValueResult(value, session.show(prefix + value));
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e) {
             throw e;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             throw device(e);
         }
     }
@@ -245,9 +250,11 @@ public class Acu10fdController {
     private StatusResult status(Action action) {
         try {
             return new StatusResult(session.show(action.run()));
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e) {
             throw e;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             throw device(e);
         }
     }

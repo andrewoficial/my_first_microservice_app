@@ -63,7 +63,8 @@ public class Bkm4Responder {
                 emulator.setMode(v);
                 return "@A" + emulator.getMode();
             }
-        } catch (NumberFormatException ignored) {
+        }
+        catch (NumberFormatException ignored) {
             // fall through to ERROR
         }
         return "@ERROR";
@@ -79,7 +80,8 @@ public class Bkm4Responder {
                 emulator.setValve(v);
                 return "@V" + emulator.getValve();
             }
-        } catch (NumberFormatException ignored) {
+        }
+        catch (NumberFormatException ignored) {
             // fall through to ERROR
         }
         return "@ERROR";
@@ -121,7 +123,8 @@ public class Bkm4Responder {
                 emulator.setGeneration(v);
                 return "@G" + emulator.getGeneration();
             }
-        } catch (NumberFormatException ignored) {
+        }
+        catch (NumberFormatException ignored) {
             // fall through to ERROR
         }
         return "@ERROR";

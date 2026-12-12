@@ -1,5 +1,20 @@
 package org.example.services.uiagnistic;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
+
 import org.example.transport.ble.BleLink;
 import org.example.transport.ble.BleTransportService;
 import org.junit.jupiter.api.AfterEach;
@@ -8,15 +23,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import java.nio.charset.StandardCharsets;
-import java.util.function.Consumer;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
-
 class BleTerminalServiceTest {
+    private static final int N_10 = 10;
+    private static final int N_3 = 3;
+    private static final int N_3_000 = 3_000;
 
     private static final String ADDRESS = "AA:BB:CC:DD:EE:FF";
 
@@ -160,17 +170,17 @@ class BleTerminalServiceTest {
         java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
         when(link.connectByAddress(anyString(), anyLong())).thenAnswer(invocation -> {
             started.countDown();
-            release.await(3, java.util.concurrent.TimeUnit.SECONDS);
+            release.await(N_3, java.util.concurrent.TimeUnit.SECONDS);
             return true;
         });
 
         service.connect(ADDRESS);
-        assertTrue(started.await(3, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue(started.await(N_3, java.util.concurrent.TimeUnit.SECONDS));
 
         service.disconnect();
         release.countDown();
 
-        verify(link, timeout(3_000).times(2)).disconnect();
+        verify(link, timeout(N_3_000).times(2)).disconnect();
     }
 
     @Test
@@ -188,11 +198,12 @@ class BleTerminalServiceTest {
     }
 
     private void awaitConnectFinished() {
-        long deadline = System.currentTimeMillis() + 3_000;
+        long deadline = System.currentTimeMillis() + N_3_000;
         while (service.state().connecting() && System.currentTimeMillis() < deadline) {
             try {
-                Thread.sleep(10);
-            } catch (InterruptedException e) {
+                Thread.sleep(N_10);
+            }
+            catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
             }

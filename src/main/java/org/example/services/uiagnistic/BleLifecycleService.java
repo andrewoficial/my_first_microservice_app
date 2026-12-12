@@ -1,20 +1,20 @@
 package org.example.services.uiagnistic;
 
-import blecore.Adapter;
-import blecore.ScanDevice;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.connectionPool.BlePoolService;
-import org.example.transport.ble.BleDeviceEntry;
-import org.example.transport.ble.BleTransportService;
-import org.example.services.properties.MyProperties;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+
+import blecore.Adapter;
+import blecore.ScanDevice;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.connectionPool.BlePoolService;
+import org.example.services.properties.MyProperties;
+import org.example.transport.ble.BleDeviceEntry;
+import org.example.transport.ble.BleTransportService;
+import org.springframework.stereotype.Service;
 
 /**
  * BLE-аналог {@link SerialLifecycleService}: discovery/scan + lifecycle соединения
@@ -142,7 +142,8 @@ public class BleLifecycleService {
                 text.append(adapter.name()).append(" [").append(adapter.state()).append("]");
             }
             return new AdapterStatus(text.toString(), bleTransportService.version(), true);
-        } catch (RuntimeException | LinkageError e) {
+        }
+        catch (RuntimeException | LinkageError e) {
             log.warn("BLE: не удалось опросить адаптеры: {}", e.getMessage());
             return new AdapterStatus("недоступно", e.getMessage(), false);
         }

@@ -69,8 +69,8 @@ public class BotoModbusUtilTest {
         regs[MODE_REG - TEMP_REG] = 1;
 
         byte[] frame = readResponse(regs);
-        assertEquals(3 + 22 * 2 + 2, frame.length);
-        assertEquals(3 + 22 * 2 + 2, BotoModbusUtil.expectedFrameLength(frame));
+        assertEquals(3+22 * 2+2, frame.length);
+        assertEquals(3+22 * 2+2, BotoModbusUtil.expectedFrameLength(frame));
 
         int[] values = BotoModbusUtil.parseReadResponse(frame);
         assertNotNull(values);

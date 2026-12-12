@@ -83,7 +83,8 @@ public final class Acu10fdFrames {
             for (int i = 0; i < 8; i++) {
                 if ((crc & 0x0001) != 0) {
                     crc = (crc >> 1) ^ 0xA001;
-                } else {
+                }
+                else {
                     crc >>= 1;
                 }
             }

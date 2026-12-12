@@ -1,9 +1,5 @@
 package org.example.protocols.devices.binder.camera.control;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.ethernet.binder.BinderCommandRegistry;
-import org.example.protocols.ethernet.binder.BinderModbus;
-
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -12,6 +8,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.ethernet.binder.BinderCommandRegistry;
+import org.example.protocols.ethernet.binder.BinderModbus;
 
 /**
  * TCP-клиент для Binder (по умолчанию {@code host:10001}). Инкапсулирует соединение,
@@ -74,7 +74,8 @@ public class BinderCommunicationService {
             fireStatus("Подключено к " + host + ":" + port + " (slave " + slaveId + ")");
             fireLog("TCP подключено к " + host + ":" + port);
             return true;
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.warn("Binder connect fail {}:{}", host, port, e);
             closeSocket();
             fireStatus("Ошибка подключения: " + e.getMessage());
@@ -92,7 +93,8 @@ public class BinderCommunicationService {
             if (socket != null) {
                 socket.close();
             }
-        } catch (IOException ignored) {
+        }
+        catch (IOException ignored) {
         }
         socket = null;
         modbus = null;
@@ -112,7 +114,8 @@ public class BinderCommunicationService {
         polling = enable;
         if (enable) {
             pollFuture = executor.scheduleWithFixedDelay(this::pollOnce, 0, DEFAULT_POLL_MS, TimeUnit.MILLISECONDS);
-        } else if (pollFuture != null) {
+        }
+        else if (pollFuture != null) {
             pollFuture.cancel(false);
             pollFuture = null;
         }
@@ -142,7 +145,8 @@ public class BinderCommunicationService {
                     fireLog("SetT принято (уставка " + formatTemp(temperature) + " °C)");
                     fireStatus("Уставка: " + formatTemp(temperature) + " °C");
                     return;
-                } catch (IOException e) {
+                }
+                catch (IOException e) {
                     fireLog("SetT попытка " + (i + 1) + " не удалась: " + e.getMessage());
                     sleepRetry();
                 }
@@ -164,7 +168,8 @@ public class BinderCommunicationService {
                 notifyTemperature(t);
                 applyHumidityRule(t);
                 return;
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 fireLog("GetT попытка " + (i + 1) + " не удалась: " + e.getMessage());
                 sleepRetry();
             }
@@ -176,9 +181,11 @@ public class BinderCommunicationService {
         boolean need;
         if (temp > -6.0f) {
             need = true;
-        } else if (temp < -12.0f) {
+        }
+        else if (temp < -12.0f) {
             need = false;
-        } else {
+        }
+        else {
             return;
         }
         Boolean cached = humidityControlOn;
@@ -196,7 +203,8 @@ public class BinderCommunicationService {
                 humidityControlOn = need;
                 notifyHumidity(need);
                 return;
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 fireLog("SetHC попытка " + (i + 1) + " не удалась: " + e.getMessage());
                 sleepRetry();
             }
@@ -206,7 +214,8 @@ public class BinderCommunicationService {
     private void sleepRetry() {
         try {
             Thread.sleep(50);
-        } catch (InterruptedException ignored) {
+        }
+        catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
     }
@@ -227,7 +236,8 @@ public class BinderCommunicationService {
         for (Consumer<Float> l : tempListeners) {
             try {
                 l.accept(t);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -236,7 +246,8 @@ public class BinderCommunicationService {
         for (Consumer<Boolean> l : humidityListeners) {
             try {
                 l.accept(on);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -246,7 +257,8 @@ public class BinderCommunicationService {
         for (Consumer<String> l : logListeners) {
             try {
                 l.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -255,7 +267,8 @@ public class BinderCommunicationService {
         for (Consumer<String> l : statusListeners) {
             try {
                 l.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }

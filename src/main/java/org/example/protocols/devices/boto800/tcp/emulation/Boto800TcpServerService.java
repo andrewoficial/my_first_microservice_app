@@ -1,12 +1,5 @@
 package org.example.protocols.devices.boto800.tcp.emulation;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.boto.BotoModbusUtil;
-import org.example.protocols.devices.emulation.EmulatorCommandLog;
-import org.example.protocols.devices.emulation.EmulatorTrace;
-import org.example.protocols.devices.emulation.ModbusFrameGuesser;
-import org.example.protocols.devices.emulation.ModbusFunctions;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,6 +13,13 @@ import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.boto.BotoModbusUtil;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.devices.emulation.EmulatorTrace;
+import org.example.protocols.devices.emulation.ModbusFrameGuesser;
+import org.example.protocols.devices.emulation.ModbusFunctions;
 
 /**
  * TCP-сервер-«сниффер» термокамеры <b>B-TH-800 F</b> — протокол
@@ -204,7 +204,8 @@ public class Boto800TcpServerService {
             ss.setReuseAddress(true);
             ss.bind(host.equals("*") ? new InetSocketAddress(port) : new InetSocketAddress(host, port), 16);
             serverSocket = ss;
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             trace.event("ОШИБКА bind %s:%d — %s", host, port, e);
             log.error("Boto800-TCP emu: bind fail {}:{}", host, port, e);
             return false;
@@ -225,7 +226,8 @@ public class Boto800TcpServerService {
             if (serverSocket != null) {
                 serverSocket.close();
             }
-        } catch (IOException ignored) {
+        }
+        catch (IOException ignored) {
         }
         if (acceptThread != null) {
             acceptThread.interrupt();
@@ -252,7 +254,8 @@ public class Boto800TcpServerService {
                 Thread h = new Thread(() -> handleClient(socket, id), "Boto800-TCP-Conn#" + id);
                 h.setDaemon(true);
                 h.start();
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 if (running) {
                     trace.event("accept error: %s", e);
                     log.warn("Boto800-TCP emu: accept error", e);
@@ -280,7 +283,8 @@ public class Boto800TcpServerService {
                 int r;
                 try {
                     r = in.read(chunk);
-                } catch (SocketTimeoutException te) {
+                }
+                catch (SocketTimeoutException te) {
                     trace.event("#%d простой %d мс · соединение держим · нераспознано %d B",
                             id, idleTimeoutMs, pending.size());
                     continue;
@@ -302,12 +306,14 @@ public class Boto800TcpServerService {
                 trace.event("#%d в хвосте %d B нераспознанного потока:", id, pending.size());
                 trace.dump("??", pending.toByteArray(), 0, pending.size());
             }
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             trace.event("#%d ошибка ввода-вывода: %s", id, e);
             if (running) {
                 log.warn("Boto800-TCP emu: conn #{} error", id, e);
             }
-        } finally {
+        }
+        finally {
             clientCount.decrementAndGet();
             trace.event("#%d ОТКЛЮЧЕНИЕ %s · за сессию RX=%d B / TX=%d B · адресов в зеркале: %s",
                     id, remote, trace.rxBytes(), trace.txBytes(), emulator.writtenSummary());
@@ -399,7 +405,8 @@ public class Boto800TcpServerService {
             trace.tx(adu, 0, adu.length, "#" + id + " " + (mbap ? "MBAP" : "RTU ")
                     + "unitId=" + String.format("%02X", unitId)
                     + " fn=" + EmulatorTrace.hexByte(pduReply[0] & 0xFF));
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             trace.event("#%d ошибка отправки ответа: %s", id, e);
         }
     }
@@ -670,7 +677,8 @@ public class Boto800TcpServerService {
         for (Consumer<String> l : logListeners) {
             try {
                 l.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -679,7 +687,8 @@ public class Boto800TcpServerService {
         for (Consumer<Boolean> l : connectionListeners) {
             try {
                 l.accept(connected);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -689,7 +698,8 @@ public class Boto800TcpServerService {
         for (Consumer<Integer> l : clientCountListeners) {
             try {
                 l.accept(n);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }

@@ -1,19 +1,19 @@
 package org.example.protocols.arduino;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.protocols.command.SingleCommand;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.pooling.answers.AnswerValues;
+import static org.example.services.utilites.MyUtilities.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static org.example.services.utilites.MyUtilities.*;
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
 
 /**
  * Command registry for ARD_MIPEX_EMU (Arduino Mipex / multi-mode emulator).
@@ -284,7 +284,8 @@ public class ArdMipexEmuCommandRegistry extends DeviceCommandRegistry {
                 AnswerValues av = new AnswerValues(1);
                 av.addValue(Double.parseDouble(text), " mode");
                 return av;
-            } catch (NumberFormatException ignored) {
+            }
+            catch (NumberFormatException ignored) {
                 // fall through
             }
         }
@@ -294,7 +295,8 @@ public class ArdMipexEmuCommandRegistry extends DeviceCommandRegistry {
         double code = 0;
         if (compact.contains("MIPEX14")) {
             code = 3;
-        } else if (compact.contains("MIPEXII") || compact.contains("MIPEX2")) {
+        }
+        else if (compact.contains("MIPEXII") || compact.contains("MIPEX2")) {
             code = 2;
         }
         av.addValue(code, " " + text);
@@ -308,7 +310,8 @@ public class ArdMipexEmuCommandRegistry extends DeviceCommandRegistry {
             AnswerValues av = new AnswerValues(1);
             av.addValue(v, "");
             return av;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             return parseOkOrText(response);
         }
     }

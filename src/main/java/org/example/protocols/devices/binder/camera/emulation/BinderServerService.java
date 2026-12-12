@@ -1,12 +1,5 @@
 package org.example.protocols.devices.binder.camera.emulation;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.ethernet.binder.BinderCommandRegistry;
-import org.example.protocols.devices.emulation.EmulatorCommandLog;
-import org.example.protocols.devices.emulation.EmulatorTrace;
-import org.example.protocols.devices.emulation.ModbusFrameGuesser;
-import org.example.protocols.devices.emulation.ModbusFunctions;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,6 +13,13 @@ import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.devices.emulation.EmulatorTrace;
+import org.example.protocols.devices.emulation.ModbusFrameGuesser;
+import org.example.protocols.devices.emulation.ModbusFunctions;
+import org.example.protocols.ethernet.binder.BinderCommandRegistry;
 
 /**
  * TCP-сервер, имитирующий климатическую камеру Binder (порт по умолчанию 10001).
@@ -110,7 +110,8 @@ public class BinderServerService {
             serverSocket = new ServerSocket();
             serverSocket.setReuseAddress(true);
             serverSocket.bind(new InetSocketAddress(port));
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.error("Binder emu: bind fail on {}", port, e);
             fireLog("Не удалось открыть порт " + port + ": " + e.getMessage());
             return false;
@@ -131,7 +132,8 @@ public class BinderServerService {
             if (serverSocket != null) {
                 serverSocket.close();
             }
-        } catch (IOException ignored) {
+        }
+        catch (IOException ignored) {
         }
         if (acceptThread != null) {
             acceptThread.interrupt();
@@ -157,7 +159,8 @@ public class BinderServerService {
                 Thread h = new Thread(() -> handleClient(socket, id), "Binder-Emu-Conn#" + id);
                 h.setDaemon(true);
                 h.start();
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 if (running) {
                     log.warn("Binder emu: accept error", e);
                 }
@@ -182,7 +185,8 @@ public class BinderServerService {
                 int r;
                 try {
                     r = in.read(chunk);
-                } catch (SocketTimeoutException te) {
+                }
+                catch (SocketTimeoutException te) {
                     trace.event("#%d простой %d мс · соединение держим · нераспознано %d B",
                             id, idleTimeoutMs, pending.size());
                     continue;
@@ -199,12 +203,14 @@ public class BinderServerService {
                 trace.dump("??", pending.toByteArray(), 0, pending.size());
             }
             fireLog("Клиент отключён: " + remote);
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             trace.event("#%d ошибка ввода-вывода: %s", id, e);
             if (running) {
                 log.warn("Binder emu: conn #{} error", id, e);
             }
-        } finally {
+        }
+        finally {
             trace.event("#%d ОТКЛЮЧЕНИЕ %s · за сессию RX=%d B / TX=%d B",
                     id, remote, trace.rxBytes(), trace.txBytes());
             fireConnection(false);
@@ -265,7 +271,8 @@ public class BinderServerService {
             out.flush();
             trace.tx(adu, 0, adu.length, "#" + id + " slave=" + String.format("%02X", slave)
                     + " fn=" + EmulatorTrace.hexByte(pduReply[0] & 0xFF));
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             trace.event("#%d ошибка отправки ответа: %s", id, e);
         }
     }
@@ -413,7 +420,8 @@ public class BinderServerService {
         for (Consumer<String> l : logListeners) {
             try {
                 l.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -422,7 +430,8 @@ public class BinderServerService {
         for (Consumer<Boolean> l : connectionListeners) {
             try {
                 l.accept(connected);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -432,7 +441,8 @@ public class BinderServerService {
         for (Consumer<String> l : logListeners) {
             try {
                 l.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
