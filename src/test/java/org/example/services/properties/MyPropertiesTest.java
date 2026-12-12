@@ -1,9 +1,27 @@
 package org.example.services.properties;
 
-import org.example.protocols.BuiltInProtocolFactory;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.Properties;
+
+import org.example.core.ConnectionType;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
-import org.example.core.ConnectionType;
+import org.example.protocols.BuiltInProtocolFactory;
 import org.example.transport.serial.DataBitsList;
 import org.example.transport.serial.ParityList;
 import org.example.transport.serial.StopBitsList;
@@ -13,19 +31,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import java.io.File;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.Arrays;
-import java.util.Properties;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 /**
  * Тесты MyProperties: round-trip сохранения/загрузки вкладок левой панели и сеттеры настроек.
  * Реальный MyProperties не создать без файлового I/O (конструктор читает configAccess.properties
@@ -34,6 +39,18 @@ import static org.mockito.Mockito.when;
  * Приватные поля и метод updateLeftPanelStateCollectionClass доступны через reflection.
  */
 public class MyPropertiesTest {
+    private static final long L_1234567890 = 1234567890L;
+    private static final int N_1000 = 1000;
+    private static final int N_200 = 200;
+    private static final int N_2000 = 2000;
+    private static final int N_3 = 3;
+    private static final int N_4 = 4;
+    private static final int N_5 = 5;
+    private static final int N_50 = 50;
+    private static final int N_500001 = 500001;
+    private static final int N_500002 = 500002;
+    private static final int N_8 = 8;
+    private static final int N_9 = 9;
 
     private static final int CLIENT_ID = 500001;
 
@@ -72,7 +89,8 @@ public class MyPropertiesTest {
                 f.setAccessible(true);
                 f.set(target, value);
                 return;
-            } catch (NoSuchFieldException e) {
+            }
+            catch (NoSuchFieldException e) {
                 c = c.getSuperclass();
             }
         }
@@ -119,7 +137,7 @@ public class MyPropertiesTest {
     @Test
     @DisplayName("setLastLeftPanel: одна вкладка — коды и значения параметров в properties без хвостового разделителя")
     public void setLastLeftPanelWritesPropertiesForSingleTab() {
-        addTab(CLIENT_ID, 0, 8, "getTemp");
+        addTab(CLIENT_ID, 0, N_8, "getTemp");
         stateCollection.setStopBits(CLIENT_ID, 1);
         stateCollection.setDataBits(CLIENT_ID, 1);
         stateCollection.setParityBits(CLIENT_ID, 2);
@@ -154,27 +172,27 @@ public class MyPropertiesTest {
     @Test
     @DisplayName("setLastLeftPanel: две вкладки — обе попадают в свойства, разделитель ', '")
     public void setLastLeftPanelWritesBothTabs() {
-        addTab(500001, 0, 8, "getTemp");
-        addTab(500002, 1, 9, "getPress");
+        addTab(N_500001, 0, N_8, "getTemp");
+        addTab(N_500002, 1, N_9, "getPress");
 
         myProperties.setLastLeftPanel(stateCollection);
 
         // Порядок вкладок не гарантирован (ConcurrentHashMap) — сравниваем отсортированные массивы
         String[] ids = properties.getProperty("clientId").split(", ");
         Arrays.sort(ids);
-        assertArrayEquals(new String[]{"500001", "500002"}, ids);
+        assertArrayEquals(new String[] {"500001", "500002"}, ids);
 
         String[] tabs = properties.getProperty("tabNumber").split(", ");
         Arrays.sort(tabs);
-        assertArrayEquals(new String[]{"0", "1"}, tabs);
+        assertArrayEquals(new String[] {"0", "1"}, tabs);
 
         String[] commands = properties.getProperty("command").split(", ");
         Arrays.sort(commands);
-        assertArrayEquals(new String[]{"getPress", "getTemp"}, commands);
+        assertArrayEquals(new String[] {"getPress", "getTemp"}, commands);
 
         String[] bauds = properties.getProperty("baudRateCode").split(", ");
         Arrays.sort(bauds);
-        assertArrayEquals(new String[]{"8", "9"}, bauds);
+        assertArrayEquals(new String[] {"8", "9"}, bauds);
     }
 
     /** Имитирует чтение tabNumber/tabCounter из файла при загрузке (как делает initializeProperties). */
@@ -193,9 +211,10 @@ public class MyPropertiesTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("Round-trip: сохранённая вкладка восстанавливается со всеми настройками (clientId генерируется заново)")
+    @DisplayName("Round-trip: сохранённая вкладка восстанавливается со всеми настройками "
+            + "(clientId генерируется заново)")
     public void roundTripRestoresTabSettings() throws Exception {
-        addTab(CLIENT_ID, 0, 8, "getTemp");
+        addTab(CLIENT_ID, 0, N_8, "getTemp");
         stateCollection.setStopBits(CLIENT_ID, 1);
         stateCollection.setDataBits(CLIENT_ID, 1);
         stateCollection.setParityBits(CLIENT_ID, 2);
@@ -213,7 +232,7 @@ public class MyPropertiesTest {
         assertNotEquals(-1, clientId);
         // clientId из properties не восстанавливается — генерируется заново (текущее поведение)
         assertNotEquals(CLIENT_ID, clientId);
-        assertEquals(8, stateCollection.getBaudRate(clientId));
+        assertEquals(N_8, stateCollection.getBaudRate(clientId));
         // Из файла восстанавливаются только индексы (коды); числовые значения (9600)
         // не сохраняются и после загрузки равны 0 — их пересчитывает GUI (текущее поведение)
         assertEquals(0, stateCollection.getBaudRateValue(clientId));
@@ -230,8 +249,8 @@ public class MyPropertiesTest {
     @Test
     @DisplayName("Round-trip: обе вкладки восстанавливаются, пары вкладка-команда не перемешиваются")
     public void roundTripRestoresBothTabs() throws Exception {
-        addTab(500001, 0, 8, "getTemp");
-        addTab(500002, 1, 9, "getPress");
+        addTab(N_500001, 0, N_8, "getTemp");
+        addTab(N_500002, 1, N_9, "getPress");
         myProperties.setLastLeftPanel(stateCollection);
 
         stateCollection.clearCollection();
@@ -246,7 +265,7 @@ public class MyPropertiesTest {
         assertNotEquals(c0, c1);
         assertEquals("getTemp", stateCollection.getCommand(c0));
         assertEquals("getPress", stateCollection.getCommand(c1));
-        assertEquals(9, stateCollection.getBaudRate(c1));
+        assertEquals(N_9, stateCollection.getBaudRate(c1));
         // значение не восстанавливается из файла (только индекс) — см. roundTripRestoresTabSettings
         assertEquals(0, stateCollection.getBaudRateValue(c1));
     }
@@ -256,10 +275,10 @@ public class MyPropertiesTest {
     public void protocolRoundTripUsesNameNotStaleCode() throws Exception {
         int cubic = BuiltInProtocolFactory.indexOf("Sens_Cubic");
         int tt = BuiltInProtocolFactory.indexOf("TT5166");
-        addTab(500001, 0, 8, "getConc");
-        addTab(500002, 1, 9, "getTemp");
-        stateCollection.setProtocol(500001, cubic);
-        stateCollection.setProtocol(500002, tt);
+        addTab(N_500001, 0, N_8, "getConc");
+        addTab(N_500002, 1, N_9, "getTemp");
+        stateCollection.setProtocol(N_500001, cubic);
+        stateCollection.setProtocol(N_500002, tt);
         myProperties.setLastLeftPanel(stateCollection);
 
         assertEquals("Sens_Cubic, TT5166", properties.getProperty("protocol") == null
@@ -280,8 +299,8 @@ public class MyPropertiesTest {
     @Test
     @DisplayName("Старый файл только с protocolCode читается по номеру")
     public void legacyProtocolCodeStillLoadsWhenNameMissing() throws Exception {
-        addTab(CLIENT_ID, 0, 8, "getTemp");
-        stateCollection.setProtocol(CLIENT_ID, 4);
+        addTab(CLIENT_ID, 0, N_8, "getTemp");
+        stateCollection.setProtocol(CLIENT_ID, N_4);
         myProperties.setLastLeftPanel(stateCollection);
         properties.remove("protocol");
         properties.setProperty("protocolCode", "4");
@@ -291,13 +310,13 @@ public class MyPropertiesTest {
         invokeUpdateLeftPanel();
 
         int clientId = stateCollection.getClientIdByTabNumber(0);
-        assertEquals(4, stateCollection.getProtocol(clientId));
+        assertEquals(N_4, stateCollection.getProtocol(clientId));
     }
 
     @Test
     @DisplayName("Неизвестное имя протокола не подменяется устаревшим номером")
     public void unknownProtocolNameDoesNotFallBackToStaleCode() throws Exception {
-        addTab(CLIENT_ID, 0, 8, "getTemp");
+        addTab(CLIENT_ID, 0, N_8, "getTemp");
         myProperties.setLastLeftPanel(stateCollection);
         properties.setProperty("protocol", "REMOVED_PROTO");
         properties.setProperty("protocolCode", "5");
@@ -336,7 +355,7 @@ public class MyPropertiesTest {
     public void setPortForTabStoresPortAndFillsGaps() {
         myProperties.setPortForTab("COM3", 0);
 
-        assertArrayEquals(new String[]{"COM3", "notOpen"}, myProperties.getPorts());
+        assertArrayEquals(new String[] {"COM3", "notOpen"}, myProperties.getPorts());
         assertEquals("COM3, notOpen", properties.getProperty("ports"));
         verify(fileHandler).updateFileFromProperties(properties);
     }
@@ -349,7 +368,7 @@ public class MyPropertiesTest {
         myProperties.setPortForTab(null, 1);
         myProperties.setPortForTab("", 1);
         myProperties.setPortForTab("COM5", -1);
-        myProperties.setPortForTab("COM5", 2000);
+        myProperties.setPortForTab("COM5", N_2000);
 
         assertEquals("COM3, notOpen", properties.getProperty("ports"));
     }
@@ -381,9 +400,9 @@ public class MyPropertiesTest {
     @Test
     @DisplayName("setTabCounter: счётчик вкладок сохраняется")
     public void setTabCounterStoresValue() {
-        myProperties.setTabCounter(3);
+        myProperties.setTabCounter(N_3);
 
-        assertEquals(3, myProperties.getTabCounter());
+        assertEquals(N_3, myProperties.getTabCounter());
         assertEquals("3", properties.getProperty("tabCounter"));
     }
 
@@ -399,27 +418,27 @@ public class MyPropertiesTest {
     @Test
     @DisplayName("setSyncSavingAnswerTimerLimitMS: за границами 10..999999 значение не меняется")
     public void setSyncSavingAnswerTimerLimitRangeCheck() throws Exception {
-        setField(myProperties, "syncSavingAnswerTimerLimitMS", 1000);
+        setField(myProperties, "syncSavingAnswerTimerLimitMS", N_1000);
 
-        myProperties.setSyncSavingAnswerTimerLimitMS(5);
-        assertEquals(1000, myProperties.getSyncSavingAnswerTimerLimitMS());
+        myProperties.setSyncSavingAnswerTimerLimitMS(N_5);
+        assertEquals(N_1000, myProperties.getSyncSavingAnswerTimerLimitMS());
 
-        myProperties.setSyncSavingAnswerTimerLimitMS(50);
-        assertEquals(50, myProperties.getSyncSavingAnswerTimerLimitMS());
+        myProperties.setSyncSavingAnswerTimerLimitMS(N_50);
+        assertEquals(N_50, myProperties.getSyncSavingAnswerTimerLimitMS());
 
         myProperties.setSyncSavingAnswerTimerLimitMS("не число");
-        assertEquals(50, myProperties.getSyncSavingAnswerTimerLimitMS());
+        assertEquals(N_50, myProperties.getSyncSavingAnswerTimerLimitMS());
 
         myProperties.setSyncSavingAnswerTimerLimitMS("200");
-        assertEquals(200, myProperties.getSyncSavingAnswerTimerLimitMS());
+        assertEquals(N_200, myProperties.getSyncSavingAnswerTimerLimitMS());
     }
 
     @Test
     @DisplayName("setLastUpdateCheckEpochMs: отметка времени сохраняется")
     public void setLastUpdateCheckEpochMsStoresValue() {
-        myProperties.setLastUpdateCheckEpochMs(1234567890L);
+        myProperties.setLastUpdateCheckEpochMs(L_1234567890);
 
-        assertEquals(1234567890L, myProperties.getLastUpdateCheckEpochMs());
+        assertEquals(L_1234567890, myProperties.getLastUpdateCheckEpochMs());
         assertEquals("1234567890", properties.getProperty("lastUpdateCheckEpochMs"));
     }
 
@@ -437,6 +456,6 @@ public class MyPropertiesTest {
 
         // Команда, содержащая ", ", разбивается на два "значения" — кандидат на экранирование
         // (регресс #119: старое экранирование ломало чтение, поэтому просто убрано)
-        assertArrayEquals(new String[]{"get", "temp"}, parsed);
+        assertArrayEquals(new String[] {"get", "temp"}, parsed);
     }
 }

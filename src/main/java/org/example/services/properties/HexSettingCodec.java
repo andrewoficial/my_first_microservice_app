@@ -14,6 +14,16 @@ import java.util.regex.Pattern;
  * и никогда не используется для восстановления байтов (кроме старых файлов без HEX).
  */
 public final class HexSettingCodec {
+    private static final int N_H0 = 0x0F;
+    private static final int N_H7 = 0x7F;
+    private static final int N_HB = 0xBF;
+    private static final int N_HF = 0xFF;
+    private static final int N_He = 0xEF;
+    private static final int N_16 = 16;
+    private static final int N_3 = 3;
+    private static final int N_4 = 4;
+    private static final int N_8 = 8;
+    private static final int N_HBB = 0xBB;
 
     private HexSettingCodec() {
     }
@@ -48,14 +58,17 @@ public final class HexSettingCodec {
         byte[] value;
         if (raw.isEmpty()) {
             value = new byte[0];
-        } else if (!looksLikeHex(raw)) {
+        }
+        else if (!looksLikeHex(raw)) {
             warnings.add("legacy-значение без HEX: " + key);
             byte[] legacy = raw.getBytes(StandardCharsets.UTF_8);
             return new SettingValue(legacy, escapePreview(raw), fallbackMode, warnings);
-        } else {
+        }
+        else {
             try {
                 value = fromHex(raw);
-            } catch (IllegalArgumentException e) {
+            }
+            catch (IllegalArgumentException e) {
                 warnings.add("битый HEX " + key + ": " + e.getMessage());
                 return fallback(fallback, fallbackMode, warnings);
             }
@@ -66,7 +79,8 @@ public final class HexSettingCodec {
         SettingDecodeMode parsedMode = SettingDecodeMode.fromStoredName(rawMode, null);
         if (parsedMode == null) {
             warnings.add("неизвестный decode_mode " + key + ": " + rawMode);
-        } else {
+        }
+        else {
             mode = parsedMode;
         }
 
@@ -75,7 +89,8 @@ public final class HexSettingCodec {
         if (storedPreview == null) {
             warnings.add("нет preview " + key);
             storedPreview = expectedPreview;
-        } else if (!storedPreview.equals(expectedPreview)) {
+        }
+        else if (!storedPreview.equals(expectedPreview)) {
             warnings.add("preview не совпадает с HEX: " + key);
         }
         return new SettingValue(value, storedPreview, mode, warnings);
@@ -108,7 +123,8 @@ public final class HexSettingCodec {
                 List<String> warnings = new ArrayList<>(value.warnings());
                 warnings.add("элемент " + i + " дополнен значением по умолчанию");
                 result.add(new SettingValue(value.value(), value.preview(), value.mode(), warnings));
-            } else {
+            }
+            else {
                 result.add(value);
             }
         }
@@ -120,7 +136,7 @@ public final class HexSettingCodec {
         if (raw == null) {
             return "";
         }
-        StringBuilder out = new StringBuilder(raw.length() + 8);
+        StringBuilder out = new StringBuilder(raw.length() + N_8);
         for (int i = 0; i < raw.length(); i++) {
             char c = raw.charAt(i);
             switch (c) {
@@ -131,9 +147,11 @@ public final class HexSettingCodec {
                 default -> {
                     if (i == 0 && c == ' ') {
                         out.append("\\u0020");
-                    } else if (Character.isISOControl(c) || c == 0x7F) {
+                    }
+                    else if (Character.isISOControl(c) || c == N_H7) {
                         out.append(String.format("\\u%04X", (int) c));
-                    } else {
+                    }
+                    else {
                         out.append(c);
                     }
                 }
@@ -157,23 +175,23 @@ public final class HexSettingCodec {
     }
 
     private static byte[] stripUtf8Bom(byte[] value) {
-        if (value.length >= 3
-                && (value[0] & 0xFF) == 0xEF
-                && (value[1] & 0xFF) == 0xBB
-                && (value[2] & 0xFF) == 0xBF) {
-            return Arrays.copyOfRange(value, 3, value.length);
+        if (value.length >= N_3
+                && (value[0] & N_HF) == N_He
+                && (value[1] & N_HF) == N_HBB
+                && (value[2] & N_HF) == N_HB) {
+            return Arrays.copyOfRange(value, N_3, value.length);
         }
         return value;
     }
 
     private static String toHex(byte[] value) {
-        StringBuilder out = new StringBuilder(value.length * 3);
+        StringBuilder out = new StringBuilder(value.length * N_3);
         for (byte b : value) {
             if (out.length() > 0) {
                 out.append(' ');
             }
-            out.append(Character.forDigit((b >> 4) & 0x0F, 16));
-            out.append(Character.forDigit(b & 0x0F, 16));
+            out.append(Character.forDigit((b >> N_4) & N_H0, N_16));
+            out.append(Character.forDigit(b & N_H0, N_16));
         }
         return out.toString().toUpperCase();
     }
@@ -188,12 +206,12 @@ public final class HexSettingCodec {
         }
         byte[] result = new byte[compact.length() / 2];
         for (int i = 0; i < result.length; i++) {
-            int hi = Character.digit(compact.charAt(i * 2), 16);
-            int lo = Character.digit(compact.charAt(i * 2 + 1), 16);
+            int hi = Character.digit(compact.charAt(i * 2), N_16);
+            int lo = Character.digit(compact.charAt(i * 2 + 1), N_16);
             if (hi < 0 || lo < 0) {
                 throw new IllegalArgumentException("не hex-символ в '" + compact + "'");
             }
-            result[i] = (byte) ((hi << 4) | lo);
+            result[i] = (byte) ((hi << N_4) | lo);
         }
         return result;
     }
@@ -204,7 +222,7 @@ public final class HexSettingCodec {
             return false;
         }
         for (int i = 0; i < compact.length(); i++) {
-            if (Character.digit(compact.charAt(i), 16) < 0) {
+            if (Character.digit(compact.charAt(i), N_16) < 0) {
                 return false;
             }
         }
@@ -218,7 +236,8 @@ public final class HexSettingCodec {
         }
         try {
             return Math.max(0, Integer.parseInt(raw.trim()));
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             return -1;
         }
     }

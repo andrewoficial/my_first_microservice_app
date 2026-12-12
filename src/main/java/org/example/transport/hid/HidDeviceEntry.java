@@ -1,10 +1,10 @@
 package org.example.transport.hid;
 
+import java.util.Objects;
+
 import lombok.Getter;
 import org.example.core.utilites.Constants;
 import org.hid4java.HidDevice;
-
-import java.util.Objects;
 
 /**
  * Snapshot of an attached HID device for lists/combos (main window, scanners).

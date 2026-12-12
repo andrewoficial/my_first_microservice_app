@@ -1,7 +1,5 @@
 package org.example.protocols.devices.emulation;
 
-import lombok.extern.slf4j.Slf4j;
-
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +12,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Трассировка wire-обмена для эмуляторов приборов (нужна при брутфорсе протокола).
@@ -248,7 +248,8 @@ public class EmulatorTrace {
         for (Consumer<String> l : listeners) {
             try {
                 l.accept(full);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
                 // трассировка не должна ломать эмулятор
             }
         }
@@ -269,7 +270,8 @@ public class EmulatorTrace {
             w.write(line);
             w.newLine();
             w.flush();
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             closeFile();
             if (!fileErrorReported) {
                 fileErrorReported = true;
@@ -291,7 +293,8 @@ public class EmulatorTrace {
             fileWriter = Files.newBufferedWriter(p, StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             log.info("[{}] wire-лог: {}", tag, p);
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             if (!fileErrorReported) {
                 fileErrorReported = true;
                 log.warn("[{}] не удалось открыть wire-файл: {}", tag, e.getMessage());
@@ -310,7 +313,8 @@ public class EmulatorTrace {
         try {
             w.flush();
             w.close();
-        } catch (IOException ignored) {
+        }
+        catch (IOException ignored) {
         }
     }
 

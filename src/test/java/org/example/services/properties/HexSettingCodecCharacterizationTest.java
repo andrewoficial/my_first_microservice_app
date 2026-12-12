@@ -1,7 +1,8 @@
 package org.example.services.properties;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -9,17 +10,22 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Properties;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /** Characterization нового формата настройки: HEX — источник, preview — только для глаз. */
 class HexSettingCodecCharacterizationTest {
+    private static final int N_HB = 0xBF;
+    private static final int N_HF = 0xFF;
+    private static final int N_He = 0xEF;
+    private static final int N_3 = 3;
+    private static final int N_HBB = 0xBB;
+    private static final int N_He9 = 0xE9;
 
     @Test
     @DisplayName("Скаляр: HEX с BOM, превью экранировано, круговорот через Properties.store/load")
     void scalarRoundTrip() throws Exception {
-        byte[] value = concat(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF},
+        byte[] value = concat(new byte[] {(byte) N_He, (byte) N_HBB, (byte) N_HB},
                 "SOME-VALUE\n\"x\"=y\\".getBytes(StandardCharsets.UTF_8));
         Properties props = new Properties();
 
@@ -52,13 +58,13 @@ class HexSettingCodecCharacterizationTest {
         HexSettingCodec.write(props, "utf8", "é".getBytes(StandardCharsets.UTF_8), SettingDecodeMode.UTF8);
         assertEquals("é", props.getProperty("utf8_preview"));
 
-        HexSettingCodec.write(props, "latin1", new byte[]{(byte) 0xE9}, SettingDecodeMode.LATIN1);
+        HexSettingCodec.write(props, "latin1", new byte[] {(byte) N_He9}, SettingDecodeMode.LATIN1);
         assertEquals("é", props.getProperty("latin1_preview"));
 
-        HexSettingCodec.write(props, "ascii", new byte[]{(byte) 0xE9}, SettingDecodeMode.ASCII);
+        HexSettingCodec.write(props, "ascii", new byte[] {(byte) N_He9}, SettingDecodeMode.ASCII);
         assertEquals("\uFFFD", props.getProperty("ascii_preview"));
 
-        HexSettingCodec.write(props, "raw", new byte[]{0, (byte) 0xFF}, SettingDecodeMode.RAW);
+        HexSettingCodec.write(props, "raw", new byte[] {0, (byte) N_HF}, SettingDecodeMode.RAW);
         assertEquals("00 FF", props.getProperty("raw_preview"));
 
         assertEquals("\\u0020x", HexSettingCodec.escapePreview(" x"));
@@ -120,7 +126,7 @@ class HexSettingCodecCharacterizationTest {
 
         List<SettingValue> read = HexSettingCodec.readArray(props, "ports", 2,
                 new byte[0], SettingDecodeMode.UTF8);
-        assertEquals(3, read.size());
+        assertEquals(N_3, read.size());
         assertEquals("COM67", read.get(0).preview());
         assertEquals("COM38", read.get(1).preview());
         assertEquals("", read.get(2).preview());

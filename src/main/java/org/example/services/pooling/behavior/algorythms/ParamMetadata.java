@@ -1,15 +1,18 @@
 package org.example.services.pooling.behavior.algorythms;
 
-import lombok.Getter;
-import lombok.Setter;
-import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.List;
 
+import lombok.Getter;
+import lombok.Setter;
+import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
+
 public class ParamMetadata {
+    private static final int N_10 = 10;
+    private static final int N_1000 = 1000;
+
     @Getter @Setter
     String name;
     @Getter @Setter
@@ -66,7 +69,7 @@ public class ParamMetadata {
             }
         }
         boolean fullyAnnotated = annotated == parameters.length;
-        return (fullyAnnotated ? 1000 : 0) + annotated * 10 + parameters.length;
+        return (fullyAnnotated ? N_1000 : 0) + annotated * N_10 + parameters.length;
     }
 
     public static List<ParamMetadata> fromClass(Class<?> ruleClass) {

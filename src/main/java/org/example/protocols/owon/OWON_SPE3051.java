@@ -4,12 +4,12 @@ package org.example.protocols.owon;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
 import org.example.protocols.device.TemplatedAscii;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
 
@@ -41,14 +41,14 @@ public class OWON_SPE3051 implements SomeDevice, TemplatedAscii, ProtocolComPort
 
     private String devIdent = "OWON_SPE3051";
 
-    public OWON_SPE3051(){
+    public OWON_SPE3051() {
         log.info("Создан объект протокола OWON_SPE3051 эмуляция");
         this.comPort = null;
         this.commandRegistry = new OwonSpe3051CommandRegistry();
         this.commands = commandRegistry.getCommandList();
     }
 
-    public OWON_SPE3051(SerialPort port){
+    public OWON_SPE3051(SerialPort port) {
         log.info("Создан объект протокола OWON_SPE3051");
         this.comPort = port;
         this.commandRegistry = new OwonSpe3051CommandRegistry();
@@ -73,10 +73,11 @@ public class OWON_SPE3051 implements SomeDevice, TemplatedAscii, ProtocolComPort
 
     @Override
     public void setCmdToSend(String str) {
-        if(str == null || str.isEmpty()){
+        if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        }else{
+        }
+        else {
             //Получает количество ожидаемых байт
             expectedBytes = resolveCommand(str) != null
                     ? resolveCommand(str).getExpectedBytes()
@@ -105,7 +106,7 @@ public class OWON_SPE3051 implements SomeDevice, TemplatedAscii, ProtocolComPort
 
 
     @Override
-    public int getExpectedBytes(){
+    public int getExpectedBytes() {
         return expectedBytes;
     }
 
@@ -134,7 +135,7 @@ public class OWON_SPE3051 implements SomeDevice, TemplatedAscii, ProtocolComPort
         this.received = cnt;
     }
 
-    public void setReceived(String answer){
+    public void setReceived(String answer) {
         lastAnswerBytes = answer.getBytes();
         this.received = lastAnswerBytes.length;
     }
@@ -171,11 +172,11 @@ public class OWON_SPE3051 implements SomeDevice, TemplatedAscii, ProtocolComPort
     @Override
     public void parseData() {
         //System.out.println("OWON_SPE3051 run parse");
-        if(lastAnswerBytes != null && lastAnswerBytes.length > 0) {
+        if (lastAnswerBytes != null && lastAnswerBytes.length > 0) {
             lastAnswer.setLength(0); //Очистка строкового представления ответа
             if (resolveCommand(cmdToSend) != null) { //Проверка наличия команды в реестре команд
                 answerValues = resolveCommand(cmdToSend).getResult(lastAnswerBytes); //Получение значений в ответе
-                if(answerValues != null){
+                if (answerValues != null) {
                     for (int i = 0; i < answerValues.getValues().length; i++) {
                         lastAnswer.append(answerValues.getValues()[i]);
                         lastAnswer.append(" ");
@@ -184,44 +185,48 @@ public class OWON_SPE3051 implements SomeDevice, TemplatedAscii, ProtocolComPort
                             lastAnswer.append(" ");
                         }
                     }
-                }else{
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
                     log.info("OWON_SPE3051 Cant create answers obj (error in answer)");
                 }
-            }else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
                 log.info("OWON_SPE3051 Cant create answers obj (unknown command)");
             }
-        }else{
+        }
+        else {
             log.info("OWON_SPE3051 empty received");
         }
     }
 
 
-    public String getAnswer(){
-        if(hasAnswer()) {
+    public String getAnswer() {
+        if (hasAnswer()) {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        }else {
+        }
+        else {
             return null;
         }
     }
 
-    public boolean hasAnswer(){
+    public boolean hasAnswer() {
         return lastAnswerBytes != null && lastAnswerBytes.length > 0;
     }
 
     @Override
-    public boolean hasValue(){
+    public boolean hasValue() {
         return answerValues != null;
     }
 
-    public AnswerValues getValues(){
+    public AnswerValues getValues() {
         return this.answerValues;
     }
 }

@@ -1,5 +1,28 @@
 package org.example.services.uiagnistic;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyByte;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.example.transport.hid.HidDeviceEntry;
 import org.hid4java.HidDevice;
 import org.junit.jupiter.api.AfterEach;
@@ -8,18 +31,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyByte;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.*;
-
 class HidMonitorServiceTest {
+    private static final int N_10 = 10;
+    private static final int N_3_000 = 3_000;
+    private static final int N_H1234 = 0x1234;
+    private static final int N_H5754 = 0x5754;
+    private static final int N_HAA = 0xAA;
+    private static final int N_HBB = 0xBB;
 
     private static final String PATH = "\\\\?\\hid#vid_1234&pid_5754#test";
 
@@ -33,8 +51,8 @@ class HidMonitorServiceTest {
         lifecycle = mock(HidLifecycleService.class);
         device = mock(HidDevice.class);
         when(device.getPath()).thenReturn(PATH);
-        when(device.getVendorId()).thenReturn(0x1234);
-        when(device.getProductId()).thenReturn(0x5754);
+        when(device.getVendorId()).thenReturn(N_H1234);
+        when(device.getProductId()).thenReturn(N_H5754);
         when(device.getProduct()).thenReturn("Test HID");
         when(device.getSerialNumber()).thenReturn("SN-1");
         when(device.isOpen()).thenAnswer(invocation -> open.get());
@@ -130,8 +148,8 @@ class HidMonitorServiceTest {
         when(device.read(any(byte[].class), anyInt())).thenAnswer(invocation -> {
             if (reads.getAndIncrement() == 0) {
                 byte[] buffer = invocation.getArgument(0);
-                buffer[0] = (byte) 0xAA;
-                buffer[1] = (byte) 0xBB;
+                buffer[0] = (byte) N_HAA;
+                buffer[1] = (byte) N_HBB;
                 return 2;
             }
             return 0;
@@ -142,7 +160,7 @@ class HidMonitorServiceTest {
 
         ArgumentCaptor<byte[]> payload = ArgumentCaptor.forClass(byte[].class);
         verify(device).write(payload.capture(), eq(2), eq((byte) 0x01));
-        assertArrayEquals(new byte[]{(byte) 0xAA, (byte) 0xBB}, payload.getValue());
+        assertArrayEquals(new byte[] {(byte) N_HAA, (byte) N_HBB}, payload.getValue());
 
         HidMonitorService.Snapshot snapshot = service.snapshot(0);
         assertTrue(snapshot.lines().stream()
@@ -228,11 +246,12 @@ class HidMonitorServiceTest {
     }
 
     private void awaitIdle() {
-        long deadline = System.currentTimeMillis() + 3_000;
+        long deadline = System.currentTimeMillis() + N_3_000;
         while (service.state().busy() && System.currentTimeMillis() < deadline) {
             try {
-                Thread.sleep(10);
-            } catch (InterruptedException e) {
+                Thread.sleep(N_10);
+            }
+            catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
             }

@@ -1,15 +1,15 @@
 package org.example.protocols.owon;
 
 
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.services.pooling.answers.AnswerValues;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 
 @Slf4j
 public class OwonSpe3051CommandRegistry extends DeviceCommandRegistry {
@@ -142,12 +142,15 @@ public class OwonSpe3051CommandRegistry extends DeviceCommandRegistry {
                     boolean on;
                     if (v instanceof Boolean b) {
                         on = b;
-                    } else if (v instanceof Number n) {
+                    }
+                    else if (v instanceof Number n) {
                         on = n.doubleValue() != 0;
-                    } else if (v != null) {
+                    }
+                    else if (v != null) {
                         String s = String.valueOf(v).trim().toUpperCase(Locale.US);
                         on = s.equals("ON") || s.equals("1") || s.equals("TRUE");
-                    } else {
+                    }
+                    else {
                         on = false;
                     }
                     return ("OUTPut " + (on ? "ON" : "OFF")).getBytes(StandardCharsets.US_ASCII);
@@ -277,9 +280,11 @@ public class OwonSpe3051CommandRegistry extends DeviceCommandRegistry {
                     double value;
                     if (v instanceof Number n) {
                         value = n.doubleValue();
-                    } else if (v != null) {
+                    }
+                    else if (v != null) {
                         value = Double.parseDouble(String.valueOf(v).replace(',', '.'));
-                    } else {
+                    }
+                    else {
                         value = 0;
                     }
                     value = Math.max(min, Math.min(max, value));
@@ -298,13 +303,16 @@ public class OwonSpe3051CommandRegistry extends DeviceCommandRegistry {
                     double d;
                     if (o instanceof Number n) {
                         d = n.doubleValue();
-                    } else if (o instanceof String s) {
+                    }
+                    else if (o instanceof String s) {
                         try {
                             d = Double.parseDouble(s.trim().replace(',', '.'));
-                        } catch (NumberFormatException e) {
+                        }
+                        catch (NumberFormatException e) {
                             return false;
                         }
-                    } else {
+                    }
+                    else {
                         return false;
                     }
                     return d >= min && d <= max;
@@ -325,7 +333,8 @@ public class OwonSpe3051CommandRegistry extends DeviceCommandRegistry {
             AnswerValues answerValues = new AnswerValues(1);
             answerValues.addValue(value, unit);
             return answerValues;
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             log.warn("OWON {}: не удалось разобрать ответ '{}'", commandName, text);
             return null;
         }
@@ -340,12 +349,15 @@ public class OwonSpe3051CommandRegistry extends DeviceCommandRegistry {
         double state;
         if (text.equals("ON") || text.equals("1")) {
             state = 1;
-        } else if (text.equals("OFF") || text.equals("0")) {
+        }
+        else if (text.equals("OFF") || text.equals("0")) {
             state = 0;
-        } else {
+        }
+        else {
             try {
                 state = Double.parseDouble(text) != 0 ? 1 : 0;
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 log.warn("OWON: не удалось разобрать логический ответ '{}'", text);
                 return null;
             }

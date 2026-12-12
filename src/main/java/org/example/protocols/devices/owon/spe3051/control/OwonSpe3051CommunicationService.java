@@ -1,13 +1,13 @@
 package org.example.protocols.devices.owon.spe3051.control;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * COM-транспорт панели управления OWON SPE3051 (ASCII/SCPI протокол).
@@ -120,15 +120,18 @@ public class OwonSpe3051CommunicationService {
                         if (single[0] == '\r' || single[0] == '\n') {
                             processLine();
                             collecting = false;
-                        } else if (buffer.size() >= MAX_LINE) {
+                        }
+                        else if (buffer.size() >= MAX_LINE) {
                             processLine();
                             collecting = false;
                         }
-                    } else if (collecting && (now - lastByteAt > LINE_TIMEOUT_MS)) {
+                    }
+                    else if (collecting && (now - lastByteAt > LINE_TIMEOUT_MS)) {
                         processLine();
                         collecting = false;
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     if (running) {
                         log.error("OwonSpe3051 client read error", e);
                     }
@@ -153,7 +156,8 @@ public class OwonSpe3051CommunicationService {
         for (Consumer<String> listener : lineListeners) {
             try {
                 listener.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
                 // один плохой слушатель не должен ронять разбор потока
             }
         }
@@ -181,7 +185,8 @@ public class OwonSpe3051CommunicationService {
         for (Consumer<String> listener : logListeners) {
             try {
                 listener.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
                 // лог не должен ломать обмен
             }
         }
@@ -191,7 +196,8 @@ public class OwonSpe3051CommunicationService {
         for (Consumer<String> listener : statusListeners) {
             try {
                 listener.accept(status);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
                 // статус не должен ломать обмен
             }
         }

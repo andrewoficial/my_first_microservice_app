@@ -1,14 +1,11 @@
 package org.example.protocols.devices.emulation;
 
-import org.example.protocols.ethernet.binder.BinderCommandRegistry;
-import org.example.protocols.boto.BotoModbusUtil;
-import org.example.protocols.devices.binder.camera.emulation.BinderEmulator;
-import org.example.protocols.devices.binder.camera.emulation.BinderServerService;
-import org.example.protocols.devices.qidian.qdl80a.emulation.ModbusResponder;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
@@ -17,12 +14,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.example.protocols.boto.BotoModbusUtil;
+import org.example.protocols.devices.binder.camera.emulation.BinderEmulator;
+import org.example.protocols.devices.binder.camera.emulation.BinderServerService;
+import org.example.protocols.devices.qidian.qdl80a.emulation.ModbusResponder;
+import org.example.protocols.ethernet.binder.BinderCommandRegistry;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Characterization «ядра» GUI-эмуляторов без сокетов, COM-портов и записи файлов:
@@ -104,7 +104,7 @@ class GuiEmulatorCoreCharacterizationTest {
     }
 
     private static byte[] writeMultiple(int slave, int start, int quantity, int... values) {
-        byte[] body = new byte[7 + 2 * values.length];
+        byte[] body = new byte[7+2 * values.length];
         body[0] = (byte) slave;
         body[1] = 0x10;
         body[2] = (byte) (start >>> 8);
@@ -113,14 +113,14 @@ class GuiEmulatorCoreCharacterizationTest {
         body[5] = (byte) quantity;
         body[6] = (byte) (2 * values.length);
         for (int i = 0; i < values.length; i++) {
-            body[7 + 2 * i] = (byte) (values[i] >>> 8);
-            body[8 + 2 * i] = (byte) values[i];
+            body[7+2 * i] = (byte) (values[i] >>> 8);
+            body[8+2 * i] = (byte) values[i];
         }
         return BotoModbusUtil.appendCrc(body);
     }
 
     private static int reg(byte[] response, int index) {
-        return ((response[3 + 2 * index] & 0xFF) << 8) | (response[4 + 2 * index] & 0xFF);
+        return ((response[3+2 * index] & 0xFF) << 8) | (response[4+2 * index] & 0xFF);
     }
 
     private static void assertException(byte[] response, int code) {

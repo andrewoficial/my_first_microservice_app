@@ -16,6 +16,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.UIManager;
 import javax.swing.table.DefaultTableModel;
+
 import org.example.gui.components.StyledTableFactory;
 import org.example.plugins.PluginListing;
 import org.example.plugins.PluginManager;
@@ -28,6 +29,23 @@ public final class PluginManagerWindow extends JDialog {
 
     private static final String[] COLUMNS = {"Плагин", "Версия", "Описание", "Состояние"};
     private static final Color HINT_COLOR = new Color(0xB2, 0x6B, 0x00);
+    /** Зазоры основной раскладки окна, px. */
+    private static final int MAIN_GAP = 10;
+    /** Зазоры панели заголовка, px. */
+    private static final int HEADER_GAP_V = 6;
+    private static final int HEADER_GAP_H = 4;
+    /** Размер шрифта заголовка, pt. */
+    private static final float TITLE_FONT_SIZE = 14f;
+    /** Минимальный размер окна, px. */
+    private static final int MIN_WIDTH = 940;
+    private static final int MIN_HEIGHT = 400;
+    /** Ширины колонок таблицы, px. */
+    private static final int COL_NAME = 200;
+    private static final int COL_VERSION = 80;
+    private static final int COL_DESC = 480;
+    private static final int COL_STATE = 180;
+    /** Зазоры панели кнопок, px. */
+    private static final int BUTTONS_GAP = 8;
 
     private final PluginManager manager;
     private final DefaultTableModel model = StyledTableFactory.model(COLUMNS);
@@ -45,20 +63,20 @@ public final class PluginManagerWindow extends JDialog {
         }
         this.manager = manager;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(MAIN_GAP, MAIN_GAP));
         add(buildHeader(), BorderLayout.NORTH);
         add(buildTable(), BorderLayout.CENTER);
         add(buildFooter(), BorderLayout.SOUTH);
         refresh();
         pack();
-        setMinimumSize(new Dimension(940, 400));
+        setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));
         setLocationRelativeTo(owner);
     }
 
     private JPanel buildHeader() {
-        JPanel header = new JPanel(new BorderLayout(6, 4));
+        JPanel header = new JPanel(new BorderLayout(HEADER_GAP_V, HEADER_GAP_H));
         JLabel title = new JLabel("Плагины из папки " + manager.folder());
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 14f));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, TITLE_FONT_SIZE));
         JLabel hint = new JLabel("Отключение не удаляет jar: решение сохраняется "
                 + "в config/plugins.properties и применяется после перезапуска.");
         hint.setForeground(HINT_COLOR);
@@ -69,7 +87,7 @@ public final class PluginManagerWindow extends JDialog {
     }
 
     private JScrollPane buildTable() {
-        StyledTableFactory.setWidths(table, 200, 80, 480, 180);
+        StyledTableFactory.setWidths(table, COL_NAME, COL_VERSION, COL_DESC, COL_STATE);
         table.getSelectionModel().addListSelectionListener(event -> updateButtons());
         return StyledTableFactory.wrap(table);
     }
@@ -84,7 +102,7 @@ public final class PluginManagerWindow extends JDialog {
         disableButton.addActionListener(event -> setSelectedEnabled(false));
         closeButton.addActionListener(event -> dispose());
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, BUTTONS_GAP, 0));
         buttons.add(addJarButton);
         buttons.add(refreshButton);
         buttons.add(enableButton);
@@ -135,7 +153,8 @@ public final class PluginManagerWindow extends JDialog {
                     "Плагин добавлен: " + added.getFileName()
                             + ".\nДля загрузки классов перезапустите приложение.",
                     "Плагины", JOptionPane.INFORMATION_MESSAGE);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             JOptionPane.showMessageDialog(this,
                     "Не удалось добавить плагин: " + e.getMessage(),
                     "Плагины", JOptionPane.ERROR_MESSAGE);
@@ -150,7 +169,8 @@ public final class PluginManagerWindow extends JDialog {
         }
         try {
             manager.setEnabled(selected.card().id(), enabled);
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             JOptionPane.showMessageDialog(this,
                     "Не удалось сохранить состояние плагина: " + e.getMessage(),
                     "Плагины", JOptionPane.ERROR_MESSAGE);

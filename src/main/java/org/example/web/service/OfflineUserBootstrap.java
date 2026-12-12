@@ -27,7 +27,8 @@ public class OfflineUserBootstrap implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         try {
             userAccountService.ensureDefaultOfflineUser();
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             log.warn("Не удалось создать пользователя offlineUser: {}", e.getMessage());
         }
     }

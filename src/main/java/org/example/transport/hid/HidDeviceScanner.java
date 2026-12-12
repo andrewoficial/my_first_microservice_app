@@ -1,5 +1,10 @@
 package org.example.transport.hid;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+
 import lombok.extern.slf4j.Slf4j;
 import org.example.core.utilites.Constants;
 import org.example.services.properties.MyProperties;
@@ -9,11 +14,6 @@ import org.hid4java.HidServicesSpecification;
 import org.hid4java.ScanMode;
 import org.hid4java.jna.HidApi;
 import org.hid4java.jna.HidDeviceInfoStructure;
-
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Централизованный доступ к HID-подсистеме hid4java.
@@ -72,11 +72,13 @@ public final class HidDeviceScanner {
             HidServices services = null;
             try {
                 services = new HidServices(specification);
-            } catch (RuntimeException e) {
+            }
+            catch (RuntimeException e) {
                 log.error("Не удалось инициализировать HID-подсистему: {}", e.getMessage());
             }
             this.hidServices = services;
-        } else {
+        }
+        else {
             log.info("HID-подсистема отключена ({} = false)", SETTING_HID_ENABLED);
             this.hidServices = null;
         }
@@ -156,7 +158,8 @@ public final class HidDeviceScanner {
                 result.add(newHidDevice(info));
                 info = info.next();
             } while (info != null);
-        } finally {
+        }
+        finally {
             HidApi.freeEnumeration(root);
         }
     }
@@ -171,7 +174,8 @@ public final class HidDeviceScanner {
         try {
             Object manager = HID_DEVICE_MANAGER_FIELD.get(hidServices);
             return HID_DEVICE_CONSTRUCTOR.newInstance(info, manager, spec);
-        } catch (ReflectiveOperationException e) {
+        }
+        catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Не удалось создать обёртку HidDevice для нативного перечисления", e);
         }
     }
@@ -181,7 +185,8 @@ public final class HidDeviceScanner {
             Class<?> managerClass = HidServices.class.getDeclaredField("hidDeviceManager").getType();
             return HidDevice.class.getConstructor(
                     HidDeviceInfoStructure.class, managerClass, HidServicesSpecification.class);
-        } catch (ReflectiveOperationException e) {
+        }
+        catch (ReflectiveOperationException e) {
             throw new IllegalStateException(
                     "Несовместимая версия hid4java: ожидается 0.8.0 "
                             + "(HidDevice(HidDeviceInfoStructure, HidDeviceManager, HidServicesSpecification))", e);
@@ -193,7 +198,8 @@ public final class HidDeviceScanner {
             Field field = HidServices.class.getDeclaredField("hidDeviceManager");
             field.setAccessible(true);
             return field;
-        } catch (ReflectiveOperationException e) {
+        }
+        catch (ReflectiveOperationException e) {
             throw new IllegalStateException(
                     "Несовместимая версия hid4java: не найдено поле HidServices.hidDeviceManager", e);
         }

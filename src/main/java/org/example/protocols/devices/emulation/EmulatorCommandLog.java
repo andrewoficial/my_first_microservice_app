@@ -1,6 +1,5 @@
 package org.example.protocols.devices.emulation;
 
-import javax.swing.*;
 import java.awt.*;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -11,6 +10,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import javax.swing.*;
 
 /**
  * Лог команд виртуальной камеры (панели имитации).
@@ -66,7 +66,8 @@ public final class EmulatorCommandLog {
                 w.write(line);
                 w.newLine();
             }
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             // лог не должен ломать эмулятор
         }
     }

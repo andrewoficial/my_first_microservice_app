@@ -1,8 +1,8 @@
 package org.example.protocols.devices.emulation;
 
-import org.example.protocols.boto.BotoModbusUtil;
-
 import java.util.Arrays;
+
+import org.example.protocols.boto.BotoModbusUtil;
 
 /**
  * Определение границы кадра в потоке Modbus (для эмуляторов-снифферов).

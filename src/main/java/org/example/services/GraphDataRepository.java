@@ -1,15 +1,16 @@
 package org.example.services;
 
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
+import org.springframework.stereotype.Service;
+
 @Service
 public class GraphDataRepository {
 
-    private final ConcurrentHashMap<Integer, ConcurrentHashMap<String, GraphHistory>> histories = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, ConcurrentHashMap<String,
+        GraphHistory>> histories = new ConcurrentHashMap<>();
 
     public void addData(Integer tabId, String command, DeviceAnswer answer) {
         if (tabId == null || command == null || answer == null) return;

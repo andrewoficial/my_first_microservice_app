@@ -1,13 +1,20 @@
 package org.example.transport.hid;
 
+import static org.example.core.utilites.Constants.HidCommunication.HID_PACKET_SIZE;
+import static org.example.core.utilites.Constants.HidCommunication.PADDING_00;
+import static org.example.core.utilites.Constants.HidCommunication.PADDING_CC;
+import static org.example.core.utilites.Constants.HidCommunication.READ_TIMEOUT_MS;
+
+import java.util.Arrays;
+
 import lombok.extern.slf4j.Slf4j;
 import org.example.services.utilites.MyUtilities;
 import org.hid4java.HidDevice;
-import java.util.Arrays;
-import static org.example.core.utilites.Constants.HidCommunication.*;
 
 @Slf4j
 public class HidCommunicatorImpl implements HidCommunicator {
+    private static final int BYTE_MASK = 0xFF;
+    private static final int HEX_LINE = 16;
 
     /**
      * Sends data to HID device with zero padding
@@ -55,7 +62,8 @@ public class HidCommunicatorImpl implements HidCommunicator {
     private void basicSend(HidDevice device, byte[] message, byte reportId, byte[] originalData, byte padding) {
         int bytesSent = device.write(message, message.length, reportId);
         String paddingHex = String.format("%02X", padding);
-        log.info("Payload: " + MyUtilities.bytesToHexString(originalData) + " rest filled with " + paddingHex + " up to " + bytesSent + " bytes");
+        log.info("Payload: " + MyUtilities.bytesToHexString(originalData)
+                + " rest filled with " + paddingHex + " up to " + bytesSent + " bytes");
         if (bytesSent < 1) {
             log.error("Error writing to device. Last error: " + device.getLastErrorMessage());
             logDeviceInfo(device);
@@ -75,13 +83,13 @@ public class HidCommunicatorImpl implements HidCommunicator {
         StringBuilder formattedLines = new StringBuilder();
 
         for (int i = 0; i < data.length; i++) {
-            int unsignedValue = data[i] & 0xFF;
+            int unsignedValue = data[i] & BYTE_MASK;
             String hexByte = String.format("%02X ", unsignedValue);
 
             singleLine.append(hexByte);
             formattedLines.append(hexByte);
 
-            if ((i + 1) % 16 == 0) {
+            if ((i + 1) % HEX_LINE == 0) {
                 formattedLines.append("\n");
             }
         }

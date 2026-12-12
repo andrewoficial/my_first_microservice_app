@@ -1,17 +1,17 @@
 package org.example.services;
 
+import java.net.ConnectException;
+import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
 import org.example.services.loggers.DeviceLogger;
-import org.example.transport.serial.StringEndianList;
 import org.example.services.properties.MyProperties;
+import org.example.transport.serial.StringEndianList;
 import org.springframework.stereotype.Service;
-
-import java.net.ConnectException;
-import java.util.List;
 
 @Service
 @Slf4j
@@ -43,7 +43,8 @@ public class PollingService {
         if (collector != null) {
             collector.setPoolDelay(poolDelay);
             log.info("Период опроса обновлён для клиента {}: {} мс", clientId, poolDelay);
-        } else {
+        }
+        else {
             log.info("Для клиента {} потока опроса не существует", clientId);
         }
     }
@@ -53,7 +54,8 @@ public class PollingService {
         if (collector != null) {
             collector.setNeedLog(needLog, clientId);
             log.info("Лог для клиента {} установлен: {}", clientId, needLog);
-        } else {
+        }
+        else {
             log.info("Для клиента {} потока опроса не существует", clientId);
         }
     }
@@ -78,7 +80,8 @@ public class PollingService {
         if (collector != null) {
             collector.setStringEndian(values[endianIndex]);
             log.info("Терминатор строки для клиента {} изменён на {}", clientId, values[endianIndex]);
-        } else {
+        }
+        else {
             log.info("Для клиента {} потока опроса не существует, терминатор сохранён в состоянии", clientId);
         }
     }
@@ -90,7 +93,8 @@ public class PollingService {
                     stateCollection, clientId, comPortIndex, protocolIndex,
                     needPool, isButton, poolDelay);
             return new StartSendResult(null);
-        } catch (ConnectException e) {
+        }
+        catch (ConnectException e) {
             log.error("Ошибка начала опроса для клиента {}: {}", clientId, e.getMessage());
             return new StartSendResult("Ошибка начала отправки " + e.getMessage());
         }

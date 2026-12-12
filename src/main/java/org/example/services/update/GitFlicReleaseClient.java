@@ -14,6 +14,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class GitFlicReleaseClient {
+    private static final int N_15000 = 15000;
+    private static final int N_200 = 200;
+    private static final int N_3 = 3;
+    private static final int N_30 = 30;
+    private static final int N_4 = 4;
+    private static final int N_8000 = 8000;
 
     private static final String ORIGIN = "https://gitflic.ru";
     private static final String API_ORIGIN = "https://api.gitflic.ru";
@@ -63,7 +69,8 @@ public final class GitFlicReleaseClient {
         // убрать хвостовой /file/.../download и т.п.
         if (u.matches("(?i).*/project/.+/release$") || u.contains("/release?")) {
             // ok
-        } else if (u.matches("(?i).*/project/.+/release/.*")) {
+        }
+        else if (u.matches("(?i).*/project/.+/release/.*")) {
             u = u.replaceAll("(?i)(/project/[^?#]+/release).*", "$1");
         }
 
@@ -95,8 +102,8 @@ public final class GitFlicReleaseClient {
         Matcher m = LIST_RELEASE_LINK.matcher(listHtml);
         while (m.find()) {
             String pathOrUrl = m.group(1);
-            String releaseUuid = m.group(3);
-            String title = m.group(4).trim();
+            String releaseUuid = m.group(N_3);
+            String title = m.group(N_4).trim();
             String version = extractVersion(title);
             if (version.isEmpty()) continue;
             if (stubs.containsKey(releaseUuid)) continue;
@@ -113,9 +120,10 @@ public final class GitFlicReleaseClient {
         int i = 0;
         for (ReleaseStub stub : stubs.values()) {
             // Полные детали (jar + notes) — для всех, но с разумным лимитом сетевых запросов
-            if (i < 30) {
+            if (i < N_30) {
                 result.add(enrichFromDetail(stub));
-            } else {
+            }
+            else {
                 result.add(new Release(stub.version, "", "", ""));
             }
             i++;
@@ -141,7 +149,8 @@ public final class GitFlicReleaseClient {
             }
             String notes = extractNotes(html);
             return new Release(stub.version, notes, downloadUrl, fileName);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             return new Release(stub.version, "", "", "");
         }
     }
@@ -176,20 +185,24 @@ public final class GitFlicReleaseClient {
         String t = json.trim();
         if (t.startsWith("[")) {
             array = new org.json.JSONArray(t);
-        } else {
+        }
+        else {
             org.json.JSONObject root = new org.json.JSONObject(t);
             if (root.has("_embedded")) {
                 org.json.JSONObject emb = root.getJSONObject("_embedded");
                 if (emb.has("releaseTagModelList")) {
                     array = emb.getJSONArray("releaseTagModelList");
-                } else {
+                }
+                else {
                     array = new org.json.JSONArray();
                     array.put(root);
                 }
-            } else if (root.has("tagName") || root.has("tag_name")) {
+            }
+            else if (root.has("tagName") || root.has("tag_name")) {
                 array = new org.json.JSONArray();
                 array.put(root);
-            } else {
+            }
+            else {
                 array = new org.json.JSONArray();
             }
         }
@@ -255,15 +268,15 @@ public final class GitFlicReleaseClient {
     private static String httpGet(String url) throws IOException {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         con.setRequestMethod("GET");
-        con.setConnectTimeout(8000);
-        con.setReadTimeout(15000);
+        con.setConnectTimeout(N_8000);
+        con.setReadTimeout(N_15000);
         con.setInstanceFollowRedirects(true);
         con.setRequestProperty("User-Agent", "ElephantMonitor-Updater/1.0");
         con.setRequestProperty("Accept", "text/html,application/json,*/*");
         applyAuth(con);
 
         int code = con.getResponseCode();
-        if (code != 200) {
+        if (code != N_200) {
             throw new IOException("HTTP " + code + " from " + url);
         }
         try (BufferedReader r = new BufferedReader(
@@ -274,7 +287,8 @@ public final class GitFlicReleaseClient {
                 sb.append(line).append('\n');
             }
             return sb.toString();
-        } finally {
+        }
+        finally {
             con.disconnect();
         }
     }

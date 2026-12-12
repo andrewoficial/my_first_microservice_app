@@ -1,22 +1,5 @@
 package org.example.services.properties;
 
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.io.File;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.util.Properties;
-import java.util.concurrent.ConcurrentHashMap;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -27,12 +10,47 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Дополнительные characterization-тесты MyProperties. Как и в MyPropertiesTest,
  * используется CALLS_REAL_METHODS-мок: реальные методы исполняются, но файловый
  * handler подменён, поэтому config/*.properties не читаются и не перезаписываются.
  */
 class MyPropertiesAdditionalTest {
+    private static final double D_12_5 = 12.5;
+    private static final double D_13_5 = 13.5;
+    private static final long L_123 = 123L;
+    private static final long L_456 = 456L;
+    private static final int N_10 = 10;
+    private static final int N_1000 = 1000;
+    private static final int N_100000 = 100000;
+    private static final int N_20 = 20;
+    private static final int N_20000 = 20000;
+    private static final int N_2500 = 2500;
+    private static final int N_3 = 3;
+    private static final int N_30 = 30;
+    private static final int N_40 = 40;
+    private static final int N_500 = 500;
+    private static final int N_7 = 7;
+    private static final int N_8 = 8;
+    private static final int N_9600 = 9600;
+    private static final int N_99 = 99;
 
     private MainLeftPanelStateCollection stateCollection;
     private MyPropertiesFileHandler fileHandler;
@@ -87,7 +105,8 @@ class MyPropertiesAdditionalTest {
         method.setAccessible(true);
         try {
             method.invoke(myProperties);
-        } catch (InvocationTargetException e) {
+        }
+        catch (InvocationTargetException e) {
             Throwable cause = e.getCause();
             if (cause instanceof RuntimeException) {
                 throw (RuntimeException) cause;
@@ -161,8 +180,8 @@ class MyPropertiesAdditionalTest {
         assertEquals(ch.qos.logback.classic.Level.INFO, myProperties.getLogLevel());
         assertEquals("flatlaf", myProperties.getGuiTheme());
         assertEquals(false, myProperties.getNeedSyncSavingAnswer());
-        assertEquals(2500, myProperties.getSyncSavingAnswerTimerLimitMS());
-        assertEquals(20000, myProperties.getSyncSavingAnswerWindowMS());
+        assertEquals(N_2500, myProperties.getSyncSavingAnswerTimerLimitMS());
+        assertEquals(N_20000, myProperties.getSyncSavingAnswerWindowMS());
         assertEquals("alice", myProperties.getUsr());
         assertEquals("secret", myProperties.getPwd());
         assertEquals("9090", myProperties.getPrt());
@@ -172,21 +191,21 @@ class MyPropertiesAdditionalTest {
         assertEquals("vega-pwd", myProperties.getVegaPassword());
         assertEquals("ws://host:8002", myProperties.getVegaAddress());
         assertEquals("http://mirror/releases", myProperties.getUpdateSourceUrl());
-        assertEquals(123L, myProperties.getLastUpdateCheckEpochMs());
-        assertEquals(456L, myProperties.getLastLauncherUpdateCheckEpochMs());
+        assertEquals(L_123, myProperties.getLastUpdateCheckEpochMs());
+        assertEquals(L_456, myProperties.getLastLauncherUpdateCheckEpochMs());
         assertEquals("gf-token", myProperties.getGitflicToken());
         assertEquals("gh-token", myProperties.getGithubToken());
         assertEquals("gt-token", myProperties.getGiteaToken());
         assertEquals("gf-repo", myProperties.getGitflicRepo());
         assertEquals("gh-repo", myProperties.getGithubRepo());
         assertEquals("gt-repo", myProperties.getGiteaRepo());
-        assertArrayEquals(new String[]{"COM1", "COM2"}, myProperties.getPorts());
-        assertEquals(3, myProperties.getPortAcu10fd());
-        assertEquals(9600, myProperties.getSpeedAcu10fd());
-        assertEquals(7, myProperties.getFirstGasAcu10fd());
-        assertEquals(8, myProperties.getSecondGasAcu10fd());
-        assertEquals(12.5, myProperties.getFirstGasAcu10fdConcentration());
-        assertEquals(13.5, myProperties.getSecondGasAcu10fdConcentration());
+        assertArrayEquals(new String[] {"COM1", "COM2"}, myProperties.getPorts());
+        assertEquals(N_3, myProperties.getPortAcu10fd());
+        assertEquals(N_9600, myProperties.getSpeedAcu10fd());
+        assertEquals(N_7, myProperties.getFirstGasAcu10fd());
+        assertEquals(N_8, myProperties.getSecondGasAcu10fd());
+        assertEquals(D_12_5, myProperties.getFirstGasAcu10fdConcentration());
+        assertEquals(D_13_5, myProperties.getSecondGasAcu10fdConcentration());
         assertEquals(true, myProperties.isCsvLogState());
         assertEquals("|", myProperties.getCsvLogSeparator());
         assertEquals(true, myProperties.isCsvLogOutputASCII());
@@ -219,8 +238,8 @@ class MyPropertiesAdditionalTest {
 
         initialize();
 
-        verify(answerStorage).registerDeviceTabPair("devA", 10);
-        verify(answerStorage).registerDeviceTabPair("devB", 20);
+        verify(answerStorage).registerDeviceTabPair("devA", N_10);
+        verify(answerStorage).registerDeviceTabPair("devB", N_20);
         verifyNoMoreInteractions(answerStorage);
     }
 
@@ -239,29 +258,29 @@ class MyPropertiesAdditionalTest {
     @Test
     @DisplayName("setSyncSavingAnswerWindowMS: валидное значение пишется в window (баг №21/23 исправлен)")
     void syncSavingAnswerWindowWritesWrongField() throws Exception {
-        setField("syncSavingAnswerTimerLimitMS", 1000);
-        setField("syncSavingAnswerWindowMS", 100000);
+        setField("syncSavingAnswerTimerLimitMS", N_1000);
+        setField("syncSavingAnswerWindowMS", N_100000);
 
-        myProperties.setSyncSavingAnswerWindowMS(500);
+        myProperties.setSyncSavingAnswerWindowMS(N_500);
 
-        assertEquals(500, myProperties.getSyncSavingAnswerWindowMS());
-        assertEquals(1000, myProperties.getSyncSavingAnswerTimerLimitMS());
+        assertEquals(N_500, myProperties.getSyncSavingAnswerWindowMS());
+        assertEquals(N_1000, myProperties.getSyncSavingAnswerTimerLimitMS());
         assertEquals("500", properties.getProperty("syncSavingAnswerWindowMS"));
     }
 
     @Test
     @DisplayName("setSyncSavingAnswerWindowMS: null/пусто/мусор и границы не меняют состояние")
     void syncSavingAnswerWindowRejectsInvalidInput() throws Exception {
-        setField("syncSavingAnswerTimerLimitMS", 1000);
-        setField("syncSavingAnswerWindowMS", 100000);
+        setField("syncSavingAnswerTimerLimitMS", N_1000);
+        setField("syncSavingAnswerWindowMS", N_100000);
 
         myProperties.setSyncSavingAnswerWindowMS((String) null);
         myProperties.setSyncSavingAnswerWindowMS("");
         myProperties.setSyncSavingAnswerWindowMS("мусор");
-        myProperties.setSyncSavingAnswerWindowMS(99);
+        myProperties.setSyncSavingAnswerWindowMS(N_99);
 
-        assertEquals(1000, myProperties.getSyncSavingAnswerTimerLimitMS());
-        assertEquals(100000, myProperties.getSyncSavingAnswerWindowMS());
+        assertEquals(N_1000, myProperties.getSyncSavingAnswerTimerLimitMS());
+        assertEquals(N_100000, myProperties.getSyncSavingAnswerWindowMS());
         assertEquals(null, properties.getProperty("syncSavingAnswerWindowMS"));
     }
 
@@ -319,7 +338,7 @@ class MyPropertiesAdditionalTest {
         myProperties.setVegaLogin(null);
         myProperties.setVegaLogin("login");
         myProperties.setUpdateSourceUrl(null);
-        myProperties.setLastLauncherUpdateCheckEpochMs(456L);
+        myProperties.setLastLauncherUpdateCheckEpochMs(L_456);
         myProperties.setGitflicToken("gf");
         myProperties.setGithubToken("gh");
         myProperties.setGiteaToken("gt");
@@ -334,7 +353,7 @@ class MyPropertiesAdditionalTest {
         assertEquals("", myProperties.getUpdateSourceUrl());
         // setString игнорирует пустое значение — в properties ключ остаётся отсутствующим
         assertEquals(null, properties.getProperty("updateSourceUrl"));
-        assertEquals(456L, myProperties.getLastLauncherUpdateCheckEpochMs());
+        assertEquals(L_456, myProperties.getLastLauncherUpdateCheckEpochMs());
         assertEquals("gf", myProperties.getGitflicToken());
         assertEquals("gh", myProperties.getGithubToken());
         assertEquals("gt", myProperties.getGiteaToken());
@@ -346,19 +365,19 @@ class MyPropertiesAdditionalTest {
     @Test
     @DisplayName("ACU10FD-сеттеры сохраняют значения в properties")
     void acuSetters() {
-        myProperties.setPortAcu10fd(3);
-        myProperties.setSpeedAcu10fd(9600);
-        myProperties.setFirstGasAcu10fd(7);
-        myProperties.setSecondGasAcu10fd(8);
-        myProperties.setFirstGasAcu10fdConcentration(12.5);
-        myProperties.setSecondGasAcu10fdConcentration(13.5);
+        myProperties.setPortAcu10fd(N_3);
+        myProperties.setSpeedAcu10fd(N_9600);
+        myProperties.setFirstGasAcu10fd(N_7);
+        myProperties.setSecondGasAcu10fd(N_8);
+        myProperties.setFirstGasAcu10fdConcentration(D_12_5);
+        myProperties.setSecondGasAcu10fdConcentration(D_13_5);
 
-        assertEquals(3, myProperties.getPortAcu10fd());
-        assertEquals(9600, myProperties.getSpeedAcu10fd());
-        assertEquals(7, myProperties.getFirstGasAcu10fd());
-        assertEquals(8, myProperties.getSecondGasAcu10fd());
-        assertEquals(12.5, myProperties.getFirstGasAcu10fdConcentration());
-        assertEquals(13.5, myProperties.getSecondGasAcu10fdConcentration());
+        assertEquals(N_3, myProperties.getPortAcu10fd());
+        assertEquals(N_9600, myProperties.getSpeedAcu10fd());
+        assertEquals(N_7, myProperties.getFirstGasAcu10fd());
+        assertEquals(N_8, myProperties.getSecondGasAcu10fd());
+        assertEquals(D_12_5, myProperties.getFirstGasAcu10fdConcentration());
+        assertEquals(D_13_5, myProperties.getSecondGasAcu10fdConcentration());
         assertEquals("3", properties.getProperty("portAcu10fd"));
         assertEquals("9600", properties.getProperty("speedAcu10fd"));
         assertEquals("7", properties.getProperty("firstGasAcu10fd"));
@@ -371,7 +390,7 @@ class MyPropertiesAdditionalTest {
     @DisplayName("setIdentAndTabBounding: пары пишутся в ключи, которые читает initializeProperties")
     void setIdentAndTabBounding() {
         ConcurrentHashMap<Integer, String> pairs = new ConcurrentHashMap<>();
-        pairs.put(7, "dev");
+        pairs.put(N_7, "dev");
 
         myProperties.setIdentAndTabBounding(pairs);
 
@@ -387,10 +406,10 @@ class MyPropertiesAdditionalTest {
     @DisplayName("setIdentAndTabBounding: сортирует по clientId и пропускает пустые идентификаторы")
     void setIdentAndTabBoundingSortsAndSkipsBlanks() {
         ConcurrentHashMap<Integer, String> pairs = new ConcurrentHashMap<>();
-        pairs.put(30, "devC");
-        pairs.put(10, "devA");
-        pairs.put(20, "  ");
-        pairs.put(40, "devD");
+        pairs.put(N_30, "devC");
+        pairs.put(N_10, "devA");
+        pairs.put(N_20, "  ");
+        pairs.put(N_40, "devD");
 
         myProperties.setIdentAndTabBounding(pairs);
 
@@ -415,25 +434,25 @@ class MyPropertiesAdditionalTest {
     @Test
     @DisplayName("updatePairsState: при разной длине массивов регистрирует общую часть, не теряя пары")
     void updatePairsStateHandlesLengthMismatch() throws Exception {
-        setField("clientAssociationMarkers", new String[]{"devA", "devB", "devC"});
-        setField("clientAssociationID", new Integer[]{10, 20});
+        setField("clientAssociationMarkers", new String[] {"devA", "devB", "devC"});
+        setField("clientAssociationID", new Integer[] {N_10, N_20});
 
         invokePrivate("updatePairsState");
 
-        verify(answerStorage).registerDeviceTabPair("devA", 10);
-        verify(answerStorage).registerDeviceTabPair("devB", 20);
+        verify(answerStorage).registerDeviceTabPair("devA", N_10);
+        verify(answerStorage).registerDeviceTabPair("devB", N_20);
         verifyNoMoreInteractions(answerStorage);
     }
 
     @Test
     @DisplayName("updatePairsState: пустые ident и некорректные clientId не регистрируются")
     void updatePairsStateSkipsInvalidEntries() throws Exception {
-        setField("clientAssociationMarkers", new String[]{"devA", "", "   ", "devB"});
-        setField("clientAssociationID", new Integer[]{10, 20, 30, -1});
+        setField("clientAssociationMarkers", new String[] {"devA", "", "   ", "devB"});
+        setField("clientAssociationID", new Integer[] {N_10, N_20, N_30, -1});
 
         invokePrivate("updatePairsState");
 
-        verify(answerStorage).registerDeviceTabPair("devA", 10);
+        verify(answerStorage).registerDeviceTabPair("devA", N_10);
         verifyNoMoreInteractions(answerStorage);
     }
 
@@ -452,7 +471,7 @@ class MyPropertiesAdditionalTest {
     void updateLeftPanelRecreatesCollection() throws Exception {
         setField("leftPanelStateCollection", null);
         setField("tabCounter", 1);
-        setField("tabNumber", new Integer[]{0});
+        setField("tabNumber", new Integer[] {0});
 
         Method method = MyProperties.class.getDeclaredMethod("updateLeftPanelStateCollectionClass");
         method.setAccessible(true);

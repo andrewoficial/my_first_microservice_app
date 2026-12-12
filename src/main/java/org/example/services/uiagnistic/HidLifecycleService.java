@@ -1,17 +1,17 @@
 package org.example.services.uiagnistic;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.example.transport.hid.HidDeviceEntry;
-import org.example.transport.hid.HidDeviceTypeFilter;
-import org.example.transport.hid.HidPort;
-import org.example.core.utilites.Constants;
-import org.hid4java.HidDevice;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.example.core.utilites.Constants;
+import org.example.transport.hid.HidDeviceEntry;
+import org.example.transport.hid.HidDeviceTypeFilter;
+import org.example.transport.hid.HidPort;
+import org.hid4java.HidDevice;
+import org.springframework.stereotype.Service;
 
 /**
  * HID-аналог {@link SerialLifecycleService} для discovery/выбора устройства.

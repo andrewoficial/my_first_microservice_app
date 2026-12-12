@@ -1,12 +1,12 @@
 package org.example.protocols.devices.qidian.qdl80a.emulation;
 
+import java.io.ByteArrayOutputStream;
+import java.util.Arrays;
+
 import com.fazecast.jSerialComm.SerialPort;
 import com.fazecast.jSerialComm.SerialPortDataListener;
 import com.fazecast.jSerialComm.SerialPortEvent;
 import org.example.protocols.devices.stu.mcps.AsyncLogger;
-
-import java.io.ByteArrayOutputStream;
-import java.util.Arrays;
 
 public class ModbusSerialService {
 
@@ -89,10 +89,12 @@ public class ModbusSerialService {
 
             processBuffer();
 
-        } catch (InterruptedException e) {
+        }
+        catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             logger.error("readAndWaitForCompleteFrame: ожидание кадра прервано");
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             logger.error("readAndWaitForCompleteFrame: ошибка при чтении данных");
         }
     }
@@ -202,18 +204,21 @@ public class ModbusSerialService {
             // Запрос чтения: 1 + 1 + 2 (startAddr) + 2 (quantity) + 2 (CRC) = 8
             if (data.length >= 8) return 8;
             return 0;
-        } else if (function == 0x06) {
+        }
+        else if (function == 0x06) {
             // Запрос записи одного регистра: 1 + 1 + 2 (regAddr) + 2 (value) + 2 (CRC) = 8
             if (data.length >= 8) return 8;
             return 0;
-        } else if (function == 0x10) {
+        }
+        else if (function == 0x10) {
             // Запрос записи нескольких регистров: 1 + 1 + 2 (startAddr) + 2 (quantity) + 1 (byteCount) + data + 2 (CRC)
             if (data.length < 7) return 0;
             int byteCount = data[6] & 0xFF;
             int totalLen = 7 + byteCount + 2;
             if (data.length >= totalLen) return totalLen;
             return 0;
-        } else if ((function & 0x80) != 0) {
+        }
+        else if ((function & 0x80) != 0) {
             // Error response
             if (data.length >= 5) return 5;
             return 0;
@@ -228,7 +233,8 @@ public class ModbusSerialService {
             for (int i = 0; i < 8; i++) {
                 if ((crc & 0x0001) != 0) {
                     crc = (crc >> 1) ^ 0xA001;
-                } else {
+                }
+                else {
                     crc >>= 1;
                 }
             }
@@ -264,7 +270,8 @@ public class ModbusSerialService {
             }
             logger.info("Слушатель добавлен, буфер очищен");
             return true;
-        } else {
+        }
+        else {
             logger.error("Не удалось открыть порт: ");
             return false;
         }
@@ -276,7 +283,8 @@ public class ModbusSerialService {
             port.removeDataListener();
             port.closePort();
             logger.info("Порт закрыт");
-        } else {
+        }
+        else {
             logger.warn("Попытка закрыть порт, который уже закрыт или не инициализирован");
         }
         running = false;

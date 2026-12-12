@@ -1,15 +1,15 @@
 package org.example.web.config.myUserDetails;
 
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.stream.Collectors;
+
 import org.example.web.entity.MyUser;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.stream.Collectors;
 
 /**
  * Представляет пользователя в системе безопасности Spring.
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 @Profile("srv-online")
 public class MyUserDetails implements UserDetails {
     private MyUser user;
-    public MyUserDetails(MyUser user){
+    public MyUserDetails(MyUser user) {
         System.out.println("MyUserDetails");
         this.user = user;
     }

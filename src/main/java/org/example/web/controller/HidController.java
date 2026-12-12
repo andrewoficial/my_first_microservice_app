@@ -1,5 +1,7 @@
 package org.example.web.controller;
 
+import java.util.Map;
+
 import lombok.RequiredArgsConstructor;
 import org.example.services.uiagnistic.HidLifecycleService;
 import org.example.services.uiagnistic.HidMonitorService;
@@ -13,8 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * Web-аналог окон «HID-устройства» и «HID-монитор»: список/карточка устройства

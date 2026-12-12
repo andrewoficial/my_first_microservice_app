@@ -1,20 +1,32 @@
 package org.example.services.uiagnistic;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+
+import org.example.core.utilites.Constants;
 import org.example.transport.hid.HidDeviceEntry;
 import org.example.transport.hid.HidDeviceTypeFilter;
 import org.example.transport.hid.HidPort;
-import org.example.core.utilites.Constants;
 import org.hid4java.HidDevice;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 class HidLifecycleServiceTest {
+    private static final int N_H0102 = 0x0102;
+    private static final int N_H1234 = 0x1234;
+    private static final int N_H5678 = 0x5678;
+    private static final int N_H5754 = 0x5754;
+    private static final int N_H9999 = 0x9999;
+    private static final int N_HFF00 = 0xFF00;
 
     private HidPort hidPort;
     private HidLifecycleService service;
@@ -81,8 +93,8 @@ class HidLifecycleServiceTest {
     @Test
     @DisplayName("scan: фильтрует по HEX VID/PID и отдаёт общие строки для Swing/Web")
     void scanFiltersByVendorAndProduct() {
-        HidDeviceEntry match = mockEntry("path-1", 0x1234, 0x5754, "SN1");
-        HidDeviceEntry other = mockEntry("path-2", 0x5678, 0x9999, null,
+        HidDeviceEntry match = mockEntry("path-1", N_H1234, N_H5754, "SN1");
+        HidDeviceEntry other = mockEntry("path-2", N_H5678, N_H9999, null,
                 Constants.SupportedHidDeviceType.UNKNOWN);
         when(hidPort.getAllDevices()).thenReturn(List.of(match, other));
 
@@ -93,8 +105,8 @@ class HidLifecycleServiceTest {
         assertEquals(1, result.devices().size());
         HidLifecycleService.HidDeviceRow row = result.devices().get(0);
         assertEquals("path-1", row.path());
-        assertEquals(0x1234, row.vendorId());
-        assertEquals(0x5754, row.productId());
+        assertEquals(N_H1234, row.vendorId());
+        assertEquals(N_H5754, row.productId());
         assertEquals("MGS", row.typeCode());
         assertEquals("MultigasSense", row.typeLabel());
         assertEquals("SN1", row.serialNumber());
@@ -104,8 +116,8 @@ class HidLifecycleServiceTest {
     @Test
     @DisplayName("scan: пустые фильтры показывают все устройства")
     void scanWithoutFiltersShowsAll() {
-        HidDeviceEntry first = mockEntry("path-1", 0x1234, 0x5754, "SN1");
-        HidDeviceEntry second = mockEntry("path-2", 0x5678, 0x9999, null,
+        HidDeviceEntry first = mockEntry("path-1", N_H1234, N_H5754, "SN1");
+        HidDeviceEntry second = mockEntry("path-2", N_H5678, N_H9999, null,
                 Constants.SupportedHidDeviceType.UNKNOWN);
         when(hidPort.getAllDevices()).thenReturn(List.of(first, second));
 
@@ -119,26 +131,26 @@ class HidLifecycleServiceTest {
     @Test
     @DisplayName("info: отдаёт карточку устройства по стабильному пути")
     void infoByPathDelegates() {
-        HidDeviceEntry entry = mockEntry("path-1", 0x1234, 0x5754, "SN1");
+        HidDeviceEntry entry = mockEntry("path-1", N_H1234, N_H5754, "SN1");
         HidDevice device = entry.getDevice();
         when(device.getUsage()).thenReturn(0x0001);
-        when(device.getUsagePage()).thenReturn(0xFF00);
+        when(device.getUsagePage()).thenReturn(N_HFF00);
         when(device.getInterfaceNumber()).thenReturn(2);
-        when(device.getReleaseNumber()).thenReturn(0x0102);
+        when(device.getReleaseNumber()).thenReturn(N_H0102);
         when(device.getLastErrorMessage()).thenReturn("нет");
         when(hidPort.getAllDevices()).thenReturn(List.of(entry));
 
         HidLifecycleService.HidDeviceInfo info = service.info("path-1");
 
         assertEquals("path-1", info.path());
-        assertEquals(0x1234, info.vendorId());
-        assertEquals(0x5754, info.productId());
+        assertEquals(N_H1234, info.vendorId());
+        assertEquals(N_H5754, info.productId());
         assertEquals("MGS", info.typeCode());
         assertEquals("SN1", info.serialNumber());
         assertEquals(0x0001, info.usage());
-        assertEquals(0xFF00, info.usagePage());
+        assertEquals(N_HFF00, info.usagePage());
         assertEquals(2, info.interfaceNumber());
-        assertEquals(0x0102, info.releaseNumber());
+        assertEquals(N_H0102, info.releaseNumber());
         assertEquals("нет", info.lastError());
     }
 

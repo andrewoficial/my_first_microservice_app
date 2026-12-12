@@ -1,20 +1,20 @@
 package org.example.services.properties;
 
-import org.example.services.pooling.answers.AnswerStorage;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.io.File;
+import java.util.Properties;
+
 import org.example.core.utilites.DeviceNameShortener;
+import org.example.services.pooling.answers.AnswerStorage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-
-import java.io.File;
-import java.util.Properties;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 /**
  * Тесты v2-настройки tabNameLimit (лимит имени прибора при выводе во вкладку):
@@ -23,6 +23,13 @@ import static org.mockito.Mockito.when;
  * MyProperties создаётся как CALLS_REAL_METHODS-мок — файлов не касается.
  */
 public class MyPropertiesTabNameLimitTest {
+    private static final int N_10 = 10;
+    private static final int N_100 = 100;
+    private static final int N_12 = 12;
+    private static final int N_3 = 3;
+    private static final int N_6 = 6;
+    private static final int N_64 = 64;
+    private static final int N_8 = 8;
 
     private MyPropertiesFileHandler fileHandler;
     private MyProperties myProperties;
@@ -56,7 +63,8 @@ public class MyPropertiesTabNameLimitTest {
                 f.setAccessible(true);
                 f.set(target, value);
                 return;
-            } catch (NoSuchFieldException e) {
+            }
+            catch (NoSuchFieldException e) {
                 c = c.getSuperclass();
             }
         }
@@ -66,26 +74,26 @@ public class MyPropertiesTabNameLimitTest {
     @Test
     @DisplayName("Значение по умолчанию — 8")
     public void defaultValueIs8() {
-        assertEquals(8, myProperties.getTabNameLimit());
+        assertEquals(N_8, myProperties.getTabNameLimit());
     }
 
     @Test
     @DisplayName("Сеттер сохраняет значение в v2-настройки и в поле")
     public void setterStoresValue() {
-        myProperties.setTabNameLimit(12);
+        myProperties.setTabNameLimit(N_12);
 
-        assertEquals(12, myProperties.getTabNameLimit());
+        assertEquals(N_12, myProperties.getTabNameLimit());
         assertEquals("12", properties.getProperty("tabNameLimit"));
     }
 
     @Test
     @DisplayName("Сеттер зажимает значение в 6..64 (3 -> 6, 100 -> 64)")
     public void setterClamps() {
-        myProperties.setTabNameLimit(3);
-        assertEquals(6, myProperties.getTabNameLimit());
+        myProperties.setTabNameLimit(N_3);
+        assertEquals(N_6, myProperties.getTabNameLimit());
 
-        myProperties.setTabNameLimit(100);
-        assertEquals(64, myProperties.getTabNameLimit());
+        myProperties.setTabNameLimit(N_100);
+        assertEquals(N_64, myProperties.getTabNameLimit());
         assertEquals("64", properties.getProperty("tabNameLimit"));
     }
 
@@ -109,7 +117,7 @@ public class MyPropertiesTabNameLimitTest {
         init.setAccessible(true);
         init.invoke(myProperties);
 
-        assertEquals(10, myProperties.getTabNameLimit());
+        assertEquals(N_10, myProperties.getTabNameLimit());
         assertTrue(properties.containsKey("tabNameLimit"));
 
         // initializeProperties через processParameters регистрирует вкладку в глобальном синглтоне

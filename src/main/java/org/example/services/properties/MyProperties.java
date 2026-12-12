@@ -1,24 +1,28 @@
 package org.example.services.properties;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+
 import jakarta.annotation.PreDestroy;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.BuiltInProtocolFactory;
+import org.example.core.ConnectionType;
 import org.example.core.MainLeftPanelState;
 import org.example.core.MainLeftPanelStateCollection;
+import org.example.protocols.BuiltInProtocolFactory;
 import org.example.services.pooling.answers.AnswerStorage;
-import org.example.core.ConnectionType;
-
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BiConsumer;
-
 import org.example.transport.serial.BaudRatesList;
 import org.example.transport.serial.DataBitsList;
 import org.example.transport.serial.ParityList;
 import org.example.transport.serial.StopBitsList;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -31,8 +35,8 @@ import org.springframework.stereotype.Component;
  * через {@link #getInstance()}; сам класс остаётся ради совместимости до Фазы 3.</p>
  *
  * <p>Author: Andrew Kantser</p>
- * <p>Date: 2023-07-01</p>
- * <p>Refactored: 2025-01-05</p>
+ * <p>Date: 2023 - 07 - 01</p>
+ * <p>Refactored: 2025 - 01 - 05</p>
  *
  * @deprecated используйте v2-хранилище/внедрение зависимостей; статический
  * singleton будет удалён после переноса оставшихся вызовов на DI
@@ -42,11 +46,18 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "app")
 public class MyProperties {
+    private static final double D_100_0 = 100.0;
+    private static final int N_10 = 10;
+    private static final int N_100 = 100;
+    private static final int N_1000 = 1000;
+    private static final int N_100000 = 100000;
+    private static final int N_6 = 6;
+    private static final int N_64 = 64;
+    private static final int N_999 = 999;
+    private static final int N_999999 = 999999;
+    private static final int N_99999999 = 99999999;
+
     private static MyProperties INSTANCE;
-
-    @Value("${spring.profiles.active:dunno}") // Берем профиль или "dunno", если не установлен
-    private String activeProfile;
-
 
     @Getter
     private int tabCounter;
@@ -78,7 +89,6 @@ public class MyProperties {
     @Getter
     @Value("${app.title}")
     private String title;
-
 
     @Value("${fromSpringBooleanMarker}")
     private boolean fromSpring = false;
@@ -122,10 +132,13 @@ public class MyProperties {
     private String githubRepo = "";
     private String giteaRepo = "";
 
-
-    private String [] clientAssociationMarkers = new String[2];//Получается в результате атомизации полученных сообщений (например ответ содержит информацию о двух независимых параметрах)
-    private Integer [] clientAssociationID = new Integer[2];//Он же Гоша, он же Гоги, он же Жора, он же TabDev, tabN, номер вкладки
-    private Integer [] tabNumber = new Integer[2];//Массив ( в той же последоватльности что и все массивы MainLeftPane) номеров вкладок
+    private String [] clientAssociationMarkers = new String[2];
+    // Получается в результате атомизации полученных сообщений (например ответ содержит информацию о двух независимых
+    // параметрах)
+    private Integer [] clientAssociationID = new Integer[2];
+    // Он же Гоша, он же Гоги, он же Жора, он же TabDev, tabN, номер вкладки
+    private Integer [] tabNumber = new Integer[2];
+    // Массив ( в той же последоватльности что и все массивы MainLeftPane) номеров вкладок
 
     @Getter
     private String[] ports = new String[2];
@@ -201,7 +214,6 @@ public class MyProperties {
     @Getter
     private MainLeftPanelStateCollection leftPanelStateCollection;
 
-
     private final MyPropertiesFileHandler fileHandler = new MyPropertiesFileHandler();
     private MyPropertiesSettingsLoader settingsLoader;
     private java.util.Properties properties;
@@ -220,7 +232,16 @@ public class MyProperties {
     // Конструктор для Spring
     private AnswerStorage answerStorage;
 
-    public MyProperties(boolean fromSpringContext, MainLeftPanelStateCollection mainLeftPanelStateCollection, AnswerStorage answerStorage) {
+    public MyProperties(boolean fromSpringContext, MainLeftPanelStateCollection mainLeftPanelStateCollection,
+        AnswerStorage answerStorage) {
+        this(fromSpringContext, mainLeftPanelStateCollection, answerStorage, null);
+    }
+
+    public MyProperties(
+            boolean fromSpringContext,
+            MainLeftPanelStateCollection mainLeftPanelStateCollection,
+            AnswerStorage answerStorage,
+            org.springframework.core.env.Environment environment) {
         log.info("Вызван публичный конструтор с параметром fromSpringContext " + fromSpringContext);
         if (fromSpringContext) {
             synchronized (MyProperties.class) {
@@ -231,19 +252,36 @@ public class MyProperties {
                     initializeProperties();
                     INSTANCE = this;
                     log.info("Количество вкладок " + INSTANCE.getTabCounter());
-                    log.info("activeProfile при запуске спринга" + this.activeProfile);
+                    log.info("activeProfile при запуске спринга: {}", resolveActiveProfile(environment));
 
-                }else{
+                }
+                else {
                     log.warn("Инстанс уже существует (динамический перезапуск?) ");
                     log.info("Количество вкладок " + INSTANCE.getTabCounter());
-                    log.info("activeProfile (динамический перезапуск?)" + this.activeProfile);
+                    log.info("activeProfile (динамический перезапуск?): {}", resolveActiveProfile(environment));
                     leftPanelStateCollection = mainLeftPanelStateCollection;
                     this.answerStorage = answerStorage;
                 }
             }
-        } else {
+        }
+        else {
             throw new IllegalStateException("Используйте метод getInstance() вне контекста Spring.");
         }
+    }
+
+    private static String resolveActiveProfile(org.springframework.core.env.Environment environment) {
+        if (environment == null) {
+            return "unknown";
+        }
+        String[] active = environment.getActiveProfiles();
+        if (active.length > 0) {
+            return String.join(",", active);
+        }
+        String[] defaults = environment.getDefaultProfiles();
+        if (defaults.length > 0) {
+            return "default:" + String.join(",", defaults);
+        }
+        return "unknown";
     }
 
     // Singleton вне Spring
@@ -254,7 +292,8 @@ public class MyProperties {
                     //log.warn("Вызван конструктор MyProperties вне Spring");
                     return null;
                     //На память и дароботку
-                    //ReadMe нужно помещать в контекст спринга, потому что потом он создает свой. Получается две независимые сущности.
+                    // ReadMe нужно помещать в контекст спринга, потому что потом он создает свой. Получается две
+                    // независимые сущности.
 //                    log.info("Создаю инстанс при getInstance");
 //                    MyProperties myProperties = new MyProperties();
 //                    myProperties.initializeProperties();
@@ -284,11 +323,12 @@ public class MyProperties {
         logLevel = settingsLoader.getString("logLevel", "WARN");
         updateLogLevel(logLevel);
         guiTheme = settingsLoader.getString("guiTheme", "nimbus");
-        tabNameLimit = settingsLoader.getInt("tabNameLimit", org.example.core.utilites.DeviceNameShortener.DEFAULT_TAB_NAME_LIMIT);
+        tabNameLimit = settingsLoader.getInt("tabNameLimit",
+            org.example.core.utilites.DeviceNameShortener.DEFAULT_TAB_NAME_LIMIT);
         needSyncSavingAnswer = settingsLoader.getBoolean("needSyncSavingAnswer", false);
         tabCounter = settingsLoader.getInt("tabCounter", 1);
-        syncSavingAnswerTimerLimitMS = settingsLoader.getInt("syncSavingAnswerTimerLimitMS", 1000);
-        syncSavingAnswerWindowMS = settingsLoader.getInt("syncSavingAnswerWindowMS", 100000);
+        syncSavingAnswerTimerLimitMS = settingsLoader.getInt("syncSavingAnswerTimerLimitMS", N_1000);
+        syncSavingAnswerWindowMS = settingsLoader.getInt("syncSavingAnswerWindowMS", N_100000);
         usr = settingsLoader.getString("usr", "user");
         pwd = settingsLoader.getString("pwd", "1234");
         prt = settingsLoader.getString("prt", "8075");
@@ -342,23 +382,20 @@ public class MyProperties {
         speedAcu10fd = settingsLoader.getInt("speedAcu10fd", 0);
         firstGasAcu10fd = settingsLoader.getInt("firstGasAcu10fd", 0);
         secondGasAcu10fd = settingsLoader.getInt("secondGasAcu10fd", 0);
-        firstGasAcu10fdConcentration = settingsLoader.getDouble("firstGasAcu10fdConcentration", 100.0);
+        firstGasAcu10fdConcentration = settingsLoader.getDouble("firstGasAcu10fdConcentration", D_100_0);
         secondGasAcu10fdConcentration = settingsLoader.getDouble("secondGasAcu10fdConcentration", 0.0);
 
         // Load Clients States
         updateLeftPanelStateCollectionClass();
     }
 
-
-    public void setNeedSyncSavingAnswer(boolean state){
+    public void setNeedSyncSavingAnswer(boolean state) {
         this.needSyncSavingAnswer = state;
         settingsLoader.setBoolean("needSyncSavingAnswer", state);
     }
 
-
-
-    public void setSyncSavingAnswerTimerLimitMS(int value){
-        if(value < 10 || value > 999999){
+    public void setSyncSavingAnswerTimerLimitMS(int value) {
+        if (value < N_10 || value > N_999999) {
             log.warn("Передано значение меньше 10 и  больше 999999");
             return;
         }
@@ -366,21 +403,22 @@ public class MyProperties {
         settingsLoader.setInt("syncSavingAnswerTimerLimitMS", value);
     }
 
-    public void setSyncSavingAnswerTimerLimitMS(String value){
-        if(value == null || value.isEmpty()){
+    public void setSyncSavingAnswerTimerLimitMS(String value) {
+        if (value == null || value.isEmpty()) {
             return;
         }
         int val = 0;
-        try{
+        try {
             val = Integer.parseInt(value);
-        }catch (NumberFormatException exp){
+        }
+        catch (NumberFormatException exp) {
             log.warn("Передано неверное значение аргумента setSyncSavingAnswerTimerLimitMS" + exp.getMessage());
         }
         setSyncSavingAnswerTimerLimitMS(val);
     }
 
-    public void setSyncSavingAnswerWindowMS(int value){
-        if(value < 100 || value > 99999999){
+    public void setSyncSavingAnswerWindowMS(int value) {
+        if (value < N_100 || value > N_99999999) {
             log.warn("Передано значение меньше 100 и  больше 99999999");
             return;
         }
@@ -388,14 +426,15 @@ public class MyProperties {
         settingsLoader.setInt("syncSavingAnswerWindowMS", value);
     }
 
-    public void setSyncSavingAnswerWindowMS(String value){
-        if(value == null || value.isEmpty()){
+    public void setSyncSavingAnswerWindowMS(String value) {
+        if (value == null || value.isEmpty()) {
             return;
         }
         int val = 0;
-        try{
+        try {
             val = Integer.parseInt(value);
-        }catch (NumberFormatException exp){
+        }
+        catch (NumberFormatException exp) {
             log.warn("Передано неверное значение аргумента setSyncSavingAnswerWindowMS" + exp.getMessage());
         }
         setSyncSavingAnswerWindowMS(val);
@@ -440,24 +479,23 @@ public class MyProperties {
         log.debug("Обновлено значение ассоциаций идентификаторов и вкладок... ");
     }
 
-
-    public void setPortForTab(String portName, int tabNumber) {
+    public void setPortForTab(String portName, int tabIdx) {
         if (portName == null || portName.isEmpty()) {
             log.warn("В метод сохранения ком-портов передано null название");
             return;
         }
 
-        if (tabNumber < 0 || tabNumber > 999) {
+        if (tabIdx < 0 || tabIdx > N_999) {
             log.warn("В метод сохранения ком-портов передано недопустимое значение номера вкладки");
             return;
         }
 
         if (ports == null) {
-            ports = new String[Math.max(tabNumber + 1, 2)];
+            ports = new String[Math.max(tabIdx + 1, 2)];
         }
 
-        if (ports.length <= tabNumber) {
-            ports = Arrays.copyOf(ports, tabNumber + 1);
+        if (ports.length <= tabIdx) {
+            ports = Arrays.copyOf(ports, tabIdx + 1);
             log.info("Произведено выравнивание длины сохраняемого массива к количеству вкладок");
         }
 
@@ -467,8 +505,8 @@ public class MyProperties {
             }
         }
 
-        ports[tabNumber] = portName;
-        log.info("Для вкладки " + tabNumber + ". Обновлен ком порт на " + portName);
+        ports[tabIdx] = portName;
+        log.info("Для вкладки " + tabIdx + ". Обновлен ком порт на " + portName);
 
         settingsLoader.setStringArray("ports", ports, true);
     }
@@ -487,7 +525,6 @@ public class MyProperties {
         log.debug("Обновлено значение последнего tabCounter: " + logLevel);
     }
 
-
     public void setCsvLogState (boolean state) {
         settingsLoader.setBoolean("csvLogState", state);
         this.csvLogState = state;
@@ -502,7 +539,7 @@ public class MyProperties {
         settingsLoader.setString("csvLogSeparator", separator);
     }
 
-    public void setPrt(String prt){
+    public void setPrt(String prt) {
         if (prt == null || prt.isEmpty()) {
             log.warn("в prt не передан параметр разделителя");
             return;
@@ -625,7 +662,7 @@ public class MyProperties {
         this.bleScanOnStartup = state;
     }
 
-    public void setVegaAddress(String adr){
+    public void setVegaAddress(String adr) {
         if (adr == null || adr.isEmpty()) {
             log.warn("в setVegaAddress не передан адрес");
             return;
@@ -634,7 +671,7 @@ public class MyProperties {
         settingsLoader.setString("vegaAddress", adr);
     }
 
-    public void setVegaPassword(String password){
+    public void setVegaPassword(String password) {
         if (password == null || password.isEmpty()) {
             log.warn("в setVegaPassword не передан пароль");
             return;
@@ -643,7 +680,7 @@ public class MyProperties {
         settingsLoader.setString("vegaPassword", password);
     }
 
-    public void setVegaLogin(String login){
+    public void setVegaLogin(String login) {
         if (login == null || login.isEmpty()) {
             log.warn("в setVegaPassword не передан пароль");
             return;
@@ -693,7 +730,8 @@ public class MyProperties {
     private static long parseLongSafe(String value) {
         try {
             return Long.parseLong(value);
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             return 0L;
         }
     }
@@ -708,7 +746,7 @@ public class MyProperties {
     private int tabNameLimit = org.example.core.utilites.DeviceNameShortener.DEFAULT_TAB_NAME_LIMIT;
 
     public void setTabNameLimit(int value) {
-        int clamped = Math.max(6, Math.min(64, value));
+        int clamped = Math.max(N_6, Math.min(N_64, value));
         if (clamped != value) {
             log.warn("tabNameLimit " + value + " вне диапазона 6..64 — применено " + clamped);
         }
@@ -724,59 +762,89 @@ public class MyProperties {
         settingsLoader.setString("guiTheme", value);
     }
 
-    public String getGitflicToken() { return gitflicToken; }
-    public void setGitflicToken(String value) { gitflicToken = value; settingsLoader.setString("gitflicToken", value); }
+    public String getGitflicToken() {
+        return gitflicToken;
+    }
+    public void setGitflicToken(String value) {
+        gitflicToken = value;
+        settingsLoader.setString("gitflicToken", value);
+    }
 
-    public String getGithubToken() { return githubToken; }
-    public void setGithubToken(String value) { githubToken = value; settingsLoader.setString("githubToken", value); }
+    public String getGithubToken() {
+        return githubToken;
+    }
+    public void setGithubToken(String value) {
+        githubToken = value;
+        settingsLoader.setString("githubToken", value);
+    }
 
-    public String getGiteaToken() { return giteaToken; }
-    public void setGiteaToken(String value) { giteaToken = value; settingsLoader.setString("giteaToken", value); }
+    public String getGiteaToken() {
+        return giteaToken;
+    }
+    public void setGiteaToken(String value) {
+        giteaToken = value;
+        settingsLoader.setString("giteaToken", value);
+    }
 
-    public String getGitflicRepo() { return gitflicRepo; }
-    public void setGitflicRepo(String value) { gitflicRepo = value; settingsLoader.setString("gitflicRepo", value); }
+    public String getGitflicRepo() {
+        return gitflicRepo;
+    }
+    public void setGitflicRepo(String value) {
+        gitflicRepo = value;
+        settingsLoader.setString("gitflicRepo", value);
+    }
 
-    public String getGithubRepo() { return githubRepo; }
-    public void setGithubRepo(String value) { githubRepo = value; settingsLoader.setString("githubRepo", value); }
+    public String getGithubRepo() {
+        return githubRepo;
+    }
+    public void setGithubRepo(String value) {
+        githubRepo = value;
+        settingsLoader.setString("githubRepo", value);
+    }
 
-    public String getGiteaRepo() { return giteaRepo; }
-    public void setGiteaRepo(String value) { giteaRepo = value; settingsLoader.setString("giteaRepo", value); }
+    public String getGiteaRepo() {
+        return giteaRepo;
+    }
+    public void setGiteaRepo(String value) {
+        giteaRepo = value;
+        settingsLoader.setString("giteaRepo", value);
+    }
 
-    public void setPortAcu10fd(int port){
+    public void setPortAcu10fd(int port) {
         this.portAcu10fd = port;
         properties.setProperty("portAcu10fd", String.valueOf(port));
         fileHandler.updateFileFromProperties(properties);
         log.debug("Обновлено значение порта для acu10fd : " + port);
     }
 
-    public void setSpeedAcu10fd(int speed){
+    public void setSpeedAcu10fd(int speed) {
         this.speedAcu10fd = speed;
         properties.setProperty("speedAcu10fd", String.valueOf(speed));
         fileHandler.updateFileFromProperties(properties);
         log.debug("Обновлено значение скорости для acu10fd : " + speed);
     }
-    public void setFirstGasAcu10fd(int gas){
+    public void setFirstGasAcu10fd(int gas) {
         this.firstGasAcu10fd = gas;
         properties.setProperty("firstGasAcu10fd", String.valueOf(gas));
         fileHandler.updateFileFromProperties(properties);
         log.debug("Обновлено значение firstGasAcu10fd для acu10fd : " + gas);
     }
 
-    public void setSecondGasAcu10fd(int gas){
+    public void setSecondGasAcu10fd(int gas) {
         this.secondGasAcu10fd = gas;
         properties.setProperty("secondGasAcu10fd", String.valueOf(gas));
         fileHandler.updateFileFromProperties(properties);
         log.debug("Обновлено значение secondGasAcu10fd для acu10fd : " + gas);
     }
 
-    public void setFirstGasAcu10fdConcentration(double concentration){
+    public void setFirstGasAcu10fdConcentration(double concentration) {
         this.firstGasAcu10fdConcentration = concentration;
         properties.setProperty("firstGasAcu10fdConcentration", String.valueOf(concentration));
         fileHandler.updateFileFromProperties(properties);
         log.debug("Обновлено значение firstGasAcu10fdConcentration для acu10fd : " + concentration);
     }
 
-    public void setSecondGasAcu10fdConcentration(double concentration){
+    public void setSecondGasAcu10fdConcentration(double concentration) {
         this.secondGasAcu10fdConcentration = concentration;
         properties.setProperty("secondGasAcu10fdConcentration", String.valueOf(concentration));
         fileHandler.updateFileFromProperties(properties);
@@ -787,25 +855,23 @@ public class MyProperties {
         return ch.qos.logback.classic.Level.toLevel(logLevel);
     }
 
-
     public boolean getNeedSyncSavingAnswer() {
         return needSyncSavingAnswer;
     }
 
-    private void updateLogLevel(String logLevel) {
+    private void updateLogLevel(String newLevel) {
         ch.qos.logback.classic.Logger rootLogger =
             (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(
                 org.slf4j.Logger.ROOT_LOGGER_NAME);
         rootLogger.setLevel(
-            ch.qos.logback.classic.Level.toLevel(logLevel, ch.qos.logback.classic.Level.WARN));
+            ch.qos.logback.classic.Level.toLevel(newLevel, ch.qos.logback.classic.Level.WARN));
     }
 
     private void updateLeftPanelStateCollectionClass() {
-        if(leftPanelStateCollection == null){
+        if (leftPanelStateCollection == null) {
             log.error("Пересоздаю leftPanelStateCollection");
             leftPanelStateCollection = MainLeftPanelStateCollection.getInstance();
         }
-
 
         // Integer параметры
         Map<String, BiConsumer<Integer, Integer>> intSetters = Map.of(
@@ -876,8 +942,8 @@ public class MyProperties {
                 continue;
             }
             if (name != null && !name.isBlank()) {
-                log.warn("Сохранённый протокол '{}' не найден, вкладка tabNumber={}. Номер protocolCode не используется.",
-                        name, tabNumber[i]);
+                log.warn("Сохранённый протокол '{}' не найден, вкладка tabNumber={}. "
+                        + "Номер protocolCode не используется.", name, tabNumber[i]);
                 continue;
             }
             if (i >= legacyCodes.length || legacyCodes[i] == null || legacyCodes[i].isBlank()) {
@@ -887,10 +953,12 @@ public class MyProperties {
                 int code = Integer.parseInt(legacyCodes[i].trim());
                 if (code >= 0 && code < known) {
                     leftPanelStateCollection.setProtocol(clientId, code);
-                } else {
+                }
+                else {
                     log.warn("protocolCode {} вне списка протоколов, вкладка tabNumber={}", code, tabNumber[i]);
                 }
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 log.warn("protocolCode '{}' не число, вкладка tabNumber={}", legacyCodes[i], tabNumber[i]);
             }
         }
@@ -951,15 +1019,14 @@ public class MyProperties {
         }
     }
 
-
-
     public void setLastLeftPanel(MainLeftPanelStateCollection leftPanStateInp) {
         if (leftPanStateInp == null) {
             throw new IllegalArgumentException("Переданный объект состояния левой панели не может быть null");
         }
 
         if (leftPanStateInp.isCollectionEmpty()) {
-            throw new IllegalArgumentException("Переданный объект состояния левой панели должен содержать описание хотя бы одной вкладки");
+            throw new IllegalArgumentException("Переданный объект состояния левой панели "
+                    + "должен содержать описание хотя бы одной вкладки");
         }
 
         this.leftPanelStateCollection = leftPanStateInp;
@@ -967,10 +1034,10 @@ public class MyProperties {
         // Собираем значения по вкладкам. В v2 они уйдут отдельными элементами,
         // поэтому запятая внутри command/prefix больше не разрежет список.
         String[] propertyKeys = {
-                "clientId", "tabNumber", "protocol", "baudRate", "baudRateCode",
-                "stopBits", "stopBitsCode", "dataBits", "dataBitsCode",
-                "parityBit", "parityBitCode", "stringEndian",
-                "command", "prefix", "visibleName", "connectionType"
+            "clientId", "tabNumber", "protocol", "baudRate", "baudRateCode",
+            "stopBits", "stopBitsCode", "dataBits", "dataBitsCode",
+            "parityBit", "parityBitCode", "stringEndian",
+            "command", "prefix", "visibleName", "connectionType"
         };
         Map<String, List<String>> propertyValues = new LinkedHashMap<>();
         for (String key : propertyKeys) {
@@ -1025,8 +1092,7 @@ public class MyProperties {
                 .replace(":", "\\:");       //  :
     }
 
-
-    private void updatePairsState(){
+    private void updatePairsState() {
         if (clientAssociationMarkers == null || clientAssociationID == null) {
             log.warn("Списки ассоциаций не загружены — связки вкладок не восстановлены");
             return;
@@ -1055,7 +1121,8 @@ public class MyProperties {
                 continue;
             }
             if (clientId == null || clientId < 0) {
-                log.warn("Пропущен элемент с индексом " + i + ": идентификатор '" + ident + "' имеет некорректный clientId.");
+                log.warn("Пропущен элемент с индексом " + i + ": идентификатор '" + ident +
+                    "' имеет некорректный clientId.");
                 continue;
             }
 

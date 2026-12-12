@@ -1,43 +1,47 @@
 package org.example.services.rule;
 
-import org.example.services.pooling.behavior.algorythms.ParamMetadata;
-import org.example.services.rule.RuleTestFixtures.DefaultsRule;
-import org.example.services.rule.RuleTestFixtures.NoParamsRule;
-import org.example.services.rule.RuleTestFixtures.TwoConstructorsRule;
-import org.example.services.rule.RuleTestFixtures.TypedParamsRule;
-import org.example.services.rule.RuleTestFixtures.UnannotatedParamRule;
-import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Parameter;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Parameter;
+import java.util.List;
+
+import org.example.services.pooling.behavior.algorythms.ParamMetadata;
+import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
+import org.example.services.rule.RuleTestFixtures.DefaultsRule;
+import org.example.services.rule.RuleTestFixtures.NoParamsRule;
+import org.example.services.rule.RuleTestFixtures.TwoConstructorsRule;
+import org.example.services.rule.RuleTestFixtures.TypedParamsRule;
+import org.example.services.rule.RuleTestFixtures.UnannotatedParamRule;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 /**
  * Characterization-тесты {@link ParamMetadata}: что попадает в метаданные
  * аннотированных параметров конструктора и как работают Lombok-геттеры/сеттеры.
  */
 class ParamMetadataTest {
+    private static final double D_1_5 = 1.5;
+    private static final double D_24_0 = 24.0;
+    private static final double D_9_5 = 9.5;
+    private static final int N_3 = 3;
 
     @Test
     @DisplayName("fromClass: все аннотированные параметры в порядке объявления и с их атрибутами")
     void fromClassExtractsAnnotatedParametersInOrder() {
         List<ParamMetadata> metadata = ParamMetadata.fromClass(TypedParamsRule.class);
 
-        assertEquals(3, metadata.size());
+        assertEquals(N_3, metadata.size());
         assertEquals("start", metadata.get(0).getName());
         assertEquals("Initial value", metadata.get(0).getDescription());
         assertEquals("FLOAT", metadata.get(0).getType());
         assertEquals(0.0, metadata.get(0).getMin());
-        assertEquals(24.0, metadata.get(0).getMax());
-        assertArrayEquals(new String[]{"1", "2"}, metadata.get(0).getOptions());
+        assertEquals(D_24_0, metadata.get(0).getMax());
+        assertArrayEquals(new String[] {"1", "2"}, metadata.get(0).getOptions());
         assertEquals(float.class, metadata.get(0).getJavaType());
 
         assertEquals("count", metadata.get(1).getName());
@@ -91,8 +95,8 @@ class ParamMetadataTest {
         assertEquals("Initial value", meta.getDescription());
         assertEquals("FLOAT", meta.getType());
         assertEquals(0.0, meta.getMin());
-        assertEquals(24.0, meta.getMax());
-        assertArrayEquals(new String[]{"1", "2"}, meta.getOptions());
+        assertEquals(D_24_0, meta.getMax());
+        assertArrayEquals(new String[] {"1", "2"}, meta.getOptions());
         assertEquals(float.class, meta.getJavaType());
     }
 
@@ -109,7 +113,7 @@ class ParamMetadataTest {
         assertEquals("STRING", meta.getType());
         assertEquals(Double.MIN_VALUE, meta.getMin());
         assertEquals(Double.MAX_VALUE, meta.getMax());
-        assertArrayEquals(new String[]{}, meta.getOptions());
+        assertArrayEquals(new String[] {}, meta.getOptions());
         assertEquals(String.class, meta.getJavaType());
     }
 
@@ -123,17 +127,17 @@ class ParamMetadataTest {
         meta.setName("newName");
         meta.setDescription("newDescription");
         meta.setType("INT");
-        meta.setMin(1.5);
-        meta.setMax(9.5);
-        meta.setOptions(new String[]{"a", "b"});
+        meta.setMin(D_1_5);
+        meta.setMax(D_9_5);
+        meta.setOptions(new String[] {"a", "b"});
         meta.setJavaType(Integer.class);
 
         assertEquals("newName", meta.getName());
         assertEquals("newDescription", meta.getDescription());
         assertEquals("INT", meta.getType());
-        assertEquals(1.5, meta.getMin());
-        assertEquals(9.5, meta.getMax());
-        assertArrayEquals(new String[]{"a", "b"}, meta.getOptions());
+        assertEquals(D_1_5, meta.getMin());
+        assertEquals(D_9_5, meta.getMax());
+        assertArrayEquals(new String[] {"a", "b"}, meta.getOptions());
         assertEquals(Integer.class, meta.getJavaType());
     }
 }

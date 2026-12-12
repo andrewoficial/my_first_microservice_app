@@ -1,11 +1,12 @@
 package org.example.services.properties;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
-
-import java.io.*;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,6 +23,11 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+
+import lombok.Getter;
+import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 /**
  * Держит два файла настроек:
@@ -76,12 +82,14 @@ public class MyPropertiesFileHandler {
             Path configFile = configDir.resolve(LEGACY_FILE_NAME);
             if (Files.exists(configFile)) {
                 log.debug("Файл с настройками найден {}", configFile.toAbsolutePath());
-            } else {
+            }
+            else {
                 Files.createFile(configFile);
                 log.warn("Создан новый файл с настройками {}", configFile.toAbsolutePath());
             }
             this.settingFile = configFile.toFile();
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.warn("Ошибка при работе с файлом настроек {}", e.getMessage());
         }
     }
@@ -128,7 +136,8 @@ public class MyPropertiesFileHandler {
     public FileInputStream getFileInputStream() {
         try {
             return new FileInputStream(settingFile.getAbsolutePath());
-        } catch (FileNotFoundException e) {
+        }
+        catch (FileNotFoundException e) {
             log.warn("Файл с настройками не был найден {}", e.getMessage());
             return null;
         }
@@ -140,18 +149,21 @@ public class MyPropertiesFileHandler {
         try {
             assert fileInputStream != null;
             fileInputStream.close();
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.warn("Ошибка при закрытии файла с настройками (при чтении) {}", e.getMessage());
         }
     }
 
-    /** @deprecated LEGACY-помощник записи configAccess.properties, см. {@link #updateFileFromProperties(java.util.Properties)}. */
+    /** @deprecated LEGACY-помощник записи configAccess.properties,
+        см. {@link #updateFileFromProperties(java.util.Properties)}. */
     @Deprecated(since = "1.8.57", forRemoval = true)
     public void closeFileOutputStream(FileOutputStream fileOutputStream) {
         try {
             assert fileOutputStream != null;
             fileOutputStream.close();
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.warn("Ошибка при закрытии файла с настройками (при записи) {}", e.getMessage());
         }
     }
@@ -221,7 +233,8 @@ public class MyPropertiesFileHandler {
             Properties loaded = new Properties();
             loaded.load(in);
             return loaded;
-        } catch (IOException | IllegalArgumentException e) {
+        }
+        catch (IOException | IllegalArgumentException e) {
             log.warn("Ошибка при загрузке файла {}: {}", file.getFileName(), e.getMessage());
             return null;
         }
@@ -236,7 +249,8 @@ public class MyPropertiesFileHandler {
             }
             moveReplacing(tmp, v2File);
             v2Active = true;
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.error("Ошибка обновления файла настроек {}: {}", v2File.getFileName(), e.getMessage());
         }
     }
@@ -256,7 +270,8 @@ public class MyPropertiesFileHandler {
             Path backup = v2File.resolveSibling(v2File.getFileName() + ".corrupt-" + System.currentTimeMillis());
             moveReplacing(v2File, backup);
             log.warn("Повреждённый конфиг сохранён как {}", backup.getFileName());
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.error("Не удалось переименовать повреждённый конфиг {}: {}", v2File.getFileName(), e.getMessage());
         }
     }

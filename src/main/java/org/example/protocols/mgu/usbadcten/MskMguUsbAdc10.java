@@ -1,19 +1,20 @@
 package org.example.protocols.mgu.usbadcten;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
 import org.example.protocols.device.TemplatedAscii;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.*;
 import org.example.services.utilites.MyUtilities;
-import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
+import org.example.transport.serial.*;
 
 @Slf4j
 public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAscii {
@@ -74,7 +75,8 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             // Получает количество ожидаемых байт
             expectedBytes = commands.getExpectedBytes(str); // ToDo распространить на остальные девайсы
             cmdToSend = str;
@@ -190,7 +192,8 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
             String cid;
             try {
                 cid = new String(lastAnswerBytes, 0, 4, StandardCharsets.US_ASCII);
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 log.warn("Invalid CID");
                 lastAnswer.append("Error: Invalid CID");
                 return;
@@ -200,7 +203,8 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
                 if (cid.equals("errv") || cid.equals("errd")) {
                     log.warn("Error response: " + cid);
                     lastAnswer.append("Error: " + cid);
-                } else {
+                }
+                else {
                     log.warn("CID mismatch: expected " + cmdToSend + ", got " + cid);
                     performZeroSync();
                     lastAnswer.append("Error: CID mismatch");
@@ -219,19 +223,22 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
                         lastAnswer.append(answerValues.getUnits()[i]);
                         lastAnswer.append("  ");
                     }
-                } else {
+                }
+                else {
                     for (byte lastAnswerByte : lastAnswerBytes) {
                         lastAnswer.append((char) lastAnswerByte);
                     }
                     log.info("MguUsbAdc10 Cant create answers obj (error in answer)");
                 }
-            } else {
+            }
+            else {
                 for (byte lastAnswerByte : lastAnswerBytes) {
                     lastAnswer.append((char) lastAnswerByte);
                 }
                 log.info("MguUsbAdc10 Cant create answers obj (unknown command)");
             }
-        } else {
+        }
+        else {
             log.info("MguUsbAdc10 empty received");
         }
     }
@@ -241,7 +248,8 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }
@@ -271,7 +279,8 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
             for (int i = 0; i < 8; i++) {
                 if ((crc & 0x0001) != 0) {
                     crc = (crc >> 1) ^ 0xA001;
-                } else {
+                }
+                else {
                     crc >>= 1;
                 }
             }
@@ -300,7 +309,8 @@ public class MskMguUsbAdc10 implements SomeDevice, ProtocolComPort, TemplatedAsc
         byte[] response = new byte[1];
         if (comPort.readBytes(response, 1) == 1 && response[0] == 0x00) {
             log.info("Zero Sync successful");
-        } else {
+        }
+        else {
             log.warn("Zero Sync failed");
         }
     }

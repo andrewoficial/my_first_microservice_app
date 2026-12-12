@@ -1,16 +1,16 @@
 package org.example.transport.hid;
 
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.example.core.utilites.Constants;
-import org.hid4java.HidDevice;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.example.core.utilites.Constants;
+import org.hid4java.HidDevice;
+import org.springframework.stereotype.Component;
 
 /**
  * HID inventory — serial twin of {@link org.example.transport.serial.ComPort}.
@@ -48,7 +48,8 @@ public class HidPort {
             next.add(entry);
             if (entry.isKnown()) {
                 log.debug("HID known: {} path={}", entry.getDisplayLabel(), entry.getPath());
-            } else {
+            }
+            else {
                 log.trace("HID other: pid={} path={}", entry.getProductId(), entry.getPath());
             }
         }
@@ -58,7 +59,8 @@ public class HidPort {
             if (idx >= 0) {
                 activeIndex = idx;
                 activeDevice = devices.get(idx);
-            } else {
+            }
+            else {
                 activeIndex = -1;
                 activeDevice = null;
             }
@@ -72,7 +74,7 @@ public class HidPort {
 
     /**
      * @param knownOnly if true — only MultigasSense / MikroSense product ids
-     * @param typeFilter optional subtype; {@code null} or {@link Constants.SupportedHidDeviceType#UNKNOWN} = no subtype filter
+     * @param typeFilter подтип; {@code null} или UNKNOWN — без фильтра подтипа
      */
     public synchronized List<HidDeviceEntry> listDevices(boolean knownOnly,
                                                          Constants.SupportedHidDeviceType typeFilter) {
@@ -107,7 +109,8 @@ public class HidPort {
         int idx = indexOfPath(entry.getPath());
         if (idx >= 0) {
             setDevice(idx);
-        } else {
+        }
+        else {
             activeIndex = -1;
             activeDevice = entry;
         }

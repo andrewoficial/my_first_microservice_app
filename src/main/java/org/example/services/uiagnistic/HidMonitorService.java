@@ -1,14 +1,5 @@
 package org.example.services.uiagnistic;
 
-import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.example.core.utilites.Constants;
-import org.example.core.utilites.HexSequence;
-import org.example.transport.hid.HidDeviceEntry;
-import org.hid4java.HidDevice;
-import org.springframework.stereotype.Service;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -23,6 +14,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+
+import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.example.core.utilites.Constants;
+import org.example.core.utilites.HexSequence;
+import org.example.transport.hid.HidDeviceEntry;
+import org.hid4java.HidDevice;
+import org.springframework.stereotype.Service;
 
 /**
  * Ручной HID-монитор (HEX-команда → ответ) — общий сценарий для Swing-окна
@@ -41,6 +41,10 @@ import java.util.function.Consumer;
 @Slf4j
 @RequiredArgsConstructor
 public class HidMonitorService {
+    private static final int N_HF = 0xFF;
+    private static final int N_10 = 10;
+    private static final int N_16 = 16;
+    private static final int N_4 = 4;
 
     /** hid4java сам добавляет Report ID: максимум 63 байта payload. */
     public static final int PAYLOAD_SIZE = Constants.HidCommunication.HID_PACKET_SIZE - 1;
@@ -182,7 +186,8 @@ public class HidMonitorService {
         if (firstByteReportId) {
             reportId = raw[0];
             payload = Arrays.copyOfRange(raw, 1, raw.length);
-        } else {
+        }
+        else {
             reportId = parseReportId(reportIdText);
             payload = raw;
         }
@@ -212,7 +217,7 @@ public class HidMonitorService {
             lastMessage = "Отправка...";
         }
 
-        String reportText = String.format("%02X", reportId & 0xFF);
+        String reportText = String.format("%02X", reportId & N_HF);
         log.info("HID TX {}:{} report=0x{} bytes={} timeout={}ms firstByteReportId={} pad={}",
                 String.format("%04X", current.getVendorId()),
                 String.format("%04X", current.getProductId()),
@@ -269,28 +274,32 @@ public class HidMonitorService {
                 log.info("HID RX empty: written={} timeout={}ms", written, timeoutMs);
                 lastMessage = "Команда отправлена, ответа нет";
                 append("RX", "ответа нет (0 байт, записано " + written + ")");
-            } else {
+            }
+            else {
                 log.info("HID RX: {} packet(s), {} bytes", packets, response.length);
                 log.trace("HID RX payload: {}", HexSequence.format(response, response.length));
                 lastMessage = "Получено " + response.length + " байт";
                 append("RX", packets + " пакет(ов), " + response.length + " байт\n"
                         + HexSequence.format(response, response.length));
             }
-        } catch (Throwable error) {
+        }
+        catch (Throwable error) {
             lastError = describeError(error);
             lastMessage = "Ошибка обмена: " + error.getClass().getSimpleName();
             append("ERROR", "Ошибка обмена с HID-устройством\n" + lastError);
             log.error("HID exchange failed: report=0x{} bytes={} timeout={}ms",
                     reportText, outgoing.length, timeoutMs, error);
-        } finally {
+        }
+        finally {
             busy = false;
         }
     }
 
     private static void sleepQuiet() {
         try {
-            Thread.sleep(10);
-        } catch (InterruptedException e) {
+            Thread.sleep(N_10);
+        }
+        catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
     }
@@ -323,7 +332,8 @@ public class HidMonitorService {
         for (Consumer<Line> listener : lineListeners) {
             try {
                 listener.accept(line);
-            } catch (RuntimeException e) {
+            }
+            catch (RuntimeException e) {
                 log.debug("HID: слушатель журнала упал: {}", e.getMessage());
             }
         }
@@ -344,11 +354,12 @@ public class HidMonitorService {
         }
         int value;
         try {
-            value = Integer.parseInt(normalized, 16);
-        } catch (NumberFormatException e) {
+            value = Integer.parseInt(normalized, N_16);
+        }
+        catch (NumberFormatException e) {
             throw new IllegalArgumentException("Report ID должен быть HEX-числом от 00 до FF.");
         }
-        if (value < 0 || value > 0xFF) {
+        if (value < 0 || value > N_HF) {
             throw new IllegalArgumentException("Report ID должен быть от 00 до FF.");
         }
         return (byte) value;
@@ -358,7 +369,8 @@ public class HidMonitorService {
         int value;
         try {
             value = Integer.parseInt(text == null ? "" : text.trim());
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             throw new IllegalArgumentException("Таймаут должен быть целым числом миллисекунд.");
         }
         if (value < 1 || value > MAX_TIMEOUT_MS) {
@@ -371,7 +383,7 @@ public class HidMonitorService {
         StringBuilder text = new StringBuilder();
         Throwable current = rootCause(error);
         int depth = 0;
-        while (current != null && depth < 4) {
+        while (current != null && depth < N_4) {
             text.append(depth == 0 ? "Причина: " : "\n  Вызвано: ")
                     .append(current.getClass().getName());
             String message = current.getMessage();

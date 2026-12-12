@@ -1,13 +1,17 @@
 package org.example.services.pooling.behavior.algorythms.serial;
 
+import java.util.UUID;
+
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.protocols.device.SomeDevice;
 import org.example.protocols.owon.OWON_SPE3051;
-import java.util.UUID;
 
 @Slf4j
-public class OwonVoltSinusRule implements ComRule {
+public class OwonVoltSinusRule implements ComRule  {
+    private static final int N_HF = 0xFF;
+    private static final int N_100 = 100;
+
     @Getter
     private final String ruleId;
 
@@ -25,16 +29,19 @@ public class OwonVoltSinusRule implements ComRule {
     private double phase = 0;
 
     public OwonVoltSinusRule(
-            @RuleParameter(name = "Start Voltage", type = "FLOAT", min = 0, max = 24, description = "Initial voltage in volts")
+            @RuleParameter(name = "Start Voltage", type = "FLOAT", min = 0, max = 24,
+                description = "Initial voltage in volts")
             float start,
 
-            @RuleParameter(name = "End Voltage", type = "FLOAT", min = 0, max = 24, description = "Final voltage in volts")
+            @RuleParameter(name = "End Voltage", type = "FLOAT", min = 0, max = 24,
+                description = "Final voltage in volts")
             float end,
 
             @RuleParameter(name = "Step", type = "FLOAT", min = 0.01, max = 100, description = "Voltage step in volts")
             float step,
 
-            @RuleParameter(name = "Interval (ms)", type = "INT", min = 0, max = 10000, description = "Delay between voltage changes in ms")
+            @RuleParameter(name = "Interval (ms)", type = "INT", min = 0, max = 10000,
+                description = "Delay between voltage changes in ms")
             long delay,
 
             @RuleParameter(name = "Rule description", type = "STRING")
@@ -51,11 +58,11 @@ public class OwonVoltSinusRule implements ComRule {
         this.amplitude = (maxV - minV) / 2f;
         this.currentVoltage = average;
         this.ruleDescription = ruleDescription;
-        millisPrev = System.currentTimeMillis() - (delayMs * 100);
+        millisPrev = System.currentTimeMillis() - (delayMs * N_100);
         ruleId = UUID.randomUUID().toString();
         log.info("Created rule with id: " + ruleId);
     }
-    
+
     @Override
     public String generateCommand() {
         log.info("Run cmd generation ");
@@ -65,7 +72,7 @@ public class OwonVoltSinusRule implements ComRule {
         sb.append(String.format("%.2f", currentVoltage));
         byte[] strEnd = getTargetDevice().getStrEndian();
         for (byte b : strEnd) {
-            sb.append((char) (b & 0xFF));
+            sb.append((char) (b & N_HF));
         }
         if (amplitude != 0) {
             phase += (double) step / amplitude;
@@ -85,13 +92,10 @@ public class OwonVoltSinusRule implements ComRule {
 
     }
 
-
     @Override
     public RuleType getRuleType() {
         return null;
     }
-
-
 
     @Override
     public String getDescription() {
@@ -133,14 +137,13 @@ public class OwonVoltSinusRule implements ComRule {
         long now = System.currentTimeMillis();
         long delta = now - millisPrev;
 
-
         //log.info("delayMs: " + delayMs);
         //log.info("delta: " + delta);
         //log.info("now: " + now);
         //log.info("Is time for action: " + (delta > delayMs));
 
         boolean result = delta > delayMs;
-        if(result){
+        if (result) {
             millisPrev = System.currentTimeMillis();
         }
 

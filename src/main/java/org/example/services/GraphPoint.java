@@ -1,10 +1,10 @@
 package org.example.services;
 
-import org.example.services.pooling.answers.AnswerValues;
-import org.jfree.data.time.Millisecond;
-
 import java.time.ZoneId;
 import java.util.Date;
+
+import org.example.services.pooling.answers.AnswerValues;
+import org.jfree.data.time.Millisecond;
 
 public final class GraphPoint {
 

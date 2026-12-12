@@ -1,5 +1,22 @@
 package org.example.services;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.net.ConnectException;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
@@ -9,19 +26,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.net.ConnectException;
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 /**
  * Тесты PollingService — управления опросом (start/stop, pool delay, лог, команда, sendOnce).
  * AnyPoolService и ComDataCollector мокаются: реальные коллекторы открывают COM-порты.
@@ -29,6 +33,9 @@ import static org.mockito.Mockito.when;
  * и молчаливое поведение при отсутствии потока опроса.
  */
 public class PollingServiceTest {
+    private static final int N_333 = 333;
+    private static final int N_5 = 5;
+    private static final int N_500 = 500;
 
     private static final int CLIENT_ID = 1001;
 
@@ -59,15 +66,15 @@ public class PollingServiceTest {
     @DisplayName("startPolling: успех — errorMessage null, вызов передан в AnyPoolService как есть")
     public void startPollingSuccess() throws ConnectException {
         when(anyPoolService.createOrUpdateComDataCollector(
-                stateCollection, CLIENT_ID, 0, 1, true, false, 500)).thenReturn("ok");
+                stateCollection, CLIENT_ID, 0, 1, true, false, N_500)).thenReturn("ok");
 
         PollingService.StartSendResult result =
-                service.startPolling(CLIENT_ID, 0, 1, true, false, 500);
+                service.startPolling(CLIENT_ID, 0, 1, true, false, N_500);
 
         assertTrue(result.isSuccess());
         assertNull(result.getErrorMessage());
         verify(anyPoolService).createOrUpdateComDataCollector(
-                stateCollection, CLIENT_ID, 0, 1, true, false, 500);
+                stateCollection, CLIENT_ID, 0, 1, true, false, N_500);
     }
 
     @Test
@@ -78,7 +85,7 @@ public class PollingServiceTest {
                 .thenThrow(new ConnectException("порт занят другой программой"));
 
         PollingService.StartSendResult result =
-                service.startPolling(CLIENT_ID, 0, 0, true, false, 500);
+                service.startPolling(CLIENT_ID, 0, 0, true, false, N_500);
 
         assertFalse(result.isSuccess());
         assertTrue(result.getErrorMessage().contains("Ошибка начала отправки"));
@@ -94,9 +101,9 @@ public class PollingServiceTest {
     public void updatePoolDelayDelegates() {
         when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(collector);
 
-        service.updatePoolDelay(CLIENT_ID, 333);
+        service.updatePoolDelay(CLIENT_ID, N_333);
 
-        verify(collector).setPoolDelay(333);
+        verify(collector).setPoolDelay(N_333);
     }
 
     @Test
@@ -104,7 +111,7 @@ public class PollingServiceTest {
     public void updatePoolDelaySilentWithoutCollector() {
         when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(null);
 
-        assertDoesNotThrow(() -> service.updatePoolDelay(CLIENT_ID, 333));
+        assertDoesNotThrow(() -> service.updatePoolDelay(CLIENT_ID, N_333));
     }
 
     @Test
@@ -188,7 +195,7 @@ public class PollingServiceTest {
         when(anyPoolService.getComDataCollectors())
                 .thenReturn(new ArrayList<>(List.of(collector)));
 
-        assertNull(service.getCollector(5, 1));
+        assertNull(service.getCollector(N_5, 1));
     }
 
     @Test

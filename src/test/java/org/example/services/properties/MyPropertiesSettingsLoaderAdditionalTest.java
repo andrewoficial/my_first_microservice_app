@@ -1,13 +1,5 @@
 package org.example.services.properties;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.Properties;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -20,11 +12,34 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.Properties;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 /**
  * Characterization-тесты загрузчика настроек. Файловый handler всегда мок:
  * реальные config/*.properties не читаются и не перезаписываются.
  */
 class MyPropertiesSettingsLoaderAdditionalTest {
+    private static final double D_12_5 = 12.5;
+    private static final double D_1_5 = 1.5;
+    private static final double D_2_25 = 2.25;
+    private static final double D_3_5 = 3.5;
+    private static final double D_4_5 = 4.5;
+    private static final int N_3 = 3;
+    private static final int N_4 = 4;
+    private static final int N_42 = 42;
+    private static final int N_5 = 5;
+    private static final int N_6 = 6;
+    private static final int N_7 = 7;
+    private static final int N_8 = 8;
+    private static final int N_8080 = 8080;
+    private static final int N_9 = 9;
+
     private MyPropertiesFileHandler fileHandler;
     private Properties properties;
     private MyPropertiesSettingsLoader loader;
@@ -61,49 +76,49 @@ class MyPropertiesSettingsLoaderAdditionalTest {
     @Test
     @DisplayName("getInt: разбор числа, null-имя, добавление и восстановление повреждённого значения")
     void getInt() {
-        assertEquals(7, loader.getInt(null, 7));
+        assertEquals(N_7, loader.getInt(null, N_7));
         verify(fileHandler, never()).updateFileFromProperties(properties);
 
         properties.setProperty("port", "8080");
-        assertEquals(8080, loader.getInt("port", 1));
+        assertEquals(N_8080, loader.getInt("port", 1));
 
-        assertEquals(42, loader.getInt("missing", 42));
+        assertEquals(N_42, loader.getInt("missing", N_42));
         assertEquals("42", properties.getProperty("missing"));
         verify(fileHandler, times(1)).updateFileFromProperties(properties);
 
         // Hashtable не хранит null: не-String значение даёт containsKey=true и getProperty=null
         properties.put("nulled", new Object());
-        assertEquals(5, loader.getInt("nulled", 5));
+        assertEquals(N_5, loader.getInt("nulled", N_5));
         verify(fileHandler, times(2)).updateFileFromProperties(properties);
 
         properties.setProperty("bad", "abc");
-        assertEquals(9, loader.getInt("bad", 9));
+        assertEquals(N_9, loader.getInt("bad", N_9));
         assertEquals("9", properties.getProperty("bad"));
-        verify(fileHandler, times(3)).updateFileFromProperties(properties);
+        verify(fileHandler, times(N_3)).updateFileFromProperties(properties);
     }
 
     @Test
     @DisplayName("getDouble: parsing, null-имя, добавление и восстановление повреждённого значения")
     void getDouble() {
-        assertEquals(1.5, loader.getDouble(null, 1.5));
+        assertEquals(D_1_5, loader.getDouble(null, D_1_5));
         verify(fileHandler, never()).updateFileFromProperties(properties);
 
         properties.setProperty("scale", "12.5");
-        assertEquals(12.5, loader.getDouble("scale", 0.0));
+        assertEquals(D_12_5, loader.getDouble("scale", 0.0));
 
-        assertEquals(2.25, loader.getDouble("missing", 2.25));
+        assertEquals(D_2_25, loader.getDouble("missing", D_2_25));
         assertEquals("2.25", properties.getProperty("missing"));
         verify(fileHandler, times(1)).updateFileFromProperties(properties);
 
         // Hashtable не хранит null: не-String значение даёт containsKey=true и getProperty=null
         properties.put("nulled", new Object());
-        assertEquals(3.5, loader.getDouble("nulled", 3.5));
+        assertEquals(D_3_5, loader.getDouble("nulled", D_3_5));
         verify(fileHandler, times(2)).updateFileFromProperties(properties);
 
         properties.setProperty("bad", "abc");
-        assertEquals(4.5, loader.getDouble("bad", 4.5));
+        assertEquals(D_4_5, loader.getDouble("bad", D_4_5));
         assertEquals("4.5", properties.getProperty("bad"));
-        verify(fileHandler, times(3)).updateFileFromProperties(properties);
+        verify(fileHandler, times(N_3)).updateFileFromProperties(properties);
     }
 
     @Test
@@ -128,7 +143,7 @@ class MyPropertiesSettingsLoaderAdditionalTest {
         properties.setProperty("empty", "");
         assertEquals("d2", loader.getString("empty", "d2"));
         assertEquals("d2", properties.getProperty("empty"));
-        verify(fileHandler, times(3)).updateFileFromProperties(properties);
+        verify(fileHandler, times(N_3)).updateFileFromProperties(properties);
     }
 
     @Test
@@ -138,14 +153,14 @@ class MyPropertiesSettingsLoaderAdditionalTest {
         assertNull(loader.getStringArray(null, "x", 1));
         verify(fileHandler, never()).updateFileFromProperties(properties);
 
-        assertArrayEquals(new String[]{"d", "d", "d"}, loader.getStringArray("arr", "d", 3));
+        assertArrayEquals(new String[] {"d", "d", "d"}, loader.getStringArray("arr", "d", N_3));
         assertEquals("d, d, d", properties.getProperty("arr"));
         verify(fileHandler, times(1)).updateFileFromProperties(properties);
 
         properties.setProperty("arr", "a, b,c");
-        assertArrayEquals(new String[]{"a", "b,c"}, loader.getStringArray("arr", "d", 1));
+        assertArrayEquals(new String[] {"a", "b,c"}, loader.getStringArray("arr", "d", 1));
 
-        assertArrayEquals(new String[]{"", ""}, loader.getStringArray("nullDefault", null, 2));
+        assertArrayEquals(new String[] {"", ""}, loader.getStringArray("nullDefault", null, 2));
         assertEquals(", ", properties.getProperty("nullDefault"));
 
         // Hashtable не хранит null: не-String значение даёт containsKey=true и getProperty=null
@@ -158,7 +173,7 @@ class MyPropertiesSettingsLoaderAdditionalTest {
     void getStringArrayPadsLiteralToMinSize() {
         properties.setProperty("arr", "a");
 
-        assertArrayEquals(new String[]{"a", "", ""}, loader.getStringArray("arr", "", 3));
+        assertArrayEquals(new String[] {"a", "", ""}, loader.getStringArray("arr", "", N_3));
         verify(fileHandler, never()).updateFileFromProperties(properties);
     }
 
@@ -167,7 +182,7 @@ class MyPropertiesSettingsLoaderAdditionalTest {
     void getStringArrayPadsStoredToMinSize() {
         when(fileHandler.loadArray("arr")).thenReturn(Optional.of(List.of("x")));
 
-        assertArrayEquals(new String[]{"x", "d"}, loader.getStringArray("arr", "d", 2));
+        assertArrayEquals(new String[] {"x", "d"}, loader.getStringArray("arr", "d", 2));
     }
 
     @Test
@@ -181,14 +196,14 @@ class MyPropertiesSettingsLoaderAdditionalTest {
     @Test
     @DisplayName("getIntegerArray: создание default-массива пишет файл дважды; null-default превращается в 0")
     void getIntegerArrayCreatesDefaults() {
-        assertArrayEquals(new Integer[]{7, 7}, loader.getIntegerArray("ints", 7, 2));
+        assertArrayEquals(new Integer[] {N_7, N_7}, loader.getIntegerArray("ints", N_7, 2));
         assertEquals("7, 7", properties.getProperty("ints"));
         // createDefaultArray сохраняет массив, затем saveIntegerArray сохраняет его ещё раз
         verify(fileHandler, times(2)).updateFileFromProperties(properties);
 
-        assertArrayEquals(new Integer[]{0, 0}, loader.getIntegerArray("other", null, 2));
+        assertArrayEquals(new Integer[] {0, 0}, loader.getIntegerArray("other", null, 2));
         assertEquals("0, 0", properties.getProperty("other"));
-        verify(fileHandler, times(4)).updateFileFromProperties(properties);
+        verify(fileHandler, times(N_4)).updateFileFromProperties(properties);
     }
 
     @Test
@@ -196,7 +211,7 @@ class MyPropertiesSettingsLoaderAdditionalTest {
     void getIntegerArrayReplacesBadElements() {
         properties.setProperty("ints", "1, bad, 3");
 
-        assertArrayEquals(new Integer[]{1, 8, 3}, loader.getIntegerArray("ints", 8, 1));
+        assertArrayEquals(new Integer[] {1, N_8, N_3}, loader.getIntegerArray("ints", N_8, 1));
         assertEquals("1, 8, 3", properties.getProperty("ints"));
         verify(fileHandler, times(1)).updateFileFromProperties(properties);
     }
@@ -206,7 +221,7 @@ class MyPropertiesSettingsLoaderAdditionalTest {
     void getIntegerArrayPadsToMinSize() {
         properties.setProperty("ints", "1");
 
-        assertArrayEquals(new Integer[]{1, 4, 4}, loader.getIntegerArray("ints", 4, 3));
+        assertArrayEquals(new Integer[] {1, N_4, N_4}, loader.getIntegerArray("ints", N_4, N_3));
         assertEquals("1, 4, 4", properties.getProperty("ints"));
         verify(fileHandler, times(1)).updateFileFromProperties(properties);
     }
@@ -230,12 +245,12 @@ class MyPropertiesSettingsLoaderAdditionalTest {
         loader.setBoolean("flag", false);
         assertEquals("false", properties.getProperty("flag"));
 
-        loader.setInt("port", 8080);
+        loader.setInt("port", N_8080);
         assertEquals("8080", properties.getProperty("port"));
 
-        loader.saveIntegerArray("ids", new Integer[]{1, 2, 3});
+        loader.saveIntegerArray("ids", new Integer[] {1, 2, N_3});
         assertEquals("1, 2, 3", properties.getProperty("ids"));
-        verify(fileHandler, times(6)).updateFileFromProperties(properties);
+        verify(fileHandler, times(N_6)).updateFileFromProperties(properties);
     }
 
     @Test
@@ -245,7 +260,7 @@ class MyPropertiesSettingsLoaderAdditionalTest {
 
         loader.setStringArray("arr", withNulls, true);
         assertEquals("a, , b", properties.getProperty("arr"));
-        assertArrayEquals(new String[]{"a", null, "b"}, withNulls, "исходный массив не меняется");
+        assertArrayEquals(new String[] {"a", null, "b"}, withNulls, "исходный массив не меняется");
 
         loader.setStringArray("arr", withNulls, false);
         assertEquals("a, null, b", properties.getProperty("arr"));

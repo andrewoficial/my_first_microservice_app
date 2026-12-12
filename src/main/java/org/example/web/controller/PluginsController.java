@@ -1,8 +1,13 @@
 package org.example.web.controller;
 
+import java.io.IOException;
+import java.util.Map;
+
 import lombok.RequiredArgsConstructor;
 import org.example.web.service.PluginsWebService;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -10,13 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.io.IOException;
-import java.util.Map;
 
 /**
  * Web-аналог окна «Плагины»: список jar из папки plugins, состояние и
@@ -58,7 +57,8 @@ public class PluginsController {
         String saved;
         try {
             saved = pluginsWebService.upload(file.getInputStream(), file.getOriginalFilename());
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        }
+        catch (IllegalArgumentException | IllegalStateException e) {
             throw badRequest(e.getMessage());
         }
         return Map.of("saved", true, "fileName", saved);

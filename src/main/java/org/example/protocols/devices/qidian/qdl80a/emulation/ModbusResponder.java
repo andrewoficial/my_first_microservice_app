@@ -1,11 +1,13 @@
 package org.example.protocols.devices.qidian.qdl80a.emulation;
 
-import lombok.extern.slf4j.Slf4j;
+import static org.example.core.utilites.LittleEndianUtils.bytesToHex;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import static org.example.core.utilites.LittleEndianUtils.bytesToHex;
+
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class ModbusResponder {
@@ -111,7 +113,8 @@ public class ModbusResponder {
                 int bits = Float.floatToIntBits(fval);
                 if (regAddr == 0x0016) {
                     response.putShort((short) (bits >>> 16)); // high word (AB)
-                } else {
+                }
+                else {
                     response.putShort((short) (bits & 0xFFFF)); // low word (CD)
                 }
                 continue;
@@ -217,20 +220,25 @@ public class ModbusResponder {
                 if (value < 1 || value > 255) return buildExceptionResponse(request[0], request[1], 0x03);
                 address = value;
                 registers.put(regAddr, (short) value);
-            } else if (regAddr == 0x0001) {
+            }
+            else if (regAddr == 0x0001) {
                 if (value < 0 || value > 7) return buildExceptionResponse(request[0], request[1], 0x03);
                 baudRateCode = value;
                 registers.put(regAddr, (short) value);
-            } else if (regAddr == 0x000C) {
+            }
+            else if (regAddr == 0x000C) {
                 zeroOffset = value;
                 registers.put(regAddr, (short) value);
-            } else if (regAddr == 0x0025) {
+            }
+            else if (regAddr == 0x0025) {
                 if (value < 0 || value > 2) return buildExceptionResponse(request[0], request[1], 0x03);
                 parity = value;
                 registers.put(regAddr, (short) value);
-            } else if (regAddr == 0x000F || regAddr == 0x0010) {
+            }
+            else if (regAddr == 0x000F || regAddr == 0x0010) {
                 // игнорируем (save/restore обрабатываются отдельно)
-            } else {
+            }
+            else {
                 // 0x0002, 0x0003, 0x0004, 0x0005, 0x0006 и всё остальное — illegal address
                 return buildExceptionResponse(request[0], request[1], 0x02);
             }
@@ -284,7 +292,8 @@ public class ModbusResponder {
             for (int i = 0; i < 8; i++) {
                 if ((crc & 0x0001) != 0) {
                     crc = (crc >> 1) ^ 0xA001;
-                } else {
+                }
+                else {
                     crc >>= 1;
                 }
             }

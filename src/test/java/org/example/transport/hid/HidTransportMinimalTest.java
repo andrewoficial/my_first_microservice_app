@@ -1,13 +1,7 @@
 package org.example.transport.hid;
 
-import org.example.core.utilites.Constants;
-import org.hid4java.HidDevice;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Field;
-import java.util.List;
-
+import static org.example.core.utilites.Constants.HidCommunication.MIKROSENSE_TARGET_PRODUCT_ID;
+import static org.example.core.utilites.Constants.HidCommunication.MULTIGASSENSE_TARGET_PRODUCT_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -18,16 +12,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.lang.reflect.Field;
+import java.util.List;
+
+import org.example.core.utilites.Constants;
+import org.hid4java.HidDevice;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 /**
  * Минимальная страховочная сетка HID-транспорта: только чистые данные и guard'ы,
  * без обращения к нативному hidapi (мастер-выключатель уже проверен в HidDeviceScannerTest).
  */
 class HidTransportMinimalTest {
+    private static final int VENDOR_ID = 0x1234;
+    private static final int ABSENT_INDEX = 42;
 
     private static HidDeviceEntry entry(int productId, String path, String serialNumber) {
         HidDevice device = mock(HidDevice.class);
         when(device.getProductId()).thenReturn(productId);
-        when(device.getVendorId()).thenReturn(0x1234);
+        when(device.getVendorId()).thenReturn(VENDOR_ID);
         when(device.getPath()).thenReturn(path);
         when(device.getSerialNumber()).thenReturn(serialNumber);
         return new HidDeviceEntry(device);
@@ -49,20 +53,22 @@ class HidTransportMinimalTest {
     @Test
     @DisplayName("HidDeviceEntry: классификация productId по константам Multigas")
     void entryClassifiesKnownProductIds() {
-        assertEquals(Constants.SupportedHidDeviceType.MULTIGASSENSE, HidDeviceEntry.classifyProductId(53456));
-        assertEquals(Constants.SupportedHidDeviceType.MIKROSENSE, HidDeviceEntry.classifyProductId(22356));
+        assertEquals(Constants.SupportedHidDeviceType.MULTIGASSENSE,
+                HidDeviceEntry.classifyProductId(MULTIGASSENSE_TARGET_PRODUCT_ID));
+        assertEquals(Constants.SupportedHidDeviceType.MIKROSENSE,
+                HidDeviceEntry.classifyProductId(MIKROSENSE_TARGET_PRODUCT_ID));
         assertEquals(Constants.SupportedHidDeviceType.UNKNOWN, HidDeviceEntry.classifyProductId(1));
 
-        assertTrue(entry(53456, "p1", null).isKnown());
-        assertTrue(entry(22356, "p2", null).isKnown());
+        assertTrue(entry(MULTIGASSENSE_TARGET_PRODUCT_ID, "p1", null).isKnown());
+        assertTrue(entry(MIKROSENSE_TARGET_PRODUCT_ID, "p2", null).isKnown());
         assertFalse(entry(1, "p3", null).isKnown());
     }
 
     @Test
     @DisplayName("HidDeviceEntry: displayLabel — серийник, короткий путь или vid/pid")
     void entryDisplayLabel() {
-        assertEquals("MGS SN-1", entry(53456, "/dev/hidraw0", "SN-1").getDisplayLabel());
-        assertEquals("MKRS hidraw0", entry(22356, "/dev/hidraw0", "").getDisplayLabel());
+        assertEquals("MGS SN-1", entry(MULTIGASSENSE_TARGET_PRODUCT_ID, "/dev/hidraw0", "SN-1").getDisplayLabel());
+        assertEquals("MKRS hidraw0", entry(MIKROSENSE_TARGET_PRODUCT_ID, "/dev/hidraw0", "").getDisplayLabel());
         assertEquals("HID vid=0x1234 pid=0x0001 ?",
                 entry(1, null, null).getDisplayLabel());
     }
@@ -73,9 +79,9 @@ class HidTransportMinimalTest {
         NullPointerException ex = assertThrows(NullPointerException.class, () -> new HidDeviceEntry(null));
         assertEquals("device", ex.getMessage());
 
-        HidDeviceEntry first = entry(53456, "path-A", "SN");
-        HidDeviceEntry second = entry(22356, "path-A", null);
-        HidDeviceEntry other = entry(53456, "path-B", "SN");
+        HidDeviceEntry first = entry(MULTIGASSENSE_TARGET_PRODUCT_ID, "path-A", "SN");
+        HidDeviceEntry second = entry(MIKROSENSE_TARGET_PRODUCT_ID, "path-A", null);
+        HidDeviceEntry other = entry(MULTIGASSENSE_TARGET_PRODUCT_ID, "path-B", "SN");
 
         assertEquals(first, second);
         assertEquals(first.hashCode(), second.hashCode());
@@ -97,7 +103,7 @@ class HidTransportMinimalTest {
         assertNull(port.getActiveDevice());
 
         port.setDevice(-1);
-        port.setDevice(42);
+        port.setDevice(ABSENT_INDEX);
         port.setDevice((HidDeviceEntry) null);
         assertNull(port.getActiveDevice());
         assertEquals(-1, port.getActiveIndex());
@@ -115,8 +121,8 @@ class HidTransportMinimalTest {
     @DisplayName("HidPort: фильтры списка и выбор по индексу (инъекция кэша без scanAllHidDevices)")
     void portFiltersAndSetByIndex() throws Exception {
         HidPort port = new HidPort();
-        HidDeviceEntry mgs = entry(53456, "mgs", "SN1");
-        HidDeviceEntry mkrs = entry(22356, "mkrs", "SN2");
+        HidDeviceEntry mgs = entry(MULTIGASSENSE_TARGET_PRODUCT_ID, "mgs", "SN1");
+        HidDeviceEntry mkrs = entry(MIKROSENSE_TARGET_PRODUCT_ID, "mkrs", "SN2");
         HidDeviceEntry unknown = entry(1, "other", null);
 
         Field devices = HidPort.class.getDeclaredField("devices");

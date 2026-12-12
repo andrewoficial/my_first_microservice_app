@@ -1,15 +1,15 @@
 package org.example.web.config.myUserDetails;
 
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.stream.Collectors;
+
 import org.example.web.entity.MyUser;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.stream.Collectors;
 
 /**
  * Представляет пользователя в системе безопасности Spring.
@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 @Profile("srv-offline")
 public class MyUserDetailsOffline implements UserDetails {
     private MyUser user;
-    public MyUserDetailsOffline(MyUser user){
+    public MyUserDetailsOffline(MyUser user) {
         System.out.println("MyUserDetailsOffline");
         this.user = user;
     }

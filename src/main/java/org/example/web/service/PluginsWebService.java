@@ -1,5 +1,11 @@
 package org.example.web.service;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.example.plugins.FilePluginStateStore;
 import org.example.plugins.PluginFolderScanner;
 import org.example.plugins.PluginListing;
@@ -7,12 +13,6 @@ import org.example.plugins.PluginManager;
 import org.example.plugins.PluginStateStore;
 import org.example.services.SettingsService;
 import org.springframework.stereotype.Service;
-
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Веб-обвязка над {@link PluginManager} для страницы «Плагины».

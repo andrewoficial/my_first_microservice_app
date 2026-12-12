@@ -6,7 +6,7 @@ package org.example.protocols.device;
  * rather than ASCII-encoded commands, typically in industrial protocols like Modbus RTU.
  *
  * <p>Implementing this interface allows a device to receive raw byte arrays
- * representing low-level protocol frames, enabling direct control over the 
+ * representing low-level protocol frames, enabling direct control over the
  * communication layer for custom or proprietary protocols.</p>
  *
  */

@@ -749,7 +749,7 @@ public class JmenuFile {
             public void actionPerformed(ActionEvent arg0) {
                 try {
                     ManifestPilotFrame frame = new ManifestPilotFrame(
-                            java.nio.file.Path.of("plugins", "bks"));
+                            java.nio.file.Path.of("plugins", "bkm"));
                     frame.setVisible(true);
                 }
                 catch (Exception e) {
@@ -979,7 +979,14 @@ public class JmenuFile {
         stuControl.addActionListener(e -> {
             System.out.println("STU MCPS Control Panel");
             spbStuMcpsMain mcpsPanel = new spbStuMcpsMain();
-            JFrame frame = new JFrame("STU:mcps — Панель управления");
+            // без shutdown() при закрытии таймеры панели не дают JVM завершиться
+            JFrame frame = new JFrame("STU:mcps — Панель управления") {
+                @Override
+                public void dispose() {
+                    mcpsPanel.shutdown();
+                    super.dispose();
+                }
+            };
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.setContentPane(mcpsPanel.getMainPanel());
             frame.pack();
@@ -1005,7 +1012,13 @@ public class JmenuFile {
         qdControl.addActionListener(e -> {
             System.out.println("QDL80A Control Panel");
             Qdl80aMain qdl80aPanel = new Qdl80aMain();
-            JFrame frame = new JFrame("Qidian:qdl80a — Панель управления");
+            JFrame frame = new JFrame("Qidian:qdl80a — Панель управления") {
+            @Override
+            public void dispose() {
+                qdl80aPanel.shutdown();
+                super.dispose();
+            }
+        };
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.setContentPane(qdl80aPanel.getMainPanel());
             frame.pack();
@@ -1031,7 +1044,13 @@ public class JmenuFile {
         edControl.addActionListener(e -> {
             System.out.println("Edwards TIC Control Panel");
             d39730880Main edwardsPanel = new d39730880Main();
-            JFrame frame = new JFrame("Edwards:D39730880 — Панель управления");
+            JFrame frame = new JFrame("Edwards:D39730880 — Панель управления") {
+            @Override
+            public void dispose() {
+                edwardsPanel.shutdown();
+                super.dispose();
+            }
+        };
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.setContentPane(edwardsPanel.getMainPanel());
             frame.pack();
@@ -1057,7 +1076,13 @@ public class JmenuFile {
         feeControl.addActionListener(e -> {
             System.out.println("Arduino FeeBoard Control Panel");
             FeeBoardMain panel = new FeeBoardMain();
-            JFrame frame = new JFrame("Arduino:FeeBoard — Панель управления");
+            JFrame frame = new JFrame("Arduino:FeeBoard — Панель управления") {
+            @Override
+            public void dispose() {
+                panel.shutdown();
+                super.dispose();
+            }
+        };
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.setContentPane(panel.getMainPanel());
             frame.pack();
@@ -1110,7 +1135,13 @@ public class JmenuFile {
         binderControl.addActionListener(e -> {
             System.out.println("Binder Camera (TCP) Control Panel");
             BinderControlPanel binderPanel = new BinderControlPanel();
-            JFrame frame = new JFrame("Binder:Camera (TCP) — Панель управления");
+            JFrame frame = new JFrame("Binder:Camera (TCP) — Панель управления") {
+            @Override
+            public void dispose() {
+                binderPanel.shutdown();
+                super.dispose();
+            }
+        };
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.setContentPane(binderPanel.getMainPanel());
             frame.pack();
@@ -1138,7 +1169,13 @@ public class JmenuFile {
         testaControl.addActionListener(e -> {
             System.out.println("Testa Control Panel");
             TestaControlPanel panel = new TestaControlPanel();
-            JFrame frame = new JFrame("Testa — Панель управления (UDP)");
+            JFrame frame = new JFrame("Testa — Панель управления (UDP)") {
+            @Override
+            public void dispose() {
+                panel.shutdown();
+                super.dispose();
+            }
+        };
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.setContentPane(panel.getMainPanel());
             frame.pack();
@@ -1155,7 +1192,14 @@ public class JmenuFile {
         bkm4Control.addActionListener(e -> {
             System.out.println("BKM-4 Control Panel");
             Bkm4Main bkm4Panel = new Bkm4Main();
-            JFrame frame = new JFrame("БКМ-4 — Панель управления");
+            // dispose → shutdown: освобождаем COM-порт при закрытии окна
+            JFrame frame = new JFrame("БКМ-4 — Панель управления") {
+                @Override
+                public void dispose() {
+                    bkm4Panel.shutdown();
+                    super.dispose();
+                }
+            };
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.setContentPane(bkm4Panel.getMainPanel());
             frame.pack();
@@ -1357,7 +1401,13 @@ public class JmenuFile {
         kantserControl.addActionListener(e -> {
             System.out.println("ESP32 Kantser BLE Emu Control Panel");
             KantserBleMain panel = new KantserBleMain();
-            JFrame frame = new JFrame("ESP32:KantserBLE — Панель управления");
+            JFrame frame = new JFrame("ESP32:KantserBLE — Панель управления") {
+            @Override
+            public void dispose() {
+                panel.shutdown();
+                super.dispose();
+            }
+        };
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.setContentPane(panel.getMainPanel());
             frame.pack();

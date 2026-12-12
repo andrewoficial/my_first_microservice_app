@@ -46,6 +46,29 @@
       `getAutoConnectCheckBox()`, `getScanTimeField()`,
       `getTypicalParamsButton()`) — привязаны к сценариям MainWindow ✅ (протокол — общая модель, опрос/лог — зеркала, добавить/удалить — addTab/removeTab, стандартные параметры, время скана из поля).
 
+## [R1] Зависание при закрытии панелей (найдено 2026-12-11)
+
+- [x] **STU MCPS панель управления** — окно не звало `mcpsPanel.shutdown()`:
+      Swing-таймеры (монитор очереди 200 мс) не давали JVM завершиться
+      после закрытия → «зависание» (воспроизведено на БКМ/STU сессии,
+      exit 130). Фикс: dispose() → shutdown().
+- [x] Пилот манифеста — repeat-таймер «Авто» тоже держал JVM; фикс:
+      dispose() → stop таймеров + link.close().
+- [x] **Аудит всех окон и потоков** ✅ 2026-12-11 (статический обход
+      new Thread/Executors/Timer/openPort по всему src/main):
+      панели управления — dispose → shutdown (qdl80a, edwards, feeboard,
+      kantser, binder, testa; boto800 — свой windowClosing); shutdown()
+      добавлен в FeeBoardMain/MipexEmuMain/KantserBleMain/BinderControlPanel/
+      TestaControlPanel; эмуль-окна — dispose-override уже были.
+      Edwards-панели: stopAutoRefresh не гасил не-daemon scheduler → hang
+      (shutdownNow + пересоздание). Qdl80a эмуль: анонимный repaint-таймер
+      50 мс не останавливался → hang (поле + stop). Автоответчики
+      (AutoResponder/DpsEmulator/Old): listener-потоки → setDaemon(true).
+      Ложные тревоги: ComPort (только список), MainWindow (сознательный
+      не-daemon + System.exit(0)), BleLink/BleTransportService (daemon;
+      свап сервисов без shutdown — улучшение, не hang), ServerSettingsPanel
+      (java.util.Timer daemon), Simulator/100-точечный поток (ограничен).
+
 ## [R1/R4] Утилиты (остаток)
 
 - [ ] **Расходомер ACU10FD-MM — сверка на живом приборе**. Страница `/acu` и
@@ -57,6 +80,11 @@
       `CurveDeviceCommanderCharacterizationTest` остаётся как страховка).
 
 ## [R2] Внешние плагины — архитектура переосмыслена 2026-12-10
+
+> **Регламент сборки для агентов:** таргетные прогоны тестов —
+> `mvn -o verify "-Dtest=ИмяТеста" -Djacoco.skip=true -Dcheckstyle.skip=true`
+> (jacoco-check на пакет `services/utilites` требует полного прогона и на
+> таргетных падает — это не баг). Полная проверка: `mvn -o verify`.
 
 > **ТЗ: [architecture/plugin-manifest.md](architecture/plugin-manifest.md)**.
 > Плагин = папка с манифестом (YAML), а не jar: транспорт, команды (текстовые

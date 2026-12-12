@@ -1,22 +1,16 @@
 package org.example.web.service.myUserDetailService;
 
 //import org.example.services.utilites.SpringLoader;
+import java.util.Optional;
+
 import lombok.extern.slf4j.Slf4j;
 import org.example.web.config.myUserDetails.MyUserDetails;
 import org.example.web.entity.MyUser;
 import org.example.web.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.env.Environment;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.stereotype.Service;
-
-import java.util.Optional;
 
 @Profile({ "srv-offline", "srv-online" })
 @Slf4j
