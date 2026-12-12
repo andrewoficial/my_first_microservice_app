@@ -1,10 +1,5 @@
 package org.example.services;
 
-import org.example.services.properties.MyProperties;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -14,6 +9,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.example.services.properties.MyProperties;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 /**
  * Тесты SettingsService — сервисного сценария окна настроек.
  *
@@ -22,6 +22,10 @@ import static org.mockito.Mockito.when;
  * блоки логов не перезаписывают свои вложенные настройки.</p>
  */
 public class SettingsServiceTest {
+    private static final int N_100 = 100;
+    private static final int N_1000 = 1000;
+    private static final int N_150 = 150;
+    private static final int N_3000 = 3000;
 
     private MyProperties properties;
     private SettingsService service;
@@ -138,8 +142,8 @@ public class SettingsServiceTest {
         service.savePollingSettings(false, "100", "1000");
 
         verify(properties).setNeedSyncSavingAnswer(false);
-        verify(properties, never()).setSyncSavingAnswerTimerLimitMS(100);
-        verify(properties, never()).setSyncSavingAnswerWindowMS(1000);
+        verify(properties, never()).setSyncSavingAnswerTimerLimitMS(N_100);
+        verify(properties, never()).setSyncSavingAnswerWindowMS(N_1000);
     }
 
     @Test
@@ -147,11 +151,11 @@ public class SettingsServiceTest {
     public void savePollingSettingsValid() {
         SettingsService.PollingSettings saved = service.savePollingSettings(true, " 150 ", "3000");
 
-        assertEquals(150, saved.allowedDeltaMs());
-        assertEquals(3000, saved.windowMs());
+        assertEquals(N_150, saved.allowedDeltaMs());
+        assertEquals(N_3000, saved.windowMs());
         verify(properties).setNeedSyncSavingAnswer(true);
-        verify(properties).setSyncSavingAnswerTimerLimitMS(150);
-        verify(properties).setSyncSavingAnswerWindowMS(3000);
+        verify(properties).setSyncSavingAnswerTimerLimitMS(N_150);
+        verify(properties).setSyncSavingAnswerWindowMS(N_3000);
     }
 
     @Test

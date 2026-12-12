@@ -1,9 +1,5 @@
 package org.example.protocols.devices.testa.emulation;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.ethernet.testa.TestaCommands;
-import org.example.protocols.devices.emulation.EmulatorCommandLog;
-
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -11,6 +7,10 @@ import java.net.SocketException;
 import java.net.UnknownHostException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.devices.emulation.EmulatorCommandLog;
+import org.example.protocols.ethernet.testa.TestaCommands;
 
 /**
  * UDP-сервер, имитирующий климатическую камеру Testa.
@@ -62,7 +62,8 @@ public class TestaServerService {
             DatagramSocket s = new DatagramSocket(listenPort);
             s.setBroadcast(true);
             socket = s;
-        } catch (SocketException e) {
+        }
+        catch (SocketException e) {
             log.error("Testa emu: bind fail on {}", listenPort, e);
             fireLog("Не удалось открыть порт " + listenPort + ": " + e.getMessage());
             return false;
@@ -73,7 +74,8 @@ public class TestaServerService {
             // локального теста — на loopback.
             broadcastAddr = InetAddress.getByName(BROADCAST_ADDR);
             loopbackAddr = InetAddress.getLoopbackAddress();
-        } catch (UnknownHostException e) {
+        }
+        catch (UnknownHostException e) {
             log.error("Testa emu: resolve fail", e);
             fireLog("Не удалось разрешить адрес рассылки: " + e.getMessage());
             broadcastAddr = null;
@@ -139,7 +141,8 @@ public class TestaServerService {
                             + String.format(java.util.Locale.US, "%.2f", t) + " °C");
                     sendAck((byte) 0x02);
                     sendStatusTo(clientAddr);
-                } else if (isButtonCommand(data)) {
+                }
+                else if (isButtonCommand(data)) {
                     int op = data[4] & 0xFF;
                     fireLog("   Команда(кнопка) op=0x" + String.format("%02X", op)
                             + " param=" + parseButtonParam(data));
@@ -148,21 +151,25 @@ public class TestaServerService {
                         emulator.setRunning(false);
                         fireLog("   Стоп → состояние «остановлен»");
                         if (commandLog != null) commandLog.command("стоп");
-                    } else if (op == 0x66) {
+                    }
+                    else if (op == 0x66) {
                         boolean on = parseButtonParam(data) != 0;
                         emulator.setLight(on);
                         fireLog("   Подсветка → " + (on ? "вкл" : "выкл"));
                         if (commandLog != null) commandLog.command(on ? "подсветка вкл" : "подсветка выкл");
                     }
-                } else if (isProgramDatagram(data)) {
+                }
+                else if (isProgramDatagram(data)) {
                     emulator.setRunning(true);
                     fireLog("   Программа (заголовок 77 55 33 88), длина " + data.length + " (игнор)");
                     if (commandLog != null) commandLog.command("старт (программа)");
                     sendAck((byte) 0x02);
-                } else {
+                }
+                else {
                     fireLog("   Неизвестная датаграмма (игнор)");
                 }
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 if (running) {
                     log.warn("Testa emu recv error", e);
                 }
@@ -175,7 +182,8 @@ public class TestaServerService {
         while (running) {
             try {
                 Thread.sleep(STATUS_PERIOD_MS);
-            } catch (InterruptedException e) {
+            }
+            catch (InterruptedException e) {
                 break;
             }
             if (!running) {
@@ -187,7 +195,8 @@ public class TestaServerService {
             InetAddress target = clientAddr;
             if (target != null) {
                 sendStatusTo(target);
-            } else {
+            }
+            else {
                 if (broadcastAddr != null) {
                     sendStatusTo(broadcastAddr);
                 }
@@ -208,7 +217,8 @@ public class TestaServerService {
             byte[] data;
             if (emulator.isManualFrameEnabled()) {
                 data = emulator.getManualFrame();
-            } else {
+            }
+            else {
                 data = TestaCommands.buildStatusDatagram(
                         emulator.getActual(), emulator.getSetpoint(),
                         emulator.getHumidityCurrent(), emulator.getHumiditySet(),
@@ -217,7 +227,8 @@ public class TestaServerService {
             DatagramPacket pkt = new DatagramPacket(data, data.length, addr, REPLY_PORT);
             s.send(pkt);
             fireLog("TX (UDP) → " + addr + ":" + REPLY_PORT + ": " + TestaCommands.toHex(data));
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("Testa emu send status error", e);
         }
     }
@@ -236,7 +247,8 @@ public class TestaServerService {
             DatagramPacket pkt = new DatagramPacket(data, data.length, clientAddr, REPLY_PORT);
             s.send(pkt);
             fireLog("TX ACK → " + clientAddr + ":" + REPLY_PORT + ": " + TestaCommands.toHex(data));
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("Testa emu send ack error", e);
         }
     }
@@ -284,7 +296,8 @@ public class TestaServerService {
         for (Consumer<String> l : logListeners) {
             try {
                 l.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -293,7 +306,8 @@ public class TestaServerService {
         for (Consumer<Boolean> l : runningListeners) {
             try {
                 l.accept(on);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }

@@ -1,13 +1,14 @@
 package org.example.protocols.qdl80a;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.utilites.MyUtilities;
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class Qdl80aCommunicationService {
@@ -39,7 +40,8 @@ public class Qdl80aCommunicationService {
             startReader();
             log.info("Port " + portName + " opened at " + baudRate);
             return true;
-        } else {
+        }
+        else {
             log.error("Failed to open port " + portName);
             return false;
         }
@@ -51,7 +53,8 @@ public class Qdl80aCommunicationService {
             try {
                 readerThread.interrupt();
                 readerThread.join(1000);
-            } catch (InterruptedException ignored) {}
+            }
+            catch (InterruptedException ignored) {}
         }
         if (port != null && port.isOpen()) {
             port.closePort();
@@ -86,14 +89,16 @@ public class Qdl80aCommunicationService {
                             processBuffer(packetStartTime);
                             collecting = false;
                         }
-                    } else {
+                    }
+                    else {
                         // Если таймаут и мы собирали пакет, и с последнего байта прошло больше 50 мс
                         if (collecting && (now - packetStartTime > READ_TIMEOUT_MS * 2)) {
                             processBuffer(packetStartTime);
                             collecting = false;
                         }
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     log.error("Error reading from port", e);
                 }
             }
@@ -119,7 +124,8 @@ public class Qdl80aCommunicationService {
             for (Consumer<byte[]> listener : listeners) {
                 listener.accept(frame);
             }
-        } else {
+        }
+        else {
             log.warn("Неполный пакет (" + data.length + "): " + bytesToHex(data));
         }
     }
@@ -135,7 +141,8 @@ public class Qdl80aCommunicationService {
         short calcCRC = Qdl80aCommandRegistry.calculateCRC(data);
         if (calcCRC == receivedCRC) {
             log.info(bytesToHex(packet) + " CRC OK");
-        } else {
+        }
+        else {
             log.warn(bytesToHex(packet) + " CRC err: получено 0x" + String.format("%04X", receivedCRC) + ", ожидалось 0x" + String.format("%04X", calcCRC));
         }
     }
@@ -149,10 +156,12 @@ public class Qdl80aCommunicationService {
             int totalLen = 3 + byteCount + 2;
             if (data.length >= totalLen) return totalLen;
             else return 0;
-        } else if (function == 0x06) {
+        }
+        else if (function == 0x06) {
             if (data.length >= 8) return 8;
             else return 0;
-        } else if ((function & 0x80) != 0) {
+        }
+        else if ((function & 0x80) != 0) {
             if (data.length >= 5) return 5;
             else return 0;
         }
@@ -182,7 +191,8 @@ public class Qdl80aCommunicationService {
         log.info("Отправка: " + MyUtilities.bytesToHexString(data));
         if (port != null && port.isOpen()) {
             port.writeBytes(data, data.length);
-        } else {
+        }
+        else {
             log.warn("Port is not open, cannot send request");
         }
     }

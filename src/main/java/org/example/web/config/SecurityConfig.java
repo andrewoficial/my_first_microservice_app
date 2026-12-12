@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -17,7 +18,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Profile({ "srv-offline", "srv-online" })
@@ -32,14 +32,14 @@ public class SecurityConfig {
 
     @Profile("srv-offline")
     @Bean
-    public UserDetailsService userDetailsServiceOffline (UserRepository repository){
+    public UserDetailsService userDetailsServiceOffline(UserRepository repository) {
         System.out.println("Try find MyUserDetailService in userDetailsServiceOffline");
         return new MyUserDetailServiceOffline(repository);
     }
 
     @Profile("srv-online")
     @Bean
-    public UserDetailsService userDetailsServiceProduction (UserRepository repository){
+    public UserDetailsService userDetailsServiceProduction(UserRepository repository) {
         System.out.println("Try find MyUserDetailService in userDetailsServiceOnline");
         return new MyUserDetailServiceProduction(repository);
     }
@@ -72,7 +72,7 @@ public class SecurityConfig {
 
     @Profile("srv-offline")
     @Bean
-    public AuthenticationProvider authenticationProviderOffline(UserDetailsService userDetailsService){
+    public AuthenticationProvider authenticationProviderOffline(UserDetailsService userDetailsService) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
         return provider;
@@ -80,14 +80,14 @@ public class SecurityConfig {
 
     @Profile("srv-online")
     @Bean
-    public AuthenticationProvider authenticationProviderProduction(UserDetailsService userDetailsService){
+    public AuthenticationProvider authenticationProviderProduction(UserDetailsService userDetailsService) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
         return provider;
     }
 
     @Bean
-    public PasswordEncoder passwordEncoder(){
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 

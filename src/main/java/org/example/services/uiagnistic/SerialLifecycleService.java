@@ -1,26 +1,27 @@
 package org.example.services.uiagnistic;
 
+import java.net.ConnectException;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.fazecast.jSerialComm.SerialPort;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.fazecast.jSerialComm.SerialPort;
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.ConnectionSettingsService;
 import org.example.services.connectionPool.AnyPoolService;
 import org.example.services.connectionPool.ComDataCollector;
-import org.example.transport.serial.ComPort;
-import org.example.services.utilites.MyUtilities;
 import org.example.services.properties.MyProperties;
+import org.example.services.utilites.MyUtilities;
+import org.example.transport.serial.ComPort;
 import org.springframework.stereotype.Service;
-
-import java.net.ConnectException;
-import java.util.ArrayList;
-import java.util.List;
 
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class SerialLifecycleService {
+    private static final int N_3000 = 3000;
 
     private final AnyPoolService anyPoolService;
     private final MyProperties properties;
@@ -138,12 +139,14 @@ public class SerialLifecycleService {
             if (collector == null) {
                 try {
                     message = anyPoolService.createOrUpdateComDataCollector(
-                            stateCollection, clientId, comIndex, protocolIndex, false, false, 3000);
-                } catch (ConnectException e) {
+                            stateCollection, clientId, comIndex, protocolIndex, false, false, N_3000);
+                }
+                catch (ConnectException e) {
                     message = "Ошибка при открытии порта для клиента " + clientId + ". " + e.getMessage();
                     return new PortOpenResult(message, false, null);
                 }
-            } else {
+            }
+            else {
                 message = collector.reopenPort(clientId, stateCollection);
             }
 
@@ -153,7 +156,8 @@ public class SerialLifecycleService {
 
             log.info("Port opened for client {}: {}", clientId, message);
             return new PortOpenResult(message, true, portName);
-        } finally {
+        }
+        finally {
             connectionSettingsService.notifyUi(clientId);
         }
     }
@@ -163,10 +167,12 @@ public class SerialLifecycleService {
         String message;
         if (collector == null) {
             message = "Попытка закрыть ком-порт у несуществующего потока опроса";
-        } else {
+        }
+        else {
             try {
                 message = collector.closePort(clientId);
-            } catch (ConnectException e) {
+            }
+            catch (ConnectException e) {
                 message = e.getMessage();
             }
             anyPoolService.shutDownComDataCollectorsThreadByClientId(clientId);

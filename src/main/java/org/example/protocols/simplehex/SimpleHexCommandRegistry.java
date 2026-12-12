@@ -1,15 +1,18 @@
 package org.example.protocols.simplehex;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class SimpleHexCommandRegistry extends DeviceCommandRegistry {
+
+    /** Таймаут ожидания ответа для hex-команды, мс. */
+    private static final int SEND_HEX_TIMEOUT_MS = 500;
 
     @Override
     protected void initCommands() {
@@ -31,7 +34,7 @@ public class SimpleHexCommandRegistry extends DeviceCommandRegistry {
                     return MyUtilities.hexStringToBytes(hexStr);
                 },
                 this::parseResponse,
-                500,
+                SEND_HEX_TIMEOUT_MS,
                 CommandType.BINARY
         );
         cmd.addArgument(new ArgumentDescriptor("hex", String.class, "", null));

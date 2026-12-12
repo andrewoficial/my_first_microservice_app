@@ -1,16 +1,21 @@
 package org.example.services;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.LocalDateTime;
+import java.util.Map;
+
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.pooling.answers.AnswerStorage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.time.LocalDateTime;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Интеграционные тесты TabService — жизненного цикла вкладок.
@@ -19,6 +24,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * а не поведение моков.
  */
 public class TabServiceTest {
+    private static final int N_3 = 3;
+    private static final int N_42 = 42;
+    private static final int N_500_000 = 500_000;
+    private static final int N_7 = 7;
+    private static final int N_99 = 99;
 
     private MainLeftPanelStateCollection stateCollection;
     private AnswerStorage answerStorage;
@@ -55,7 +65,7 @@ public class TabServiceTest {
         TabService.TabInfo info = tabService.addTab(0);
 
         assertEquals(0, info.getTabNumber());
-        assertTrue(info.getClientId() >= 500_000, "clientId генерируется getNewRandomId() из диапазона 500000+");
+        assertTrue(info.getClientId() >= N_500_000, "clientId генерируется getNewRandomId() из диапазона 500000+");
 
         // Связка зарегистрирована в обе стороны
         assertEquals(info.getClientId(), stateCollection.getClientIdByTabNumber(0));
@@ -88,7 +98,7 @@ public class TabServiceTest {
         assertNotEquals(c0, c1);
         assertNotEquals(c1, c2);
         assertNotEquals(c0, c2);
-        assertEquals(3, tabService.getStateSize());
+        assertEquals(N_3, tabService.getStateSize());
     }
 
     // ------------------------------------------------------------------
@@ -98,10 +108,10 @@ public class TabServiceTest {
     @Test
     @DisplayName("getClientIdByTab: несуществующая вкладка — -1")
     public void getClientIdByUnknownTab() {
-        assertEquals(-1, tabService.getClientIdByTab(42));
+        assertEquals(-1, tabService.getClientIdByTab(N_42));
 
         tabService.addTab(0);
-        assertEquals(-1, tabService.getClientIdByTab(42));
+        assertEquals(-1, tabService.getClientIdByTab(N_42));
     }
 
     // ------------------------------------------------------------------
@@ -112,7 +122,7 @@ public class TabServiceTest {
     @DisplayName("removeTab: несуществующая вкладка — тихо, без исключений")
     public void removeUnknownTabIsSilent() {
         tabService.addTab(0);
-        tabService.removeTab(99);
+        tabService.removeTab(N_99);
         assertEquals(1, tabService.getStateSize());
     }
 
@@ -189,9 +199,9 @@ public class TabServiceTest {
     @Test
     @DisplayName("getTabData: неизвестная вкладка — пустая строка, позиция сохраняется")
     public void getTabDataUnknownTab() {
-        TabAnswerPart part = tabService.getTabData(42, 7, false);
+        TabAnswerPart part = tabService.getTabData(N_42, N_7, false);
         assertEquals("", part.getAnswerPart());
-        assertEquals(7, part.getPosition());
+        assertEquals(N_7, part.getPosition());
     }
 
     @Test

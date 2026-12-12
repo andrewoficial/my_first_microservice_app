@@ -9,29 +9,34 @@
 package org.example.web.controller;
 
 
-import lombok.RequiredArgsConstructor;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.ConnectionSettingsService;
-import org.example.services.DeviceAnswer;
-import org.example.services.GraphDataRepository;
-import org.example.services.GraphSample;
-import org.example.services.TabAnswerPart;
-import org.example.services.TabService;
-import org.example.services.PollingService;
-import org.example.web.entity.MyUser;
-
-import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import lombok.RequiredArgsConstructor;
+import org.example.services.ConnectionSettingsService;
+import org.example.services.DeviceAnswer;
+import org.example.services.GraphDataRepository;
+import org.example.services.GraphSample;
+import org.example.services.PollingService;
+import org.example.services.TabAnswerPart;
+import org.example.services.TabService;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.web.entity.MyUser;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @Profile({ "srv-offline", "srv-online" })
 @Validated
@@ -39,6 +44,9 @@ import java.util.Map;
 @RequestMapping("/api/v1/apps")
 @RequiredArgsConstructor
 public class StateMeasureController {
+
+    /** Лимит точек графика в «свободном» режиме. */
+    private static final int GRAPH_POINTS_LIMIT = 500;
 
     private final TabService tabService;
     private final PollingService pollingService;
@@ -50,18 +58,18 @@ public class StateMeasureController {
     }
 
     @GetMapping("/welcome")
-    public String welcome(){
+    public String welcome() {
         return "Welcome";
     }
 
     @GetMapping("/sys-setting")
-    public String setting(){
+    public String setting() {
         return  "Setting";
     }
 
     @PostMapping("/new-user")
-    public String addUser(@RequestBody MyUser user){
-        return user.getName()+" is saved";
+    public String addUser(@RequestBody MyUser user) {
+        return user.getName() + " is saved";
     }
 
     @GetMapping("/state/pool/{tabNumber}")
@@ -95,7 +103,7 @@ public class StateMeasureController {
         List<String> units = unitsOf(clientId);
         List<GraphSample> points = command == null
                 ? List.of()
-                : graphDataRepository.pointsAfter(clientId, command, since, 500);
+                : graphDataRepository.pointsAfter(clientId, command, since, GRAPH_POINTS_LIMIT);
         long latest = since;
         for (GraphSample point : points) {
             latest = Math.max(latest, point.epochMilli());

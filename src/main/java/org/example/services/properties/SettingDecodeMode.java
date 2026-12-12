@@ -3,7 +3,7 @@ package org.example.services.properties;
 /**
  * Как превращать каноничные байты настройки в читаемое {@code *_preview}.
  * <p>
- * {@code UTF_BOM} — UTF-8 с возможным BOM в начале: BOM убирается только из превью,
+ * {@code UTF_BOM} — UTF - 8 с возможным BOM в начале: BOM убирается только из превью,
  * в HEX-значении остаётся как есть.
  */
 public enum SettingDecodeMode {

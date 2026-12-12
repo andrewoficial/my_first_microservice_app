@@ -1,11 +1,11 @@
 package org.example.protocols.command;
 
-import org.example.services.pooling.answers.AnswerValues;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+
+import org.example.services.pooling.answers.AnswerValues;
 
 public class SingleCommand implements CommandBuilder, CommandParser {
     private String guiName;                // For UI display (e.g., "setConc")

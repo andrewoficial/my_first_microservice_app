@@ -1,13 +1,13 @@
 package org.example.web.service;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import org.example.protocols.devices.stu.mcps.AsyncLogger;
 import org.example.protocols.devices.stu.mcps.control.McpsCommunicationService;
 import org.example.protocols.devices.stu.mcps.emulation.McpsDeviceModel;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Веб-дубль панели эмулятора SPB_STU_MCPS. Экземпляр модели и COM-сервиса —

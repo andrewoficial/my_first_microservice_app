@@ -1,6 +1,10 @@
 package org.example.services.update;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLDecoder;
@@ -31,6 +35,19 @@ import org.json.JSONObject;
  */
 @Slf4j
 public class ProgramUpdater {
+    private static final double D_100_0 = 100.0;
+    private static final double D_1048576_0 = 1048576.0;
+    private static final int N_100 = 100;
+    private static final int N_10000 = 10000;
+    private static final int N_120000 = 120000;
+    private static final int N_150 = 150;
+    private static final int N_200 = 200;
+    private static final int N_3 = 3;
+    private static final int N_5000 = 5000;
+    private static final int N_6000 = 6000;
+    private static final int N_7 = 7;
+    private static final int N_8000 = 8000;
+    private static final int N_8192 = 8192;
 
     // Встроенные источники. GITHUB_NEW можно заполнить позже — не удалять и не заменять.
     private static final String GITHUB_OLD_LIST = "https://api.github.com/repos/andrewoficial/my_first_microservice_app/releases?per_page=100";
@@ -80,7 +97,8 @@ public class ProgramUpdater {
                 String name = GitFlicReleaseClient.isGitFlicUrl(listUrl) ? "GitFlic (конфиг)" : "Локальный";
                 addSource(sources, seen, name, listUrl);
             }
-        } catch (Exception ignored) {
+        }
+        catch (Exception ignored) {
             // MyProperties может быть ещё не готов (некоторые тесты и т.д.)
         }
 
@@ -107,8 +125,9 @@ public class ProgramUpdater {
         String u = input.trim();
         if (u.contains("/releases/latest")) {
             u = u.replace("/releases/latest", "/releases");
-        } else if (u.endsWith("/latest")) {
-            u = u.substring(0, u.length() - 7) + "/releases";
+        }
+        else if (u.endsWith("/latest")) {
+            u = u.substring(0, u.length() - N_7) + "/releases";
         }
         if (!u.contains("per_page=")) {
             u += (u.contains("?") ? "&" : "?") + "per_page=100";
@@ -129,14 +148,15 @@ public class ProgramUpdater {
     private JSONObject fetchJson(String url) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         con.setRequestMethod("GET");
-        con.setConnectTimeout(5000);
-        con.setReadTimeout(8000);
+        con.setConnectTimeout(N_5000);
+        con.setReadTimeout(N_8000);
 
-        if (con.getResponseCode() != 200) {
+        if (con.getResponseCode() != N_200) {
             throw new IOException("HTTP " + con.getResponseCode());
         }
 
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(con.getInputStream(),
+            StandardCharsets.UTF_8))) {
             StringBuilder sb = new StringBuilder();
             String line;
             while ((line = r.readLine()) != null) sb.append(line);
@@ -148,14 +168,15 @@ public class ProgramUpdater {
     private JSONArray fetchReleases(String listUrl) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(listUrl).openConnection();
         con.setRequestMethod("GET");
-        con.setConnectTimeout(6000);
-        con.setReadTimeout(10000);
+        con.setConnectTimeout(N_6000);
+        con.setReadTimeout(N_10000);
 
-        if (con.getResponseCode() != 200) {
+        if (con.getResponseCode() != N_200) {
             throw new IOException("HTTP " + con.getResponseCode() + " from " + listUrl);
         }
 
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(con.getInputStream(),
+            StandardCharsets.UTF_8))) {
             StringBuilder sb = new StringBuilder();
             String line;
             while ((line = r.readLine()) != null) sb.append(line);
@@ -175,7 +196,8 @@ public class ProgramUpdater {
                     continue;
                 }
                 out.add(new UpdateSourceResult(src.name, latest.version, latest.notes, latest.downloadUrl, null));
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 out.add(new UpdateSourceResult(src.name, "0.0.0", "", "", e.getMessage()));
             }
         }
@@ -200,7 +222,10 @@ public class ProgramUpdater {
                             if (isAvailableNewVersion(r.version, currentVersion)) {
                                 newer.add(r);
                             }
-                        } catch (Exception ignored) {}
+                        }
+                        catch (Exception ignored) {
+                            // ignore
+                        }
                     }
                 }
 
@@ -208,7 +233,8 @@ public class ProgramUpdater {
                 if (!newer.isEmpty()) {
                     lastNotes = newer.get(0).notes; // для старого getInfo()
                 }
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 result.add(new SourceChangelog(src.name, java.util.Collections.emptyList(), e.getMessage()));
             }
         }
@@ -251,23 +277,24 @@ public class ProgramUpdater {
         log.debug("Разделенная найденная версия: " + String.join(", ", foundParts));
 
         // Сравнение по числовым частям версии
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < N_3; i++) {
             int currentNum = Integer.parseInt(currentParts[i]);
             int foundNum = Integer.parseInt(foundParts[i]);
 
             if (foundNum > currentNum) {
                 log.trace("Найдена новая версия.");
                 return true;
-            } else if (foundNum < currentNum) {
+            }
+            else if (foundNum < currentNum) {
                 log.trace("Новая версия недоступна, текущая версия новее.");
                 return false;
             }
         }
 
         // Если основные версии равны, проверяем суффиксы (если они есть)
-        if (currentParts.length > 3 || foundParts.length > 3) {
-            String currentSuffix = (currentParts.length > 3) ? currentParts[3] : "";
-            String foundSuffix = (foundParts.length > 3) ? foundParts[3] : "";
+        if (currentParts.length > N_3 || foundParts.length > N_3) {
+            String currentSuffix = (currentParts.length > N_3) ? currentParts[N_3] : "";
+            String foundSuffix = (foundParts.length > N_3) ? foundParts[N_3] : "";
 
             // Отладочное сообщение
             log.trace("Суффиксы: текущий - " + currentSuffix + ", найденный - " + foundSuffix);
@@ -275,7 +302,8 @@ public class ProgramUpdater {
             if (!currentSuffix.isEmpty() && foundSuffix.isEmpty()) {
                 log.trace("Найдена стабильная версия.");
                 return true;
-            } else if (foundSuffix.compareTo(currentSuffix) < 0) {
+            }
+            else if (foundSuffix.compareTo(currentSuffix) < 0) {
                 log.trace("Найдена новая версия без суффикса.");
                 return true;
             }
@@ -295,7 +323,10 @@ public class ProgramUpdater {
                     performDownload(r.downloadUrl, r.resolveFileName());
                     return;
                 }
-            } catch (Exception ignored) {}
+            }
+            catch (Exception ignored) {
+                // ignore
+            }
         }
         throw new IOException("Не удалось найти подходящий источник для скачивания");
     }
@@ -303,12 +334,14 @@ public class ProgramUpdater {
     /**
      * Прямое скачивание по известной ссылке (используется после getChangelogsSince).
      */
-    public void downloadFromDirectUrl(String directDownloadUrl, String suggestedFileName) throws IOException, InterruptedException {
+    public void downloadFromDirectUrl(String directDownloadUrl, String suggestedFileName) throws IOException,
+        InterruptedException {
         updatePercents = 0;
         this.busy = true;
         try {
             performDownload(directDownloadUrl, suggestedFileName);
-        } finally {
+        }
+        finally {
             busy = false;
         }
     }
@@ -324,7 +357,8 @@ public class ProgramUpdater {
                 fileName = downloadUrl.substring(downloadUrl.lastIndexOf('/') + 1);
                 int q = fileName.indexOf('?');
                 if (q >= 0) fileName = fileName.substring(0, q);
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 fileName = "Elephant-Monitor-update.jar";
             }
             if (fileName.isBlank() || "download".equalsIgnoreCase(fileName)) {
@@ -342,8 +376,8 @@ public class ProgramUpdater {
 
         HttpURLConnection downloadCon = (HttpURLConnection) new URL(downloadUrl).openConnection();
         downloadCon.setRequestMethod("GET");
-        downloadCon.setConnectTimeout(10000);
-        downloadCon.setReadTimeout(120000);
+        downloadCon.setConnectTimeout(N_10000);
+        downloadCon.setReadTimeout(N_120000);
         downloadCon.setInstanceFollowRedirects(true);
         downloadCon.setRequestProperty("User-Agent", "ElephantMonitor-Updater/1.0");
         if (GitFlicReleaseClient.isGitFlicUrl(downloadUrl)) {
@@ -358,7 +392,7 @@ public class ProgramUpdater {
                 target = targetDir.resolve(fileName);
             }
         }
-        if (downloadCon.getResponseCode() / 100 != 2) {
+        if (downloadCon.getResponseCode() / N_100 != 2) {
             int code = downloadCon.getResponseCode();
             downloadCon.disconnect();
             throw new IOException("HTTP " + code + " при скачивании " + downloadUrl);
@@ -368,7 +402,7 @@ public class ProgramUpdater {
             long total = downloadCon.getContentLengthLong();
             if (total <= 0) total = getContentLength(downloadUrl);
             long done = 0;
-            byte[] buf = new byte[8192];
+            byte[] buf = new byte[N_8192];
             int read;
             long lastReport = System.currentTimeMillis();
 
@@ -378,20 +412,22 @@ public class ProgramUpdater {
                     done += read;
 
                     long now = System.currentTimeMillis();
-                    if (now - lastReport >= 150) {
-                        updatePercents = total > 0 ? (int) ((done * 100.0) / total) : 0;
+                    if (now - lastReport >= N_150) {
+                        updatePercents = total > 0 ? (int) ((done * D_100_0) / total) : 0;
                         System.out.printf("Загружено: %.2f / %.2f МБ (%d%%)%n",
-                                done / 1048576.0, total / 1048576.0, updatePercents);
+                                done / D_1048576_0, total / D_1048576_0, updatePercents);
                         lastReport = now;
                     }
                 }
             }
             log.info("Файл успешно сохранён: " + target);
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             updatePercents = 0;
             log.warn("Ошибка загрузки: " + e.getMessage());
             throw e;
-        } finally {
+        }
+        finally {
             downloadCon.disconnect();
             busy = false;
         }
@@ -407,7 +443,8 @@ public class ProgramUpdater {
             long len = c.getContentLengthLong();
             c.disconnect();
             return len > 0 ? len : 0;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             return 0;
         }
     }
@@ -423,7 +460,8 @@ public class ProgramUpdater {
                     return parsed.get(0).version;
                 }
             }
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("getLatestVersion failed: " + e.getMessage());
         }
         return "0.0.0";
@@ -467,10 +505,12 @@ public class ProgramUpdater {
         String prepared = value.replace("+", "%2B");
         try {
             return URLDecoder.decode(prepared, Charset.forName(charset));
-        } catch (RuntimeException e) {
+        }
+        catch (RuntimeException e) {
             try {
                 return URLDecoder.decode(prepared, StandardCharsets.UTF_8);
-            } catch (IllegalArgumentException ignored) {
+            }
+            catch (IllegalArgumentException ignored) {
                 return value;
             }
         }

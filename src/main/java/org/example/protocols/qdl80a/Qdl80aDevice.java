@@ -1,21 +1,21 @@
 package org.example.protocols.qdl80a;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.connect.ComConnectParameters;
 import org.example.protocols.device.DeviceCommandListClass;
 import org.example.protocols.device.NonAscii;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.device.SomeDevice;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.connect.ComConnectParameters;
 import org.example.services.pooling.answers.AnswerValues;
-import org.example.transport.serial.*;
 import org.example.services.utilites.MyUtilities;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import org.example.transport.serial.*;
 
 /**
  * Реализация протокола для датчика QDL80A (Anhui Qudian).
@@ -87,7 +87,8 @@ public class Qdl80aDevice implements SomeDevice, NonAscii, ProtocolComPort {
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             expectedBytes = commands.getExpectedBytes(str.split(" ")[0]);
             cmdToSend = str;
         }
@@ -307,11 +308,13 @@ public class Qdl80aDevice implements SomeDevice, NonAscii, ProtocolComPort {
                 for (Object val : answerValues.getValues()) {
                     lastAnswer.append(val).append("\t");
                 }
-            } else {
+            }
+            else {
                 lastAnswer.append(MyUtilities.bytesToHexString(lastAnswerBytes));
                 log.warn("QDL80A: не удалось распарсить ответ");
             }
-        } else {
+        }
+        else {
             lastAnswer.append(MyUtilities.bytesToHexString(lastAnswerBytes));
             log.warn("QDL80A: неизвестная команда");
         }

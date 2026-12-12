@@ -3,8 +3,6 @@ package org.example.gui.devices.qidian.qdl80a.emulation;
 import org.example.protocols.devices.stu.mcps.AsyncLogger;
 
 import javax.swing.*;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
 import java.awt.*;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -64,6 +62,7 @@ import org.example.protocols.devices.qidian.qdl80a.emulation.ModbusSerialService
     private static final int MAX_LOG_LINES = 200;
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
 
+    private Timer repaintTimer;
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
     private ScheduledFuture<?> generatorTask;
     private volatile boolean generatorRunning = false;
@@ -96,8 +95,9 @@ import org.example.protocols.devices.qidian.qdl80a.emulation.ModbusSerialService
         stopBtn.setEnabled(false);
         genStopBtn.setEnabled(false);
 
-        // Таймер для перерисовки осциллографа
-        new Timer(50, e -> oscilloscopePanel.repaint()).start();
+        // Таймер для перерисовки осциллографа (остановка — в shutdown)
+        repaintTimer = new Timer(50, e -> oscilloscopePanel.repaint());
+        repaintTimer.start();
 
         // Обновление статуса каждые 500 мс
         scheduler.scheduleAtFixedRate(this::updateStatus, 200, 500, TimeUnit.MILLISECONDS);
@@ -548,6 +548,9 @@ import org.example.protocols.devices.qidian.qdl80a.emulation.ModbusSerialService
         stopListening();
         stopGenerator();
         scheduler.shutdownNow();
+        if (repaintTimer != null) {
+            repaintTimer.stop();
+        }
     }
 
     // ================== Класс осциллографа ==================

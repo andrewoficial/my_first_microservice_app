@@ -1,14 +1,14 @@
 package org.example.services.uiagnistic;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.pooling.answers.AnswerStorage;
-import org.example.services.properties.MyProperties;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.pooling.answers.AnswerStorage;
+import org.example.services.properties.MyProperties;
+import org.springframework.stereotype.Service;
 
 /**
  * Сценарий «Переадресация вкладок»: связка «идентификатор устройства ↔ вкладка»

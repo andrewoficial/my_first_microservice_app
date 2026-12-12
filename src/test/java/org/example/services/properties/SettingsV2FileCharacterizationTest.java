@@ -1,20 +1,22 @@
 package org.example.services.properties;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** Characterization миграции на configAccess.v2.properties. Реальные файлы только в @TempDir. */
 class SettingsV2FileCharacterizationTest {
+    private static final int N_7 = 7;
+    private static final int N_8 = 8;
 
     @TempDir
     Path configDir;
@@ -72,8 +74,8 @@ class SettingsV2FileCharacterizationTest {
         Properties plain = first.loadPropertiesFromFile();
         MyPropertiesSettingsLoader loader = new MyPropertiesSettingsLoader(first, plain);
 
-        loader.setStringArray("commands", new String[]{"A, B", "C"}, true);
-        loader.saveIntegerArray("numbers", new Integer[]{7, 8});
+        loader.setStringArray("commands", new String[] {"A, B", "C"}, true);
+        loader.saveIntegerArray("numbers", new Integer[] {N_7, N_8});
 
         Properties raw = new Properties();
         try (var in = Files.newInputStream(first.getV2File())) {
@@ -89,8 +91,8 @@ class SettingsV2FileCharacterizationTest {
         MyPropertiesFileHandler second = new MyPropertiesFileHandler(configDir);
         MyPropertiesSettingsLoader reloaded =
                 new MyPropertiesSettingsLoader(second, second.loadPropertiesFromFile());
-        assertArrayEquals(new String[]{"A, B", "C"}, reloaded.getStringArray("commands", "", 1));
-        assertArrayEquals(new Integer[]{7, 8}, reloaded.getIntegerArray("numbers", 0, 1));
+        assertArrayEquals(new String[] {"A, B", "C"}, reloaded.getStringArray("commands", "", 1));
+        assertArrayEquals(new Integer[] {N_7, N_8}, reloaded.getIntegerArray("numbers", 0, 1));
     }
 
     @Test

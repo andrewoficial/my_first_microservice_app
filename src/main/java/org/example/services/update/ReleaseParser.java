@@ -1,11 +1,11 @@
 package org.example.services.update;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * Парсер для GitHub-style Releases API (и его эмуляций).

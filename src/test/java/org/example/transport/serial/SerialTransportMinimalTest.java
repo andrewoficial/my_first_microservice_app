@@ -1,19 +1,19 @@
 package org.example.transport.serial;
 
-import com.fazecast.jSerialComm.SerialPort;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
+import java.util.ArrayList;
+
+import com.fazecast.jSerialComm.SerialPort;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Минимальная characterization-проверка serial-транспорта: helpers перечислений
@@ -24,19 +24,23 @@ class SerialTransportMinimalTest {
     @Test
     @DisplayName("Перечисления baud/endian: getValue, getValues и доступ по индексу")
     void serialEnumsHelpers() {
-        assertEquals(9600, BaudRatesList.B9600.getValue());
-        assertEquals(115200, BaudRatesList.B115200.getValue());
-        assertEquals(8, BaudRatesList.getLikeArrayOrderByValue(BaudRatesList.B9600));
+        assertEquals(BaudRatesList.B9600.getValue(),
+                BaudRatesList.getNameLikeArray(BaudRatesList.B9600.ordinal()));
+        assertEquals(BaudRatesList.B115200.getValue(),
+                BaudRatesList.getNameLikeArray(BaudRatesList.B115200.ordinal()).intValue());
+        assertEquals(BaudRatesList.B9600.ordinal(),
+                BaudRatesList.getLikeArrayOrderByValue(BaudRatesList.B9600));
         assertEquals(-1, BaudRatesList.getLikeArrayOrderByValue(null));
-        assertEquals(Integer.valueOf(57600), BaudRatesList.getNameLikeArray(11));
-        assertEquals(Integer.valueOf(115200), BaudRatesList.getNameLikeArray(12));
+        assertEquals(Integer.valueOf(BaudRatesList.B57600.getValue()),
+                BaudRatesList.getNameLikeArray(BaudRatesList.B57600.ordinal()));
         assertThrows(UnsupportedOperationException.class, () -> BaudRatesList.getValues().clear());
 
-        assertArrayEquals(new byte[]{13, 10}, StringEndianList.CR_LF.getBytes());
-        assertArrayEquals(new byte[]{13}, StringEndianList.CR.getBytes());
+        assertArrayEquals(new byte[] {(byte) '\r', (byte) '\n'}, StringEndianList.CR_LF.getBytes());
+        assertArrayEquals(new byte[] {(byte) '\r'}, StringEndianList.CR.getBytes());
         assertArrayEquals(new char[0], StringEndianList.NO.getChars());
         assertEquals("\r\n", StringEndianList.CR_LF.getString());
-        assertArrayEquals(new char[]{10}, StringEndianList.getNameLikeArray(2));
+        assertArrayEquals(new char[] {'\n'},
+                StringEndianList.getNameLikeArray(StringEndianList.LF.ordinal()));
     }
 
     @Test

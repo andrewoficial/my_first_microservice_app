@@ -440,4 +440,7 @@ public class TestaControlPanel {
             frame.setVisible(true);
         });
     }
+    public void shutdown() {
+        service.disconnect();
+    }
 }

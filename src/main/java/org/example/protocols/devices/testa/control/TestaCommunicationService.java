@@ -1,18 +1,16 @@
 package org.example.protocols.devices.testa.control;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.ethernet.testa.TestaCommands;
-
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
-import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.ethernet.testa.TestaCommands;
 
 /**
  * UDP-клиент управления камерой Testa.
@@ -66,7 +64,8 @@ public class TestaCommunicationService {
             fireStatus("Готово: приём на UDP :" + LOCAL_RECEIVE_PORT + ", камера " + host + ":" + port);
             fireLog("UDP слушаем " + LOCAL_RECEIVE_PORT + ", шлём на " + host + ":" + port);
             return true;
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("Testa connect fail {}:{}", host, port, e);
             close();
             fireStatus("Ошибка: " + e.getMessage());
@@ -98,9 +97,11 @@ public class TestaCommunicationService {
                 byte[] data = new byte[pkt.getLength()];
                 System.arraycopy(pkt.getData(), pkt.getOffset(), data, 0, pkt.getLength());
                 handleStatus(data);
-            } catch (SocketTimeoutException ignored) {
+            }
+            catch (SocketTimeoutException ignored) {
                 // нет данных в этом окне — нормально
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 if (isConnected()) {
                     log.warn("Testa recv error", e);
                 }
@@ -183,7 +184,8 @@ public class TestaCommunicationService {
         try {
             DatagramPacket pkt = new DatagramPacket(data, data.length, remoteAddr, remotePort);
             socket.send(pkt);
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("Testa send error", e);
             fireStatus("Ошибка отправки: " + e.getMessage());
         }
@@ -241,7 +243,8 @@ public class TestaCommunicationService {
         for (Consumer<Double> l : tempListeners) {
             try {
                 l.accept(v);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -250,7 +253,8 @@ public class TestaCommunicationService {
         for (Consumer<Double> l : setpointListeners) {
             try {
                 l.accept(v);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -259,7 +263,8 @@ public class TestaCommunicationService {
         for (Consumer<Double> l : humidityActualListeners) {
             try {
                 l.accept(v);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -268,7 +273,8 @@ public class TestaCommunicationService {
         for (Consumer<Double> l : humiditySetpointListeners) {
             try {
                 l.accept(v);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -277,7 +283,8 @@ public class TestaCommunicationService {
         for (Consumer<Boolean> l : lightListeners) {
             try {
                 l.accept(v);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -286,7 +293,8 @@ public class TestaCommunicationService {
         for (Consumer<Integer> l : alarmsListeners) {
             try {
                 l.accept(v);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -295,7 +303,8 @@ public class TestaCommunicationService {
         for (Consumer<Long> l : relaysListeners) {
             try {
                 l.accept(v);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -305,7 +314,8 @@ public class TestaCommunicationService {
         for (Consumer<String> l : logListeners) {
             try {
                 l.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }
@@ -314,7 +324,8 @@ public class TestaCommunicationService {
         for (Consumer<String> l : statusListeners) {
             try {
                 l.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }

@@ -1,9 +1,12 @@
 package org.example.web.controller;
 
+import java.util.List;
+import java.util.Map;
+
 import ch.qos.logback.classic.Level;
 import lombok.RequiredArgsConstructor;
-import org.example.services.SettingsService;
 import org.example.services.LauncherUpdateCheckService;
+import org.example.services.SettingsService;
 import org.example.services.UpdateCheckService;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -15,9 +18,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * Web-аналог окна настроек Swing. Контроллер только транслирует HTTP;
@@ -61,7 +61,8 @@ public class SettingsController {
         try {
             return settingsService.savePollingSettings(request.syncEnabled(),
                     request.allowedDeltaMs(), request.windowMs());
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e) {
             throw badRequest(e.getMessage());
         }
     }
@@ -91,7 +92,8 @@ public class SettingsController {
         Level level;
         try {
             level = Level.valueOf(request.level());
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e) {
             throw badRequest("Неизвестный уровень логирования: " + request.level());
         }
         settingsService.applyLogLevel(level);

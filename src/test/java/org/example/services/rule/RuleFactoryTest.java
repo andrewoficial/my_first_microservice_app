@@ -1,7 +1,24 @@
 package org.example.services.rule;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
+import java.util.HashMap;
+import java.util.Map;
+
 import org.example.services.pooling.behavior.algorythms.ParamMetadata;
 import org.example.services.pooling.behavior.algorythms.RuleFactory;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.example.services.pooling.behavior.algorythms.serial.OwonVoltLinearRule;
+import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
+import org.example.services.pooling.behavior.algorythms.serial.RuleType;
 import org.example.services.rule.RuleTestFixtures.AbstractParamRule;
 import org.example.services.rule.RuleTestFixtures.BooleanParamRule;
 import org.example.services.rule.RuleTestFixtures.CustomTypeRule;
@@ -11,25 +28,8 @@ import org.example.services.rule.RuleTestFixtures.PrivateCtorRule;
 import org.example.services.rule.RuleTestFixtures.TwoConstructorsRule;
 import org.example.services.rule.RuleTestFixtures.TypedParamsRule;
 import org.example.services.rule.RuleTestFixtures.UnannotatedParamRule;
-import org.example.services.pooling.behavior.algorythms.serial.ComRule;
-import org.example.services.pooling.behavior.algorythms.serial.OwonVoltLinearRule;
-import org.example.services.pooling.behavior.algorythms.serial.RuleParameter;
-import org.example.services.pooling.behavior.algorythms.serial.RuleType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
-import java.util.HashMap;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Characterization-тесты {@link RuleFactory}.
@@ -39,6 +39,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * конверсии и проброс reflection-исключений. Странности не исправляем.</p>
  */
 class RuleFactoryTest {
+    private static final float F_12_25 = 12.25f;
+    private static final float F_24_5 = 24.5f;
+    private static final float F_3_0 = 3.0f;
+    private static final long L_1500 = 1500L;
+    private static final int N_7 = 7;
 
     // ------------------------------------------------------------------
     // Успешное создание
@@ -59,10 +64,10 @@ class RuleFactoryTest {
                 RuleType.OWON_VOLTAGE_LINEAR.getRuleClass(), params);
 
         assertInstanceOf(OwonVoltLinearRule.class, rule);
-        assertEquals(24.5f, ((OwonVoltLinearRule) rule).getEndVoltage());
+        assertEquals(F_24_5, ((OwonVoltLinearRule) rule).getEndVoltage());
         assertEquals("линейный тест", rule.getDescription());
         // type = INT, а Java-параметр long: reflection применяет widening int -> long
-        assertEquals(1500L, rule.getNextPoolDelay());
+        assertEquals(L_1500, rule.getNextPoolDelay());
         assertNotNull(rule.getRuleId());
     }
 
@@ -73,8 +78,8 @@ class RuleFactoryTest {
                 TypedParamsRule.class,
                 Map.of("start", "12.25", "count", "7", "label", "abc"));
 
-        assertEquals(12.25f, rule.start);
-        assertEquals(7, rule.count);
+        assertEquals(F_12_25, rule.start);
+        assertEquals(N_7, rule.count);
         assertEquals("abc", rule.label);
     }
 
@@ -87,7 +92,7 @@ class RuleFactoryTest {
                 TypedParamsRule.class,
                 Map.of("start", "Infinity", "count", "1", "label", "x"));
 
-        assertEquals(3.0f, integerString.start);
+        assertEquals(F_3_0, integerString.start);
         assertEquals(Float.POSITIVE_INFINITY, special.start);
     }
 
@@ -180,7 +185,7 @@ class RuleFactoryTest {
         RuleTestFixtures.LongIntervalRule rule = (RuleTestFixtures.LongIntervalRule) RuleFactory.createRule(
                 RuleTestFixtures.LongIntervalRule.class, Map.of("Interval (ms)", "1500"));
 
-        assertEquals(1500L, rule.delay);
+        assertEquals(L_1500, rule.delay);
     }
 
     @Test

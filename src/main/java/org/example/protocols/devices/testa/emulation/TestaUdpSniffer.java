@@ -72,7 +72,8 @@ public class TestaUdpSniffer {
                     chunk = new ArrayList<>();
                     sel = null;
                 }
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 // порт занят или исчерпаны ресурсы ОС — пропускаем
             }
         }
@@ -110,7 +111,8 @@ public class TestaUdpSniffer {
                     SocketAddress src;
                     try {
                         src = ch.receive(buf);
-                    } catch (Exception e) {
+                    }
+                    catch (Exception e) {
                         continue;
                     }
                     if (src == null) {
@@ -123,7 +125,8 @@ public class TestaUdpSniffer {
                     emit("SNIFF ← ПОРТ " + port + " от " + src
                             + " (" + len + " б): " + toHex(data));
                 }
-            } catch (Exception e) {
+            }
+            catch (Exception e) {
                 if (running) {
                     break;
                 }
@@ -131,7 +134,8 @@ public class TestaUdpSniffer {
         }
         try {
             sel.close();
-        } catch (Exception ignored) {
+        }
+        catch (Exception ignored) {
         }
     }
 
@@ -140,13 +144,15 @@ public class TestaUdpSniffer {
         for (DatagramChannel ch : channels) {
             try {
                 ch.close();
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
         for (Selector s : selectors) {
             try {
                 s.close();
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
         for (Thread t : threads) {
@@ -166,7 +172,8 @@ public class TestaUdpSniffer {
         if (log != null) {
             try {
                 log.accept(line);
-            } catch (Exception ignored) {
+            }
+            catch (Exception ignored) {
             }
         }
     }

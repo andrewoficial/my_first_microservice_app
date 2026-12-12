@@ -1,11 +1,10 @@
 package org.example.services.update;
 
-import org.example.services.utilites.MyUtilities;
-import org.example.services.update.ProgramUpdater;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.example.services.update.ProgramUpdater;
+import org.junit.jupiter.api.Test;
 
 public class ProgramUpdaterTest {
     @Test
@@ -28,7 +27,6 @@ public class ProgramUpdaterTest {
         assertFalse(checker.isAvailableNewVersion("4.2.3", null));
         assertFalse(checker.isAvailableNewVersion("4.2.3", "234234iuoiu"));
         assertFalse(checker.isAvailableNewVersion(null, null));
-
 
     }
 }

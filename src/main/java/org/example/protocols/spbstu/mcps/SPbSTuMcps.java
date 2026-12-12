@@ -3,11 +3,11 @@ package org.example.protocols.spbstu.mcps;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandListClass;
-import org.example.protocols.device.SomeDevice;
-import org.example.protocols.device.ProtocolComPort;
-import org.example.protocols.device.TemplatedAscii;
 import org.example.protocols.connect.ComConnectParameters;
+import org.example.protocols.device.DeviceCommandListClass;
+import org.example.protocols.device.ProtocolComPort;
+import org.example.protocols.device.SomeDevice;
+import org.example.protocols.device.TemplatedAscii;
 import org.example.services.pooling.answers.AnswerValues;
 import org.example.transport.serial.*;
 
@@ -61,7 +61,8 @@ public class SPbSTuMcps implements SomeDevice, ProtocolComPort, TemplatedAscii {
         if (str == null || str.isEmpty()) {
             expectedBytes = 500;
             cmdToSend = null;
-        } else {
+        }
+        else {
             expectedBytes = commands.getExpectedBytes(str);
             cmdToSend = str;
         }
@@ -144,20 +145,24 @@ public class SPbSTuMcps implements SomeDevice, ProtocolComPort, TemplatedAscii {
                             ans = Math.round(ans) / 100.0;
                             lastAnswer.append(ans);
                             lastAnswer.append("\t");
-                        } else {
+                        }
+                        else {
                             lastAnswer.append(Math.round(answerValues.getValues()[i]));
                             lastAnswer.append("\t");
                         }
                     }
-                } else {
+                }
+                else {
                     lastAnswer.append(new String(lastAnswerBytes));
                     log.info("SPbSTuMcps Cant create answers obj (error in answer)");
                 }
-            } else {
+            }
+            else {
                 lastAnswer.append(new String(lastAnswerBytes));
                 log.info("SPbSTuMcps Cant create answers obj (unknown command)");
             }
-        } else {
+        }
+        else {
             log.info("SPbSTuMcps empty received");
         }
     }
@@ -167,7 +172,8 @@ public class SPbSTuMcps implements SomeDevice, ProtocolComPort, TemplatedAscii {
             received = 0;
             lastAnswerBytes = null;
             return lastAnswer.toString();
-        } else {
+        }
+        else {
             return null;
         }
     }

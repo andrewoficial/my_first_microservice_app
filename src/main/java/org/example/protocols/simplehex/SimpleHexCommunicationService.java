@@ -1,13 +1,13 @@
 package org.example.protocols.simplehex;
 
-import com.fazecast.jSerialComm.SerialPort;
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.utilites.MyUtilities;
-
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+
+import com.fazecast.jSerialComm.SerialPort;
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class SimpleHexCommunicationService {
@@ -38,7 +38,8 @@ public class SimpleHexCommunicationService {
             startReader();
             log.info("SimpleHex: Port " + portName + " opened at " + baudRate);
             return true;
-        } else {
+        }
+        else {
             log.error("SimpleHex: Failed to open port " + portName);
             return false;
         }
@@ -50,7 +51,8 @@ public class SimpleHexCommunicationService {
             try {
                 readerThread.interrupt();
                 readerThread.join(1000);
-            } catch (InterruptedException ignored) {}
+            }
+            catch (InterruptedException ignored) {}
         }
         if (port != null && port.isOpen()) {
             port.closePort();
@@ -80,13 +82,15 @@ public class SimpleHexCommunicationService {
                         }
                         buffer.write(singleByte[0]);
                         lastByteTime = now;
-                    } else {
+                    }
+                    else {
                         if (collecting && (now - lastByteTime > PACKET_TIMEOUT_MS)) {
                             deliverBuffer();
                             collecting = false;
                         }
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e) {
                     log.error("SimpleHex: Error reading from port", e);
                 }
             }
@@ -129,7 +133,8 @@ public class SimpleHexCommunicationService {
         log.info("SimpleHex sending: " + MyUtilities.bytesToHexString(data));
         if (port != null && port.isOpen()) {
             port.writeBytes(data, data.length);
-        } else {
+        }
+        else {
             log.warn("SimpleHex: Port is not open, cannot send request");
         }
     }

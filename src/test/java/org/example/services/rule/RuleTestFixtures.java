@@ -18,7 +18,7 @@ final class RuleTestFixtures {
     }
 
     /** Базовая заглушка всех методов ComRule, чтобы фикстуры описывали только конструктор. */
-    abstract static class StubRule implements ComRule {
+    abstract static class StubRule implements ComRule  {
         @Override
         public String generateCommand() {
             return "";
@@ -82,7 +82,7 @@ final class RuleTestFixtures {
     }
 
     /** FLOAT + INT + STRING: прямой путь convertValue. */
-    public static class TypedParamsRule extends StubRule {
+    public static class TypedParamsRule extends StubRule  {
         final float start;
         final int count;
         final String label;
@@ -100,7 +100,7 @@ final class RuleTestFixtures {
     }
 
     /** INT в аннотации, long в конструкторе — как Interval (ms) у OWON. */
-    public static class LongIntervalRule extends StubRule {
+    public static class LongIntervalRule extends StubRule  {
         final long delay;
 
         public LongIntervalRule(
@@ -109,7 +109,7 @@ final class RuleTestFixtures {
         }
     }
 
-    public static class BooleanParamRule extends StubRule {
+    public static class BooleanParamRule extends StubRule  {
         final boolean enabled;
 
         public BooleanParamRule(@RuleParameter(name = "enabled", type = "BOOLEAN") boolean enabled) {
@@ -118,7 +118,7 @@ final class RuleTestFixtures {
     }
 
     /** Тип не из списка FLOAT/INT/BOOLEAN — значение остаётся строкой. */
-    public static class CustomTypeRule extends StubRule {
+    public static class CustomTypeRule extends StubRule  {
         final String mode;
 
         public CustomTypeRule(@RuleParameter(name = "mode", type = "CUSTOM") String mode) {
@@ -126,7 +126,7 @@ final class RuleTestFixtures {
         }
     }
 
-    public static class FailingRule extends StubRule {
+    public static class FailingRule extends StubRule  {
         public FailingRule(@RuleParameter(name = "value", type = "STRING") String value) {
             if ("boom".equals(value)) {
                 throw new IllegalStateException("constructor failed");
@@ -135,19 +135,19 @@ final class RuleTestFixtures {
     }
 
     /** Приватный конструктор: RuleFactory не может его вызвать. */
-    public static class PrivateCtorRule extends StubRule {
+    public static class PrivateCtorRule extends StubRule  {
         private PrivateCtorRule(@RuleParameter(name = "value", type = "STRING") String value) {
         }
     }
 
     /** Абстрактный класс: newInstance кидает InstantiationException. */
-    public abstract static class AbstractParamRule extends StubRule {
+    public abstract static class AbstractParamRule extends StubRule  {
         public AbstractParamRule(@RuleParameter(name = "value", type = "STRING") String value) {
         }
     }
 
     /** Два конструктора с одним параметром: фабрика берёт реально первый из getDeclaredConstructors(). */
-    public static class TwoConstructorsRule extends StubRule {
+    public static class TwoConstructorsRule extends StubRule  {
         final String source;
         final String value;
 
@@ -163,7 +163,7 @@ final class RuleTestFixtures {
     }
 
     /** Второй параметр не аннотирован — ParamMetadata его проигнорирует. */
-    public static class UnannotatedParamRule extends StubRule {
+    public static class UnannotatedParamRule extends StubRule  {
         final String kept;
         final String ignored;
 
@@ -176,13 +176,13 @@ final class RuleTestFixtures {
     }
 
     /** Конструктор без параметров. */
-    public static class NoParamsRule extends StubRule {
+    public static class NoParamsRule extends StubRule  {
         public NoParamsRule() {
         }
     }
 
     /** Аннотация только с обязательным name — остальные значения по умолчанию. */
-    public static class DefaultsRule extends StubRule {
+    public static class DefaultsRule extends StubRule  {
         public DefaultsRule(@RuleParameter(name = "onlyName") String value) {
         }
     }

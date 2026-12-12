@@ -1,14 +1,14 @@
 package org.example.protocols.spbstu.mcps;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
 import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
 import org.example.services.pooling.answers.AnswerValues;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
 @Slf4j
 public class SPbSTuMcpsCommandRegistry extends DeviceCommandRegistry {
@@ -164,7 +164,8 @@ public class SPbSTuMcpsCommandRegistry extends DeviceCommandRegistry {
         String text = String.valueOf(value).trim().replace(',', '.');
         try {
             return Double.parseDouble(text);
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             throw new IllegalArgumentException("Invalid value for " + key + ": " + value);
         }
     }
@@ -176,13 +177,16 @@ public class SPbSTuMcpsCommandRegistry extends DeviceCommandRegistry {
         double number;
         if (value instanceof Number n) {
             number = n.doubleValue();
-        } else if (value instanceof String s) {
+        }
+        else if (value instanceof String s) {
             try {
                 number = Double.parseDouble(s.trim().replace(',', '.'));
-            } catch (NumberFormatException e) {
+            }
+            catch (NumberFormatException e) {
                 return false;
             }
-        } else {
+        }
+        else {
             return false;
         }
         return number >= min && number <= max;
@@ -207,9 +211,11 @@ public class SPbSTuMcpsCommandRegistry extends DeviceCommandRegistry {
         String mode;
         if (s.startsWith("@RAMD ")) {
             mode = s.substring(6);
-        } else if (s.startsWith("@RDMD ")) {
+        }
+        else if (s.startsWith("@RDMD ")) {
             mode = s.substring(6);
-        } else {
+        }
+        else {
             log.info("Unexpected response for getMode: " + s);
             return null;
         }

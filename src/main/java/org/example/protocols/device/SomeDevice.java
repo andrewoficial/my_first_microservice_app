@@ -14,6 +14,9 @@ public interface SomeDevice {
 
     long millisPrev = 1000;
 
+    /** Ожидаемое количество байт ответа по умолчанию. */
+    int DEFAULT_EXPECTED_BYTES = 600;
+
     @Deprecated
     DeviceCommandListClass commandList = null;
 
@@ -66,7 +69,7 @@ public interface SomeDevice {
 
     DeviceCommandListClass commands = null;
 
-    default DeviceCommandListClass getCommandListClass(){
+    default DeviceCommandListClass getCommandListClass() {
         return this.commands;
     }
 
@@ -81,15 +84,14 @@ public interface SomeDevice {
     AnswerValues getValues();
 
     default int getExpectedBytes() {
-        // Возвращает ожидаемое количество байт.
-        return 600;
+        return DEFAULT_EXPECTED_BYTES;
     }
 
     default long getMillisPrev() {
         return millisPrev;
     }
 
-    default boolean isASCII(){
+    default boolean isASCII() {
         return true;
     }
 }

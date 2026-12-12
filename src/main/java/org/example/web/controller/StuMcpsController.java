@@ -1,5 +1,7 @@
 package org.example.web.controller;
 
+import java.util.Map;
+
 import lombok.RequiredArgsConstructor;
 import org.example.web.service.StuMcpsWebService;
 import org.springframework.context.annotation.Profile;
@@ -11,8 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.Map;
 
 /**
  * Веб-дубль панели эмулятора SPB_STU_MCPS: статус каналов, порт слушателя,

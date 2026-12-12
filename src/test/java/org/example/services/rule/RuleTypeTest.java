@@ -1,5 +1,9 @@
 package org.example.services.rule;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.example.services.pooling.behavior.algorythms.serial.ComRule;
 import org.example.services.pooling.behavior.algorythms.serial.MipexZeroingRule;
 import org.example.services.pooling.behavior.algorythms.serial.OwonVoltLinearRule;
@@ -7,10 +11,6 @@ import org.example.services.pooling.behavior.algorythms.serial.OwonVoltSinusRule
 import org.example.services.pooling.behavior.algorythms.serial.RuleType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Тесты связывания {@link RuleType} с конкретными классами правил. */
 class RuleTypeTest {

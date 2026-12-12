@@ -129,7 +129,8 @@ public class TestaEmulator {
         int idx = 21 - 8;
         if (on) {
             raw[idx] = (byte) (raw[idx] | 0x80);
-        } else {
+        }
+        else {
             raw[idx] = (byte) (raw[idx] & ~0x80);
         }
         rawStatusBytes = raw;

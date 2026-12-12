@@ -1,13 +1,16 @@
 package org.example.transport.serial;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 
 public enum StringEndianList {
 
     NO(new char[0]),
-    CR(new char[] {13}),
-    LF(new char[] {10}),
-    CR_LF(new char[] {13, 10});
+    CR(new char[] {'\r'}),
+    LF(new char[] {'\n'}),
+    CR_LF(new char[] {'\r', '\n'});
 
 
     private final char [ ] value;
@@ -32,7 +35,7 @@ public enum StringEndianList {
         return Collections.unmodifiableList(VALUES);
     }
 
-    public static  char[] getNameLikeArray(int number){
+    public static  char[] getNameLikeArray(int number) {
         List<char []> values = StringEndianList.getValues();
         return values.get(number);
     }

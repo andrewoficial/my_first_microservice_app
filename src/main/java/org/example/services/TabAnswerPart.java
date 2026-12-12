@@ -1,6 +1,5 @@
 package org.example.services;
 
-import com.fazecast.jSerialComm.SerialPort;
 
 public class TabAnswerPart {
     private String answerPart = "";

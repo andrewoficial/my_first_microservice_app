@@ -4,9 +4,6 @@
  */
 package org.example.services.loggers;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.DeviceAnswer;
-import org.example.services.utilites.MyUtilities;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +16,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.DeviceAnswer;
+import org.example.services.utilites.MyUtilities;
 
 @Slf4j
 public class PoolLogger {
@@ -64,7 +65,7 @@ public class PoolLogger {
         if (instance == null) {
             instance = new PoolLogger();
             instanceCount++;
-            if(instanceCount > 1){
+            if (instanceCount > 1) {
                 log.warn("Создано больше одного instance для PoolLogger!");
             }
         }
@@ -82,7 +83,8 @@ public class PoolLogger {
                 log.info("Created log file: " + path);
             }
             return path;
-        } catch (IOException e) {
+        }
+        catch (IOException e) {
             log.error("Failed to create log file", e);
             return null;
         }
@@ -97,7 +99,8 @@ public class PoolLogger {
         try {
             buffer.add(logLine);
             tryWriteBuffer(false);
-        } finally {
+        }
+        finally {
             lock.unlock();
         }
     }
@@ -129,9 +132,9 @@ public class PoolLogger {
                     clientId, answer.getRequestSendTime(), answer.getAnswerReceivedTime()));
             return false;
         }
-        if (answer.getAnswerReceivedTime().isBefore(answer.getRequestSendTime())) {//ответ получен после запро))
+        if (answer.getAnswerReceivedTime().isBefore(answer.getRequestSendTime())) { //ответ получен после запро))
 
-            if((answer.getAnswerReceivedTime().isBefore(answer.getRequestSendTime()))){
+            if ((answer.getAnswerReceivedTime().isBefore(answer.getRequestSendTime()))) {
                 log.info("answer.getAnswerReceivedTime().isBefore(answer.getRequestSendTime()");
             }
             log.error(String.format("Invalid timestamps for client %d", clientId));
@@ -146,7 +149,6 @@ public class PoolLogger {
 
         return true;
     }
-
 
     private void tryWriteBuffer(boolean force) {
         lock.lock();
@@ -166,10 +168,12 @@ public class PoolLogger {
                 Files.write(logFile, buffer, StandardOpenOption.APPEND);
                 buffer.clear();
                 lastWriteTime = currentTime;
-            } catch (IOException e) {
+            }
+            catch (IOException e) {
                 log.error("Failed to write log entries: " + e.getMessage());
             }
-        } finally {
+        }
+        finally {
             lock.unlock();
         }
     }
@@ -189,7 +193,8 @@ public class PoolLogger {
         lock.lock();
         try {
             return buffer.size();
-        } finally {
+        }
+        finally {
             lock.unlock();
         }
     }

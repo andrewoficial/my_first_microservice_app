@@ -1,14 +1,23 @@
 package org.example.services.pooling.behavior.algorythms;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.services.pooling.behavior.algorythms.serial.ComRule;
-import org.springframework.lang.Nullable;
-import java.io.*;
-import java.util.*;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+import org.springframework.lang.Nullable;
 
 @Slf4j
 public class RuleStorage {
@@ -25,31 +34,33 @@ public class RuleStorage {
         return instance;
     }
 
-    public void addRule(ComRule rule){
+    public void addRule(ComRule rule) {
         System.out.println("В коллекцию записано правило");
         ruleStorage.put(rule.getRuleId(), rule);
     }
 
     public void registryRule(int clientId, ComRule rule) {
-        if(rule == null){
+        if (rule == null) {
             log.warn("Rule is null");
             return;
         }
-        if(! ruleStorage.contains(rule)){
+        if (! ruleStorage.contains(rule)) {
             System.out.println("Правило не было добавлено ранее");
             return;
         }
         comRules.computeIfAbsent(clientId, k -> new CopyOnWriteArrayList<>()).add(rule);
-        System.out.println("Клиент " + clientId + " связан с правилом " + rule.getRuleId() + " des " + rule.getDescription());
+        System.out.println("Клиент " + clientId + " связан с правилом " + rule.getRuleId() + " des " +
+            rule.getDescription());
     }
 
     public ComRule findRule(int selectionNumber) {
-        if(selectionNumber >= ruleStorage.size()){
+        if (selectionNumber >= ruleStorage.size()) {
             throw new IllegalArgumentException("Rule with number " + selectionNumber + " not found");
-        }else{
+        }
+        else {
             int cnt = 0;
             for (Map.Entry<String, ComRule> stringComRuleEntry : ruleStorage.entrySet()) {
-                if(cnt == selectionNumber){
+                if (cnt == selectionNumber) {
                     return stringComRuleEntry.getValue();
                 }
                 cnt++;
@@ -58,39 +69,42 @@ public class RuleStorage {
         }
     }
     public void unRegistryRule(int clientId, ComRule rule) {
-        if(rule == null){
+        if (rule == null) {
             log.warn("Rule is null");
             return;
         }
-        if(! ruleStorage.contains(rule)){
+        if (! ruleStorage.contains(rule)) {
             log.warn("Rule is already add");
             return;
         }
-        if(comRules.containsKey(clientId)){
+        if (comRules.containsKey(clientId)) {
             List<ComRule> foundetRulesOld = comRules.get(clientId);
             List<ComRule> foundetRulesNew = new ArrayList<>(foundetRulesOld.size() - 1);
             boolean wasRemoved = false;
             for (ComRule foundetRule : foundetRulesOld) {
                 log.info("Сравниваю правило " + foundetRule.getRuleId() + " с " + rule.getRuleId());
-                if(foundetRule.getRuleId().equalsIgnoreCase(rule.getRuleId())){
+                if (foundetRule.getRuleId().equalsIgnoreCase(rule.getRuleId())) {
                     foundetRulesOld.remove(foundetRule);
                     log.info("Правило удалено из коллекции " + clientId);
                     wasRemoved = true;
-                }else{
+                }
+                else {
                     foundetRulesNew.add(foundetRule);
                 }
             }
-            if(wasRemoved){
+            if (wasRemoved) {
                 log.info("Коллекция присвоена клиенту " + clientId);
-//                if(comRules.containsKey(clientId)){
+//                if (comRules.containsKey(clientId)) {
 //                    comRules.remove(clientId);
 //                    comRules.put(clientId, foundetRulesNew);
 //                }
-            }else{
+            }
+            else {
                 log.warn("Правило не удалено для клиента " + clientId + " id правила " + rule.getRuleId());
             }
 
-        }else{
+        }
+        else {
             log.warn("Попытка удаления правила для клиента, отсутствующего в хранилище");
         }
 
@@ -103,7 +117,7 @@ public class RuleStorage {
         return forReturn;
     }
 
-    public  ConcurrentMap<Integer, List<ComRule>> getAllBounds(){
+    public  ConcurrentMap<Integer, List<ComRule>> getAllBounds() {
         return comRules;
     }
 
@@ -115,7 +129,6 @@ public class RuleStorage {
     public List<ComRule> getRulesForClient(int clientId) {
         return comRules.getOrDefault(clientId, null); // Теперь явно возвращаем null
     }
-    
 
     public  Set<Integer> findClientsByRule(String ruleId) {
         return comRules.entrySet().stream()
@@ -142,11 +155,12 @@ public class RuleStorage {
                 if (files != null) {
                     for (File file : files) {
                         if (!file.delete()) {
-                            log.warn("Failed to delete file: {"+file.getName()+"}");
+                            log.warn("Failed to delete file: {" + file.getName() + "}");
                         }
                     }
                 }
-            } else {
+            }
+            else {
                 // Create directory if it doesn't exist
                 if (!rulesDir.mkdirs()) {
                     log.error("Failed to create rules directory");
@@ -167,36 +181,43 @@ public class RuleStorage {
                 try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(ruleFile))) {
                     oos.writeObject(rule);
                     successCount++;
-                    log.debug("Rule saved successfully: {"+fileName+"}");
-                } catch (IOException e) {
-                    log.error("Failed to save rule {"+rule.getRuleId() +"}: {"+e.getMessage()+"}");
+                    log.debug("Rule saved successfully: {" + fileName + "}");
+                }
+                catch (IOException e) {
+                    log.error("Failed to save rule {" + rule.getRuleId() + "}: {" + e.getMessage() + "}");
                     // Consider if you want to continue saving other rules or abort
                 }
             }
 
-            log.info("Successfully saved {"+successCount+"}/{"+totalCount+"} rules to disk");
+            log.info("Successfully saved {" + successCount + "}/{" + totalCount + "} rules to disk");
 
-        } catch (SecurityException e) {
-            log.error("Security exception while accessing rules directory: {"+e.getMessage()+"}");
+        }
+        catch (SecurityException e) {
+            log.error("Security exception while accessing rules directory: {" + e.getMessage() + "}");
         }
     }
-    
+
     public void loadRulesFromDisk() {
         // Загрузка всех правил из директории
         File rulesDir = new File("rules");
-        if(rulesDir.exists() && rulesDir.isDirectory()) {
+        if (rulesDir.exists() && rulesDir.isDirectory()) {
             File [] files = rulesDir.listFiles();
-            if(files == null){
+            if (files == null) {
                 return;
-            }else{
+            }
+            else {
                 for (File file : rulesDir.listFiles((dir, name) -> name.endsWith(".rule"))) {
                     try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
                         ComRule rule = (ComRule) ois.readObject();
                         ruleStorage.put(rule.getRuleId(), rule);
-                    } catch (Exception e) { /* обработка ошибки */ }
+                    }
+                    catch (Exception e) {
+                        /* обработка ошибки */;
+                    }
                 }
             }
-        }else {
+        }
+        else {
             if (rulesDir.canWrite()) {
                 rulesDir.delete();
             }

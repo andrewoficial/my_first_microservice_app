@@ -936,6 +936,8 @@ public class Qdl80aMain {
     public void shutdown() {
         stopAutoRefresh();
         service.shutdown();
+        // планировщик — не-daemon потоки: без shutdownNow JVM не завершится
+        scheduler.shutdownNow();
     }
 
 

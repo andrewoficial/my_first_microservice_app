@@ -1,16 +1,16 @@
 package org.example.services.pooling.behavior.algorythms;
 
-import org.example.services.pooling.behavior.algorythms.serial.ComRule;
-
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Map;
 
+import org.example.services.pooling.behavior.algorythms.serial.ComRule;
+
 public class RuleFactory {
     public static ComRule createRule(Class<? extends ComRule> ruleClass,
-                                     Map<String, String> params) throws InvocationTargetException, InstantiationException, IllegalAccessException {
+                                     Map<String, String> params) throws InvocationTargetException,
+                                         InstantiationException, IllegalAccessException {
         Constructor<?> constructor = ParamMetadata.selectConstructor(ruleClass);
         List<ParamMetadata> metadata = ParamMetadata.fromClass(ruleClass);
         Object[] args = new Object[metadata.size()];
@@ -31,7 +31,8 @@ public class RuleFactory {
                 case "BOOLEAN" -> Boolean.parseBoolean(value);
                 default -> value; // STRING и другие
             };
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             throw new IllegalArgumentException(
                     "Invalid value for parameter '" + meta.getName() + "': " + value, e
             );

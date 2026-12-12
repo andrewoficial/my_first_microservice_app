@@ -1,23 +1,10 @@
 package org.example.services;
 
-import com.fazecast.jSerialComm.SerialPort;
-import org.example.core.MainLeftPanelState;
-import org.example.core.MainLeftPanelStateCollection;
-import org.example.services.connectionPool.AnyPoolService;
-import org.example.services.connectionPool.ComDataCollector;
-import org.example.transport.serial.ComPort;
-import org.example.services.uiagnistic.SerialLifecycleService;
-import org.example.services.properties.MyProperties;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.net.ConnectException;
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -26,12 +13,30 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.net.ConnectException;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.fazecast.jSerialComm.SerialPort;
+import org.example.core.MainLeftPanelState;
+import org.example.core.MainLeftPanelStateCollection;
+import org.example.services.connectionPool.AnyPoolService;
+import org.example.services.connectionPool.ComDataCollector;
+import org.example.services.properties.MyProperties;
+import org.example.services.uiagnistic.SerialLifecycleService;
+import org.example.transport.serial.ComPort;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 /**
  * Тесты SerialLifecycleService — открытия/закрытия портов и проверки занятости.
  * AnyPoolService и ComDataCollector мокаются (реальные открывают COM-порты),
  * ConnectionSettingsService реальный поверх реального синглтона состояния.
  */
 public class PortLifecycleServiceTest {
+    private static final int N_3000 = 3000;
 
     private static final int CLIENT_ID = 1001;
 
@@ -60,7 +65,8 @@ public class PortLifecycleServiceTest {
 
         connectionSettingsService = new ConnectionSettingsService(stateCollection, properties);
         comPort = mock(ComPort.class);
-        service = new SerialLifecycleService(anyPoolService, properties, connectionSettingsService, stateCollection, comPort);
+        service = new SerialLifecycleService(anyPoolService, properties, connectionSettingsService, stateCollection,
+            comPort);
     }
 
     @AfterEach
@@ -77,7 +83,7 @@ public class PortLifecycleServiceTest {
     public void openPortCreatesCollectorWhenNone() throws ConnectException {
         when(anyPoolService.findComDataCollectorByClientId(CLIENT_ID)).thenReturn(null, collector);
         when(anyPoolService.createOrUpdateComDataCollector(
-                stateCollection, CLIENT_ID, 1, 2, false, false, 3000))
+                stateCollection, CLIENT_ID, 1, 2, false, false, N_3000))
                 .thenReturn("создан");
 
         SerialLifecycleService.PortOpenResult result = service.openPort(CLIENT_ID, 1, 2);

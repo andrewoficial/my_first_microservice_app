@@ -1,5 +1,16 @@
 package org.example.services.properties;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.nio.file.Path;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.example.core.MainLeftPanelStateCollection;
 import org.example.services.GraphDataRepository;
 import org.example.services.pooling.answers.AnswerStorage;
@@ -12,17 +23,6 @@ import org.mockito.Mockito;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.nio.file.Path;
-import java.util.concurrent.ConcurrentHashMap;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-
 /**
  * Сквозной round-trip «Переадресации вкладок»: пары сохраняются через
  * {@link MyProperties#setIdentAndTabBounding(ConcurrentHashMap)} и
@@ -32,6 +32,8 @@ import static org.mockito.Mockito.mock;
  * директории — config/ проекта не читается и не перезаписывается.</p>
  */
 class TabRedirectPersistenceTest {
+    private static final int N_500001 = 500001;
+    private static final int N_500002 = 500002;
 
     @TempDir
     Path configDir;
@@ -77,7 +79,8 @@ class TabRedirectPersistenceTest {
         method.setAccessible(true);
         try {
             method.invoke(target);
-        } catch (InvocationTargetException e) {
+        }
+        catch (InvocationTargetException e) {
             Throwable cause = e.getCause();
             if (cause instanceof RuntimeException) {
                 throw (RuntimeException) cause;
@@ -95,17 +98,17 @@ class TabRedirectPersistenceTest {
     void pairsSurviveSaveAndReload() throws Exception {
         AnswerStorage first = newStorage();
         MyProperties firstProperties = newProperties(first);
-        first.registerDeviceTabPair("SN-1", 500001);
-        first.registerDeviceTabPair("SN-2", 500002);
+        first.registerDeviceTabPair("SN-1", N_500001);
+        first.registerDeviceTabPair("SN-2", N_500002);
         firstProperties.setIdentAndTabBounding(first.getDeviceTabPair());
 
         AnswerStorage second = newStorage();
         newProperties(second);
 
-        assertEquals(500001, second.getTabByIdent("SN-1"));
-        assertEquals(500002, second.getTabByIdent("SN-2"));
-        assertEquals("SN-1", second.getIdentByTab(500001));
-        assertEquals("SN-2", second.getIdentByTab(500002));
+        assertEquals(N_500001, second.getTabByIdent("SN-1"));
+        assertEquals(N_500002, second.getTabByIdent("SN-2"));
+        assertEquals("SN-1", second.getIdentByTab(N_500001));
+        assertEquals("SN-2", second.getIdentByTab(N_500002));
         assertNull(second.getTabByIdent("SN-3"));
     }
 
@@ -114,7 +117,7 @@ class TabRedirectPersistenceTest {
     void emptyPairsClearStoredAssociations() throws Exception {
         AnswerStorage first = newStorage();
         MyProperties firstProperties = newProperties(first);
-        first.registerDeviceTabPair("SN-1", 500001);
+        first.registerDeviceTabPair("SN-1", N_500001);
         firstProperties.setIdentAndTabBounding(first.getDeviceTabPair());
 
         firstProperties.setIdentAndTabBounding(new ConcurrentHashMap<>());
@@ -131,15 +134,15 @@ class TabRedirectPersistenceTest {
     void reassignmentSurvivesReload() throws Exception {
         AnswerStorage first = newStorage();
         MyProperties firstProperties = newProperties(first);
-        first.registerDeviceTabPair("SN-1", 500001);
-        first.registerDeviceTabPair("SN-1", 500002);
+        first.registerDeviceTabPair("SN-1", N_500001);
+        first.registerDeviceTabPair("SN-1", N_500002);
         firstProperties.setIdentAndTabBounding(first.getDeviceTabPair());
 
         AnswerStorage second = newStorage();
         newProperties(second);
 
-        assertEquals(500002, second.getTabByIdent("SN-1"));
-        assertEquals("SN-1", second.getIdentByTab(500002));
-        assertNull(second.getIdentByTab(500001));
+        assertEquals(N_500002, second.getTabByIdent("SN-1"));
+        assertEquals("SN-1", second.getIdentByTab(N_500002));
+        assertNull(second.getIdentByTab(N_500001));
     }
 }

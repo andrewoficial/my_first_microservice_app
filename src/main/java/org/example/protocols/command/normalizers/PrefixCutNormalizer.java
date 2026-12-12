@@ -3,12 +3,12 @@ package org.example.protocols.command.normalizers;
 public class PrefixCutNormalizer implements DeviceCommandNameNormalizer {
     private final String prefix;
     private final int keepLength;
-    
+
     public PrefixCutNormalizer(String prefix, int keepLength) {
         this.prefix = prefix;
         this.keepLength = keepLength;
     }
-    
+
     @Override
     public String normalize(String commandName) {
 

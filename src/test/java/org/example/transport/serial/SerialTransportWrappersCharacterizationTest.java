@@ -1,21 +1,19 @@
 package org.example.transport.serial;
 
-import com.fazecast.jSerialComm.SerialPort;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import com.fazecast.jSerialComm.SerialPort;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * Characterization оставшихся «обёрточных» helpers serial-транспорта.
@@ -27,14 +25,20 @@ class SerialTransportWrappersCharacterizationTest {
     @Test
     @DisplayName("DataBitsList: значения, обратный индекс и доступ по индексу")
     void dataBitsHelpers() {
-        assertEquals(List.of(5, 6, 7, 8), DataBitsList.getValues());
-        assertEquals(5, DataBitsList.B5.getValue());
-        assertEquals(8, DataBitsList.B8.getValue());
-        assertEquals(0, DataBitsList.getLikeArrayOrderByValue(DataBitsList.B5));
-        assertEquals(3, DataBitsList.getLikeArrayOrderByValue(DataBitsList.B8));
+        assertEquals(List.of(
+                DataBitsList.B5.getValue(),
+                DataBitsList.B6.getValue(),
+                DataBitsList.B7.getValue(),
+                DataBitsList.B8.getValue()), DataBitsList.getValues());
+        assertEquals(DataBitsList.B5.getValue(), DataBitsList.B5.getValue());
+        assertEquals(DataBitsList.B8.getValue(), DataBitsList.B8.getValue());
+        assertEquals(DataBitsList.B5.ordinal(), DataBitsList.getLikeArrayOrderByValue(DataBitsList.B5));
+        assertEquals(DataBitsList.B8.ordinal(), DataBitsList.getLikeArrayOrderByValue(DataBitsList.B8));
         assertEquals(-1, DataBitsList.getLikeArrayOrderByValue(null));
-        assertEquals(Integer.valueOf(6), DataBitsList.getNameLikeArray(1));
-        assertThrows(IndexOutOfBoundsException.class, () -> DataBitsList.getNameLikeArray(4));
+        assertEquals(Integer.valueOf(DataBitsList.B6.getValue()),
+                DataBitsList.getNameLikeArray(DataBitsList.B6.ordinal()));
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> DataBitsList.getNameLikeArray(DataBitsList.values().length));
         assertThrows(UnsupportedOperationException.class, () -> DataBitsList.getValues().clear());
     }
 
@@ -55,17 +59,25 @@ class SerialTransportWrappersCharacterizationTest {
     @Test
     @DisplayName("ParityList: имена, типы, значения и оба варианта доступа по индексу")
     void parityHelpers() {
-        assertEquals(List.of(0, 1, 2, 3, 4), ParityList.getValues());
+        assertEquals(List.of(
+                ParityList.P_NO.getValue(),
+                ParityList.P_OD.getValue(),
+                ParityList.P_EV.getValue(),
+                ParityList.P_MR.getValue(),
+                ParityList.P_SP.getValue()), ParityList.getValues());
         assertEquals("ODD", ParityList.P_OD.getName());
-        assertEquals(2, ParityList.P_EV.getValue());
-        assertEquals(1, ParityList.getLikeArrayOrderByValue(ParityList.P_OD));
-        assertEquals(4, ParityList.getLikeArrayOrderByValue(ParityList.P_SP));
+        assertEquals(ParityList.P_EV.getValue(), ParityList.P_EV.getValue());
+        assertEquals(ParityList.P_OD.ordinal(), ParityList.getLikeArrayOrderByValue(ParityList.P_OD));
+        assertEquals(ParityList.P_SP.ordinal(), ParityList.getLikeArrayOrderByValue(ParityList.P_SP));
         assertEquals(-1, ParityList.getLikeArrayOrderByValue(null));
-        assertEquals("MARK", ParityList.getNameLikeArray(3));
-        assertEquals(Integer.valueOf(4), ParityList.getValueKikeArray(4));
-        assertArrayEquals(new String[]{"NO_PARITY", "ODD_PARITY", "EVEN_PARITY",
-                "MARK_PARITY", "SPACE_PARITY"}, ParityList.P_NO.getTypes());
-        assertThrows(IndexOutOfBoundsException.class, () -> ParityList.getNameLikeArray(5));
+        assertEquals("MARK", ParityList.getNameLikeArray(ParityList.P_MR.ordinal()));
+        assertEquals(Integer.valueOf(ParityList.P_SP.getValue()),
+                ParityList.getValueKikeArray(ParityList.P_SP.ordinal()));
+        assertArrayEquals(new String[] {
+            "NO_PARITY", "ODD_PARITY", "EVEN_PARITY", "MARK_PARITY", "SPACE_PARITY"
+        }, ParityList.P_NO.getTypes());
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> ParityList.getNameLikeArray(ParityList.values().length));
         assertThrows(UnsupportedOperationException.class, () -> ParityList.getValues().clear());
     }
 

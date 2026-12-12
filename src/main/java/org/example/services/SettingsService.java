@@ -1,5 +1,7 @@
 package org.example.services;
 
+import java.util.List;
+
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import lombok.RequiredArgsConstructor;
@@ -11,8 +13,6 @@ import org.example.transport.hid.HidDeviceScanner;
 import org.hid4java.jna.HidApi;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /**
  * Сценарий настроек приложения для обоих UI: Swing и Web.
@@ -30,6 +30,7 @@ import java.util.List;
 @Slf4j
 @RequiredArgsConstructor
 public class SettingsService {
+    private static final int N_65535 = 65535;
 
     public static final String DEFAULT_WEB_PORT = "8080";
     public static final String POSTGRES_DRIVER = "org.postgresql.Driver";
@@ -103,8 +104,9 @@ public class SettingsService {
         }
         try {
             int portNumber = Integer.parseInt(port);
-            return portNumber < 1 || portNumber > 65535 ? DEFAULT_WEB_PORT : port;
-        } catch (NumberFormatException e) {
+            return portNumber < 1 || portNumber > N_65535 ? DEFAULT_WEB_PORT : port;
+        }
+        catch (NumberFormatException e) {
             return DEFAULT_WEB_PORT;
         }
     }
@@ -399,7 +401,8 @@ public class SettingsService {
         int parsed;
         try {
             parsed = Integer.parseInt(value);
-        } catch (NumberFormatException e) {
+        }
+        catch (NumberFormatException e) {
             throw new IllegalArgumentException(invalidValueMessage(value, title));
         }
         if (parsed <= 0) {

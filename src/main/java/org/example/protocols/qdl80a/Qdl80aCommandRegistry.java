@@ -1,16 +1,16 @@
 package org.example.protocols.qdl80a;
 
-import lombok.extern.slf4j.Slf4j;
-import org.example.protocols.device.DeviceCommandRegistry;
-import org.example.protocols.command.SingleCommand;
-import org.example.protocols.command.ArgumentDescriptor;
-import org.example.protocols.command.CommandType;
-import org.example.services.pooling.answers.AnswerValues;
-import org.example.services.utilites.MyUtilities;
-
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
+
+import lombok.extern.slf4j.Slf4j;
+import org.example.protocols.command.ArgumentDescriptor;
+import org.example.protocols.command.CommandType;
+import org.example.protocols.command.SingleCommand;
+import org.example.protocols.device.DeviceCommandRegistry;
+import org.example.services.pooling.answers.AnswerValues;
+import org.example.services.utilites.MyUtilities;
 
 /**
  * Реестр команд для QDL80A.
@@ -90,7 +90,8 @@ public class Qdl80aCommandRegistry extends DeviceCommandRegistry {
             for (int i = 0; i < 8; i++) {
                 if ((crc & 0x0001) != 0) {
                     crc = (crc >> 1) ^ CRC_POLYNOMIAL;
-                } else {
+                }
+                else {
                     crc >>= 1;
                 }
             }
@@ -159,7 +160,8 @@ public class Qdl80aCommandRegistry extends DeviceCommandRegistry {
         if (numberOfRegisters == 2 && paramName.contains("Float")) {
             float fVal = Float.intBitsToFloat(value);
             result.addValue((double)fVal, paramName);
-        } else {
+        }
+        else {
             // Для 1 регистра — знаковое целое
             short sVal = (short)(value & 0xFFFF);
             result.addValue((double)sVal, paramName);
