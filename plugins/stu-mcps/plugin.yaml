@@ -1,0 +1,103 @@
+# ============================================================
+# Пилот 2 манифест-формата: STU MCPS (многооборотный ASCII,
+# команды с @, ответы с @...OK). Терминатор CRLF — проверка
+# механизма манифеста на втором окончании строки (БКС — CR).
+# Виртуальный прибор для проверки — McpsDeviceModel.
+# ============================================================
+
+plugin:
+  id: STU_MCPS_MANIFEST
+  title: STU MCPS (манифест)
+  description: Пилот манифест-формата — выходы/входы/режим, CRLF-терминатор
+  author: elephant
+  version: 0.1.0-pilot
+  apiVersion: 1.0.0
+
+# встроенный эмулятор: команды можно слать без COM-порта
+emulator: org.example.protocols.devices.stu.mcps.emulation.McpsDeviceModel
+
+transport:
+  type: serial
+  baud: 9600
+  frame: 8N1
+  terminator: "\r\n"        # STU MCPS — CRLF (БКС — CR; механизм один)
+  answerTimeout: 1000
+
+states: [idle]
+
+commands:
+  - id: pulseOn
+    title: Выход ВКЛ (импульс)
+    send: "@WR{ch} 1,{dur}"
+    answer: '@WR\d+ OK'
+  - id: pulseOff
+    title: Выход ВЫКЛ
+    send: "@WR{ch} 0"
+    answer: '@WR\d+ OK'
+  - id: readOut
+    title: Читать выход
+    send: "@RO{ch}"
+    answer: '@RA\d+ (?<outValue>\d)'
+  - id: readAllOutputs
+    title: Читать все выходы
+    send: "@RPOU"
+    repeat: 1500
+    answer: '@RAOU (?<outputs>[01]{8})'
+  - id: readMode
+    title: Читать режим
+    send: "@RDMD"
+    answer: '@RAMD (?<mode>\w+)'
+  - id: readInputs
+    title: Читать входы
+    send: "@RPIN"
+    answer: '@RAIN (?<inputs>[01]{8})'
+
+channels:
+  - { id: outValue,   title: Состояние выхода, unit: '',  numeric: true,  source: readOut.outValue }
+  - { id: outputsBits, title: Выходы (биты),   unit: '',  numeric: false, source: readAllOutputs.outputs }
+  - { id: mode,        title: Режим,            unit: '',  numeric: false, source: readMode.mode }
+  - { id: inputsBits,  title: Входы (биты),     unit: '',  numeric: false, source: readInputs.inputs }
+
+panel:
+  - group: "Управление выходом"
+    items:
+      - { widget: field,  id: ch,  title: "Канал (1..8)",  text: "1" }
+      - { widget: field,  id: dur, title: "Импульс (мс)",  text: "500" }
+      - { widget: button, command: pulseOn,  title: "ВКЛ (импульс)" }
+      - { widget: button, command: pulseOff, title: "ВЫКЛ" }
+      - { widget: button, command: readOut,  title: "Читать выход" }
+      - { widget: value,  channel: outValue }
+
+  - group: "Выходы по каналам"
+    items:
+      - { widget: button, send: "@WR01 1,500", title: "ВКЛ 1" }
+      - { widget: button, send: "@WR01 0", title: "ВЫКЛ 1" }
+      - { widget: button, send: "@WR02 1,500", title: "ВКЛ 2" }
+      - { widget: button, send: "@WR02 0", title: "ВЫКЛ 2" }
+      - { widget: button, send: "@WR03 1,500", title: "ВКЛ 3" }
+      - { widget: button, send: "@WR03 0", title: "ВЫКЛ 3" }
+      - { widget: button, send: "@WR04 1,500", title: "ВКЛ 4" }
+      - { widget: button, send: "@WR04 0", title: "ВЫКЛ 4" }
+      - { widget: button, send: "@WR05 1,500", title: "ВКЛ 5" }
+      - { widget: button, send: "@WR05 0", title: "ВЫКЛ 5" }
+      - { widget: button, send: "@WR06 1,500", title: "ВКЛ 6" }
+      - { widget: button, send: "@WR06 0", title: "ВЫКЛ 6" }
+      - { widget: button, send: "@WR07 1,500", title: "ВКЛ 7" }
+      - { widget: button, send: "@WR07 0", title: "ВЫКЛ 7" }
+      - { widget: button, send: "@WR08 1,500", title: "ВКЛ 8" }
+      - { widget: button, send: "@WR08 0", title: "ВЫКЛ 8" }
+      - { widget: button, command: readAllOutputs, title: "Все выходы" }
+      - { widget: value,  channel: outputsBits }
+
+  - group: "Состояние прибора"
+    items:
+      - { widget: button, command: readAllOutputs, title: "Все выходы" }
+      - { widget: value,  channel: outputsBits }
+      - { widget: button, command: readMode,       title: "Режим" }
+      - { widget: value,  channel: mode }
+      - { widget: button, command: readInputs,     title: "Входы" }
+      - { widget: value,  channel: inputsBits }
+
+  - group: "Лог обмена"
+    items:
+      - { widget: log }

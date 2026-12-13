@@ -1,0 +1,87 @@
+# ============================================================
+# Пилот манифест-формата: БКС (блок коммутации БКМ-4).
+# RS-232C, 9600 8N1, терминатор CR. Ответы — эхо @V…/@S…/@F…/@G…
+# Рядом с живым встроенным БКМ-4 — его не трогаем.
+# ============================================================
+
+plugin:
+  id: BKM
+  title: БКМ-4 — манифест
+  description: Пилот манифест-формата — клапаны, расход, генерация потока
+  author: elephant
+  version: 0.1.0-pilot
+  apiVersion: 1.0.0
+
+transport:
+  type: serial
+  baud: 9600
+  frame: 8N1
+  terminator: "\r"          # у БКМ-4 CR, не CRLF
+  answerTimeout: 1000
+
+states: [idle]
+
+commands:
+  - id: readValve
+    title: Клапан — текущий
+    send: "&V?"
+    answer: '@V(?<valve>\d)'
+
+  - id: setFlow
+    title: Задать уставку расхода
+    send: "&S{flow}"
+    answer: '@S(?<setFlow>\d+)'
+
+  - id: readSet
+    title: Уставка — текущая
+    send: "&S?"
+    answer: '@S(?<setFlow>\d+)'
+
+  - id: readFact
+    title: Фактический расход
+    send: "&F?"
+    repeat: 2000
+    answer: '@F(?<factFlow>\d+)'
+
+  - id: readGen
+    title: Генерация — состояние
+    send: "&G?"
+    answer: '@G(?<gen>\d)'
+
+channels:
+  - { id: valve,      title: Клапан,           unit: "",     numeric: true, source: readValve.valve }
+  - { id: setFlow,    title: Уставка расхода,  unit: мл/мин, numeric: true, source: readSet.setFlow }
+  - { id: factFlow,   title: Факт. расход,     unit: мл/мин, numeric: true, source: readFact.factFlow }
+  - { id: generation, title: Генерация потока, unit: "",     numeric: true, source: readGen.gen }
+
+panel:
+  - group: "Клапаны"
+    items:
+      - { widget: button, send: "&V0", title: "Все выкл" }
+      - { widget: button, send: "&V1", title: "Клапан 1" }
+      - { widget: button, send: "&V2", title: "Клапан 2" }
+      - { widget: button, send: "&V3", title: "Клапан 3" }
+      - { widget: button, send: "&V4", title: "Клапан 4" }
+      - { widget: button, command: readValve, title: "&V?" }
+      - { widget: value,  channel: valve }
+
+  - group: "Расход"
+    items:
+      - { widget: field,  id: flow, title: "Уставка (мл/мин)", text: "1000" }
+      - { widget: button, command: setFlow,  title: "Задать уставку" }
+      - { widget: button, command: readSet,  title: "&S?" }
+      - { widget: value,  channel: setFlow }
+      - { widget: button, command: readFact, title: "&F?" }
+      - { widget: value,  channel: factFlow }
+
+  - group: "Запуск расхода (генерация)"
+    items:
+      - { widget: button, send: "&G1", title: "ПУСК расхода" }
+      - { widget: button, send: "&G0", title: "СТОП расхода" }
+      - { widget: button, command: readGen, title: "Опросить (&G?)" }
+      - { widget: value,  channel: generation }
+
+  - group: "Индикация"
+    items:
+      - { widget: gauge, channel: factFlow, title: Расход, min: 0, max: 3000, unit: мл/мин }
+      - { widget: log }
