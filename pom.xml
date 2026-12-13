@@ -60,8 +60,11 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <!-- @{argLine} - агент JaCoCo, подставляется jacoco-maven-plugin (prepare-agent).
-                         Без него отчёт покрытия будет пустым. -->
-                    <argLine>@{argLine} -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8</argLine>
+                         Без него отчёт покрытия будет пустым.
+                         Mockito и byte-buddy-agent подключены как -javaagent: без этого
+                         inline-mock-maker самоподключается к JVM и периодически падает
+                         ("Could not self-attach") при параллельных сборках. -->
+                    <argLine>@{argLine} -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -javaagent:${settings.localRepository}/org/mockito/mockito-core/5.20.0/mockito-core-5.20.0.jar -javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar</argLine>
                 </configuration>
             </plugin>
 

@@ -208,22 +208,28 @@ public final class HidDeviceScanner {
     /**
      * Настройки из {@link MyProperties}; при отсутствии инстанса — безопасные умолчания.
      */
+    /** Настройки программы; привязываются из точки композиции после старта Spring. */
+    private static volatile MyProperties boundProperties;
+
+    /** Привязывает настройки программы; вызывается один раз при старте. */
+    public static void bindProperties(MyProperties properties) {
+        boundProperties = properties;
+    }
+
     private static final class MyPropertiesHidSettings implements Settings {
 
         @Override
         public boolean isHidEnabled() {
-            MyProperties properties = MyProperties.getInstance();
-            if (properties == null) {
+            if (boundProperties == null) {
                 log.debug("MyProperties недоступен, {} = true по умолчанию", SETTING_HID_ENABLED);
                 return true;
             }
-            return properties.isHidEnabled();
+            return boundProperties.isHidEnabled();
         }
 
         @Override
         public boolean isShowAllHidDevices() {
-            MyProperties properties = MyProperties.getInstance();
-            return properties != null && properties.isShowAllHidDevices();
+            return boundProperties != null && boundProperties.isShowAllHidDevices();
         }
     }
 }

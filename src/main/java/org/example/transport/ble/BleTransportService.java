@@ -92,10 +92,17 @@ public class BleTransportService {
         return loadedCoreVersion != null;
     }
 
+    /** Настройки программы; привязываются из точки композиции после старта Spring. */
+    private static volatile MyProperties boundProperties;
+
+    /** Привязывает настройки программы; вызывается один раз при старте. */
+    public static void bindProperties(MyProperties properties) {
+        boundProperties = properties;
+    }
+
     /** Мастер-выключатель BLE-стека из настроек («Соединения» → «Инициализировать BLE-стек»). */
     private static boolean isBleStackEnabled() {
-        MyProperties properties = MyProperties.getInstance();
-        return properties == null || properties.isBleEnabled();
+        return boundProperties == null || boundProperties.isBleEnabled();
     }
 
     /** Список Bluetooth-радио системы. Бросает RuntimeException при проблемах загрузки. */

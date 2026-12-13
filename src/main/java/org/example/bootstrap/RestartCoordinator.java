@@ -122,9 +122,6 @@ public final class RestartCoordinator {
         }
 
         void activateStatics() {
-            if (myProperties != null) {
-                MyProperties.restoreInstance(myProperties);
-            }
             if (leftPanelStateCollection != null) {
                 MainLeftPanelStateCollection.renewInstance(leftPanelStateCollection);
             }

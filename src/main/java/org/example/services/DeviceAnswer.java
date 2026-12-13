@@ -13,12 +13,10 @@ public class DeviceAnswer {
     private static final int N_HF = 0xFF;
     private static final int N_3 = 3;
 
-    // Синглтон: getInstance() просто читает статическое поле INSTANCE (или возвращает null
-    // до старта Spring). НОВЫЙ объект при каждом ответе не создаётся — стоимость нулевая
-    // даже при интенсивном опросе. null возможен только если ответы создаются до
-    // инициализации контекста: toStringCSV()/toStringDBG() защищены проверкой.
-    // Поле хранится инстансно, чтобы тесты могли подсунуть мок через 4-аргументный конструктор.
-    private MyProperties prop = MyProperties.getInstance();
+    // null возможен, если ответы создаются 3-аргументным конструктором без свойств:
+    // toStringCSV()/toStringDBG() защищены проверкой. Тесты подставляют мок
+    // через 4-аргументный конструктор.
+    private MyProperties prop;
 
     @Setter @Getter
     private SomeDevice deviceType;

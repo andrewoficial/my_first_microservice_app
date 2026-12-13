@@ -24,6 +24,35 @@
 в Swing у неё нет обработчика. Байты Modbus не менялись. Живой прибор не
 подключался.
 
+## 2026-12-12 — DI: CompositionRoot вместо синглтона MyProperties
+
+`ApplicationGraph` переименован в `CompositionRoot` — честное имя для снимка
+Spring-бинов в точке композиции. В рекорд добавлен `ProgramUpdater` (теперь
+`@Service`, `MyProperties` внедряется конструктором).
+
+`JmenuFile` вместо шести перегруженных конструкторов с fallback-логикой имеет
+один конструктор `JmenuFile(CompositionRoot)`; поля раскладывает приватный
+`applyRoot`. Методы рестарта `updateServices` + `updateUiServices` (12
+параметров суммарно) заменены одним `updateRoot(newRoot)`. Окна сохраняют
+явные конструкторы: меню подставляет бины из корня
+(`new UpdateWindow(graph.properties(), graph.programUpdater())`).
+
+Статический синглтон `MyProperties` удалён целиком: `INSTANCE`,
+`getInstance()`, `restoreInstance()`, `destroy()`, синхронизация в
+конструкторе; вызовы из `CompositionRoot.activateStatics()` и
+`RestartCoordinator` сняты, `@Deprecated` убран. Потребители переведены на
+явную передачу: коллекторы (Ble/Com/WebSocket) получают `MyProperties`
+через конструктор от создаваемых Spring-сервисов, `DeviceAnswer` — через
+4-арг конструктор от коллекторов, `Localization`/`BleTransportService`/
+`HidDeviceScanner` — через `bind()`/`bindProperties()` из
+`activateStatics()` (они статические и создаются до контекста).
+
+Попутно: fallback версии «Version 1.8.48» в `AboutInfo` заменён на
+`Implementation-Version` из манифеста jar; в surefire добавлены
+`-javaagent` Mockito и byte-buddy — без них inline-mock-maker падал
+«Could not self-attach» при параллельных сборках.
+
+
 ---
 
 # Приложение А. Снапшот docs/todo.md (2026-12-10)

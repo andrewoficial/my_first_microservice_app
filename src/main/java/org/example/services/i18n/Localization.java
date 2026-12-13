@@ -23,16 +23,43 @@ public final class Localization {
     private static final String BUNDLE = "i18n.messages";
     private static final Localization INSTANCE = new Localization();
 
+    /** Настройки программы; привязываются из точки композиции после старта Spring. */
+    private static volatile MyProperties properties;
+
     private volatile Language language;
     private volatile ResourceBundle bundle;
 
     private Localization() {
         language = detectLanguage();
-        bundle = load(language);
+        ResourceBundle loaded;
+        try {
+            loaded = load(language);
+        }
+        catch (MissingResourceException e) {
+            // Бандлы локализации отсутствуют — интерфейс работает с ключами как есть.
+            loaded = null;
+        }
+        bundle = loaded;
     }
 
     public static Localization get() {
         return INSTANCE;
+    }
+
+    /**
+     * Привязывает настройки программы. Вызывается один раз при старте
+     * из {@code CompositionRoot.activateStatics()}; до привязки язык
+     * определяется по системной локали.
+     */
+    public static void bind(MyProperties props) {
+        properties = props;
+        try {
+            INSTANCE.language = INSTANCE.detectLanguage();
+            INSTANCE.bundle = INSTANCE.load(INSTANCE.language);
+        }
+        catch (MissingResourceException e) {
+            // Бандлы локализации отсутствуют — остаются язык по умолчанию и пустой бандл.
+        }
     }
 
     /** Языки, которые пока поддерживает интерфейс. */
@@ -84,9 +111,8 @@ public final class Localization {
         }
         language = target;
         bundle = load(target);
-        MyProperties props = MyProperties.getInstance();
-        if (props != null) {
-            props.setGuiLanguage(target.getCode());
+        if (properties != null) {
+            properties.setGuiLanguage(target.getCode());
         }
     }
 
@@ -110,10 +136,9 @@ public final class Localization {
                 : MessageFormat.format(pattern, args);
     }
 
-    private static Language detectLanguage() {
-        MyProperties props = MyProperties.getInstance();
-        if (props != null) {
-            String saved = props.getGuiLanguage();
+    private Language detectLanguage() {
+        if (properties != null) {
+            String saved = properties.getGuiLanguage();
             if (saved != null && !saved.isBlank()) {
                 return Language.fromCode(saved);
             }

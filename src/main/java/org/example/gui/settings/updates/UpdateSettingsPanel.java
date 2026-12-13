@@ -29,7 +29,7 @@ public class UpdateSettingsPanel {
     private static final String ALL_SOURCES = "Все источники";
     private static final int PROGRESS_TIMER_DELAY_MS = 150;
 
-    private final ProgramUpdater programUpdater = new ProgramUpdater();
+    private final ProgramUpdater programUpdater;
     private final SettingsService settingsService;
 
     @Getter
@@ -72,8 +72,9 @@ public class UpdateSettingsPanel {
     private String pendingDownloadFileName;
     private Timer progressTimer;
 
-    public UpdateSettingsPanel(SettingsService settingsService) {
+    public UpdateSettingsPanel(SettingsService settingsService, ProgramUpdater programUpdater) {
         this.settingsService = settingsService;
+        this.programUpdater = programUpdater;
         loadSettings();
         initUpdateSection();
     }

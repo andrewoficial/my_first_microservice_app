@@ -11,6 +11,7 @@ import org.example.gui.settings.pool.PoolSettingsPanel;
 import org.example.gui.settings.server.ServerSettingsPanel;
 import org.example.gui.settings.updates.UpdateSettingsPanel;
 import org.example.services.SettingsService;
+import org.example.services.update.ProgramUpdater;
 
 import javax.swing.*;
 import java.awt.*;
@@ -41,7 +42,7 @@ public class SettingsTabbedWindow extends JFrame {
     private JPanel panel1;
     private JTabbedPane tabbedPane;
 
-    public SettingsTabbedWindow(SettingsService settingsService) {
+    public SettingsTabbedWindow(SettingsService settingsService, ProgramUpdater programUpdater) {
         super("Настройки приложения");
         setContentPane(panel1);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -64,7 +65,7 @@ public class SettingsTabbedWindow extends JFrame {
         AppearanceSettingsPanel appearanceSettingsPanel = new AppearanceSettingsPanel(settingsService);
         tabbedPane.addTab(APPEARANCE_TAB_TITLE, appearanceSettingsPanel.getRoot());
 
-        UpdateSettingsPanel updateSettingsPanel = new UpdateSettingsPanel(settingsService);
+        UpdateSettingsPanel updateSettingsPanel = new UpdateSettingsPanel(settingsService, programUpdater);
         JScrollPane updateScroll = new JScrollPane(updateSettingsPanel.getRoot());
         updateScroll.setBorder(BorderFactory.createEmptyBorder());
         updateScroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -80,12 +81,12 @@ public class SettingsTabbedWindow extends JFrame {
      * Открывает единственный экземпляр окна настроек: повторный вызов поднимает
      * уже открытое окно, а после закрытия создаёт новое.
      */
-    public static void showWindow(SettingsService settingsService) {
+    public static void showWindow(SettingsService settingsService, ProgramUpdater programUpdater) {
         if (instance == null || !instance.isDisplayable() || instanceService != settingsService) {
             if (instance != null && instance.isDisplayable()) {
                 instance.dispose();
             }
-            instance = new SettingsTabbedWindow(settingsService);
+            instance = new SettingsTabbedWindow(settingsService, programUpdater);
             instanceService = settingsService;
             instance.setName("Settings");
         }

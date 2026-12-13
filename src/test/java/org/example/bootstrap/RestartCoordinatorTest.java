@@ -23,18 +23,15 @@ import org.springframework.context.ApplicationContext;
 
 class RestartCoordinatorTest {
 
-    private MyProperties previousProperties;
     private MainLeftPanelStateCollection previousState;
 
     @BeforeEach
     void rememberLegacyStatics() {
-        previousProperties = MyProperties.getInstance();
         previousState = MainLeftPanelStateCollection.getInstance();
     }
 
     @AfterEach
     void restoreLegacyStatics() {
-        MyProperties.restoreInstance(previousProperties);
         MainLeftPanelStateCollection.renewInstance(previousState);
     }
 
@@ -75,7 +72,6 @@ class RestartCoordinatorTest {
         assertSame(leftPanel, factory.getSingleton("mainLeftPanelStateCollection"));
         assertSame(answers, factory.getSingleton("answerStorage"));
         assertSame(graphData, factory.getSingleton("graphDataRepository"));
-        assertSame(properties, MyProperties.getInstance());
         assertSame(leftPanel, MainLeftPanelStateCollection.getInstance());
     }
 

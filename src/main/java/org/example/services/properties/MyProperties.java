@@ -10,7 +10,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
-import jakarta.annotation.PreDestroy;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -31,17 +30,15 @@ import org.springframework.stereotype.Component;
  *
  * <p>Хранение уже переведено на v2: {@link MyPropertiesFileHandler} читает
  * {@code config/configAccess.v2.properties}, legacy-файл используется только как
- * однократное семя миграции. Новый код должен получать настройки через DI, а не
- * через {@link #getInstance()}; сам класс остаётся ради совместимости до Фазы 3.</p>
+ * однократное семя миграции. Статический синглтон удалён: новый код получает
+ * настройки только через внедрение зависимостей. Полный уход от класса —
+ * в планах Фазы 3 (разделение на отдельные сервисы настроек).</p>
  *
  * <p>Author: Andrew Kantser</p>
  * <p>Date: 2023 - 07 - 01</p>
  * <p>Refactored: 2025 - 01 - 05</p>
  *
- * @deprecated используйте v2-хранилище/внедрение зависимостей; статический
- * singleton будет удалён после переноса оставшихся вызовов на DI
  */
-@Deprecated(since = "1.8.57", forRemoval = false)
 @Slf4j
 @Component
 @ConfigurationProperties(prefix = "app")
@@ -56,8 +53,6 @@ public class MyProperties {
     private static final int N_999 = 999;
     private static final int N_999999 = 999999;
     private static final int N_99999999 = 99999999;
-
-    private static MyProperties INSTANCE;
 
     @Getter
     private int tabCounter;
@@ -218,15 +213,10 @@ public class MyProperties {
     private MyPropertiesSettingsLoader settingsLoader;
     private java.util.Properties properties;
 
-    // Приватный конструктор для Singleton (используется Spring'ом через рефлексию)
+    // Приватный конструктор (используется Spring'ом через рефлексию)
     private MyProperties() {
         log.info("Вызван приватный конструктор");
         initializeProperties();
-        INSTANCE = this;
-    }
-
-    public static void restoreInstance(MyProperties instance) {
-        INSTANCE = instance;
     }
 
     // Конструктор для Spring
@@ -244,28 +234,15 @@ public class MyProperties {
             org.springframework.core.env.Environment environment) {
         log.info("Вызван публичный конструтор с параметром fromSpringContext " + fromSpringContext);
         if (fromSpringContext) {
-            synchronized (MyProperties.class) {
-                if (INSTANCE == null) {
-                    leftPanelStateCollection = mainLeftPanelStateCollection;
-                    this.answerStorage = answerStorage;
-                    log.info("Задаю инстанс при запуске спринга");
-                    initializeProperties();
-                    INSTANCE = this;
-                    log.info("Количество вкладок " + INSTANCE.getTabCounter());
-                    log.info("activeProfile при запуске спринга: {}", resolveActiveProfile(environment));
-
-                }
-                else {
-                    log.warn("Инстанс уже существует (динамический перезапуск?) ");
-                    log.info("Количество вкладок " + INSTANCE.getTabCounter());
-                    log.info("activeProfile (динамический перезапуск?): {}", resolveActiveProfile(environment));
-                    leftPanelStateCollection = mainLeftPanelStateCollection;
-                    this.answerStorage = answerStorage;
-                }
-            }
+            leftPanelStateCollection = mainLeftPanelStateCollection;
+            this.answerStorage = answerStorage;
+            log.info("Инициализация настроек при запуске Spring");
+            initializeProperties();
+            log.info("Количество вкладок " + tabCounter);
+            log.info("activeProfile при запуске спринга: {}", resolveActiveProfile(environment));
         }
         else {
-            throw new IllegalStateException("Используйте метод getInstance() вне контекста Spring.");
+            throw new IllegalStateException("MyProperties создаётся только контекстом Spring.");
         }
     }
 
@@ -284,33 +261,6 @@ public class MyProperties {
         return "unknown";
     }
 
-    // Singleton вне Spring
-    public static MyProperties getInstance() {
-        if (INSTANCE == null) {
-            synchronized (MyProperties.class) {
-                if (INSTANCE == null) {
-                    //log.warn("Вызван конструктор MyProperties вне Spring");
-                    return null;
-                    //На память и дароботку
-                    // ReadMe нужно помещать в контекст спринга, потому что потом он создает свой. Получается две
-                    // независимые сущности.
-//                    log.info("Создаю инстанс при getInstance");
-//                    MyProperties myProperties = new MyProperties();
-//                    myProperties.initializeProperties();
-//                    INSTANCE = myProperties;
-//                    log.info("Количество вкладок " + INSTANCE.getTabCounter());
-
-                }
-            }
-        }
-        return INSTANCE;
-    }
-
-    @PreDestroy
-    public void destroy() {
-        log.info("Очистка Singleton при закрытии контекста");
-        INSTANCE = null;
-    }
     private void initializeProperties() {
         log.info("Инициализирую класс MyProperties");
         if (fileHandler.getSettingFile() == null) {

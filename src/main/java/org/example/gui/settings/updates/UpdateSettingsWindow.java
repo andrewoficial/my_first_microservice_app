@@ -2,6 +2,7 @@ package org.example.gui.settings.updates;
 
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import org.example.services.SettingsService;
+import org.example.services.update.ProgramUpdater;
 
 import javax.swing.*;
 import java.awt.*;
@@ -13,7 +14,7 @@ public class UpdateSettingsWindow extends JDialog {
 
     public UpdateSettingsWindow(SettingsService settingsService) {
         this.settingsService = settingsService;
-        this.panel = new UpdateSettingsPanel(settingsService);
+        this.panel = new UpdateSettingsPanel(settingsService, new ProgramUpdater());
         setModal(true);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 

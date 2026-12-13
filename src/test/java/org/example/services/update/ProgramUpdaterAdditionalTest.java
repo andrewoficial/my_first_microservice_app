@@ -11,9 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.example.services.properties.MyProperties;
 import org.example.services.update.UpdateSource;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,19 +22,11 @@ import org.junit.jupiter.api.Test;
  * и разбор Content-Disposition (через reflection).
  */
 class ProgramUpdaterAdditionalTest {
-    private MyProperties previousProperties;
     private ProgramUpdater updater;
 
     @BeforeEach
     void setUp() {
-        previousProperties = MyProperties.getInstance();
-        MyProperties.restoreInstance(null);
         updater = new ProgramUpdater();
-    }
-
-    @AfterEach
-    void tearDown() {
-        MyProperties.restoreInstance(previousProperties);
     }
 
     private static Object callPrivate(String methodName, Class<?>[] types, Object... args) throws Exception {
