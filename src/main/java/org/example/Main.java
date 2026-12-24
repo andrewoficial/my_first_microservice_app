@@ -153,7 +153,16 @@ public class Main {
         org.example.protocols.manifest.YamlProtocolRegistry.scan(
                 Path.of(org.example.plugins.PluginFolderScanner.PLUGINS_DIR_NAME));
         for (String yamlId : org.example.protocols.manifest.YamlProtocolRegistry.supported()) {
-            log.info("YAML-протокол зарегистрирован: {}", yamlId);
+            boolean okProtocol = org.example.protocols.BuiltInProtocolFactory
+                    .registerExternal(yamlId,
+                            port -> org.example.protocols.manifest.YamlProtocolRegistry
+                                    .createDevice(yamlId, port));
+            boolean okCatalog = org.example.protocols.BuiltInCatalogFactory
+                    .registerExternal(yamlId,
+                            org.example.protocols.manifest.YamlProtocolRegistry.catalog(yamlId));
+            if (okProtocol && okCatalog) {
+                log.info("YAML-протокол зарегистрирован: {}", yamlId);
+            }
         }
         for (String warning : org.example.protocols.manifest.YamlProtocolRegistry.warnings()) {
             log.warn("YAML-плагины: {}", warning);
