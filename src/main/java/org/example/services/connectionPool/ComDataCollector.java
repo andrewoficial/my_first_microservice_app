@@ -806,7 +806,7 @@ public class ComDataCollector implements Runnable {
         if (containClientId(tabId)) {
             clientsMap.get(tabId).prefix = prf;
             clientsMap.get(tabId).command = cmd;
-            log.info("Значения команды и префикса обновлены в потоке опроса для вкладки устройства " + tabId);
+            log.debug("Значения команды и префикса обновлены в потоке опроса для вкладки устройства " + tabId);
         }
         else {
             log.info("Клиент с вкладкой " + tabId + " не найден");

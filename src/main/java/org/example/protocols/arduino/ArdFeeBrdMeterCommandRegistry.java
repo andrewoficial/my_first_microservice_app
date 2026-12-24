@@ -156,6 +156,18 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
 
     // ─── parsers ───────────────────────────────────────────────────────────
 
+    /**
+     * Разбор ответа на команду F. Два формата с общей конверт
+     * ({@code  … 	 CRC@70}):
+     * <ul>
+     *   <li><b>Классика</b> — поля фиксированной ширины (5 символов, SN 8) на
+     *   смещениях из {@link #F_FIELDS};</li>
+     *   <li><b>Мост</b> (плата сопряжения) — первое поле со знаком
+     *   ({@code +2587}), поля переменной длины, хвостовые служебные поля.</li>
+     * </ul>
+     * Формат различается автоматически по знаку первого поля — выбирать парсер
+     * в GUI не нужно.
+     */
     private AnswerValues parseFResponse(byte[] response) {
         if (response.length < F_RESPONSE_MIN_LENGTH) {
             log.warn("F response too short: {} bytes (expected >= {})", response.length, F_RESPONSE_MIN_LENGTH);
@@ -169,6 +181,32 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
             return null;
         }
 
+        int first = response[1] & 0xFF;
+        boolean signed = first == '+' || first == '-';
+        if (signed) {
+            AnswerValues bridged = parseBridgeF(response);
+            if (bridged != null) {
+                return bridged;
+            }
+            log.warn("Bridge F format detected but not parsed; falling back to fixed offsets");
+            return parseFixedOffsetF(response);
+        }
+        // Авто-детект: классика не разобралась → пробуем мост (положительная
+        // температура моста может прийти без знака «+»)
+        AnswerValues fixed = parseFixedOffsetF(response);
+        if (fixed != null) {
+            return fixed;
+        }
+        AnswerValues bridged = parseBridgeF(response);
+        if (bridged != null) {
+            log.info("F: фиксированные смещения не подошли, ответ разобран как мост");
+            return bridged;
+        }
+        return null;
+    }
+
+    /** Классика: фиксированные смещения {@link #F_FIELDS}, значения без знака. */
+    private AnswerValues parseFixedOffsetF(byte[] response) {
         AnswerValues answerValues = new AnswerValues(F_FIELDS.length);
 
         for (int i = 0; i < F_FIELDS.length; i++) {
@@ -185,14 +223,50 @@ public class ArdFeeBrdMeterCommandRegistry extends DeviceCommandRegistry {
             answerValues.addValue(val, unit);
         }
 
+        bindTabBySerial(answerValues);
+        return answerValues;
+    }
+
+    /**
+     * Мост: поля переменной длины через табуляцию. Порядок значений и делители —
+     * как в классике; хвостовые служебные поля (после серийного номера) игнорируются.
+     */
+    private AnswerValues parseBridgeF(byte[] response) {
+        String text = toText(response);
+        if (!text.isEmpty() && text.charAt(0) == 0x0E) {
+            text = text.substring(1);
+        }
+        if (text.endsWith("\r")) {
+            text = text.substring(0, text.length() - 1);
+        }
+        String[] tokens = text.split("\t", -1);
+        if (tokens.length < F_FIELDS.length) {
+            log.warn("Bridge F: полей {} меньше ожидаемых {}", tokens.length, F_FIELDS.length);
+            return null;
+        }
+        AnswerValues answerValues = new AnswerValues(F_FIELDS.length);
+        for (int i = 0; i < F_FIELDS.length; i++) {
+            double divisor = F_FIELDS[i][2];
+            String unit = F_UNITS[i];
+            try {
+                answerValues.addValue(Double.parseDouble(tokens[i].trim()) / divisor, unit);
+            } catch (NumberFormatException e) {
+                log.warn("Bridge F: поле {} не число: «{}»", i, tokens[i]);
+                return null;
+            }
+        }
+        bindTabBySerial(answerValues);
+        return answerValues;
+    }
+
+    /** Привязка «серийный номер → вкладка» (общая для обоих форматов). */
+    private void bindTabBySerial(AnswerValues answerValues) {
         double serialNumber = answerValues.getValues()[SERIAL_NUMBER_INDEX];
         String snStr = String.valueOf((long) serialNumber);
         Integer tab = answerStorage != null ? answerStorage.getTabByIdent(snStr) : null;
         if (tab != null) {
             answerValues.setDirection(tab);
         }
-
-        return answerValues;
     }
 
     /**

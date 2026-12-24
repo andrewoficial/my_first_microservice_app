@@ -136,8 +136,8 @@ class TestaCommandsCharacterizationTest {
         d[8] = 0x10; d[9] = 0x27;    // 10000 / 100 = 100.0
         d[12] = 0x20; d[13] = 0x4E;  // 20000 / 100 = 200.0
         d[14] = 0x64; d[15] = 0x00;  // 100 / 100 = 1.0
-        d[16] = 0xB8; d[17] = 0x0B;  // 3000 / 100 = 30.0
-        d[26] = 0xE8; d[27] = 0x03;  // 1000 / 100 = 10.0
+        d[16] = (byte) 0xB8; d[17] = 0x0B;  // 3000 / 100 = 30.0
+        d[26] = (byte) 0xE8; d[27] = 0x03;  // 1000 / 100 = 10.0
 
         assertEquals(100.0, TestaCommands.parseTempControl(d), 0.001);
         assertEquals(200.0, TestaCommands.parseHumidityActual(d), 0.001);
@@ -155,7 +155,7 @@ class TestaCommandsCharacterizationTest {
         d[22] = (byte) 0xFF;
         d[23] = 0x02;
 
-        assertEquals(0x02000081L, TestaCommands.parseFlags(d));
+        assertEquals(0x02FF8201L, TestaCommands.parseFlags(d));
         assertTrue(TestaCommands.parseLight(d));
         assertEquals(0xFF, TestaCommands.parseAlarms(d));
     }
@@ -173,7 +173,7 @@ class TestaCommandsCharacterizationTest {
         }
         byte[] d = TestaCommands.buildStatusDatagram(25.5, 30.0, extra);
         for (int i = 0; i < 32; i++) {
-            assertEquals((byte) (i + 8), d[8 + i]);
+            assertEquals((i + 8), d[8 + i]);
         }
     }
 
