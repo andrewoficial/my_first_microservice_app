@@ -91,13 +91,16 @@ class MyUtilitiesTest {
                 String protocolWithoutSensUpper = entry.id().replace("Sens_", "").toUpperCase();
                 String protocolNoUnderscores = protocolWithoutSens.replace("_", "");
                 String protocolNoUnderscoresUpper = protocolWithoutSens.replace("_", "").toUpperCase();
+                // суффикс происхождения (-Native/-JAR/-YAML) не входит в имя класса
+                String baseId = protocolNoUnderscores.split("-")[0];
 
                 assertThat(className)
                         .satisfiesAnyOf(
                                 c -> assertThat(c).contains(protocolNoUnderscores),
                                 c -> assertThat(c).contains(protocolWithoutSensUpper),
                                 c -> assertThat(c).contains(protocolWithoutSens),
-                                c -> assertThat(c).contains(protocolNoUnderscoresUpper)
+                                c -> assertThat(c).contains(protocolNoUnderscoresUpper),
+                                c -> assertThat(c).contains(baseId)
                     );
             }
         }
@@ -435,6 +438,23 @@ class MyUtilitiesTest {
     }
 
     @Test
+    @DisplayName("createDeviceByProtocol: -JAR протокол из внешних каталогов")
+    void createDeviceByProtocolJar() {
+        org.example.protocols.manifest.CatalogDevice.CatalogDevices.reset();
+        org.example.protocols.manifest.CatalogDevice.CatalogDevices.register(
+                "TEST-JAR",
+                port -> new org.example.protocols.manifest.CatalogDevice(
+                        port,
+                        org.example.protocols.BuiltInCatalogFactory.catalog("FVD1-Native"),
+                        org.example.transport.serial.StringEndianList.CR_LF));
+
+        var device = MyUtilities.createDeviceByProtocol(
+                "TEST-JAR", (SerialPort) null, (org.example.services.pooling.answers.AnswerStorage) null);
+        assertNotNull(device);
+        assertTrue(device.isASCII());
+    }
+
+    @Test
     @DisplayName("createDeviceByProtocol: -YAML протокол из реестра")
     void createDeviceByProtocolYaml() throws Exception {
         var tempDir = java.nio.file.Files.createTempDirectory("yaml-test");
@@ -455,7 +475,7 @@ class MyUtilitiesTest {
         org.example.protocols.manifest.YamlProtocolRegistry.reset();
         org.example.protocols.manifest.YamlProtocolRegistry.scan(tempDir);
 
-        var device = MyUtilities.createDeviceByProtocol("TESTDEV-YAML", (AnswerStorage) null);
+        var device = MyUtilities.createDeviceByProtocol("TESTDEV-YAML", (SerialPort) null, (AnswerStorage) null);
         assertNotNull(device);
         assertTrue(device.isASCII());
         assertArrayEquals(new byte[]{13, 10}, device.getStrEndian());

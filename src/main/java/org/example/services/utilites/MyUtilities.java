@@ -113,6 +113,16 @@ public class MyUtilities {
     // null допустим: каталог команд/типовые параметры работают без хранилища.
     public static SomeDevice createDeviceByProtocol(String protocolId, SerialPort comPort,
                                                      AnswerStorage answerStorage) {
+        if (protocolId != null && protocolId.endsWith("-YAML")) {
+            // YAML-плагин: свой SomeDevice поверх манифеста (plugins/*.yaml)
+            return org.example.protocols.manifest.YamlProtocolRegistry
+                    .createDevice(protocolId, comPort);
+        }
+        if (protocolId != null && protocolId.endsWith("-JAR")) {
+            // jar-плагин: SomeDevice поверх DeviceCatalog из карточки
+            return org.example.protocols.manifest.CatalogDevice.CatalogDevices
+                    .create(protocolId, comPort);
+        }
         SomeDevice device = BuiltInProtocolFactory.create(protocolId, comPort, answerStorage);
         return device == null ? new DEMO_PROTOCOL(comPort) : device;
     }
@@ -126,11 +136,6 @@ public class MyUtilities {
                                                      AnswerStorage answerStorage) {
         if (protocolId == null || protocolId.isBlank()) {
             return new DEMO_PROTOCOL();
-        }
-        if (protocolId.endsWith("-YAML")) {
-            // YAML-плагин: свой SomeDevice поверх манифеста (plugins/*.yaml)
-            return org.example.protocols.manifest.YamlProtocolRegistry
-                    .createDevice(protocolId, null);
         }
         SomeDevice device = BuiltInProtocolFactory.create(protocolId, null, answerStorage);
         return device == null ? new DEMO_PROTOCOL() : device;

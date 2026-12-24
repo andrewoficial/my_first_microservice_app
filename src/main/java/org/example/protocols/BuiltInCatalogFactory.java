@@ -75,9 +75,12 @@ public final class BuiltInCatalogFactory {
             Map.entry("Sens_Dynament", dynament()),
             Map.entry("SIMPLE_HEX", simpleHex()),
             Map.entry("SPB_STU_MCPS", spbStuMcps()),
-            Map.entry("FVD1", fvd1()),
+            Map.entry("FVD1-Native", fvd1()),
             Map.entry("TT5166", tt5166())
     );
+
+    /** Каталоги внешних плагинов (jar/YAML), регистрируются при старте. */
+    private static final Map<String, DeviceCatalog> EXTERNAL = new LinkedHashMap<>();
 
     private BuiltInCatalogFactory() {
     }
@@ -87,15 +90,45 @@ public final class BuiltInCatalogFactory {
         if (protocolId == null) {
             return null;
         }
-        return CATALOGS.get(protocolId);
+        DeviceCatalog own = CATALOGS.get(protocolId);
+        if (own != null) {
+            return own;
+        }
+        return EXTERNAL.get(protocolId);
     }
 
     public static boolean supports(String protocolId) {
-        return protocolId != null && CATALOGS.containsKey(protocolId);
+        return protocolId != null
+                && (CATALOGS.containsKey(protocolId) || EXTERNAL.containsKey(protocolId));
     }
 
     public static Set<String> supported() {
-        return CATALOGS.keySet();
+        Set<String> all = CATALOGS.keySet();
+        for (String id : EXTERNAL.keySet()) {
+            if (!all.contains(id)) {
+                all = append(all, id);
+            }
+        }
+        return all;
+    }
+
+    private static Set<String> append(Set<String> base, String id) {
+        java.util.LinkedHashSet<String> merged = new java.util.LinkedHashSet<>(base);
+        merged.add(id);
+        return merged;
+    }
+
+    /**
+     * Регистрация каталога внешнего плагина. Переопределение запрещено:
+     * занятый id игнорируется, метод возвращает false.
+     */
+    public static synchronized boolean registerExternal(String id, DeviceCatalog catalog) {
+        if (id == null || id.isBlank() || catalog == null
+                || CATALOGS.containsKey(id) || EXTERNAL.containsKey(id)) {
+            return false;
+        }
+        EXTERNAL.put(id, catalog);
+        return true;
     }
 
     private static DeviceCatalog arduinoCurrentLoop() {

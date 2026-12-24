@@ -89,7 +89,7 @@ public final class BuiltInProtocolFactory {
                 (port, storage) -> port == null
                         ? new SPbSTuMcps()
                         : new SPbSTuMcps(port));
-        register("FVD1",
+        register("FVD1-Native",
                 (port, storage) -> port == null
                         ? new Fvd1Device()
                         : new Fvd1Device(port));
@@ -220,6 +220,27 @@ public final class BuiltInProtocolFactory {
     private static void register(String id, Factory factory) {
         ENTRIES.add(new ProtocolEntry(id, id));
         FACTORIES.put(id, factory);
+    }
+
+    /**
+     * Регистрация внешнего протокола (плагин jar/YAML). Суффикс происхождения
+     * обязателен (…-JAR / …-YAML). Переопределение существующих id запрещено:
+     * занятый id игнорируется, метод возвращает false.
+     */
+    public static synchronized boolean registerExternal(String id, ExternalFactory factory) {
+        if (id == null || id.isBlank() || FACTORIES.containsKey(id)
+                || ENTRIES.stream().anyMatch(e -> id.equals(e.id()))) {
+            return false;
+        }
+        ENTRIES.add(new ProtocolEntry(id, id));
+        FACTORIES.put(id, (port, storage) -> factory.create(port));
+        return true;
+    }
+
+    /** Фабрика внешнего протокола (без AnswerStorage — catalog-only разбор). */
+    @FunctionalInterface
+    public interface ExternalFactory {
+        SomeDevice create(SerialPort port);
     }
 
     @FunctionalInterface

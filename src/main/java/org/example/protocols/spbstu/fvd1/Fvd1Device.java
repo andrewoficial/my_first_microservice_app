@@ -32,7 +32,7 @@ public class Fvd1Device implements SomeDevice, ProtocolComPort, TemplatedAscii {
     private String cmdToSend;
     private int expectedBytes = 0;
 
-    private String devIdent = "FVD1";
+    private String devIdent = "FVD1-Native";
 
     public Fvd1Device() {
         log.info("Создан объект протокола Fvd1 эмуляция");

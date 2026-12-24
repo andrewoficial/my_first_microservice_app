@@ -158,6 +158,31 @@ public class Main {
         for (String warning : org.example.protocols.manifest.YamlProtocolRegistry.warnings()) {
             log.warn("YAML-плагины: {}", warning);
         }
+
+        // jar-плагины: каталог из карточки регистрируется с суффиксом -JAR
+        try (org.example.plugins.PluginLoadResult jarResult =
+                     new org.example.plugins.PluginLoader(hostVersion)
+                             .load(Path.of(org.example.plugins.PluginFolderScanner.PLUGINS_DIR_NAME))) {
+            for (org.example.plugins.LoadedPlugin plugin : jarResult.plugins()) {
+                String jarId = plugin.card().id() + "-JAR";
+                boolean okCatalog = org.example.protocols.BuiltInCatalogFactory
+                        .registerExternal(jarId, plugin.catalog());
+                boolean okProtocol = org.example.protocols.BuiltInProtocolFactory
+                        .registerExternal(jarId, port -> catalogDevice(port, plugin.catalog()));
+                if (okCatalog && okProtocol) {
+                    log.info("jar-плагин зарегистрирован как протокол: {}", jarId);
+                }
+            }
+            for (org.example.plugins.PluginListing item : jarResult.skipped()) {
+                log.warn("jar-плагин пропущен: {}", item.logLine());
+            }
+        }
+    }
+
+    private static org.example.protocols.device.SomeDevice catalogDevice(
+            com.fazecast.jSerialComm.SerialPort port, org.example.plugins.api.DeviceCatalog catalog) {
+        return new org.example.protocols.manifest.CatalogDevice(
+                port, catalog, org.example.transport.serial.StringEndianList.CR_LF);
     }
 
     private static String readStartupProfile() {
