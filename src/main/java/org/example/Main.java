@@ -148,6 +148,16 @@ public class Main {
         for (PluginListing item : found) {
             log.info(item.logLine());
         }
+
+        // YAML-протоколы: plugins/*.yaml становятся протоколами с суффиксом -YAML
+        org.example.protocols.manifest.YamlProtocolRegistry.scan(
+                Path.of(org.example.plugins.PluginFolderScanner.PLUGINS_DIR_NAME));
+        for (String yamlId : org.example.protocols.manifest.YamlProtocolRegistry.supported()) {
+            log.info("YAML-протокол зарегистрирован: {}", yamlId);
+        }
+        for (String warning : org.example.protocols.manifest.YamlProtocolRegistry.warnings()) {
+            log.warn("YAML-плагины: {}", warning);
+        }
     }
 
     private static String readStartupProfile() {

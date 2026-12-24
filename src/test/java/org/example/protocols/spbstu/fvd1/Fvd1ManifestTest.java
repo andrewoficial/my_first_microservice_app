@@ -1,6 +1,6 @@
 package org.example.protocols.spbstu.fvd1;
 
-import org.example.plugins.manifest.ManifestSpec;
+import org.example.protocols.manifest.ManifestSpec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

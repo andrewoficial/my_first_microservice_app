@@ -27,7 +27,7 @@ import javax.swing.Timer;
 
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.gui.devices.esp32.kantser.emu.ble.LampIndicator;
-import org.example.plugins.manifest.ManifestSpec;
+import org.example.protocols.manifest.ManifestSpec;
 import ru.kantser.gui.gauges.GaugeModel;
 import ru.kantser.gui.gauges.Gauges;
 import ru.kantser.gui.gauges.RoundGauge;

@@ -1,4 +1,4 @@
-package org.example.plugins.manifest;
+package org.example.protocols.manifest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;

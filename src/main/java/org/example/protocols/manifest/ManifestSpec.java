@@ -1,4 +1,4 @@
-package org.example.plugins.manifest;
+package org.example.protocols.manifest;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -25,6 +25,15 @@ public final class ManifestSpec {
     private ManifestSpec(Path folder, Map<String, Object> root) {
         this.folder = folder;
         this.root = root;
+    }
+
+    /** Загрузка манифеста из конкретного файла (например, plugins/fvd-plugin-protocol.yaml). */
+    public static ManifestSpec loadFile(Path file) throws IOException {
+        Object parsed = new Yaml().load(Files.readString(file));
+        if (!(parsed instanceof Map<?, ?> map)) {
+            throw new IOException("Манифест должен быть YAML-отображением: " + file);
+        }
+        return new ManifestSpec(file.getParent(), castMap(map));
     }
 
     public static ManifestSpec load(Path folder) throws IOException {

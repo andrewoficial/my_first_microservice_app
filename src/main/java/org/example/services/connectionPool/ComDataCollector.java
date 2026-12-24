@@ -162,6 +162,10 @@ public class ComDataCollector implements Runnable {
         this.myProperties = myProperties;
         this.protocolId = protocolId;
         DeviceCatalog resolvedCatalog = BuiltInCatalogFactory.catalog(protocolId);
+        if (resolvedCatalog == null && protocolId != null && protocolId.endsWith("-YAML")) {
+            // YAML-плагины регистрируются отдельным реестром (plugins/*.yaml)
+            resolvedCatalog = org.example.protocols.manifest.YamlProtocolRegistry.catalog(protocolId);
+        }
         ProtocolContractMode requestedMode = resolveProtocolContractMode();
         if (requestedMode != ProtocolContractMode.LEGACY && resolvedCatalog == null) {
             log.info("Protocol contract mode {} requested, but no catalog for '{}'; using LEGACY path", requestedMode,

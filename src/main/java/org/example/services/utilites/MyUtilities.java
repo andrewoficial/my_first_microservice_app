@@ -127,6 +127,11 @@ public class MyUtilities {
         if (protocolId == null || protocolId.isBlank()) {
             return new DEMO_PROTOCOL();
         }
+        if (protocolId.endsWith("-YAML")) {
+            // YAML-плагин: свой SomeDevice поверх манифеста (plugins/*.yaml)
+            return org.example.protocols.manifest.YamlProtocolRegistry
+                    .createDevice(protocolId, null);
+        }
         SomeDevice device = BuiltInProtocolFactory.create(protocolId, null, answerStorage);
         return device == null ? new DEMO_PROTOCOL() : device;
     }

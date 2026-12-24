@@ -1,7 +1,7 @@
 package org.example.gui.plugins.manifest;
 
 import com.fazecast.jSerialComm.SerialPort;
-import org.example.plugins.manifest.ManifestSpec;
+import org.example.protocols.manifest.ManifestSpec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

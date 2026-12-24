@@ -20,6 +20,10 @@ import org.example.protocols.ProtocolEntry;
 import org.example.protocols.demo.DEMO_PROTOCOL;
 import org.example.protocols.device.SomeDevice;
 import org.example.services.utilites.MyUtilities;
+import org.example.services.pooling.answers.AnswerStorage;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Files;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -428,6 +432,33 @@ class MyUtilitiesTest {
         assertNotNull(MyUtilities.createDeviceByProtocol((String) null));
         assertNotNull(MyUtilities.createDeviceByProtocol(""));
         assertNotNull(MyUtilities.createDeviceByProtocol("NO_SUCH_PROTOCOL_XYZ"));
+    }
+
+    @Test
+    @DisplayName("createDeviceByProtocol: -YAML протокол из реестра")
+    void createDeviceByProtocolYaml() throws Exception {
+        var tempDir = java.nio.file.Files.createTempDirectory("yaml-test");
+        java.nio.file.Files.writeString(tempDir.resolve("test-plugin.yaml"),
+                """
+                plugin:
+                  id: TESTDEV
+                  title: тест
+                transport:
+                  type: serial
+                  baud: 9600
+                commands:
+                  - id: getValue
+                    title: Значение
+                    send: "@RDV"
+                    answer: '@RAV (\\d+)'
+                """, StandardCharsets.UTF_8);
+        org.example.protocols.manifest.YamlProtocolRegistry.reset();
+        org.example.protocols.manifest.YamlProtocolRegistry.scan(tempDir);
+
+        var device = MyUtilities.createDeviceByProtocol("TESTDEV-YAML", (AnswerStorage) null);
+        assertNotNull(device);
+        assertTrue(device.isASCII());
+        assertArrayEquals(new byte[]{13, 10}, device.getStrEndian());
     }
 
     @Test
