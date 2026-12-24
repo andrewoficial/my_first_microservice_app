@@ -510,6 +510,9 @@ public class JmenuFile {
         JMenuItem stuManifestPilot = new JMenuItem("STU MCPS — пилот манифеста");
         stuManifestPilot.setToolTipText("Панель STU MCPS из plugin.yaml (CRLF-терминатор)");
         utilitiesMenu.add(stuManifestPilot);
+        JMenuItem fvd1ManifestPilot = new JMenuItem("FVD-1 — пилот манифеста");
+        fvd1ManifestPilot.setToolTipText("Панель FVD-1 из plugin.yaml (13 команд документа)");
+        utilitiesMenu.add(fvd1ManifestPilot);
 
 
         // Serial-трафик (Grabber) — окно в разработке; вместо него заглушка
@@ -701,6 +704,23 @@ public class JmenuFile {
                     JOptionPane.showMessageDialog(null,
                             "Не удалось открыть пилот манифеста: " + e.getMessage(),
                             "STU MCPS", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        });
+
+        // FVD-1: генератор ВВ-импульсов, RS-485 9600 8N1 CRLF
+        fvd1ManifestPilot.addActionListener(new ActionListener()
+        {
+            @Override
+            public void actionPerformed(ActionEvent arg0) {
+                try {
+                    ManifestPilotFrame fvdFrame = new ManifestPilotFrame(
+                            java.nio.file.Path.of("plugins", "fvd1"));
+                    fvdFrame.setVisible(true);
+                } catch (Exception e) {
+                    JOptionPane.showMessageDialog(null,
+                            "Не удалось открыть пилот манифеста: " + e.getMessage(),
+                            "FVD-1", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });

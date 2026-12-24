@@ -33,6 +33,7 @@ import org.example.protocols.mipex.Mipex4;
 import org.example.protocols.owon.OWON_SPE3051;
 import org.example.protocols.qdl80a.Qdl80aDevice;
 import org.example.protocols.simplehex.SimpleHexDevice;
+import org.example.protocols.spbstu.fvd1.Fvd1Device;
 import org.example.protocols.spbstu.mcps.SPbSTuMcps;
 import org.example.protocols.tt5166.TT5166;
 import org.example.services.pooling.answers.AnswerStorage;
@@ -88,6 +89,10 @@ public final class BuiltInProtocolFactory {
                 (port, storage) -> port == null
                         ? new SPbSTuMcps()
                         : new SPbSTuMcps(port));
+        register("FVD1",
+                (port, storage) -> port == null
+                        ? new Fvd1Device()
+                        : new Fvd1Device(port));
         register("MSK_MGU_UsbAdc10",
                 (port, storage) -> port == null
                         ? new MskMguUsbAdc10()

@@ -34,6 +34,7 @@ import org.example.protocols.mipex.Mipex2CommandRegistry;
 import org.example.protocols.owon.OwonSpe3051CommandRegistry;
 import org.example.protocols.qdl80a.Qdl80aCommandRegistry;
 import org.example.protocols.simplehex.SimpleHexCommandRegistry;
+import org.example.protocols.spbstu.fvd1.Fvd1CommandRegistry;
 import org.example.protocols.spbstu.mcps.SPbSTuMcpsCommandRegistry;
 import org.example.protocols.tt5166.TT5166CommandRegistry;
 
@@ -74,6 +75,7 @@ public final class BuiltInCatalogFactory {
             Map.entry("Sens_Dynament", dynament()),
             Map.entry("SIMPLE_HEX", simpleHex()),
             Map.entry("SPB_STU_MCPS", spbStuMcps()),
+            Map.entry("FVD1", fvd1()),
             Map.entry("TT5166", tt5166())
     );
 
@@ -1056,6 +1058,27 @@ public final class BuiltInCatalogFactory {
     private static List<String> relayIds(String obj) {
         return List.of("eds_relay_" + obj + "_state", "eds_relay_" + obj + "_alert",
                 "eds_relay_" + obj + "_priority");
+    }
+
+    private static DeviceCatalog fvd1() {
+        List<ChannelSpec> channels = List.of(
+                text("mode", "Режим", ""),
+                num("uh", "Амплитуда", "В"),
+                num("ul", "Напряжение удержания", "В"),
+                num("th", "Длительность импульса", "мкс"),
+                num("tl", "Длительность удержания", "мкс"));
+        return new LegacyDeviceCatalog("FVD1", new Fvd1CommandRegistry(), 400, channels,
+                buildChannelMap(new String[][]{{"getMode", "mode"},{"getUh", "uh"},{"getUl", "ul"},{"getTh", "th"},{"getTl", "tl"},{"setUh", "ok"},{"setUl", "ok"},{"setTh", "ok"},{"setTl", "ok"},{"setTp", "ok"},{"singlePulse", "ok"},{"startSequence", "ok"},{"stop", "ok"},}),
+                true);
+    }
+
+    /** Map.of ограничен 10 парами — для больших карт. */
+    private static java.util.Map<String, List<String>> buildChannelMap(String[][] pairs) {
+        java.util.Map<String, List<String>> map = new java.util.LinkedHashMap<>();
+        for (String[] pair : pairs) {
+            map.put(pair[0], List.of(pair[1]));
+        }
+        return map;
     }
 
     private static ChannelSpec num(String id, String title, String unit) {

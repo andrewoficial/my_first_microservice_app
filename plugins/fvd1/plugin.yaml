@@ -1,0 +1,139 @@
+# ============================================================
+# Манифест-плагин: FVD-1 — генератор высоковольтных импульсов
+# (прошивка SPBSTU, RS-485 9600 8N1, постфикс CRLF).
+# Источник: docs/devices/FVD-1_Протокол ASCII.pdf (13 команд).
+# ============================================================
+
+plugin:
+  id: FVD1
+  title: FVD-1 (манифест)
+  description: Генератор высоковольтных импульсов — амплитуда/удержание/длительности
+  author: elephant
+  version: 1.0.0
+  apiVersion: 1.0.0
+
+transport:
+  type: serial
+  baud: 9600
+  frame: 8N1
+  terminator: "\r\n"
+  answerTimeout: 1000
+
+states: [idle]
+
+commands:
+  # ─── Чтения ───
+  - id: getMode
+    title: Режим работы (Manual / Auto)
+    send: "@RDMD"
+    answer: '@RAMD (?<mode>\w+)'
+  - id: getUh
+    title: Амплитуда ВВ-импульса, В
+    send: "@RDUH"
+    answer: '@RAUH (?<uh>\d+)'
+  - id: getUl
+    title: Напряжение удержания, В
+    send: "@RDUL"
+    answer: '@RAUL (?<ul>\d+)'
+  - id: getTh
+    title: Длительность ВВ-импульса, мкс
+    send: "@RDTH"
+    answer: '@RATH (?<th>\d+)'
+  # опечатка документа: в примере ответа на RDTL напечатан @RATH — принимаем оба
+  - id: getTl
+    title: Длительность напряжения удержания, мкс
+    send: "@RDTL"
+    answer: '@RA(?:TL|TH) (?<tl>\d+)'
+
+  # ─── Записи ───
+  - id: setUh
+    title: Задать амплитуду
+    send: "@WRUH {uh}"
+    args:
+      uh: { type: number, min: 0 }
+    answer: '@WRUH OK'
+  - id: setUl
+    title: Задать напряжение удержания
+    send: "@WRUL {ul}"
+    args:
+      ul: { type: number, min: 0 }
+    answer: '@WRUL OK'
+  - id: setTh
+    title: Задать длительность импульса
+    send: "@WRTH {th}"
+    args:
+      th: { type: number, min: 0 }
+    answer: '@WRTH OK'
+  - id: setTl
+    title: Задать длительность удержания
+    send: "@WRTL {tl}"
+    args:
+      tl: { type: number, min: 0 }
+    answer: '@WRTL OK'
+  - id: setTp
+    title: Задать период генерации
+    send: "@WRTP {tp}"
+    args:
+      tp: { type: number, min: 0 }
+    answer: '@WRTP OK'
+
+  # ─── Действия ───
+  - id: singlePulse
+    title: Одиночный импульс
+    send: "@ST1P"
+    answer: '@ST1P OK'
+  - id: startSequence
+    title: Пуск последовательности
+    send: "@STNP"
+    answer: '@STNP OK'
+  - id: stop
+    title: Останов генерации
+    send: "@STOP"
+    answer: '@STOP OK'
+
+channels:
+  - { id: mode, title: Режим,              unit: '', numeric: false, source: getMode.mode }
+  - { id: uh,   title: Амплитуда,          unit: В,  numeric: true,  source: getUh.uh }
+  - { id: ul,   title: Напряжение удержания, unit: В, numeric: true, source: getUl.ul }
+  - { id: th,   title: Длительность импульса, unit: мкс, numeric: true, source: getTh.th }
+  - { id: tl,   title: Длительность удержания, unit: мкс, numeric: true, source: getTl.tl }
+
+panel:
+  - group: "Амплитуда"
+    items:
+      - { widget: field,  id: uh, title: "Вольты", text: "5000" }
+      - { widget: button, command: setUh, title: "Задать" }
+      - { widget: button, command: getUh, title: "Опросить" }
+      - { widget: value,  channel: uh }
+
+  - group: "Напряжение удержания"
+    items:
+      - { widget: field,  id: ul, title: "Вольты", text: "2500" }
+      - { widget: button, command: setUl, title: "Задать" }
+      - { widget: button, command: getUl, title: "Опросить" }
+      - { widget: value,  channel: ul }
+
+  - group: "Длительности"
+    items:
+      - { widget: field,  id: th, title: "Импульс (мкс)", text: "100" }
+      - { widget: button, command: setTh, title: "Задать" }
+      - { widget: button, command: getTh, title: "Опросить" }
+      - { widget: value,  channel: th }
+      - { widget: field,  id: tl, title: "Удержание (мкс)", text: "50" }
+      - { widget: button, command: setTl, title: "Задать" }
+      - { widget: button, command: getTl, title: "Опросить" }
+      - { widget: value,  channel: tl }
+
+  - group: "Период и генерация"
+    items:
+      - { widget: field,  id: tp, title: "Период (мс)", text: "1000" }
+      - { widget: button, command: setTp, title: "Задать период" }
+      - { widget: button, command: singlePulse,   title: "Одиночный импульс" }
+      - { widget: button, command: startSequence, title: "Пуск последовательности" }
+      - { widget: button, command: stop,          title: "Стоп" }
+
+  - group: "Режим и лог"
+    items:
+      - { widget: button, command: getMode, title: "Режим" }
+      - { widget: value,  channel: mode }
+      - { widget: log }
