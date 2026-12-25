@@ -50,6 +50,11 @@ public class Main {
         log.info("Профиль запуска: {}", startupProfile);
         log.info("Component scan: org.example.services, transport, web (+ Import: MainLeftPanelStateCollection)");
 
+        // Ранняя регистрация внешних протоколов (YAML/jar): должна случиться ДО
+        // загрузки настроек — иначе MyProperties отбрасывает сохранённый протокол
+        // (например 'FVD1-YAML') как неизвестный, и выбор вкладки сбрасывается.
+        logPlugins(readAppVersion());
+
         // gui-only excludes (JPA/Hikari/Security/Web) are applied by GuiOnlyEnvironmentPostProcessor
         // — Spring Boot 4 package names + early Environment hook. Do not use Boot 2/3 class names
         // or builder.properties(String...) without "key=value" form; both silently fail.
@@ -186,6 +191,24 @@ public class Main {
                 log.warn("jar-плагин пропущен: {}", item.logLine());
             }
         }
+    }
+
+    /** Версия приложения до старта Spring: из отфильтрованного application.properties. */
+    private static String readAppVersion() {
+        try (var in = Main.class.getResourceAsStream("/application.properties")) {
+            if (in != null) {
+                Properties props = new Properties();
+                props.load(in);
+                String version = props.getProperty("app.version");
+                if (version != null && !version.isBlank() && !version.contains("@")) {
+                    return version.trim();
+                }
+            }
+        }
+        catch (IOException e) {
+            log.warn("Не удалось прочитать app.version: {}", e.getMessage());
+        }
+        return "2.0.3";
     }
 
     private static org.example.protocols.device.SomeDevice catalogDevice(
