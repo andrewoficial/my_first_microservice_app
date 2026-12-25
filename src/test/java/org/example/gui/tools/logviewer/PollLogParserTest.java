@@ -153,4 +153,40 @@ class PollLogParserTest {
         assertTrue(Double.isNaN(values[2]));
     }
 
+
+    @Test
+    @DisplayName("PAG CSV (H2SL): #;Время;Событие..., значения точками, время 2000-го года")
+    void pagCsvFormat() throws Exception {
+        // реальные строки из logs/H2SL/PAG1_2026.11.11_09.51.23.csv
+        Path file = write("PAG1.csv", String.join("\n", 
+                "#;Время;Событие;Темп. °C;Давл. кПа;CH4;CO2;CO;O2;H2S;В;Ёмк.;Время раб.;Сост. CH4;Сост. CO2",
+                "1;2000.07.28 01:42:44;Измерение;27.6;101.621;655.3499755859375;655.3499755859375;0.0;0.8999999761581421;0.0;4.25;1067;102:07;;",
+                "2;2000.07.28 01:42:50;Измерение;27.6;101.624;655.3400268554688;655.3400268554688;0.0;0.8999999761581421;0.0;4.25;1067;61:57;;"));
+        Parsed parsed = PollLogParser.parse(file, false);
+
+        assertEquals(2, parsed.rows().size());
+        assertEquals(27.6, parsed.rows().get(0).values()[1], 0.001);  // Темп. °C
+        assertEquals(101.621, parsed.rows().get(0).values()[2], 0.001); // Давл. кПа
+
+        var columns = parsed.columnsBySeries().get("PAG1.csv");
+        assertEquals(13, columns.size());
+        assertEquals("Время раб.", columns.get(11)); // текст "102:07" -> NaN, колонка остаётся
+        assertTrue(Double.isNaN(parsed.rows().get(0).values()[11]));
+    }
+
+    @Test
+    @DisplayName("DM CSV (ISO-T c наносекундами, текстовые колонки): строки считаются")
+    void dmCsvIsoTimestamps() throws Exception {
+        // реальные строки из logs/12345677_2026-09-08T00-00_DM.csv
+        Path file = write("12345677_DM.csv", String.join("\n", 
+                "Time;Command;Result;Device",
+                "2026-09-08T00:10:06.854488400;LOG;Send: KALB 0010;12345677",
+                "2026-09-08T00:10:14.866221300;LOG;Ответ: OK (4/4);12345677"));
+        Parsed parsed = PollLogParser.parse(file, false);
+
+        // числовых значений нет (текст+серийник), но строки распознаны и файл открывается
+        assertEquals(2, parsed.rows().size());
+        assertEquals(3, parsed.columnsBySeries().get("12345677_DM.csv").size());
+    }
+
 }

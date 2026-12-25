@@ -183,6 +183,26 @@ public final class PollLogParser {
         return finish(rows, skippedDamaged, List.of(IGM_COLUMNS));
     }
 
+    /** yyyy.MM.dd HH:mm:ss[.SSS] или ISO (2026-09-08T00:10:06[.наносек]). */
+    private static boolean isTimestamp(String text) {
+        return parseAnyTime(text) >= 0;
+    }
+
+    private static long parseAnyTime(String text) {
+        try {
+            return LocalDateTime.parse(text, SUMLOG_TS)
+                    .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        } catch (Exception ignored) {
+            // не SumLog-формат
+        }
+        try {
+            return LocalDateTime.parse(text, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                    .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        } catch (Exception ignored) {
+            return -1;
+        }
+    }
+
     private static long parseIgmTime(String text) {
         try {
             return LocalDateTime.parse(text, IGM_TS)
@@ -243,18 +263,18 @@ public final class PollLogParser {
             }
             String timestampCell;
             int firstValueCell;
-            if (CSV_TIMESTAMP.matcher(cells[0].trim()).matches()) {
+            if (isTimestamp(cells[0].trim())) {
                 timestampCell = cells[0].trim();      // DevPool: дата первым полем
                 firstValueCell = 1;
             } else if (cells.length >= 2
                     && CSV_ROW_NUMBER.matcher(cells[0].trim()).matches()
-                    && CSV_TIMESTAMP.matcher(cells[1].trim()).matches()) {
-                timestampCell = cells[1].trim();      // LogRead: номер строки, дата вторым
+                    && isTimestamp(cells[1].trim())) {
+                timestampCell = cells[1].trim();      // LogRead/PAG: номер строки, дата вторым
                 firstValueCell = 2;
             } else {
                 continue; // не строка данных
             }
-            long time = parseIgmTime(timestampCell);
+            long time = parseAnyTime(timestampCell);
             if (time < 0) {
                 continue;
             }
@@ -273,7 +293,7 @@ public final class PollLogParser {
         for (String cell : cells) {
             String trimmed = cell.trim();
             if (trimmed.equalsIgnoreCase("Timestamp") || trimmed.equalsIgnoreCase("TimeLog")
-                    || trimmed.equals("#")) {
+                    || trimmed.equals("#") || trimmed.equalsIgnoreCase("Время")) {
                 return true;
             }
         }
