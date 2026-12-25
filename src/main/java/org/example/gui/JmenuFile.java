@@ -167,7 +167,23 @@ public class JmenuFile {
         {
             @Override
             public void actionPerformed(ActionEvent arg0) {
-                System.out.println ("ActionListener.actionPerformed : open");
+                javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
+                chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
+                        "Файлы опроса (txt, log, igmlog)", "txt", "log", "igmlog"));
+                int result = chooser.showOpenDialog(null);
+                if (result != javax.swing.JFileChooser.APPROVE_OPTION) {
+                    return;
+                }
+                try {
+                    org.example.gui.tools.logviewer.LogViewerWindow viewer =
+                            new org.example.gui.tools.logviewer.LogViewerWindow(
+                                    chooser.getSelectedFile().toPath());
+                    viewer.setVisible(true);
+                } catch (Exception ex) {
+                    javax.swing.JOptionPane.showMessageDialog(null,
+                            "Не удалось открыть файл:\n" + ex.getMessage(),
+                            "Ошибка", javax.swing.JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
         return file;
