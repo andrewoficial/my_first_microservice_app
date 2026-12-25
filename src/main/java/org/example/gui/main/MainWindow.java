@@ -178,6 +178,10 @@ public class MainWindow extends JFrame implements Rendeble {
 
     private JTextField jtfPoolDelay;
     private JTextField jtfTextToSend;
+    private final org.example.core.utilites.SendHistory sendHistory =
+            new org.example.core.utilites.SendHistory(50);
+    private javax.swing.AbstractAction historyUpAction;
+    private javax.swing.AbstractAction historyDownAction;
     private JTextField jtfPrefToSend;
 
     private int cachedProtocolIndex = -1;
@@ -998,6 +1002,28 @@ public class MainWindow extends JFrame implements Rendeble {
         ListenerUtils.addKeyListener(jtfTextToSend, this::updateTextAndSendFromEnter);
         ListenerUtils.addKeyListener(jtfPrefToSend, this::updateTextAndSendFromEnter);
 
+        // ↑/↓ — история отправленных команд (как в терминале)
+        historyUpAction = new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                jtfTextToSend.setText(sendHistory.navigate(-1, jtfTextToSend.getText()));
+            }
+        };
+        historyDownAction = new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                jtfTextToSend.setText(sendHistory.navigate(1, jtfTextToSend.getText()));
+            }
+        };
+        jtfTextToSend.getInputMap(javax.swing.JComponent.WHEN_FOCUSED)
+                .put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_UP, 0),
+                        "history-up");
+        jtfTextToSend.getInputMap(javax.swing.JComponent.WHEN_FOCUSED)
+                .put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_DOWN, 0),
+                        "history-down");
+        jtfTextToSend.getActionMap().put("history-up", historyUpAction);
+        jtfTextToSend.getActionMap().put("history-down", historyDownAction);
+
         ListenerUtils.addComboBoxListener(jcbComPorts, this::checkIsUsedPort);
         ListenerUtils.addComboBoxListener(jcbParity, this::updateParity);
         ListenerUtils.addComboBoxListener(jcbProtocol, this::updateProtocol);
@@ -1445,6 +1471,7 @@ public class MainWindow extends JFrame implements Rendeble {
     }
 
     private void updateTextAndSendFromEnter() {
+        sendHistory.push(jtfTextToSend.getText());
         updateTextToSend();
         startSend(true);
 

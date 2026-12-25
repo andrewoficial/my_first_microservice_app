@@ -74,11 +74,6 @@ public class ProgramUpdater {
         this.properties = properties;
     }
 
-    /** Legacy-конструктор для мест, ещё не переведённых на DI (часть GUI и тесты). */
-    public ProgramUpdater() {
-        this(null);
-    }
-
     @Getter
     private boolean busy = false;
     @Getter

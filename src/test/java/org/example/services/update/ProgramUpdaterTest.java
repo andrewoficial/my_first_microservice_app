@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 public class ProgramUpdaterTest {
     @Test
     public void versionParser() {
-        ProgramUpdater checker = new ProgramUpdater();
+        ProgramUpdater checker = new ProgramUpdater(null);
 
         assertFalse(checker.isAvailableNewVersion("1.2.3", "1.2.4"));
         assertFalse(checker.isAvailableNewVersion("1.2.3", "1.4.3"));

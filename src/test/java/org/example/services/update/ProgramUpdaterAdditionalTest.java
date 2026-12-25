@@ -26,7 +26,7 @@ class ProgramUpdaterAdditionalTest {
 
     @BeforeEach
     void setUp() {
-        updater = new ProgramUpdater();
+        updater = new ProgramUpdater(null);
     }
 
     private static Object callPrivate(String methodName, Class<?>[] types, Object... args) throws Exception {

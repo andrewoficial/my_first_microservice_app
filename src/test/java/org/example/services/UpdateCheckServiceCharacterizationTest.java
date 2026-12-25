@@ -50,7 +50,7 @@ class UpdateCheckServiceCharacterizationTest {
     @Test
     @DisplayName("начальное состояние: IDLE, pending, без обновления")
     void initialState() {
-        UpdateCheckService service = new UpdateCheckService(null, new ProgramUpdater());
+        UpdateCheckService service = new UpdateCheckService(null, new ProgramUpdater(null));
 
         assertEquals(Status.IDLE, service.getStatus());
         assertEquals("", service.getLatestVersion());
