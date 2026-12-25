@@ -82,6 +82,9 @@ class MyUtilitiesTest {
         @DisplayName("Should return correct device for each known protocol")
         void shouldReturnCorrectDeviceForEachProtocol() {
             for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
+                if (entry.id().endsWith("-YAML") || entry.id().endsWith("-JAR")) {
+                    continue; // внешние протоколы покрыты отдельными тестами
+                }
                 SomeDevice device = MyUtilities.createDeviceByProtocol(entry.id(), (SerialPort) null);
                 assertThat(device).isNotNull();
 
@@ -117,6 +120,9 @@ class MyUtilitiesTest {
         void shouldNotThrowForAllEnumConstants() {
             assertThatCode(() -> {
                 for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
+                    if (entry.id().endsWith("-YAML") || entry.id().endsWith("-JAR")) {
+                        continue; // внешние протоколы покрыты отдельными тестами
+                    }
                     MyUtilities.createDeviceByProtocol(entry.id(), (SerialPort) null);
                 }
             }).doesNotThrowAnyException();
@@ -132,6 +138,9 @@ class MyUtilitiesTest {
         @DisplayName("Should return correct device for each protocol")
         void shouldReturnCorrectDevice() {
             for (ProtocolEntry entry : BuiltInProtocolFactory.entries()) {
+                if (entry.id().endsWith("-YAML") || entry.id().endsWith("-JAR")) {
+                    continue; // внешние протоколы покрыты отдельными тестами
+                }
                 SomeDevice device = MyUtilities.createDeviceByProtocol(entry.id());
                 assertThat(device).isNotNull();
             }
@@ -472,8 +481,7 @@ class MyUtilitiesTest {
                     send: "@RDV"
                     answer: '@RAV (\\d+)'
                 """, StandardCharsets.UTF_8);
-        org.example.protocols.manifest.YamlProtocolRegistry.reset();
-        org.example.protocols.manifest.YamlProtocolRegistry.scan(tempDir);
+                org.example.protocols.manifest.YamlProtocolRegistry.scan(tempDir);
 
         var device = MyUtilities.createDeviceByProtocol("TESTDEV-YAML", (SerialPort) null, (AnswerStorage) null);
         assertNotNull(device);

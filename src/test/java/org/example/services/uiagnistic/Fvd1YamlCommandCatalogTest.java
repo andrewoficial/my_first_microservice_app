@@ -27,8 +27,7 @@ class Fvd1YamlCommandCatalogTest {
         Path source = Path.of("plugins", "fvd1", "plugin.yaml");
         assumeTrue(Files.exists(source), "нет plugins/fvd1/plugin.yaml на этой машине");
 
-        // тот же порядок, что в Main: скан plugins/ + регистрация внешнего каталога
-        org.example.protocols.manifest.YamlProtocolRegistry.reset();
+        // скан идемпотентен (добавляет отсутствующие) — чужие регистрации не сбрасываем
         org.example.protocols.manifest.YamlProtocolRegistry.scan(pluginsRoot(source));
         org.example.protocols.BuiltInCatalogFactory.registerExternal("FVD1-YAML",
                 org.example.protocols.manifest.YamlProtocolRegistry.catalog("FVD1-YAML"));

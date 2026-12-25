@@ -51,10 +51,12 @@ public class CatalogDevice implements SomeDevice, ProtocolComPort, TemplatedAsci
         return catalog;
     }
 
+
     @Override
     public DeviceCommandListClass getCommandListClass() {
-        // NEW-путь: разбор через usesCatalogDecode, legacy-список пуст
-        return new DeviceCommandListClass();
+        // legacy-список для подсказок GUI (строится из каталога);
+        // NEW-путь разбирает ответы через usesCatalogDecode (catalog())
+        return CatalogCommandList.toCommandList(catalog());
     }
 
     @Override

@@ -103,11 +103,12 @@ public class ManifestDevice implements SomeDevice, ProtocolComPort, TemplatedAsc
         return true;
     }
 
+
     @Override
     public DeviceCommandListClass getCommandListClass() {
-        // NEW-путь разбирает ответы через usesCatalogDecode (catalog()),
-        // legacy-список команд для YAML-протокола пуст
-        return new DeviceCommandListClass();
+        // legacy-список для области подсказок GUI (строится из каталога);
+        // NEW-путь разбирает ответы через usesCatalogDecode (catalog())
+        return CatalogCommandList.toCommandList(catalog());
     }
 
     @Override
