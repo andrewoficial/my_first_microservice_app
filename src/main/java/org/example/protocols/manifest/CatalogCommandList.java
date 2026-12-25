@@ -4,6 +4,7 @@ import org.example.plugins.api.ChannelSpec;
 import org.example.plugins.api.Codec;
 import org.example.plugins.api.CommandSpec;
 import org.example.plugins.api.DeviceCatalog;
+import org.example.protocols.command.ArgumentDescriptor;
 import org.example.protocols.command.CommandType;
 import org.example.protocols.command.SingleCommand;
 import org.example.protocols.device.DeviceCommandListClass;
@@ -27,7 +28,7 @@ public final class CatalogCommandList {
     public static DeviceCommandListClass toCommandList(DeviceCatalog catalog) {
         DeviceCommandListClass list = new DeviceCommandListClass();
         for (CommandSpec spec : catalog.commands()) {
-            list.addCommand(new SingleCommand(
+            SingleCommand command = new SingleCommand(
                     spec.id(),
                     spec.title(),
                     spec.id(),
@@ -35,7 +36,17 @@ public final class CatalogCommandList {
                     args -> encode(catalog, spec.id(), args),
                     response -> decode(catalog, spec.id(), response),
                     500,
-                    CommandType.ASCII));
+                    CommandType.ASCII);
+            // команды с обязательным аргументом ("задать") получают поле ввода:
+            // пустой encode падает с IllegalArgumentException — значит аргумент нужен
+            try {
+                catalog.codec().encode(spec.id(), List.of());
+            } catch (IllegalArgumentException e) {
+                command.addArgument(new ArgumentDescriptor(
+                        "value", Integer.class, 0,
+                        val -> ((Number) val).intValue() >= 0));
+            }
+            list.addCommand(command);
         }
         return list;
     }
@@ -47,7 +58,13 @@ public final class CatalogCommandList {
         List<String> argList = new ArrayList<>();
         if (args != null) {
             for (Object value : args.values()) {
-                if (value != null) {
+                if (value instanceof Number number) {
+                    double d = number.doubleValue();
+                    // целые значения — без дробной части: прибор ждёт int
+                    argList.add(d == Math.floor(d) && !Double.isInfinite(d)
+                            ? String.valueOf((long) d)
+                            : String.valueOf(d));
+                } else if (value != null) {
                     argList.add(String.valueOf(value));
                 }
             }

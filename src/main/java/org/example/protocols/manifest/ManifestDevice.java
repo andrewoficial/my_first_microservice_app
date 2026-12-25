@@ -301,8 +301,13 @@ public class ManifestDevice implements SomeDevice, ProtocolComPort, TemplatedAsc
             }
             String send = command.send();
             Matcher placeholder = Pattern.compile("\\{(\\w+)}").matcher(send);
-            if (placeholder.find() && arguments != null && !arguments.isEmpty()
-                    && arguments.get(0) != null && !arguments.get(0).isBlank()) {
+            boolean needsArg = placeholder.find();
+            if (needsArg && (arguments == null || arguments.isEmpty()
+                    || arguments.get(0) == null || arguments.get(0).isBlank())) {
+                throw new IllegalArgumentException(
+                        "command " + commandId + " requires an argument");
+            }
+            if (needsArg) {
                 String name = placeholder.group(1);
                 send = send.replace("{" + name + "}", arguments.get(0).trim());
             }
