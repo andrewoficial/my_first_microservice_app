@@ -60,9 +60,13 @@ public final class PollLogParser {
     public static Parsed parse(Path file, boolean includeDamaged) throws IOException {
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
         String text = readText(file);
-        return name.endsWith(".igmlog")
-                ? parseIgmLog(text, includeDamaged)
-                : parseSumLog(text);
+        if (name.endsWith(".igmlog")) {
+            return parseIgmLog(text, includeDamaged);
+        }
+        if (name.endsWith(".csv")) {
+            return parseCsvLog(text, file.getFileName().toString());
+        }
+        return parseSumLog(text);
     }
 
     private static String readText(Path file) throws IOException {
@@ -197,5 +201,82 @@ public final class PollLogParser {
         } catch (NumberFormatException e) {
             return Double.NaN;
         }
+    }
+
+    // ------------------------------------------------------------------
+    // CSV (long-gas): DevPool-опрос и LogRead (SENSOR/SYSTEM)
+    //
+    // DevPool:  "Timestamp;колонки..." + "2026.12.25 10:00:00;3,47;..."
+    // LogRead:  "#;Timestamp;колонки..." + "1;2026.12.25 10:00:00;..."
+    // Разделитель ;, десятичная запятая, SYSTEM-поля 0x.. не числа (NaN).
+    // ------------------------------------------------------------------
+
+    private static final String CSV_TS_PREFIX = "yyyy.MM.dd HH:mm:ss";
+    private static final Pattern CSV_TIMESTAMP = Pattern.compile("^(\\d{4}\\.\\d{2}\\.\\d{2} \\d{2}:\\d{2}:\\d{2})$");
+    private static final Pattern CSV_ROW_NUMBER = Pattern.compile("^\\d+$");
+
+    static Parsed parseCsvLog(String text, String seriesKey) {
+        if (text.length() > 2 && text.charAt(0) == 0xFEFF) {
+            text = text.substring(1); // UTF-8 BOM
+        }
+        List<Row> rows = new ArrayList<>();
+        List<String> headerColumns = new ArrayList<>();
+        for (String raw : text.split("\\r?\\n")) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            String[] cells = raw.split(";", -1);
+            if (cells.length == 0 || cells[0].isBlank()) {
+                continue;
+            }
+            if (isCsvHeader(cells)) {
+                headerColumns.clear();
+                for (int i = 1; i < cells.length; i++) {
+                    String cell = cells[i].trim();
+                    if (cell.equalsIgnoreCase("Timestamp")
+                            || cell.equalsIgnoreCase("TimeLog")) {
+                        continue; // служебные колонки не подписи значений
+                    }
+                    headerColumns.add(cell);
+                }
+                continue;
+            }
+            String timestampCell;
+            int firstValueCell;
+            if (CSV_TIMESTAMP.matcher(cells[0].trim()).matches()) {
+                timestampCell = cells[0].trim();      // DevPool: дата первым полем
+                firstValueCell = 1;
+            } else if (cells.length >= 2
+                    && CSV_ROW_NUMBER.matcher(cells[0].trim()).matches()
+                    && CSV_TIMESTAMP.matcher(cells[1].trim()).matches()) {
+                timestampCell = cells[1].trim();      // LogRead: номер строки, дата вторым
+                firstValueCell = 2;
+            } else {
+                continue; // не строка данных
+            }
+            long time = parseIgmTime(timestampCell);
+            if (time < 0) {
+                continue;
+            }
+            double[] values = new double[Math.max(0, cells.length - firstValueCell)];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = parseNumber(cells[firstValueCell + i].trim());
+            }
+            rows.add(new Row(time, seriesKey, values, raw));
+        }
+        Parsed parsed = finish(rows, 0, headerColumns.isEmpty() ? null : headerColumns);
+        // серии в CSV называются по файлу: колонки уже учтены в columnsBySeries
+        return parsed;
+    }
+
+    private static boolean isCsvHeader(String[] cells) {
+        for (String cell : cells) {
+            String trimmed = cell.trim();
+            if (trimmed.equalsIgnoreCase("Timestamp") || trimmed.equalsIgnoreCase("TimeLog")
+                    || trimmed.equals("#")) {
+                return true;
+            }
+        }
+        return false;
     }
 }

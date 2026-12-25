@@ -100,4 +100,57 @@ class PollLogParserTest {
         Parsed parsed = PollLogParser.parse(file, false);
         assertEquals(0, parsed.rows().size());
     }
+
+    @Test
+    @DisplayName("CSV DevPool: заголовок Timestamp;колонки, запятая-десятичная, пустые поля")
+    void csvDevPoolFormat() throws Exception {
+        Path file = write("devpool.csv", String.join("\n", 
+                "﻿Timestamp;Канал 1;Temp (°C);Battery (V)",
+                "2026.12.25 10:00:00;3,47;25,10;",
+                "2026.12.25 10:00:01;3,48;;4,1"));
+        Parsed parsed = PollLogParser.parse(file, false);
+
+        assertEquals(2, parsed.rows().size());
+        assertEquals(3.47, parsed.rows().get(0).values()[0], 0.001);
+        assertEquals(25.10, parsed.rows().get(0).values()[1], 0.001);
+        assertTrue(Double.isNaN(parsed.rows().get(0).values()[2])); // пустое поле
+
+        var columns = parsed.columnsBySeries().get("devpool.csv");
+        assertEquals(3, columns.size());
+        assertEquals("Канал 1", columns.get(0));
+        assertEquals("Temp (°C)", columns.get(1));
+    }
+
+    @Test
+    @DisplayName("CSV LogRead SENSOR: #;Timestamp + номер строки первым полем")
+    void csvLogReadSensor() throws Exception {
+        Path file = write("logread.csv", String.join("\n", 
+                "#;Timestamp;AirTemp;Conc1",
+                "1;2026.12.24 12:00:01;25;0",
+                "2;2026.12.24 12:00:02;26;5"));
+        Parsed parsed = PollLogParser.parse(file, false);
+
+        assertEquals(2, parsed.rows().size());
+        assertEquals(25.0, parsed.rows().get(0).values()[0], 0.001);
+        var columns = parsed.columnsBySeries().get("logread.csv");
+        assertEquals("AirTemp", columns.get(0));
+        assertEquals("Conc1", columns.get(1));
+    }
+
+    @Test
+    @DisplayName("CSV LogRead SYSTEM: hex-поля не числа -> NaN")
+    void csvLogReadSystem() throws Exception {
+        Path file = write("system.csv", String.join("\n", 
+                "#;Timestamp;Event;Status;Data0;Data1;Data2",
+                "1;2026.12.24 12:00:01;0x1F;0;0x0000;0x0000;0x0000"));
+        Parsed parsed = PollLogParser.parse(file, false);
+
+        assertEquals(1, parsed.rows().size());
+        double[] values = parsed.rows().get(0).values();
+        assertEquals(5, values.length);
+        assertTrue(Double.isNaN(values[0])); // 0x1F не число
+        assertEquals(0.0, values[1], 0.001); // "0" — число
+        assertTrue(Double.isNaN(values[2]));
+    }
+
 }

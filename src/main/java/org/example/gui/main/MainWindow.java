@@ -8,6 +8,7 @@ import com.jgoodies.forms.layout.FormLayout;
 import lombok.extern.slf4j.Slf4j;
 import org.example.Main;
 import org.example.bootstrap.CompositionRoot;
+import org.example.core.utilites.SendHistory;
 import org.example.protocols.device.ProtocolComPort;
 import org.example.protocols.BuiltInProtocolFactory;
 import org.example.protocols.ProtocolEntry;
@@ -112,7 +113,9 @@ public class MainWindow extends JFrame implements Rendeble {
     private AnswerStorage answerStorage;
     private GraphDataRepository graphDataRepository;
     private JmenuFile menu;
-    /** Точка композиции: снимок Spring-бинов, из которого собирается меню и диалоги. */
+    /**
+     * Точка композиции: снимок Spring-бинов, из которого собирается меню и диалоги.
+     */
     private CompositionRoot root;
     private final UpdateCheckService updateCheckService;
     private final LauncherUpdateCheckService launcherUpdateCheckService;
@@ -178,10 +181,10 @@ public class MainWindow extends JFrame implements Rendeble {
 
     private JTextField jtfPoolDelay;
     private JTextField jtfTextToSend;
-    private final org.example.core.utilites.SendHistory sendHistory =
-            new org.example.core.utilites.SendHistory(50);
-    private javax.swing.AbstractAction historyUpAction;
-    private javax.swing.AbstractAction historyDownAction;
+    private final SendHistory sendHistory =
+            new SendHistory(50);
+    private AbstractAction historyUpAction;
+    private AbstractAction historyDownAction;
     private JTextField jtfPrefToSend;
 
     private int cachedProtocolIndex = -1;
@@ -553,7 +556,9 @@ public class MainWindow extends JFrame implements Rendeble {
     /**
      * Запуск BLE-скана: кнопка гаснет, по завершении скана список обновляется.
      */
-    /** Время BLE-скана из карточки (сек → мс), зажим 1..600 с. */
+    /**
+     * Время BLE-скана из карточки (сек → мс), зажим 1..600 с.
+     */
     private int getBleScanTimeMs() {
         try {
             int seconds = Integer.parseInt(bleParamForm.getScanTimeField().getText().trim());
@@ -1003,23 +1008,23 @@ public class MainWindow extends JFrame implements Rendeble {
         ListenerUtils.addKeyListener(jtfPrefToSend, this::updateTextAndSendFromEnter);
 
         // ↑/↓ — история отправленных команд (как в терминале)
-        historyUpAction = new javax.swing.AbstractAction() {
+        historyUpAction = new AbstractAction() {
             @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
+            public void actionPerformed(ActionEvent e) {
                 jtfTextToSend.setText(sendHistory.navigate(-1, jtfTextToSend.getText()));
             }
         };
-        historyDownAction = new javax.swing.AbstractAction() {
+        historyDownAction = new AbstractAction() {
             @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
+            public void actionPerformed(ActionEvent e) {
                 jtfTextToSend.setText(sendHistory.navigate(1, jtfTextToSend.getText()));
             }
         };
-        jtfTextToSend.getInputMap(javax.swing.JComponent.WHEN_FOCUSED)
-                .put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_UP, 0),
+        jtfTextToSend.getInputMap(JComponent.WHEN_FOCUSED)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0),
                         "history-up");
-        jtfTextToSend.getInputMap(javax.swing.JComponent.WHEN_FOCUSED)
-                .put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_DOWN, 0),
+        jtfTextToSend.getInputMap(JComponent.WHEN_FOCUSED)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0),
                         "history-down");
         jtfTextToSend.getActionMap().put("history-up", historyUpAction);
         jtfTextToSend.getActionMap().put("history-down", historyDownAction);
@@ -1217,7 +1222,9 @@ public class MainWindow extends JFrame implements Rendeble {
         log.info("Терминатор строки для вкладки {}: {}", clientId, endian);
     }
 
-    /** Если для вкладки терминатор ещё не задан — берём типовой у протокола. */
+    /**
+     * Если для вкладки терминатор ещё не задан — берём типовой у протокола.
+     */
     private void applyStringEndianFromState(SomeDevice device, int clientId) {
         if (device == null) {
             return;
@@ -1675,7 +1682,9 @@ public class MainWindow extends JFrame implements Rendeble {
         }
     }
 
-    /** Активная вкладка, даже если кэш clientId устарел после пересоздания пары. */
+    /**
+     * Активная вкладка, даже если кэш clientId устарел после пересоздания пары.
+     */
     private Integer matchingActiveClient(List<Integer> batch) {
         int activeId = currentActiveClientId.get();
         int tab = currentActiveTab.get();
@@ -1784,7 +1793,9 @@ public class MainWindow extends JFrame implements Rendeble {
         return port.systemName() + " (" + port.description() + ")";
     }
 
-    /** «COM5» не совпадает с «COM50»: после имени нужен пробел, скобка или конец строки. */
+    /**
+     * «COM5» не совпадает с «COM50»: после имени нужен пробел, скобка или конец строки.
+     */
     private static boolean portLabelMatches(String label, String systemName) {
         if (label == null || systemName == null || systemName.isEmpty()) {
             return false;
@@ -1889,7 +1900,9 @@ public class MainWindow extends JFrame implements Rendeble {
         updateFolderPictureMethod();
     }
 
-    /** Индекс комбо мог остаться чужим, а выбранная строка — уже открытый порт этой вкладки. */
+    /**
+     * Индекс комбо мог остаться чужим, а выбранная строка — уже открытый порт этой вкладки.
+     */
     private boolean selectedComboIsOpenPort() {
         if (jcbComPorts == null) {
             return false;
@@ -1901,7 +1914,9 @@ public class MainWindow extends JFrame implements Rendeble {
         return portLabelMatches((String) item, openedPortSystemName(currentActiveClientId.get()));
     }
 
-    /** clientId видимой вкладки. Кэш после веб-события может указывать на другую вкладку. */
+    /**
+     * clientId видимой вкладки. Кэш после веб-события может указывать на другую вкладку.
+     */
     private int clientIdForActiveTab() {
         int mapped = leftPanState == null
                 ? -1

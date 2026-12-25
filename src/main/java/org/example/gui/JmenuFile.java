@@ -169,7 +169,7 @@ public class JmenuFile {
             public void actionPerformed(ActionEvent arg0) {
                 javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
                 chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
-                        "Файлы опроса (txt, log, igmlog)", "txt", "log", "igmlog"));
+                        "Файлы опроса (csv, txt, log, igmlog)", "csv", "txt", "log", "igmlog"));
                 int result = chooser.showOpenDialog(null);
                 if (result != javax.swing.JFileChooser.APPROVE_OPTION) {
                     return;
